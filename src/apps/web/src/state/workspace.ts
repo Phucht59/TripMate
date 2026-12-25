@@ -97,8 +97,11 @@ const drafts = () => ({
     reviewTopic?:string;questionTopic?:string;expandedReviews?:boolean;expandedQuestions?:boolean;questionDepth?:number;
     allStories:boolean;allGuides:boolean;detailMap:boolean;panel?:PlacePanel}>(),
   reviewDrafts: new Map<string, ReviewDraft>(),
-  savedView: { key: '', query: '', kind: '' as '' | 'place' | 'guide' | 'post', depth: 0, scrollTop: 0 },
+  savedView: { key: '', query: '', kind: '', depth: 0, scrollTop: 0 } as { key:string; selecting?: boolean; query:string; kind:''|'place'|'guide'|'post'; depth:number; scrollTop:number },
   savedSelection: [] as string[],
+  // History only carries a random key. Sign-out or reload discards the suggestion.
+  savedPlans: new Map<string,string[]>(),
+  skippedPlans: [] as string[],
   postPhotos: {} as Record<string, string>,
   resumingSlide: null as { postId: string; mediaId: string } | null,
   comments: {} as CommentDrafts,

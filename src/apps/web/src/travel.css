@@ -139,6 +139,31 @@
   inline-size:100%;
   aspect-ratio:1;
 }
+/* Let a wrapping caption grow the tile below its selection control. */
+.tm-saved-body .tm-saved-check:has(>img) {
+  display:grid;
+  aspect-ratio:auto;
+  grid-template-columns:minmax(0,1fr);
+}
+.tm-saved-body .tm-saved-check:has(>img)::before {
+  content:"";
+  grid-area:1/1;
+  padding-block-start:100%;
+}
+.tm-saved-body .tm-saved-check > img {
+  position:absolute;
+  inset:0;
+  block-size:100%;
+}
+.tm-saved-body .tm-saved-check:has(>img) > [data-photo-caption] {
+  position:relative;
+  grid-area:1/1;
+  margin-block-start:2.75rem;
+  align-self:end;
+  min-height:0;
+  grid-template-rows:max-content max-content;
+}
+.tm-saved-body .tm-saved-check > .tm-saved-tick {z-index:1}
 .tm-saved-body .tm-saved-image-card > .tm-photo-status {
   min-height:0;
   padding-inline-end:1.6rem;

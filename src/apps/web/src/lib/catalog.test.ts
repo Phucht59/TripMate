@@ -14,6 +14,18 @@ it('includes place 41 and rejects broken or repeating pagination', async () => {
   await expect(collectCatalog(page(1, 1, 'a'), async () => { throw Error('network'); })).rejects.toThrow('network');
 });
 
+it('bounds preview lookups, stops on all selected IDs and never treats an incomplete page as a removal',async()=>{
+  const page=(id:string,nextCursor:string|null)=>({items:[{id}],nextCursor});
+  const load=vi.fn(async(cursor:string)=>page(cursor,cursor.length<5?cursor+'1':null));
+  const filter={ids:['a1','b'],identify:(r:{id:string})=>r.id};
+  expect((await collectCatalog(page('b','a'),load,filter)).items).toEqual([{id:'b'},{id:'a1'}]);
+  expect(load).toHaveBeenCalledTimes(2);
+  load.mockClear();
+  await expect(collectCatalog(page('c','a'),load,filter)).rejects.toThrow();
+  expect(load).toHaveBeenCalledTimes(2);
+  expect((await collectCatalog(page('a1',null),load,filter)).items).toEqual([{id:'a1'}]);
+});
+
 it('uses the trip day and year at a calendar boundary', () => {
   const at = new Date('2026-12-31T17:15:00Z');
   expect(localDate('Asia/Ho_Chi_Minh', at)).toBe('2027-01-01');

@@ -10,7 +10,7 @@ type Entry<T> = { state: State<T>; listeners: Set<() => void> };
 // pending. No post, media, author or access decision lives in this store.
 function createAction<T>() {
   const entries = new Map<string, Entry<T>>();
-  return function useAction(path: string) {
+  function useAction(path: string) {
     const generation = useSession(s => s.generation);
     const key = generation + ':' + path;
     const subscribe = useCallback((notify: () => void) => {
@@ -41,12 +41,17 @@ function createAction<T>() {
       }
     }, [key, generation]);
     return { ...state, run };
-  };
+  }
+  return Object.assign(useAction,{confirmed(generation:number,path:string){
+    const state=entries.get(generation+':'+path)?.state;
+    return state && !state.pending && !state.error ? state.value : undefined;
+  }});
 }
 
 type Reaction = { hearted: boolean; heartCount: number };
 export const useReaction = createAction<Reaction>();
 const useBookmark = createAction<boolean>();
+export const confirmedPlace=(generation:number,id:string)=>useBookmark.confirmed(generation,'/v1/saved/place/'+id)===true;
 
 type SaveChange = { path: string; generation: number; destination?: string; status: 'pending' | 'removed' | 'saved' | 'uncertain' };
 const listeners = new Set<(change: SaveChange) => void>();

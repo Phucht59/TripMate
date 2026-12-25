@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { savedRoute } from './savedRoute';
+import { savedGroups, savedRoute } from './savedRoute';
 
 const places = ['Huế', 'Hội An', 'Huế', 'Hội An', 'Huế'].map((destination, i) =>
   ({ id: String(i), destination, name: String(i), photo: '', region: '', category: '' }));
@@ -16,4 +16,16 @@ it('never drops or duplicates stops even with fewer days or empty days', () => {
     expect(new Set(route.map(entry => entry.day)).size).toBe(Math.min(days, places.length));
   }
   expect(savedRoute([], 2)).toEqual([]);
+});
+
+it('offers only distinct saved places in the same canonical destination and region as the new save',()=>{
+  const visible=places.map(p=>({...p,region:'Miền Trung'}));
+  expect(savedGroups(places)).toEqual([]);
+  expect(savedGroups([visible[0],visible[0],{...visible[2],region:'Miền Bắc'},visible[1]])).toEqual([]);
+  expect(savedGroups(visible,'other')).toEqual([]);
+  expect(savedGroups([...visible,visible[1]],'3').map(g=>g.ids)).toEqual([['1','3']]);
+  expect(savedGroups(visible).map(g=>g.ids)).toEqual([['0','2','4'],['1','3']]);
+  const many=Array.from({length:21},(_,i)=>({...visible[0],id:String(i)}));
+  expect(savedGroups(many)).toEqual([]);
+  expect(savedGroups(many.slice(0,20))[0].ids).toHaveLength(20);
 });

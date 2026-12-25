@@ -1,3 +1,6 @@
+import {SavedPlan} from './SavedPlan';
+import {savedGroups} from '@/lib/savedRoute';
+import {discoveryEnabled} from './Distribution';
 import {PersonalIdeas} from './PersonalIdeas';
 import {Footprints as ProfileMap} from './Footprints';
 import { updateSocialAccess } from '@/lib/socialAccess';
@@ -188,7 +191,10 @@ export function SavedPage() {
   const { entryKey, collectionId, view, depth, places, entries, collections, recheck } = useSavedData();
   const selected = useWorkspace(state => state.savedSelection);
   const update = useWorkspace(state => state.update);
-  const [selecting, setSelecting] = useState(() => selected.length > 0 && useWorkspace.getState().savedView.key === entryKey);
+  const [selecting, setSelecting] = useState(() => {
+    const saved = useWorkspace.getState().savedView;
+    return saved.key === entryKey && (selected.length > 0 || saved.selecting === true);
+  });
   const [collection, setCollection] = useState(false);
   const [renaming,rename] = useState<SavedCollection>();
   const [removed,setRemoved] = useState<Pick<SavedItem,'kind'|'id'|'collectionId'>>();
@@ -342,9 +348,14 @@ export function SavedPage() {
   const choose = () => {
     search('');
     setKind(selecting ? '' : 'place');
-    if (selecting) update('savedSelection', []);
+    if (selecting) {
+      update('savedSelection', []);
+      update('savedView',{key:entryKey,query:'',kind:'',depth:entries.depth,scrollTop:window.scrollY});
+    }
     setSelecting(!selecting);
   };
+  const groupsToPlan=discoveryEnabled && selecting && !query && !selected.length && !entries.loading && !entries.error
+    ? savedGroups(displayed.flatMap(row=>row.available && row.kind==='place' && !busy(row)?byId.get(row.id)??[]:[])):[];
   const currentCollection=collections.items.find(group=>group.id===collectionId);
   const collectionAction=renaming?t('Đổi tên bộ sưu tập'):t('Tạo bộ sưu tập');
   const root = useLibraryFocus(true, Boolean(entries.data || entries.error));
@@ -390,6 +401,8 @@ export function SavedPage() {
         </nav>
         <MoreResults page={collections} />
       </section>}
+      {groupsToPlan.slice(0,2).map(group=><SavedPlan key={group.ids[0]} group={group} origin="saved"
+        onPreview={()=>update('savedView',{key:entryKey,query,kind,depth:entries.depth,scrollTop:window.scrollY,selecting:true})}/>)}
       <h2>{selecting ? t("Chọn địa điểm cho chuyến đi") : t("Mục đã lưu")}</h2>
       <Message loading={entries.loading} error={entries.error} retry={entries.refresh} />
       <Message error={places.error} retry={places.refresh} />

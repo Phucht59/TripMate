@@ -2,16 +2,22 @@ import type { Page } from './api';
 
 // Only the public facts used by pickers, guide stops and the map need all pages.
 // Search results stay paged and keep their own cursor.
-export async function collectCatalog<T>(first: Page<T>, next: (cursor: string) => Promise<Page<T>>) {
-  const items = [...first.items];
+export type Selection<T> = { ids: string[]; identify: (row:T)=>string };
+export async function collectCatalog<T>(first: Page<T>, next: (cursor: string) => Promise<Page<T>>, selection?:Selection<T>) {
+  const missing = new Set(selection?.ids);
+  const take = (page:Page<T>) => selection ? page.items.filter(row=>missing.delete(selection.identify(row))) : [...page.items];
+  const items = take(first);
   const seen = new Set<string>();
   let page = first;
-  while (page.nextCursor !== null) {
+  while (page.nextCursor !== null && (!selection || missing.size)) {
+    // A draft only needs the selected destinations. If the bounded lookup
+    // is inconclusive, disable submission rather than reporting an unsave.
+    if(selection && seen.size>=2)throw new Error('Chưa kiểm tra được các điểm đã lưu.');
     const cursor = page.nextCursor;
     if (!cursor || seen.has(cursor)) throw new Error('Không thể tải hết danh mục địa điểm.');
     seen.add(cursor);
     page = await next(cursor);
-    items.push(...page.items);
+    items.push(...take(page));
   }
   return { items, nextCursor: null };
 }

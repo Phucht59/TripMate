@@ -27,3 +27,22 @@ export function savedRoute(places: CatalogPlace[], days: number) {
   const ends = prior.get(stops.length)?.ends ?? [];
   return stops.map((place, index) => ({ place, day: ends.findIndex(end => index < end) + 1 }));
 }
+
+type Location=Pick<CatalogPlace,'id'|'destination'|'region'>;
+export type SavedGroup={region:string;destination:string;ids:string[]};
+
+// Only canonical destinations from the current view. No inferred proximity.
+export function savedGroups(places:Location[],anchor?:string):SavedGroup[]{
+  const groups=new Map<string,SavedGroup>();
+  const seen=new Set<string>();
+  for(const {id,region,destination} of places){
+    if(!id || seen.has(id) || !region?.trim() || !destination?.trim())continue;
+    seen.add(id);
+    const key=JSON.stringify([region,destination]);
+    const group=groups.get(key)??{region,destination,ids:[]};
+    group.ids.push(id);
+    groups.set(key,group);
+  }
+  return [...groups.values()].filter(g=>g.ids.length>=2 && g.ids.length<=20 && (!anchor || g.ids.includes(anchor)))
+    .sort((a,b)=>b.ids.length-a.ids.length);
+}

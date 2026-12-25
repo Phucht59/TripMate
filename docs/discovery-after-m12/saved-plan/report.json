@@ -1,0 +1,274 @@
+{
+  "stage": "itinerary",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "prompt",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        114,
+        366,
+        712
+      ]
+    },
+    {
+      "name": "draft",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "library-320",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "day-320",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "library-360",
+      "width": 360,
+      "overflow": 0
+    },
+    {
+      "name": "day-360",
+      "width": 360,
+      "overflow": 0
+    },
+    {
+      "name": "library-768",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "name": "day-768",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "name": "library-1280",
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "name": "day-1280",
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "name": "library-1440",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "name": "day-1440",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "name": "library-1528",
+      "width": 1528,
+      "overflow": 0
+    },
+    {
+      "name": "day-1528",
+      "width": 1528,
+      "overflow": 0
+    },
+    {
+      "name": "library-390",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "day-390",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "removed",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "preview": {
+    "noWrites": true,
+    "keyboard": true,
+    "noLibraryRead": true,
+    "skip": true,
+    "related": true,
+    "libraryBack": true,
+    "crossTab": true,
+    "expired": true
+  },
+  "viewports": [
+    {
+      "width": 320,
+      "dark": false,
+      "larger": true,
+      "covered": 0,
+      "clipped": 0,
+      "cost": {
+        "db": {
+          "keys": 4,
+          "queries": 2,
+          "results": 7,
+          "found": 4,
+          "missing": 0,
+          "writes": 0
+        },
+        "calls": 2,
+        "saved": 1,
+        "places": 0
+      }
+    },
+    {
+      "width": 360,
+      "dark": true,
+      "larger": false,
+      "covered": 0,
+      "clipped": 0,
+      "cost": {
+        "db": {
+          "keys": 4,
+          "queries": 2,
+          "results": 7,
+          "found": 4,
+          "missing": 0,
+          "writes": 0
+        },
+        "calls": 2,
+        "saved": 1,
+        "places": 0
+      }
+    },
+    {
+      "width": 768,
+      "dark": false,
+      "larger": true,
+      "covered": 0,
+      "clipped": 0,
+      "cost": {
+        "db": {
+          "keys": 4,
+          "queries": 2,
+          "results": 7,
+          "found": 4,
+          "missing": 0,
+          "writes": 0
+        },
+        "calls": 2,
+        "saved": 1,
+        "places": 0
+      }
+    },
+    {
+      "width": 1280,
+      "dark": true,
+      "larger": false,
+      "covered": 0,
+      "clipped": 0,
+      "cost": {
+        "db": {
+          "keys": 4,
+          "queries": 2,
+          "results": 7,
+          "found": 4,
+          "missing": 0,
+          "writes": 0
+        },
+        "calls": 2,
+        "saved": 1,
+        "places": 0
+      }
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "larger": false,
+      "covered": 0,
+      "clipped": 0,
+      "cost": {
+        "db": {
+          "keys": 4,
+          "queries": 2,
+          "results": 7,
+          "found": 4,
+          "missing": 0,
+          "writes": 0
+        },
+        "calls": 2,
+        "saved": 1,
+        "places": 0
+      }
+    },
+    {
+      "width": 1528,
+      "dark": false,
+      "larger": false,
+      "covered": 0,
+      "clipped": 0,
+      "cost": {
+        "db": {
+          "keys": 4,
+          "queries": 2,
+          "results": 7,
+          "found": 4,
+          "missing": 0,
+          "writes": 0
+        },
+        "calls": 2,
+        "saved": 1,
+        "places": 0
+      }
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "larger": false,
+      "covered": 0,
+      "clipped": 0,
+      "cost": {
+        "db": {
+          "keys": 4,
+          "queries": 2,
+          "results": 7,
+          "found": 4,
+          "missing": 0,
+          "writes": 0
+        },
+        "calls": 2,
+        "saved": 1,
+        "places": 0
+      }
+    }
+  ],
+  "manual": {
+    "db": {
+      "keys": 4,
+      "queries": 2,
+      "results": 7,
+      "found": 4,
+      "missing": 0,
+      "writes": 0
+    },
+    "calls": 2,
+    "saved": 1,
+    "places": 0
+  },
+  "confirm": {
+    "writes": 1,
+    "scheduled": 1,
+    "idea": 1,
+    "retry": true,
+    "duplicates": 2
+  },
+  "stale": {
+    "status": 403,
+    "receipts": 0
+  }
+}

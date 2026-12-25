@@ -15,7 +15,8 @@ import { DepartureDates } from './DepartureDates';
 import { ProposalPhoto } from './ProposalPhoto';
 import { SlotChange } from './SlotChange';
 import type { StopSource } from './AddPlaceToTrip';
-import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
+import { useSavedSignal } from '@/lib/savedSignal';
+import { useDisconnected, usePageHidden, usePageVisibility } from '@/lib/pageVisibility';
 import { useTripGrantSignal } from '@/lib/chatSignal';
 import { useSession } from '@/lib/session';
 import { RouteMerge } from './RouteMerge';
@@ -24,7 +25,7 @@ import { hasCoordinates } from '@/lib/placeCoordinates';
 import type { guideDetail } from '@tripmate/api-contract/social';
 import { useTranslate,useLanguage } from '@/lib/language';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
-import { Activity, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { Activity, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, CalendarDays, UserRoundPlus, SlidersHorizontal, WifiOff, Camera, Check, ChevronDown, Images, LockKeyhole, MapPin, RotateCw, Search, NotebookPen, Plus, Share2, Wallet } from 'lucide-react';
 import type { z } from 'zod';
@@ -308,7 +309,8 @@ function TripForm({ source }: { source?: RouteSource }) {
   const drafts = useWorkspace(state => state.tripDrafts);
   const [draft] = useState(() => drafts.get(key));
   const language=useLanguage(s=>s.language);
-  const [selection, setSelection] = useState<string[]>(draft?.selection ?? source?.placeIds ?? state?.selected ?? []);
+  const plan=useWorkspace(s=>mode==='saved' && typeof state?.savedPlan==='string'?s.savedPlans.get(state.savedPlan):undefined);
+  const [selection, setSelection] = useState<string[]>(draft?.selection ?? source?.placeIds ?? plan ?? state?.selected ?? []);
   const fromToday = mode === 'saved' ? params.get('trip') : null;
   const [choice, setTarget] = useState(draft?.choice ?? '');
   const target = mode === 'blank' ? '' : fromToday || choice;
@@ -320,7 +322,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const [asIdea,keepIdea]=useState(draft?.asIdea??Boolean(manual?.idea));
   const [includeFirst, setIncludeFirst] = useState(draft?.includeFirst ?? true);
   const origin = useTripOrigin();
-  const [undated, setUndated] = useState(draft?.undated ?? Boolean(source || manual?.idea));
+  const [undated, setUndated] = useState(draft?.undated ?? Boolean(source || plan || manual?.idea));
   const weekend=useWorkspace(store=>weekendDemo && mode==='blank'?store.weekends.get(state?.weekend):undefined);
   const [agenda,setAgenda]=useState<Agenda|undefined>(draft?draft.agenda:weekend?.suggested);
   const firstStop: StopSource | undefined = weekend?.place ?? (state?.place?.id ? state.place : manual);
@@ -330,8 +332,16 @@ function TripForm({ source }: { source?: RouteSource }) {
   const [start, setStart] = useState(draft?.start ?? weekend?.query.start ?? '');
   const [end, setEnd] = useState(draft?.end ?? weekend?.query.end ?? '');
   const length = start && end && end >= start ? (Date.parse(end) - Date.parse(start))/86400000 + 1 : 0;
-  const saved = useResource(mode === 'saved' ? '/v1/saved?kind=place' : null, fetchCatalog<{ id: string; available: boolean }>);
-  const places = useResource(mode !== 'blank' ? '/v1/places' : null, fetchCatalog<CatalogPlace>);
+  const background=usePageHidden();
+  const readSaved=useCallback((path:string,signal:AbortSignal)=>fetchCatalog<{id:string;available:boolean}>(path,signal,
+    plan?{ids:plan,identify:row=>row.id}:undefined),[plan]);
+  const readPlaces=useCallback((path:string,signal:AbortSignal)=>fetchCatalog<CatalogPlace>(path,signal,
+    plan?{ids:plan,identify:row=>row.id}:undefined),[plan]);
+  const saved = useResource(mode === 'saved' && !(plan && background) ? '/v1/saved?kind=place' : null, readSaved);
+  const places = useResource(mode !== 'blank' ? '/v1/places' : null, readPlaces);
+  useSavedSignal(!!plan && !background,path=>{
+    if(plan?.some(id=>path==='/v1/saved/place/'+id))saved.refresh();
+  });
   const tooLong = !target && !undated && length > maxTripDays;
   const dates = useTripDates(!target && !undated && !tooLong ? start : '', end, mode !== 'blank' && !fromToday);
   const { existing } = dates;
@@ -343,7 +353,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const selectedTrip=labels.find(row=>row.item.id===target);
   const removed=selection.filter(id=>!chosen.some(item=>item.id===id));
   const [showPast,setShowPast]=useState(false);
-  const [planning, setPlanning] = useState(draft?.planning ?? Boolean(source));
+  const [planning, setPlanning] = useState(draft?.planning ?? Boolean(source || plan));
   const suggested=source?.sequence?.kind==='itinerary'?source.sequence.stops:undefined;
   const [duration, setDuration] = useState(draft?.duration??suggested?.at(-1)?.day);
   const [moves, setMoves] = useState<Record<string, number>>(()=>draft?.moves ?? Object.fromEntries((suggested??[]).map(row=>[row.placeId,row.day!])));
@@ -429,7 +439,7 @@ function TripForm({ source }: { source?: RouteSource }) {
     const result = await write.run({form: new FormData(form), createdAt: Date.now()});
     if (result && form.isConnected) {
       openCreated(result);
-      if (mode === 'saved') update('savedSelection', []);
+      if (mode === 'saved' && !plan) update('savedSelection', []);
       if (inviteAfter && mode === 'blank') {
         navigate('/trips/' + result.id + '/members', {replace:!!origin,state:{inviteHandle:'',tripOrigin:origin?.origin}});
         return;
@@ -502,8 +512,12 @@ function TripForm({ source }: { source?: RouteSource }) {
       ? <button type="button" className="tm-icon-button" aria-label={t("Đã lưu")} onClick={() => navigate(-1)}><ArrowLeft size={20}/></button>
       : source
       ? <button type="button" className="tm-icon-button" aria-label={t("Về bài viết")} onClick={() => navigate(-1)}><ArrowLeft size={20}/></button>
-      : <Link to={state?.fromExplore ? '/explore' : fromToday ? '/today' : '/trips'} state={fromToday ? {todayTrip:fromToday} : undefined} aria-label={state?.fromExplore ? t("Quay lại Khám phá") : fromToday ? t("Về Hôm nay") : t("Về Chuyến đi")}><ArrowLeft size={20}/></Link>}<h1>{source ? t("Lên lịch từ bài viết") : fromToday ? t("Thêm từ Đã lưu") : t("Tạo chuyến đi")}</h1></header>
+      : <Link to={state?.fromExplore ? '/explore' : fromToday ? '/today' : '/trips'} state={fromToday ? {todayTrip:fromToday} : undefined} aria-label={state?.fromExplore ? t("Quay lại Khám phá") : fromToday ? t("Về Hôm nay") : t("Về Chuyến đi")}><ArrowLeft size={20}/></Link>}<h1>{source ? t("Lên lịch từ bài viết") : fromToday ? t("Thêm từ Đã lưu") : plan && !target ? t("Lịch nháp từ Đã lưu") : t("Tạo chuyến đi")}</h1></header>
     <div className="tm-screen-body tm-explore tm-stack tm-trip-create" data-mode={mode}>
+      {plan && !target && <div className="tm-saved-draft-intro">
+        <small>{t('Bạn có thể đổi ngày hoặc giữ từng điểm làm ý tưởng. Chuyến đi chỉ được tạo khi bạn xác nhận.')}</small>
+      </div>}
+      {mode==='saved' && state?.savedPlan && !plan && !draft && <p role="status">{t('Phương án đã hết phiên.')}</p>}
       {source ? <>
         <Message error={places.error} loading={places.loading} retry={places.refresh} />
         {places.data && <div className="tm-route-intro">
@@ -528,7 +542,10 @@ function TripForm({ source }: { source?: RouteSource }) {
         </details>}
         {mode === 'saved' && <>
           <Message error={saved.error ?? places.error} loading={saved.loading || places.loading} retry={() => { saved.refresh(); places.refresh(); }}/>
-          {available.length > 0 && <PlacePicker choices={available} selected={selection} change={setSelection} max={20} />}
+          {available.length > 0 && (plan ? <details className="tm-journey-settings">
+            <summary>{t("Chọn điểm dừng")} · {chosen.length}</summary>
+            <PlacePicker choices={available} selected={selection} change={setSelection} max={20} />
+          </details> : <PlacePicker choices={available} selected={selection} change={setSelection} max={20} />)}
           {complete && !target && !span && <p className="tm-muted">{chosen.length} {t("địa điểm sẽ vào mục Ý tưởng để bạn xếp lịch sau.")}</p>}
           {saved.data && places.data && removed.length>0 && <section className="tm-stack" role="status">
             <strong>{t('Không còn trong Đã lưu')} · {removed.length}</strong>
@@ -536,7 +553,7 @@ function TripForm({ source }: { source?: RouteSource }) {
             <small>{t('Chưa thêm điểm nào vào chuyến. Những ngày đã chọn cho các điểm khác vẫn được giữ.')}</small>
             <button type="button" className="tm-inline-action" onClick={() => setSelection(chosen.map(place => place.id))}>{t("Bỏ các điểm không còn trong Đã lưu")}</button>
           </section>}
-          {saved.data && places.data && !available.length && <Empty>{t("Chưa có địa điểm đã lưu.")} <Link to="/saved">{t("Mở Đã lưu")}</Link></Empty>}
+          {saved.data && places.data && !available.length && !removed.length && <Empty>{t("Chưa có địa điểm đã lưu.")} <Link to="/saved">{t("Mở Đã lưu")}</Link></Empty>}
         </>}
         {mode !== 'blank' && !fromToday && (!source || existing.error || existing.cursor || existing.items.some(entry => entry.available &&
           entry.trip.state === 'OPEN' && ['OWNER','EDITOR'].includes(entry.role))) && <><label className="tm-route-target"><span>{t("Thêm địa điểm vào")}</span>
@@ -612,7 +629,7 @@ function TripForm({ source }: { source?: RouteSource }) {
             </select></label>
           </details>
         </>}
-        {target ? <RouteMerge key={target} selection={selection} refreshSaved={saved.refresh} days={mergeDays} setDays={setMergeDays} onSaved={forget} target={target} postId={source?.id} places={chosen} complete={complete} showTitle={!!fromToday}/> : <>
+        {target ? <RouteMerge key={target} fromPlan={!!plan} selection={selection} refreshSaved={saved.refresh} days={mergeDays} setDays={setMergeDays} onSaved={forget} target={target} postId={source?.id} places={chosen} complete={complete} showTitle={!!fromToday}/> : <>
           <Message error={write.error} />
           <div className="tm-create-footer">
             <button className="tm-button tm-primary tm-create-submit" disabled={write.pending || tooLong || !!agendaProblem || invalidDay || (mode !== 'blank' && !complete)}>

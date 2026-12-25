@@ -10,8 +10,8 @@ import { useLanguage, useTranslate } from '@/lib/language';
 import { useWorkspace } from '@/state/workspace';
 import { applyTrip, type TripResult } from './journey';
 
-export function RouteMerge({ target, selection, refreshSaved, places, postId, complete, showTitle, days, setDays, onSaved }: {
-  selection: string[]; refreshSaved: () => void;
+export function RouteMerge({ fromPlan, target, selection, refreshSaved, places, postId, complete, showTitle, days, setDays, onSaved }: {
+  fromPlan?: boolean; selection: string[]; refreshSaved: () => void;
   days: Record<string, number>; setDays: (days: Record<string, number>) => void; onSaved: () => void;
   target: string; places: CatalogPlace[]; postId?: string; complete: boolean; showTitle: boolean;
 }) {
@@ -126,7 +126,7 @@ export function RouteMerge({ target, selection, refreshSaved, places, postId, co
         }
         onSaved();
         if (!form?.isConnected) return;
-        if (!postId) useWorkspace.getState().update('savedSelection',[]);
+        if (!postId && !fromPlan) useWorkspace.getState().update('savedSelection',[]);
         const day = additions.map(place=>days[place.id]).find(Boolean);
         navigate(planner + (day ? (first ? '?day='+date(day) : '?dayIndex='+day) : '?ideas=1'), {replace:true});
       }}>{t("Thêm vào chuyến đi")}</button>}

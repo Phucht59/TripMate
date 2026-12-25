@@ -1,3 +1,4 @@
+import {SavedPlan,useSavedPlan} from './SavedPlan';
 import catalogImages from './catalog-images.json';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Ellipsis, ArrowRight, BookOpen, Camera, MapPin, CircleHelp } from 'lucide-react';
@@ -90,6 +91,7 @@ function EditorsSelection({places,focus,suggestions,explain}:{explain?:Props['ex
 }
 
 export function DiscoveryGrid(props:Props) {
+  const offer=useSavedPlan(props.places,!props.pin);
   const [compact,setCompact]=useState(()=>matchMedia('(max-width:767px)').matches);
   useLayoutEffect(()=>{
     const query=matchMedia('(max-width:767px)');
@@ -110,12 +112,16 @@ export function DiscoveryGrid(props:Props) {
   const single=props.places.length===1 && props.searching;
   const destination=single && cards.length===1 && !props.pin && !props.places[0].match?props.places[0]:undefined;
   const suggestion=destination?.feature;
-  return <>{!!feature.length && <EditorsSelection explain={props.explain} suggestions={props.suggestions} places={feature} focus={props.focusPin}/>}<div className="tm-moments" data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
+  const plan=offer && <SavedPlan group={offer} origin="explore"/>;
+  return <>{!!feature.length && <EditorsSelection explain={props.explain} suggestions={props.suggestions} places={feature} focus={props.focusPin}/>}
+    {offer && feature[0]?.id===offer.anchor && plan}
+    <div className="tm-moments" data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
     {cards.map((card,index)=>{
       const cover = card.kind==='guide' ? card.value.cover : null;
       const unique = cover && !covers.has(cover) ? cover : undefined;
       if (unique) covers.add(unique);
       return <Moment suggestion={props.suggestions?card as Suggestion:undefined} explain={props.explain} reason={props.reasons?.get(card.kind+'-'+card.value.id)} key={card.kind+':'+card.value.id} card={card} query={props.query} cover={unique} index={index}
+        plan={offer?.anchor===card.value.id && card.kind==='place'?plan:null}
         albumCovers={albumCovers}
         active={props.pin===card.value.id} add={single ? props.add : undefined} focus={props.focusPin} denied={props.reloadPosts}/>;
     })}
@@ -131,8 +137,8 @@ export function DiscoveryGrid(props:Props) {
   </div></>;
 }
 
-function Moment({suggestion,explain,reason,card,query,index,active,focus,denied,cover,add,albumCovers}:{
-  albumCovers:Set<string>;
+function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,denied,cover,add,albumCovers}:{
+  plan:React.ReactNode;albumCovers:Set<string>;
   suggestion?:Suggestion;explain?:Props['explain'];reason?:string;card:Item;query:string;index:number;active:boolean;focus:(id:string)=>void;denied:()=>void;cover?:string;add?:(place:CatalogPlace)=>void;
 }) {
   const t = useTranslate();
@@ -213,6 +219,7 @@ function Moment({suggestion,explain,reason,card,query,index,active,focus,denied,
         aria-label={t('Xem trên bản đồ')+' · '+label+(label===place.destination?'':' · '+place.destination)} aria-pressed={active}>
         <MapPin size={15}/>{place.destination}
       </button>}
+      {plan}
     </div>
   </article>;
 }

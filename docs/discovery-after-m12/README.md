@@ -14,7 +14,7 @@ Chỉ dùng dự án demo-tripmate-foundation và dịch vụ cục bộ. Thêm 
 
 **Trạng thái** Có thể duyệt luồng kỹ thuật trên máy. Chưa nghiệm thu chất lượng với người dùng thật. Bản chính thức [heytripmate.me](https://heytripmate.me/explore) vẫn là [M12](../M0/evidence/m12/production.md). Các phần DISC không được bật trên máy chủ thật. Không push Git, không mua tài nguyên.
 
-[Goal](GOAL.md) · [Nhật ký](PROGRESS.md) · [Dọn dữ liệu khi quay lui](RETENTION.md) · [Tìm theo nơi và chủ đề](COVERAGE.md) · [So sánh chi phí](COST.md) · [Thang điểm](SCORING.md) · [Chấm độc lập](LABELS.md) · [Kiểm tra trùng mẫu](ISOLATION.md) · [Giãn thẻ có ảnh cắt](CROPS.md) · [Ảnh tương tự và khoảng cách](CONNECTIONS.md) · [Thử cặp lưu cùng](TOGETHER.md) · [Kiểm chứng](QA.md)
+[Goal](GOAL.md) · [Nhật ký](PROGRESS.md) · [Dọn dữ liệu khi quay lui](RETENTION.md) · [Tìm theo nơi và chủ đề](COVERAGE.md) · [So sánh chi phí](COST.md) · [Thang điểm](SCORING.md) · [Chấm độc lập](LABELS.md) · [Kiểm tra trùng mẫu](ISOLATION.md) · [Giãn thẻ có ảnh cắt](CROPS.md) · [Ảnh tương tự và khoảng cách](CONNECTIONS.md) · [Thử cặp lưu cùng](TOGETHER.md) · [Lịch nháp từ điểm đã lưu](SAVED-PLAN.md) · [Kiểm chứng](QA.md)
 
 Muốn thử chấm mù, chạy `node --experimental-strip-types scripts/disc/review-demo.mjs disc-review-next` từ src. [Cách mở, chấm và so sánh kết quả](LABELS.md). Bộ 25 bài minh họa dùng ảnh có quyền, chưa có phiếu độc lập.
 
@@ -60,7 +60,7 @@ pwsh -NoProfile -Command {
 }
 ```
 
-Thay album bằng mixed, crops, composition, editions, ui, intent, privacy, retention, orphans, marketing, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, connections, together, coverage, authors, groups, lookup, restore, scale, parallel, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
+Thay album bằng mixed, crops, composition, editions, ui, intent, privacy, retention, orphans, marketing, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, connections, together, itinerary, coverage, authors, groups, lookup, restore, scale, parallel, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
 
 ## Luồng dữ liệu và cách ngắt
 

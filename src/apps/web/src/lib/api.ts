@@ -3,7 +3,7 @@ import './schema-runtime';
 import { bookmarkRepresentation, heartState, shelfRepresentation } from '@tripmate/api-contract/social';
 import { messageHeadRepresentation, shortcutRepresentation, storyPortraitRepresentation } from '@tripmate/api-contract/connection';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { collectCatalog, createPlaceCache, publicPlacePath } from './catalog';
+import { type Selection, collectCatalog, createPlaceCache, publicPlacePath } from './catalog';
 import { tilePhotoRepresentation, feedPhotoRepresentation, openingRepresentation, photoCheckRepresentation, postRepresentation } from '@tripmate/api-contract/social';
 import { errorEnvelope, pageSize } from '@tripmate/api-contract';
 import { useSession } from './session';
@@ -279,7 +279,7 @@ function readResource<T>(path: string, signal: AbortSignal) {
 type Resource<T> = { key: string; revision: number; data?: T; receivedAt?:number; error?: Error };
 export type Page<T> = { items: T[]; nextCursor: string | null };
 
-export async function fetchCatalog<T>(path: string, signal: AbortSignal) {
+export async function fetchCatalog<T>(path: string, signal: AbortSignal, selection?: Selection<T>) {
   const generation = useSession.getState().generation;
   const load = (cursor?: string) => {
     const url = new URL(path, 'https://local.invalid');
@@ -290,7 +290,7 @@ export async function fetchCatalog<T>(path: string, signal: AbortSignal) {
       ? api<Page<T>>(url.pathname + url.search, { signal, generation, auth: 'never' })
       : readResource<Page<T>>(url.pathname + url.search, signal);
   };
-  return collectCatalog(await load(), load);
+  return collectCatalog(await load(), load, selection);
 }
 
 export function useCatalog<T>(enabled = true) {

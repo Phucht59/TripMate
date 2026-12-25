@@ -1,3 +1,5 @@
+import {SavedPlan,useSavedPlan} from './SavedPlan';
+import type {CatalogPlace} from '@/components/tripmate/PlacePicker';
 import {discoveryReason} from './discoveryReason';
 import type {PlacePanel} from '@/state/workspace';
 import {useEffect,useState} from 'react';
@@ -17,9 +19,10 @@ import {storyUrl} from './PlaceStory';
 import {photoCaption} from './PostCard';
 
 type Entry=Suggestion & {until?:number};
-export function PlaceDiscovery({placeId,signedIn,panel,select}:{
-  placeId:string;signedIn:boolean;panel?:PlacePanel;select:(next?:PlacePanel)=>void;
+export function PlaceDiscovery({place,signedIn,panel,select}:{
+  place:CatalogPlace;signedIn:boolean;panel?:PlacePanel;select:(next?:PlacePanel)=>void;
 }){
+  const placeId=place.id;
   const t=useTranslate();
   const surface=panel?.surface,session=panel?.session;
   const [denied,discard]=useState<string[]>([]);
@@ -41,6 +44,9 @@ export function PlaceDiscovery({placeId,signedIn,panel,select}:{
     return ()=>clearTimeout(timer);
   },[expiry,session,select,surface]);
   const rows=page.data?.items.filter(x=>!denied.includes(x.display))??[];
+  const anchorAllowed=!choices.value?.dismissed?.includes('place:'+placeId) && !choices.evaluate(place.name+' '+place.category).hidden;
+  const offer=useSavedPlan([...(anchorAllowed?[place]:[]),...rows.flatMap(r=>r.kind==='place'?[r.value]:[])],
+    ready && signedIn && surface==='related');
   const current=rows.find(item=>item.display===why);
   return <section className="tm-place-links" aria-label={t('Khám phá thêm')}>
     <div className="tm-actions">
@@ -76,6 +82,7 @@ export function PlaceDiscovery({placeId,signedIn,panel,select}:{
             onClick={()=>explain(item.display)}><Ellipsis size={18}/></button>
         </article>;
       })}</div>
+      {offer && <SavedPlan group={offer} origin="place"/>}
       {current && <DiscoveryActions key={current.display} item={current} choices={choices} close={()=>explain(undefined)}
         changed={run=>{setUndo(run?{run}:undefined);refresh()}}/>}
     </>}

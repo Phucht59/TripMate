@@ -264,3 +264,7 @@ Còn rủi ro về chi phí lọc OR khi mất cache và độ lệch theo thứ
 ### 25/12/2026 · DISC-02, DISC-03, DISC-04, DISC-06, DISC-07, DISC-08 · K10, K11 · từ 09838253
 
 [Sửa tín hiệu từ nguồn ẩn và thử lưu chung](TOGETHER.md). Hai tài khoản thử qua API và Edge, đo lại trên 15 nơi và 6 kịch bản sinh. Kiểm định kỳ giúp khi tuyến ổn định nhưng còn rủi ro khi nhu cầu đổi đột ngột. Phần cặp lưu chung tách khỏi máy chủ. Để tái hiện, chạy hai ca together và feedback, đo bằng measure-together.mjs theo [hướng dẫn](README.md). Còn thiếu nguồn đồng thuận riêng, đánh giá người dùng và nhãn độc lập. Không dùng tài khoản thật, không push, không phát hành.
+
+### 25/12/2026 · DISC-04, DISC-06, DISC-08 · K16, K19 · từ 37d3f6b7
+
+[Lịch nháp từ điểm cùng nơi](SAVED-PLAN.md) có ở Khám phá, Trải nghiệm liên quan và Đã lưu. Chạy ca itinerary theo [hướng dẫn](README.md). Đã kiểm tra khi quay lại, bỏ lưu giữa chừng, hai điểm trùng, lỗi 403, thử lại cùng mã thao tác và so chi phí với chọn thủ công. Đối chiếu qua HTTPS, web và API chính thức cùng trả bản 74430604. Không phát hành DISC hoặc push. Còn thiếu đánh giá độc lập và số đo ngoài giả lập.
