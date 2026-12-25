@@ -59,7 +59,7 @@ if(smart){
 }
 await save('vercel.json',{framework:null, buildCommand:'',
   ...(smart?{functions:{'api/index.mjs':{maxDuration:60,
-    includeFiles:'{vision/**,node_modules/onnxruntime-node/package.json,node_modules/onnxruntime-node/dist/**,node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**,node_modules/onnxruntime-common/package.json,node_modules/onnxruntime-common/dist/**,node_modules/@vercel/functions/**}',
+    includeFiles:'{vision/**,node_modules/onnxruntime-*/package.json,node_modules/onnxruntime-*/dist/**,node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**,node_modules/@vercel/functions/**}',
     excludeFiles:'node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32,linux/arm64}/**'}},
     crons:[{path:'/api/discovery-maintenance',schedule:'30 19 * * *'}]}:{}),
   installCommand:smart?'ONNXRUNTIME_NODE_INSTALL=skip npm ci --omit=dev --no-audit --no-fund && node check-engine.mjs':'npm ci --omit=dev --no-audit --no-fund',
