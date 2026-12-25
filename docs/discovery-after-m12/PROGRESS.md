@@ -268,3 +268,7 @@ Còn rủi ro về chi phí lọc OR khi mất cache và độ lệch theo thứ
 ### 25/12/2026 · DISC-04, DISC-06, DISC-08 · K16, K19 · từ 37d3f6b7
 
 [Lịch nháp từ điểm cùng nơi](SAVED-PLAN.md) có ở Khám phá, Trải nghiệm liên quan và Đã lưu. Chạy ca itinerary theo [hướng dẫn](README.md). Đã kiểm tra khi quay lại, bỏ lưu giữa chừng, hai điểm trùng, lỗi 403, thử lại cùng mã thao tác và so chi phí với chọn thủ công. Đối chiếu qua HTTPS, web và API chính thức cùng trả bản 74430604. Không phát hành DISC hoặc push. Còn thiếu đánh giá độc lập và số đo ngoài giả lập.
+
+### 25/12/2026 · DISC-02, DISC-06, DISC-07, DISC-08 · K12, K18, K22 · từ bdde032b
+
+[Đo 105 vị trí](LONG-ALBUM.md) với nhóm đã có từ gói kiểm trùng, chặn nguồn công khai sai cấu trúc, chạy lại ca oversized và orphans. Xét thêm khung thứ sáu có lợi khi mục tiêu là ảnh đơn duy nhất giữa nhiều lần lặp. Khi có nhiều ảnh đơn không liên quan, cách này có thể tệ hơn. Chỉ dùng năm khung trong bộ so sánh chính. Tiếp tục cần ảnh đủ quyền đa dạng hơn và nhãn độc lập về bìa. Không tăng giới hạn API, không phát hành.

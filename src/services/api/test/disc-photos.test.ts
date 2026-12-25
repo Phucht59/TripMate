@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {attachedPhoto,currentPhotos,attachmentIds} from '../src/disc/outbox.ts';
+import {attachedPhoto,currentPhotos,attachmentIds,permitted} from '../src/disc/outbox.ts';
 import sharp from 'sharp';
 import {analysePhotos,canReuse} from '../src/disc/photos.ts';
 const frame=(light:number)=>sharp({create:{width:256,height:256,channels:3,background:{r:light,g:light,b:light}}}).webp().toBuffer();
@@ -71,4 +71,15 @@ it('K22 limits attachment lookups to post files before constructing references',
   for(const mediaIds of [[...ids,'f'],['a/b'],[null],'a']){
     expect(attachmentIds('post',{mediaIds})).toBeUndefined();
   }
+});
+
+it('K18 rejects malformed public sources before worker and reader attachment lookups',()=>{
+  const post={uid:'author',visibility:'public'};
+  const ids=Array.from({length:105},(_,i)=>'asset-'+i);
+  expect(permitted('post',{...post,mediaIds:ids.slice(0,5)})).toBe(true);
+  expect(permitted('post',{...post,mediaIds:ids})).toBe(false);
+  expect(permitted('post',{...post,mediaIds:['bad/path']})).toBe(false);
+  expect(permitted('post',{...post,mediaIds:['a','a']})).toBe(false);
+  expect(permitted('post',{...post,mediaIds:['a'],albumKey:'trip'})).toBe(false);
+  expect(permitted('post',{...post,visibility:'private'})).toBe(false);
 });

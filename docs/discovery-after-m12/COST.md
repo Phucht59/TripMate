@@ -165,3 +165,7 @@ Trong [1.024 lượt tuần tự](authors-scale/report.json) riêng, p95 lúc x�
 [So sánh cùng ba điểm Hội An](saved-plan/report.json) từ khi bấm nút tới 450 ms sau khi hiện lịch nháp hoặc nút tạo chuyến thủ công khả dụng. Ghi nhận trong tiến trình API giả lập, danh mục công khai đã có trong bộ nhớ đệm. Một lần chọn tay và bảy lần Xếp thử đều dùng hai yêu cầu API, gồm một lần đọc danh sách đã lưu. Mỗi lần có 4 khóa tìm thấy, 2 truy vấn trả tổng cộng 7 kết quả, 0 lượt ghi. Không cần gọi AI. Trước khi mở, việc đề nghị trên lưới không đọc thêm danh sách thư viện.
 
 Nếu lặp nguyên điều kiện 1.000 lần xem trước, dự kiến 2.000 yêu cầu API, 4.000 khóa tìm thấy, 2.000 truy vấn trả tổng 7.000 kết quả. Mức chênh so với chọn thủ công là 0 cho các chỉ số này. Không tính tải trang gốc, lưu, xác nhận chuyến, tái kiểm khi đổi tab, chỉ mục quét, tải ảnh hay trường hợp nhiều trang. Không phải hóa đơn. [Cách chạy và giới hạn](SAVED-PLAN.md).
+
+### Lấy mẫu album dài ngoại tuyến
+
+[Ca 105 vị trí](LONG-ALBUM.md) dùng sáu tệp được phép. CPU khởi động mô hình 1.090 ms, suy luận 5 ảnh trong 1.182 ms. Thêm một ảnh khi mô hình còn trong RAM mất 218 ms suy luận, thêm 90.072 byte cho bộ phân tích. Bộ mã hóa báo đỉnh 208.166.912 byte. Nếu lặp đúng 1.000 bộ đầu vào như vậy với 10% cần thêm một ảnh, ước tính cần 5.100 lượt suy luận ảnh và 198.615.200 byte đầu vào, trước khi tính chuẩn bị dữ liệu, bộ nhớ đệm giữa các bài và thời gian khởi động. 10% là giả định. Mặc định không bật lượt bổ sung. Không gọi AI thương mại, không có chi phí suy luận theo lượt mở thẻ.

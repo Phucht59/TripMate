@@ -14,13 +14,13 @@ export const revision=(kind:Source,row:DocumentData)=>kind==='post'?row.revision
 export function permitted(kind:Source,row?:DocumentData):row is DocumentData{
   return !!row && row.visibility==='public' && !row.withdrawn && row.distribute!==false &&
     (kind==='guide'?row.tier==='explore' && !!row.ownerUid:
-      !row.albumKey && !row.groupId && !row.guideId && !!row.uid);
+      !row.albumKey && !row.groupId && !row.guideId && !!row.uid && !!attachmentIds(kind,row));
 }
 export const photoFields=['scope','postId','uid','retiring','removedAt','memoryId','bookingId','storyId','sha256'];
 // Public posts have at most five attachments. Trip albums are separate sources.
 export function attachmentIds(kind:Source,source:DocumentData):string[]|undefined{
   const ids=kind==='post'?source.mediaIds??[]:[];
-  return Array.isArray(ids) && ids.length<=5 && ids.every(id=>entityId.safeParse(id).success)?ids:undefined;
+  return Array.isArray(ids) && ids.length<=5 && new Set(ids).size===ids.length && ids.every(id=>entityId.safeParse(id).success)?ids:undefined;
 }
 export function attachedPhoto(asset:DocumentData|undefined,id:string,owner:string):asset is DocumentData{
   return !!asset && asset.scope==='post' && asset.postId===id && asset.uid===owner &&

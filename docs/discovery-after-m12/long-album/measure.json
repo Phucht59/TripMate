@@ -1,0 +1,358 @@
+{
+  "synthetic": true,
+  "independentLabels": 0,
+  "positions": 105,
+  "tailFrom": 85,
+  "coverage": [
+    {
+      "cycle": 1,
+      "decoys": 0,
+      "cases": 21,
+      "missed": {
+        "even": 20,
+        "first": 0,
+        "gap": 0,
+        "expanded": 0
+      }
+    },
+    {
+      "cycle": 2,
+      "decoys": 0,
+      "cases": 21,
+      "missed": {
+        "even": 20,
+        "first": 0,
+        "gap": 0,
+        "expanded": 0
+      }
+    },
+    {
+      "cycle": 3,
+      "decoys": 0,
+      "cases": 21,
+      "missed": {
+        "even": 20,
+        "first": 0,
+        "gap": 0,
+        "expanded": 0
+      }
+    },
+    {
+      "cycle": 4,
+      "decoys": 0,
+      "cases": 21,
+      "missed": {
+        "even": 20,
+        "first": 0,
+        "gap": 0,
+        "expanded": 0
+      }
+    },
+    {
+      "cycle": 5,
+      "decoys": 0,
+      "cases": 21,
+      "missed": {
+        "even": 20,
+        "first": 20,
+        "gap": 0,
+        "expanded": 0
+      }
+    },
+    {
+      "cycle": 6,
+      "decoys": 0,
+      "cases": 21,
+      "missed": {
+        "even": 20,
+        "first": 20,
+        "gap": 20,
+        "expanded": 0
+      }
+    },
+    {
+      "cycle": 8,
+      "decoys": 0,
+      "cases": 21,
+      "missed": {
+        "even": 20,
+        "first": 19,
+        "gap": 19,
+        "expanded": 0
+      }
+    },
+    {
+      "cycle": 20,
+      "decoys": 0,
+      "cases": 21,
+      "missed": {
+        "even": 20,
+        "first": 20,
+        "gap": 19,
+        "expanded": 0
+      }
+    },
+    {
+      "cycle": 105,
+      "decoys": 0,
+      "cases": 21,
+      "missed": {
+        "even": 20,
+        "first": 20,
+        "gap": 19,
+        "expanded": 19
+      }
+    }
+  ],
+  "distractors": [
+    {
+      "cycle": 8,
+      "decoys": 1,
+      "cases": 21,
+      "missed": {
+        "even": 20,
+        "first": 19,
+        "gap": 19,
+        "expanded": 7
+      }
+    },
+    {
+      "cycle": 8,
+      "decoys": 3,
+      "cases": 21,
+      "missed": {
+        "even": 20,
+        "first": 19,
+        "gap": 19,
+        "expanded": 9
+      }
+    },
+    {
+      "cycle": 8,
+      "decoys": 6,
+      "cases": 21,
+      "missed": {
+        "even": 20,
+        "first": 19,
+        "gap": 19,
+        "expanded": 17
+      }
+    }
+  ],
+  "holdout": [
+    {
+      "seed": 938171,
+      "cases": 1000,
+      "repeats": 1,
+      "noise": 0,
+      "missed": {
+        "even": 950,
+        "first": 926,
+        "gap": 892,
+        "expanded": 0
+      }
+    },
+    {
+      "seed": 938171,
+      "cases": 1000,
+      "repeats": 1,
+      "noise": 3,
+      "missed": {
+        "even": 950,
+        "first": 928,
+        "gap": 897,
+        "expanded": 669
+      }
+    },
+    {
+      "seed": 938171,
+      "cases": 1000,
+      "repeats": 1,
+      "noise": 6,
+      "missed": {
+        "even": 950,
+        "first": 929,
+        "gap": 899,
+        "expanded": 774
+      }
+    },
+    {
+      "seed": 938171,
+      "cases": 1000,
+      "repeats": 2,
+      "noise": 0,
+      "missed": {
+        "even": 908,
+        "first": 868,
+        "gap": 823,
+        "expanded": 823
+      }
+    },
+    {
+      "seed": 938171,
+      "cases": 1000,
+      "repeats": 2,
+      "noise": 3,
+      "missed": {
+        "even": 908,
+        "first": 873,
+        "gap": 829,
+        "expanded": 873
+      }
+    },
+    {
+      "seed": 938171,
+      "cases": 1000,
+      "repeats": 2,
+      "noise": 6,
+      "missed": {
+        "even": 908,
+        "first": 877,
+        "gap": 836,
+        "expanded": 877
+      }
+    },
+    {
+      "seed": 938171,
+      "cases": 1000,
+      "repeats": 4,
+      "noise": 0,
+      "missed": {
+        "even": 824,
+        "first": 755,
+        "gap": 669,
+        "expanded": 669
+      }
+    },
+    {
+      "seed": 938171,
+      "cases": 1000,
+      "repeats": 4,
+      "noise": 3,
+      "missed": {
+        "even": 824,
+        "first": 764,
+        "gap": 682,
+        "expanded": 764
+      }
+    },
+    {
+      "seed": 938171,
+      "cases": 1000,
+      "repeats": 4,
+      "noise": 6,
+      "missed": {
+        "even": 824,
+        "first": 769,
+        "gap": 688,
+        "expanded": 769
+      }
+    }
+  ],
+  "prepared": {
+    "assets": 6,
+    "groups": 6,
+    "bytes": 279680,
+    "ms": 517
+  },
+  "lockedCover": 1,
+  "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+  "log": [
+    {
+      "label": "initial",
+      "positions": [
+        1,
+        27,
+        53,
+        79,
+        105
+      ],
+      "loaded": [
+        1,
+        27,
+        53,
+        79,
+        105
+      ],
+      "bytes": 189608,
+      "reused": 0,
+      "inferred": 5,
+      "cover": 1,
+      "scenes": [
+        "portrait",
+        "portrait",
+        "portrait",
+        "portrait",
+        "portrait"
+      ]
+    },
+    {
+      "label": "ambiguous",
+      "positions": [
+        1,
+        27,
+        53,
+        79,
+        92,
+        105
+      ],
+      "loaded": [
+        92
+      ],
+      "bytes": 90072,
+      "reused": 5,
+      "inferred": 1,
+      "cover": 92,
+      "scenes": [
+        "portrait",
+        "portrait",
+        "portrait",
+        "portrait",
+        "sea",
+        "portrait"
+      ]
+    },
+    {
+      "label": "replay",
+      "positions": [
+        1,
+        27,
+        53,
+        79,
+        92,
+        105
+      ],
+      "loaded": [],
+      "bytes": 0,
+      "reused": 6,
+      "inferred": 0,
+      "cover": 92,
+      "scenes": [
+        "portrait",
+        "portrait",
+        "portrait",
+        "portrait",
+        "sea",
+        "portrait"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "startupMs": 1090,
+      "inferenceMs": 1182,
+      "cpuMs": 3219,
+      "peakBytes": 208166912,
+      "images": 5,
+      "warm": false
+    },
+    {
+      "startupMs": 1,
+      "inferenceMs": 218,
+      "cpuMs": 422,
+      "peakBytes": 208166912,
+      "images": 1,
+      "warm": true
+    }
+  ]
+}

@@ -130,7 +130,7 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
     const body=kind==='post'?postCaption({body:row.body,mediaIds:row.mediaIds??[]}).text:
       [row.title,row.summary,row.tips,...(row.itinerary??[]).map((d:DocumentData)=>d.label)].join(' ');
     const prior=(await item.get()).data();
-    const ids:string[]=row.mediaIds??[];
+    const ids=attachmentIds(kind,row)!;
     const selected=sampleIndices(ids.length,Math.min(limits.images,options.maxImages??limits.images)).map(i=>ids[i]);
     const restricted=language(body).spam>=.5;
     const assets=await media(db,id,owner,restricted?[]:selected);

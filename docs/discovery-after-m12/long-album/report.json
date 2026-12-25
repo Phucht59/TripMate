@@ -1,0 +1,25 @@
+{
+  "stage": "oversized",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "rejected": {
+    "cached": false,
+    "fresh": false,
+    "cost": {
+      "keys": 4,
+      "queries": 0,
+      "results": 0,
+      "found": 3,
+      "missing": 1,
+      "writes": 3
+    },
+    "result": {
+      "result": "revoked"
+    }
+  },
+  "restored": {
+    "listed": true,
+    "photos": 3
+  }
+}

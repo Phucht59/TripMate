@@ -6,13 +6,14 @@ import {assessGuide} from '@tripmate/api-contract/social';
 import {travelText} from '@tripmate/api-contract/search';
 import {discoverPosts} from '../../services/api/src/discovery.ts';
 import {catalog} from '../../services/api/src/catalog.ts';
-import {analyse,language,languageVersion,sampleIndices} from '../../services/api/src/disc/evidence.ts';
+import {analyse,language,languageVersion} from '../../services/api/src/disc/evidence.ts';
 import {analysePhotos,preprocess} from '../../services/api/src/disc/photos.ts';
 import {fromRow,available} from '../../services/api/src/disc/feed.ts';
 import {diversify,standard} from '../../services/api/src/disc/rank.ts';
 import {textSketch} from '../../services/api/src/disc/text.ts';
 import {verifyKey} from './labels.mjs';
 import {hash,save} from './pack.mjs';
+import {frames} from './frames.mjs';
 import {encoder} from './encoder.mjs';
 
 const seed='disc-cold-1';
@@ -65,7 +66,7 @@ export async function benchmark(key,folder,{economy=false}={}){
     for(const row of samples){
       const restricted=language(row.body).spam>=.5;
       if(restricted)stats.skippedPromotion++;
-      const indices=restricted?[]:sampleIndices(row.photos.length,5);
+      const indices=restricted?[]:frames(row.photos.map(name=>key.photoGroups?.[name]??key.pixelKeys?.[name]??key.images[name]??name));
       const entries=indices.map(i=>{
         const name=row.photos[i],checksum=key.images[name];
         if(!/^[a-f0-9]{64}$/.test(checksum))throw Error('missing checksum');
