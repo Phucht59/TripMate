@@ -4,10 +4,12 @@
   "screens": [],
   "errors": [],
   "trial": {
+    "legacyRetained": true,
     "trialViews": 1,
     "repeatIgnored": true,
     "editRetained": true,
     "repostRetained": true,
+    "differentIntroContinuationEligible": true,
     "community": true
   }
 }

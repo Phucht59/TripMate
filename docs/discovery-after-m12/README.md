@@ -18,7 +18,7 @@ Chỉ dùng dự án demo-tripmate-foundation và dịch vụ cục bộ. Thêm 
 
 1. Với -Examples, tài khoản đọc chọn Biển đảo, tài khoản viết chọn Ẩm thực. Cả hai là tài khoản giả lập mới. Đổi sở thích ở Khám phá hoặc tắt cá nhân hóa để so sánh. Bỏ -Examples để mở bản ít dữ liệu, giữ mặc định tắt cá nhân hóa.
 2. Trong Cộng đồng xem bài gắn Đà Lạt với 5 chân dung tổng hợp và 500 tim giả lập. Tìm Huế, Tà Xùa ở Khám phá. Mở album Bãi Sao có ảnh biển ở vị trí 3. Dùng [ảnh mẫu có ghi công](../../src/scripts/disc/fixtures/CREDITS.md) hoặc [danh mục](../../src/apps/web/public/assets/catalog/CREDITS.txt) để thử tự đăng công khai rồi xem bài trước khi máy phân tích xong. [Kiểm tra bìa và Back](mixed/report.json).
-3. Bấm làm mới ở Khám phá. Xem lý do, chạm ảnh vào bài, đọc thảo luận, mở địa điểm, thử lưu nơi, giữ ý tưởng và thêm vào chuyến thử. Kiểm lại đúng đối tượng. Không tự tạo hay sửa lịch khi chưa xác nhận. Xem thêm [ca dấu lưu và chuyến](feedback.json) và [sao chép](consent/report.json).
+3. Bấm làm mới ở Khám phá. Xem lý do, chạm ảnh vào bài, đọc thảo luận, thử [trả lời trực tiếp](thread/linked.png) trên bài công khai, mở địa điểm, thử lưu nơi, giữ ý tưởng và thêm vào chuyến thử. Kiểm lại đúng đối tượng. Không tự tạo hay sửa lịch khi chưa xác nhận. Xem thêm [ca dấu lưu và chuyến](feedback.json) và [sao chép](consent/report.json).
 4. Ẩn mục, hoàn tác, thu hẹp phạm vi bài bên cửa sổ tác giả rồi tải lại. Ở Hạ Long có mục [trải nghiệm liên quan](related/related.png) và [lưu ý đã xác minh](related/notice.png). Lưu ý không có sẵn nếu chưa tạo và duyệt.
 5. Trong cửa sổ duyệt, so các hồ sơ thử, chọn lý do khi thay đổi cấu hình và thử khôi phục. Xem trạng thái hàng chờ, bộ đếm, [chi phí](COST.md) và [kiểm trần 0](limits.json). Có thể chạy lại với -Economy. Ngân sách AI trả phí luôn bằng 0.
 
@@ -33,6 +33,7 @@ npm.cmd test --workspace services/api -- disc
 node --test scripts/disc/*.test.mjs
 node scripts/disc/check-label.mjs
 node scripts/disc/catalog-covers.mjs
+node --experimental-strip-types scripts/disc/measure-text.mjs
 node --experimental-strip-types scripts/disc/compare.mjs
 node --experimental-strip-types scripts/disc/stability.mjs
 node --experimental-strip-types scripts/disc/measure-encoder.mjs
@@ -53,7 +54,7 @@ pwsh -NoProfile -Command {
 }
 ```
 
-Thay album bằng mixed, composition, ui, intent, privacy, marketing, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, restore, scale, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
+Thay album bằng mixed, composition, editions, ui, intent, privacy, marketing, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, restore, scale, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
 
 ## Luồng dữ liệu và cách ngắt
 
@@ -70,6 +71,6 @@ Thay album bằng mixed, composition, ui, intent, privacy, marketing, vision, fe
 
 Các API chỉ đọc thẻ và phản hồi đã xác thực theo hợp đồng [OpenAPI](../../src/packages/api-contract/openapi.json). Client không ghi trực tiếp điểm. Giao diện và API kiểm dự án giả lập độc lập. Dọn biên nhận và tín hiệu học theo giờ trong preview. Hết hạn không được hiểu thành đã xóa vật lý ở mọi thiết bị. Thời hạn dọn nhật ký vận hành, dấu thử và các bản chiếu mồ côi sau xóa tài khoản cần kiểm riêng trước triển khai ngoài máy. Dữ liệu trong bộ chạy thử bị hủy khi tắt emulator.
 
-**Chỉ mục** Dùng rank và createdAt theo từng truy vấn riêng, due cho việc và phản hồi, expires và discExpiry cho dọn. Phân trang backfill theo ID tài liệu. Trước khi đưa ra môi trường được phép cần thử chỉ mục nhóm settings cho discExpiry, miễn lập chỉ mục trường lớn không lọc như photos, buckets và rows, đo Query Explain và chi phí thực. Không sửa chỉ mục hay Rules trực tuyến trong chặng này.
+**Chỉ mục** Dùng rank và createdAt theo từng truy vấn riêng, due cho việc và phản hồi, expires và discExpiry cho dọn. Phân trang backfill theo ID tài liệu. Trước khi đưa ra môi trường được phép cần thử chỉ mục nhóm settings cho discExpiry, miễn lập chỉ mục trường lớn không lọc như photos, buckets, textSketch và rows, đo Query Explain và chi phí thực. Không sửa chỉ mục hay Rules trực tuyến trong chặng này.
 
 **Quay lui** Đóng preview và worker, tắt TRIPMATE_DISC, VITE_TRIPMATE_DISC và gỡ tài khoản duyệt thử. Dùng lại cặp API và giao diện M12. Không xóa nguồn, album, dấu lưu hay chuyến. Khi thử bật lại, hoàn tất đợt quét đang dở rồi tăng epoch và dùng backfill theo từng lô. Không ghi lại các biên nhận phản hồi cũ. Worker kiểm quyền, phiên bản và lease trước khi ghi. Lỗi mô hình có đường dùng quy tắc, tắt cấu hình riêng bằng TRIPMATE_DISC_POLICY=off. Tắt mô hình trong bản chạy mẫu bằng -Economy. [Kết quả ngắt và khôi phục](restore/report.json).

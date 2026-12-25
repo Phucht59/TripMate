@@ -73,3 +73,16 @@ Từ src chạy `node --experimental-strip-types scripts/disc/measure-encoder.mj
 Thời gian toàn chuỗi giảm 62,8% và CPU Python giảm 49,1% trên máy này. Đỉnh bộ nhớ tăng 761.856 byte. CPU cộng thời gian của nhiều luồng, chưa tính Node hay chi phí ngoài tiến trình. Không suy ra số tiền hoặc hiệu quả khi mỗi bài đến cách nhau vài phút. Đổi lại, tiến trình giữ mô hình trong RAM tối đa 15 giây giữa các lượt, tự đóng khi không có việc. Hết thời gian thì khởi động lại. Thử ngưỡng ngắn 150 ms để kiểm dừng và mở lại.
 
 Giữ mô hình và mô tả lớp, không tạo cache ảnh dùng chung trong Python. Mỗi yêu cầu tối đa 6 ảnh, 1 MiB mỗi ảnh, đầu ra tối đa 32 KiB, hạn 45 giây. Từ chối lệnh chồng lấn. Tệp lỗi làm kết thúc tiến trình. Yêu cầu tiếp theo khởi động sạch. Mỗi lần xử lý giữ nguyên kiểm ngân sách, nguồn, phiên bản và quyền. Kết quả trả về từng ảnh trùng nhau trong ba lượt. [Đối chứng theo thứ tự ảnh](stable-warm.json) và [gỡ từng nhóm tín hiệu](compare-warm.json) vẫn đạt. Tắt suy luận bằng -Economy.
+
+## Chi phí đối chiếu văn bản
+
+Từ src chạy `node --experimental-strip-types scripts/disc/measure-text.mjs`. [Trước tối ưu](editions/before.json) và [sau tối ưu](editions/after.json) cùng đo trong Node 24.19.0, xếp cả danh sách ở bộ nhớ. Mỗi cỡ mẫu có 3 lượt làm nóng và 30 lần đo mỗi chế độ, đổi thứ tự qua từng lượt. Tách tạo đặc trưng khỏi thời gian xếp hạng. Một nhóm gồm bốn chuỗi sinh từ cùng 84 từ, chỉ thay một từ. Nhóm tiếp theo dùng chuỗi khác. Mỗi chuỗi mang một tác giả thử riêng.
+
+| Số thẻ | Không so chữ, trung vị | So lặp từng vòng | So một lần mỗi cặp | p95 sau tối ưu | Dung lượng chuỗi đặc trưng |
+|---|---:|---:|---:|---:|---:|
+| 48 | 1,021 ms | 5,50 ms | 1,459 ms | 2,404 ms | 9.216 byte |
+| 80 | 2,833 ms | 15,81 ms | 4,129 ms | 5,246 ms | 15.360 byte |
+
+Trong 19 cặp liền nhau ở 20 vị trí đầu, số cặp chung nhóm giảm từ 15 xuống 0 ở cả hai cỡ mẫu. Hệ thống vẫn giữ các thẻ khác tác giả. Đây là kiểm thử thứ tự với văn bản sinh có cấu trúc, chưa phải phép đo chất lượng cảm nhận. Ở cỡ 80, chi phí trung vị tăng 1,296 ms khi bật so chữ so với tắt trong cùng lượt. Không phát sinh truy vấn theo từng cặp. Mỗi chuỗi đặc trưng dài 192 byte ASCII khi đủ dữ liệu, chưa tính tên trường, giao thức và chỉ mục. Chưa đo hóa đơn thực tế.
+
+Tính ngữ cảnh thảo luận trong worker đọc thêm tối đa 4 tài liệu bình luận cha mỗi lần tổng hợp, cộng kiểm quyền các tác giả bổ sung. API đọc thảo luận không lấy thêm trang để điền đoạn trích. Gửi trả lời trực tiếp cần một lần đọc câu gốc cùng kiểm quyền người đăng. Với bài chữ đang phân phối thử, đối chiếu giới hạn phiên bản cũ thêm tối đa một khóa cho mỗi lượt xử lý nền, không tăng theo lượt xem.

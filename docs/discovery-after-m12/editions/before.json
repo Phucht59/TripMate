@@ -1,0 +1,50 @@
+{
+  "seed": "disc-k04-intro",
+  "synthetic": true,
+  "node": "v24.19.0",
+  "trials": 30,
+  "samples": [
+    {
+      "size": 48,
+      "pairs": {
+        "related": 72,
+        "miss": 0,
+        "unrelated": 1056,
+        "falseHit": 0
+      },
+      "preparationMs": 4.787,
+      "rawSketchBytes": 9216,
+      "without": {
+        "adjacent": 15,
+        "medianMs": 1.033,
+        "p95Ms": 1.914
+      },
+      "with": {
+        "adjacent": 0,
+        "medianMs": 5.5,
+        "p95Ms": 6.071
+      }
+    },
+    {
+      "size": 80,
+      "pairs": {
+        "related": 120,
+        "miss": 0,
+        "unrelated": 3040,
+        "falseHit": 0
+      },
+      "preparationMs": 6.186,
+      "rawSketchBytes": 15360,
+      "without": {
+        "adjacent": 15,
+        "medianMs": 2.823,
+        "p95Ms": 4.473
+      },
+      "with": {
+        "adjacent": 0,
+        "medianMs": 15.815,
+        "p95Ms": 18.418
+      }
+    }
+  ]
+}

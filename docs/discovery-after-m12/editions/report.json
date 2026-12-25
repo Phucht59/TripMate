@@ -1,0 +1,45 @@
+{
+  "stage": "editions",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "queue": {
+    "positions": [
+      15,
+      16,
+      17
+    ],
+    "eligible": 17
+  },
+  "batches": [
+    [
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready"
+    ],
+    [
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "skipped"
+    ]
+  ],
+  "editions": {
+    "sources": 3,
+    "returned": 2,
+    "sharedIntro": true,
+    "exactDuplicatesCollapsed": 1,
+    "internalFieldsVisible": false
+  }
+}

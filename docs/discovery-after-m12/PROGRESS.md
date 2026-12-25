@@ -184,3 +184,17 @@ Mốc 001a0004 tiếp nối 9dd30a17. [Nguồn 8 tệp thử và quyền](../../
 [Trước](examples-b/repeated.png), lưới đặt cùng một ảnh Bãi Sao trên hai thẻ cạnh nhau. Bài dùng SHA-256, địa điểm dùng URL. [Sau](examples-b/reader.png), thẻ địa điểm giữ tên, đường mở và nút lưu. Ảnh vẫn ở vị trí 3/5 của album. Trên bản B, kiểm tự động thẻ địa điểm không lặp ảnh và liên kết trỏ đến Bãi Sao. [Kết quả](examples-b/report.json).
 
 Bảng tra tạo ngoại tuyến từ 44 tệp công khai. Sau kiểm quyền bài và ảnh, API chỉ thêm đường dẫn công khai catalogPhoto nếu bìa đúng từng byte với tệp danh mục hoặc ảnh nhỏ của nó. Không chuyển checksum hay dữ liệu về người đăng khác xuống client. Không có truy vấn mới cho từng cặp. Cách này chưa bao phủ bản đã cắt, chỉnh màu, mã hóa lại hoặc ảnh khác được người dùng chọn sau khi mở. Các phép phạt mềm giữa bài vẫn dùng đặc trưng đã đo.
+
+### 25/12/2026 · K08 và K10 · 4878f8d8
+
+Trước sửa, POST bình luận trả 422 khi gửi mã câu cha. Đã mở chức năng trả lời trực tiếp và xóa bình luận của chính mình cho bài công khai ngoài nhóm khi bật DISC trên máy giả lập. [Mở lại bản nháp](thread/reply.png), [gửi trả lời](thread/linked.png), [về câu cha](thread/published.png), [kết quả API](thread/report.json). Trên Edge 360 px, thao tác hủy trả lời giữ nguyên nội dung. Tải lại rồi gửi đúng một lần. Không lưu câu trích hoặc tên người khác vào bản nháp. Khi bị chặn, người đọc không nhận mã câu cha và không thể trả lời câu đó. Người khác xóa hộ nhận 404. Rút câu cha khiến số người có đóng góp hữu ích giảm từ hai về một. Ca thêm 40 dòng giả lập kiểm khi câu cha nằm ngoài mẫu. Khi đó chỉ có một người đóng góp hữu ích, về không sau khi rút câu cha. Việc cập nhật thảo luận không tải lại ảnh.
+
+Hai ca K10 ban đầu thất bại do bộ đếm chỉ giữ 12 phút gần nhất và mất tín hiệu sau một ngày. [Đối chứng](../../src/services/api/test/disc-feedback.test.ts) gồm các chuyển đổi phân tán, đợt tập trung, nhóm vị trí, nhiều ngày, hủy và hết hạn. Giữ phần tín hiệu dương với mức giảm theo [quy tắc thử](SCORING.md). Không lập hồ sơ quan hệ. Chưa có chứng cứ để nhận diện nhóm báo cáo phối hợp hoặc kết luận về tương tác của người thật.
+
+### 25/12/2026 · K04, K10 và K13 · 62476e6e
+
+Trước sửa, ba cẩm nang cùng phần mở đầu chỉ còn một trên Khám phá. Cơ chế khử trùng cũ lấy 120 ký tự đầu. [Sau sửa](editions/report.json) hai hành trình được giữ, một bản trùng bị gộp. Thử riêng với một lượt phân phối cho mỗi bài phát hiện bài mới khác nội dung vẫn thừa hưởng lượt đã dùng khi trùng lời dẫn. [Kiểm tra hạn mức](trial/report.json) giữ số lượt khi sửa và đăng lại, cho bài khác cơ hội, kiểm cả dấu cũ trong kho giả lập. Dấu cũ chỉ dùng để đọc đối chiếu.
+
+[Đo trước và sau](COST.md) với 48 và 80 văn bản sinh. Bỏ so sánh lặp trong cùng một lần sắp xếp và thoát sớm khi đủ mã trùng hoặc chắc chắn không đủ. Không truy vấn theo từng cặp. Có thể tắt chế độ mới và dùng lại M12 theo [hướng dẫn chạy](README.md). Tập chấm độc lập vẫn là 0/900. Các ca giả lập này không thay đổi số nhãn.
+
+Lần chạy lại editions ở mốc 62476e6e từng dừng trước khi có đủ ba bản chiếu sau một lô. Lần đó chưa ghi vị trí từng việc. Bổ sung kiểm thử đăng năm bài đệm qua API, kiểm tra trực tiếp hàng chờ, thu kết quả tối đa ba lô kích thước 12, dừng nếu có retry, lỗi hoặc trì hoãn. Lượt mới quan sát 17 việc đến hạn, ba cẩm nang ở vị trí 15–17. Sau lô thứ hai cả ba có điểm hợp lệ và giao diện API trả hai lịch trình. [Nhật ký từng lô](editions/report.json). Thay đổi cách kiểm không đổi giới hạn của worker.
