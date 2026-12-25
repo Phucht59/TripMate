@@ -9,7 +9,7 @@
 | DISC-01 | Đạt cục bộ | [Mốc gốc](baseline.json) và [kiến trúc](PROGRESS.md). Đã xác nhận M12. |
 | DISC-02 | Một phần | [CPU thật](stable-warm.json), [bố cục](composition-rgb2/report.json), [xử lý](../../src/services/api/src/disc/worker.ts). Chân dung tổng hợp. Còn thiếu ảnh selfie thực địa và đối chứng dài hạn. |
 | DISC-03 | Một phần | [Điểm và gỡ từng nguồn](SCORING.md), [phản hồi](feedback.json). Đã đo [phiên](feedback-final/report.json), [ý tưởng và lịch](tung/report.json), [copy và hủy](consent/report.json). Thiếu hiệu chỉnh độc lập, D7/D30 và phối hợp nhiều người. |
-| DISC-04 | Một phần | [Màn hình](matrix/report.json), [liên quan](related/report.json), [hai trang](scale/report.json). Tìm kiếm và bản đồ tái sử dụng M12. [Đã kiểm ứng viên theo nơi và chủ đề](COVERAGE.md). Chưa có đủ dữ liệu đồng lưu. |
+| DISC-04 | Một phần | [Màn hình](matrix/report.json), [liên quan](related/report.json), [hai trang](scale/report.json). Tìm kiếm và bản đồ tái sử dụng M12. [Đã kiểm ứng viên theo nơi và chủ đề](COVERAGE.md). [Ảnh tương tự và khoảng cách giữa ghim](CONNECTIONS.md). Chưa có đủ dữ liệu đồng lưu. |
 | DISC-05 | Một phần | [Quyền duyệt](admin/report.json), [chống lặp](trial/report.json). Chưa chứng minh nhận diện nhóm phối hợp thật. |
 | DISC-06 | Một phần | [Tài nguyên](COST.md), [ngân sách](limits.json). [Hai tiến trình](PARALLEL.md) dùng chung tập ứng viên. Thiếu hóa đơn, chỉ mục và lưu lượng thực tế. |
 | DISC-07 | Một phần | [Chấm mù](LABELS.md), [Edge](labels/report.json), [25 bài đối chứng](labels/demo-report.json). 0/900 mẫu chấm độc lập. |
@@ -37,7 +37,7 @@
 | K16 | Đạt cục bộ qua UI và API | [Chọn Cà phê Tùng](tung/choice.png), [dấu lưu, ý tưởng, lịch, retry, hoàn tác](tung/report.json) và [copy guide](consent/report.json). Chọn trên web, phần ghi và xác minh qua API thử. Lưu địa điểm cha, giữ đúng mã lựa chọn Tùng và không gán tọa độ giả. |
 | K17 | Đạt cục bộ | [Ngưỡng, tranh suất cuối và lease](limits.json), [encoder lỗi](vision-race.json). |
 | K18 | Một phần | [Tái sử dụng](album/report.json), [đổi phiên bản và chạy lại](restore-rgb2/report.json), [29 cặp ảnh](labels/norm-after.json), [ảnh giống và thay đại diện](../../src/services/api/test/disc-photos.test.ts), [chọn 5 vị trí trong 105](../../src/services/api/test/disc.test.ts). Không gửi album 105 tệp qua hợp đồng bài thường. |
-| K19 | Đạt cục bộ | [Qua hai tiến trình](parallel/report.json), [hai trang](scale/report.json), [bài mới](vision.json), [mở lại](album/report.json). |
+| K19 | Đạt cục bộ | [Qua hai tiến trình](parallel/report.json), [hai trang](scale/report.json), [bài mới](vision.json), [mở lại](album/report.json), [quay lại sau khi tác giả rút phân phối](connections-related/report.json). |
 | K20 | Đạt cục bộ | [Quản trị](admin/report.json). Chỉ tài khoản thử được chọn, kiểm 403, hết hạn ghim, hoàn tác và quyền nguồn. |
 | K21 | Đạt cục bộ cho tải tuần tự và đồng thời | [256 trang trên hai tiến trình](PARALLEL.md) và [1024 trang](coverage-scale/report.json) với kho 64 và 640 bài sinh. [Ba chế độ](COST.md) gồm C chỉ mô phỏng. |
 | K22 | Đạt cục bộ | [Ngắt giữa lô và phục hồi](restore/report.json) cùng nguồn, quyền, lịch, biên nhận và dấu lưu. [Kiểm khi dừng phân phối](RETENTION.md). |
@@ -135,3 +135,7 @@ Bộ chuẩn trên Auth và Firestore Emulator đạt 174 kiểm thử web trong
 [Thử ảnh cắt](CROPS.md) gồm hai bộ biến thể cục bộ, ba tác giả qua API, rút quyền sau trang đầu, album năm ảnh và đối soát dữ liệu cũ. Trước khi sửa, kiểm thử cho thấy hai bản Tà Xùa vẫn đứng liền nhau. Lượt chạy đầu của ca rút quyền trả 422 do mã thao tác thử sai định dạng. Sửa mã thử theo hợp đồng 20 ký tự, chạy lại trọn ca trên emulator mới thành công. [Bộ 25 bài](isolation/demo-report.json) chạy lại bằng CPU, tệp tổng hợp giống hệt, SHA-256 73B7B2C6577A65B76A339CE33B566290C9C04EDC72B96CD7641692D9C5DEFE86.
 
 Auth và Firestore Emulator chạy npm test đạt 174 kiểm thử web, 8 Node API, 199 Vitest API và kiểm đồng bộ hợp đồng. Thêm 22 ca ngoại tuyến, tổng 403. Typecheck và build API, lint toàn dự án và xuất lại OpenAPI đạt. SHA-256 OpenAPI vẫn là 727886F668F65CB95DC574C3F52FCBE38F1E3D294DD697AF4D08AB0075B36FC6. Không sửa web, Rules hay chỉ mục đang chạy.
+
+### 25/12/2026 · Sau 21fb8c96 · DISC-04, DISC-06, DISC-08 · K19
+
+[Ca địa điểm](CONNECTIONS.md) tái hiện trước sửa lỗi trường hợp nơi tắt vẫn trả thẻ, Quay lại không yêu cầu dữ liệu mới và nhãn điều khiển tiếng Anh bị thiếu. Chạy lại [7 kích thước](connections/report.json) cùng [ca hai tài khoản](connections-related/report.json) trên giả lập. Tất cả ca trên đều qua. Chạy typecheck, lint, OpenAPI và build. Kiểm hợp đồng sync, 201 Vitest API và 8 Node qua bộ chuẩn, chạy lại web sau sửa nhãn đạt 176, thêm 22 kiểm thử ngoại tuyến. Kiểm lại disc-related và disc-pool sau bổ sung mốc khoảng cách. Hai bảng ảnh được tái lập. Chạy review-demo và đối chiếu độc lập đầu ra CLI trên 25 bài, năm thứ tự giữ nguyên, không có phiếu giả. Chưa đo chất lượng bằng người độc lập.

@@ -16,7 +16,9 @@ export function useReadingReturn(){
     if(!root)return;
     function restore(){
       if(!root || frame)return;
-      const links=[...root.querySelectorAll<HTMLAnchorElement>('a[href]')];
+      // The same destination can appear below the panel in the editorial links.
+      // Wait for the checked list instead of focusing that other occurrence.
+      const links=[...root.querySelectorAll<HTMLAnchorElement>(mark?.panel?'.tm-place-links a[href]':'a[href]')];
       const card=root.classList.contains('tm-discover-page') && mark && new URL(mark.href,location.origin).searchParams.get('post');
       // Changing photo in the reader changes the tile href. Only fall back to a
       // currently visible tile of the very same post, never to a cached item.
@@ -50,10 +52,11 @@ export function useReadingReturn(){
     const href=link?.getAttribute('href');
     if(!link || !href?.startsWith('/') || href.startsWith('//') || link.hasAttribute('target'))return;
     rememberCover(link,href);
-    const links=[...event.currentTarget.querySelectorAll('a[href]')].filter(el=>el.getAttribute('href')===href);
+    const panel=!!link.closest('.tm-place-links');
+    const links=[...event.currentTarget.querySelectorAll(panel?'.tm-place-links a[href]':'a[href]')].filter(el=>el.getAttribute('href')===href);
     const readingReturns=new Map(useWorkspace.getState().readingReturns);
     readingReturns.delete(key);
-    readingReturns.set(key,{href,ordinal:links.indexOf(link),top:link.getBoundingClientRect().top});
+    readingReturns.set(key,{href,panel,ordinal:links.indexOf(link),top:link.getBoundingClientRect().top});
     if(readingReturns.size>24)readingReturns.delete(readingReturns.keys().next().value!);
     useWorkspace.setState({readingReturns});
   };

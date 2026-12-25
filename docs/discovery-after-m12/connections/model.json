@@ -1,0 +1,129 @@
+{
+  "version": "e0151559cd90913a",
+  "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+  "images": 15,
+  "bytes": 503438,
+  "limit": 2,
+  "minimum": 0.75,
+  "startupMs": 562,
+  "inferenceMs": 3221,
+  "peakBytes": 210833408,
+  "rawTop": [
+    {
+      "place": "bai-sao",
+      "scene": "sea",
+      "top": "son-tra",
+      "similarity": 0.7708
+    },
+    {
+      "place": "cau-dat",
+      "scene": "scenic-person",
+      "top": "ha-long",
+      "similarity": 0.8265
+    },
+    {
+      "place": "da-lat",
+      "scene": "architecture",
+      "top": "hoi-an-chua-cau",
+      "similarity": 0.8317
+    },
+    {
+      "place": "dai-noi",
+      "scene": "landmark",
+      "top": "hoi-an-chua-cau",
+      "similarity": 0.832
+    },
+    {
+      "place": "dalat-palace",
+      "scene": "landmark",
+      "top": "dinh-doc-lap",
+      "similarity": 0.84
+    },
+    {
+      "place": "dinh-doc-lap",
+      "scene": "landmark",
+      "top": "dalat-palace",
+      "similarity": 0.84
+    },
+    {
+      "place": "ga-da-lat",
+      "scene": "architecture",
+      "top": "hoi-an-chua-cau",
+      "similarity": 0.8303
+    },
+    {
+      "place": "ha-long",
+      "scene": "nature",
+      "top": "cau-dat",
+      "similarity": 0.8265
+    },
+    {
+      "place": "hai-cafe",
+      "scene": "architecture",
+      "top": "hoi-an-chua-cau",
+      "similarity": 0.8119
+    },
+    {
+      "place": "hoa-lo",
+      "scene": "architecture",
+      "top": "hai-cafe",
+      "similarity": 0.8041
+    },
+    {
+      "place": "hoi-an",
+      "scene": "architecture",
+      "top": "da-lat",
+      "similarity": 0.7551
+    },
+    {
+      "place": "hoi-an-cho",
+      "scene": "other",
+      "top": "hoi-an-chua-cau",
+      "similarity": 0.8302
+    },
+    {
+      "place": "hoi-an-chua-cau",
+      "scene": "architecture",
+      "top": "dai-noi",
+      "similarity": 0.832
+    },
+    {
+      "place": "son-tra",
+      "scene": "sea",
+      "top": "cau-dat",
+      "similarity": 0.8231
+    },
+    {
+      "place": "thien-mu",
+      "scene": "landmark",
+      "top": "hoi-an-chua-cau",
+      "similarity": 0.7981
+    }
+  ],
+  "selected": [
+    {
+      "left": "bai-sao",
+      "right": "son-tra",
+      "family": "sea",
+      "similarity": 0.7708
+    },
+    {
+      "left": "dai-noi",
+      "right": "hoi-an-chua-cau",
+      "family": "architecture",
+      "similarity": 0.832
+    },
+    {
+      "left": "dai-noi",
+      "right": "dinh-doc-lap",
+      "family": "architecture",
+      "similarity": 0.7687
+    },
+    {
+      "left": "hoa-lo",
+      "right": "hoi-an-chua-cau",
+      "family": "architecture",
+      "similarity": 0.8024
+    }
+  ]
+}

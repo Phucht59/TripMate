@@ -90,17 +90,22 @@ def load_model():
         raise ValueError("incomplete local weights")
     return texts(),session("vision")
 
+def image_vectors(raw,model):
+    if not 1<=len(raw)<=6:
+        raise ValueError("batch")
+    matrix=np.stack([read(b) for b in raw])
+    # Dynamic int8 activation ranges depend on the other images in a tensor.
+    # Reuse only model weights, use singleton tensors so cache hits never
+    # change a neighbouring photo's interpretation.
+    return np.concatenate([unit(model.run(["pooler_output"],{"pixel_values":matrix[i:i+1]})[0])
+                           for i in range(len(matrix))])
+
 def run(raw,loaded=None,cpu_start=0):
     if not 1<=len(raw)<=6:
         raise ValueError("batch")
     centers,model=loaded or load_model()
     ready=time.perf_counter()
-    matrix=np.stack([read(b) for b in raw])
-    # Dynamic int8 activation ranges depend on the other images in a tensor.
-    # Reuse only model weights, use singleton tensors so cache hits never
-    # change a neighbouring photo's interpretation.
-    result=np.concatenate([unit(model.run(["pooler_output"],{"pixel_values":matrix[i:i+1]})[0])
-                           for i in range(len(matrix))])
+    result=image_vectors(raw,model)
     rows=[describe(v,centers) for v in result]
     done=time.perf_counter()
     mem=psutil.Process().memory_info()

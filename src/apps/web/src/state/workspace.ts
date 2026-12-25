@@ -92,10 +92,10 @@ const drafts = () => ({
   pausedPosts: [] as string[],
   withdrawnPosts: [] as string[],
   placeView: {key:''},
-  readingReturns:new Map<string,{href:string;ordinal:number;top:number}>(),
+  readingReturns:new Map<string,{href:string;ordinal:number;top:number;panel?:boolean}>(),
   placeHistory: new Map<string,{key:string;scrollTop:number;guideDepth:number;postDepth:number;reviewDepth:number;
     reviewTopic?:string;questionTopic?:string;expandedReviews?:boolean;expandedQuestions?:boolean;questionDepth?:number;
-    allStories:boolean;allGuides:boolean;detailMap:boolean}>(),
+    allStories:boolean;allGuides:boolean;detailMap:boolean;panel?:PlacePanel}>(),
   reviewDrafts: new Map<string, ReviewDraft>(),
   savedView: { key: '', query: '', kind: '' as '' | 'place' | 'guide' | 'post', depth: 0, scrollTop: 0 },
   savedSelection: [] as string[],
@@ -163,6 +163,7 @@ function restore(uid: string | null) {
   } catch { return empty; }
 }
 
+export type PlacePanel={surface:'before'|'related';session:string};
 export const useWorkspace = create<Workspace>(set => ({
   actor: null,
   ...drafts(),

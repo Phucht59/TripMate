@@ -1,0 +1,36 @@
+{
+  "revision": "21fb8c96",
+  "cafe": [
+    [
+      "hoi-an",
+      "Cùng điểm đến · Hội An"
+    ],
+    [
+      "hoi-an-chua-cau",
+      "Cùng điểm đến · Hội An"
+    ],
+    [
+      "hoi-an-cho",
+      "Cùng điểm đến · Hội An"
+    ]
+  ],
+  "beach": [
+    [
+      "da-lat",
+      "Cùng chủ đề · Thiên nhiên"
+    ],
+    [
+      "cau-dat",
+      "Cùng chủ đề · Thiên nhiên"
+    ],
+    [
+      "ha-long",
+      "Cùng chủ đề · Thiên nhiên"
+    ],
+    [
+      "son-tra",
+      "Cùng chủ đề · Thiên nhiên"
+    ]
+  ],
+  "hidden": 1
+}

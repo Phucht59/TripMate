@@ -1,3 +1,5 @@
+import {discoveryReason} from './discoveryReason';
+import type {PlacePanel} from '@/state/workspace';
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Ellipsis} from 'lucide-react';
@@ -15,10 +17,11 @@ import {storyUrl} from './PlaceStory';
 import {photoCaption} from './PostCard';
 
 type Entry=Suggestion & {until?:number};
-export function PlaceDiscovery({placeId,signedIn}:{placeId:string;signedIn:boolean}){
+export function PlaceDiscovery({placeId,signedIn,panel,select}:{
+  placeId:string;signedIn:boolean;panel?:PlacePanel;select:(next?:PlacePanel)=>void;
+}){
   const t=useTranslate();
-  const [surface,select]=useState<'related'|'before'>();
-  const [session,renew]=useState(()=>crypto.randomUUID());
+  const surface=panel?.surface,session=panel?.session;
   const [denied,discard]=useState<string[]>([]);
   const [why,explain]=useState<string>();
   const [undo,setUndo]=useState<{run:()=>Promise<unknown>}>();
@@ -28,21 +31,21 @@ export function PlaceDiscovery({placeId,signedIn}:{placeId:string;signedIn:boole
   useDiscoveryFeedback(ready && signedIn,'.tm-place-links');
   const page=useResource<{items:Entry[]}>(ready?endpoint('/v1/discovery',{surface,session,
     placeId,limit:surface==='before'?3:6}):null);
-  const refresh=()=>{explain(undefined);renew(crypto.randomUUID())};
+  const refresh=()=>{explain(undefined);if(surface)select({surface,session:crypto.randomUUID()})};
   useFeedVisibilitySignal(ready,refresh);
   const expiry=page.data?.items.reduce((n,x)=>Math.min(n,x.until??Infinity),Infinity);
   useEffect(()=>{
-    if(!expiry || !Number.isFinite(expiry))return;
-    const timer=setTimeout(()=>{explain(undefined);renew(crypto.randomUUID())},
+    if(!surface || !expiry || !Number.isFinite(expiry))return;
+    const timer=setTimeout(()=>{explain(undefined);select({surface,session:crypto.randomUUID()})},
       Math.max(0,Math.min(3600000,expiry-Date.now()+20)));
     return ()=>clearTimeout(timer);
-  },[expiry,session]);
+  },[expiry,session,select,surface]);
   const rows=page.data?.items.filter(x=>!denied.includes(x.display))??[];
   const current=rows.find(item=>item.display===why);
   return <section className="tm-place-links" aria-label={t('Khám phá thêm')}>
     <div className="tm-actions">
       {(['related','before'] as const).map(key=><button key={key} type="button" className="tm-chip" aria-expanded={surface===key}
-        onClick={()=>{refresh();select(surface===key?undefined:key);setUndo(undefined)}}>
+        onClick={()=>{explain(undefined);select(surface===key?undefined:{surface:key,session:crypto.randomUUID()});setUndo(undefined)}}>
         {t(key==='related'?'Trải nghiệm liên quan':'Lưu ý trước khi đi')}</button>)}
       {undo && <button type="button" className="tm-inline-action" disabled={restore.pending} onClick={async()=>{
         if(await restore.run(undefined)){setUndo(undefined);refresh()}
@@ -52,7 +55,7 @@ export function PlaceDiscovery({placeId,signedIn}:{placeId:string;signedIn:boole
       <Message loading={page.loading || choices.query.loading} error={choices.query.error??page.error??restore.error}
         retry={()=>{if(choices.query.error)choices.query.refresh();else refresh()}}/>
       {page.data && !rows.length && <p role="status">{t(surface==='before'?'Chưa có lưu ý đã kiểm tra còn hiệu lực.':'Chưa có gợi ý phù hợp.')}</p>}
-      {rows.map(item=>{
+      <div className="tm-place-results">{rows.map(item=>{
         const title=item.kind==='place'?item.value.name:item.kind==='guide'?item.value.title:
           photoCaption(item.value).text || item.value.placeHints?.[0]?.name || t('Xem ảnh');
         const url=item.kind==='place'?'/places/'+item.id:item.kind==='guide'?endpoint('/guides/'+item.id,{version:item.version}):
@@ -63,7 +66,7 @@ export function PlaceDiscovery({placeId,signedIn}:{placeId:string;signedIn:boole
               publicPost tile onDenied={()=>discard(ids=>[...ids.slice(-5),item.display])}/>}
             {item.kind==='place' && item.value.photo && <img src={item.value.photo.replace('.webp','-thumb.webp')} alt=""
               loading="lazy" onError={e=>{e.currentTarget.hidden=true}}/>}
-            <span><small>{item.reason}</small><strong>{title}</strong>
+            <span><strong>{title}</strong><small>{discoveryReason(item.reason,t)}</small>
               {item.kind!=='place' && <small>@{item.value.author.handle}</small>}
               {item.until && <small>{t('Hết hạn')} {new Date(item.until).toLocaleString('vi-VN')}</small>}
             </span>
@@ -72,7 +75,7 @@ export function PlaceDiscovery({placeId,signedIn}:{placeId:string;signedIn:boole
           <button type="button" className="tm-disc-options" aria-label={t('Vì sao thấy gợi ý này?')+' · '+title}
             onClick={()=>explain(item.display)}><Ellipsis size={18}/></button>
         </article>;
-      })}
+      })}</div>
       {current && <DiscoveryActions key={current.display} item={current} choices={choices} close={()=>explain(undefined)}
         changed={run=>{setUndo(run?{run}:undefined);refresh()}}/>}
     </>}

@@ -256,3 +256,7 @@ Còn rủi ro về chi phí lọc OR khi mất cache và độ lệch theo thứ
 ### 25/12/2026 · DISC-02, DISC-04, DISC-05, DISC-06, DISC-08 · K13, K18 · từ a4189dc0
 
 [Giãn thẻ khi ảnh bị cắt](CROPS.md) dùng lại dữ liệu đang giải mã và so trong bộ nhớ. Ba ca emulator crops, mixed, orphans theo [README](README.md) xác minh thứ tự, tính riêng tư, rút quyền, đổi ảnh và tái sử dụng bộ nhớ đệm. Trên 48 ứng viên sinh theo nhóm, số cặp cùng nguồn kề nhau giảm từ 36 còn 12. Biến thể thay tỉ lệ và ánh sáng còn bỏ sót 64/120 cặp. Không dùng tín hiệu này để loại bài. Tiếp tục cần ảnh hợp lệ khác nguồn, đánh giá theo vùng và nhãn người thật. Chưa phát hành, không mua dịch vụ.
+
+### 25/12/2026 · DISC-04, DISC-06, DISC-08 · K19 · từ 21fb8c96
+
+[Trải nghiệm liên quan](CONNECTIONS.md) dùng ảnh thu nhỏ công khai và khoảng cách giữa hai ghim. Chặn điểm xuất phát bị tắt, chỉ trả tiêu điểm cho thẻ còn quyền sau Quay lại. Chạy hai ca connections và related theo [hướng dẫn](README.md). Giữ kiểm thử tắt bằng -Economy, cơ chế rút phân phối và đối chứng quyền. Chưa có đủ hành vi độc lập đã đồng thuận để bật đồng lưu. Tiếp tục cần kiểm dữ liệu đủ quyền và nhãn độc lập. Web và API chính thức cùng trả mã M12 74430604 khi đối chiếu ngày 25/12. Không phát hành DISC, không push, không gọi dịch vụ tính phí.

@@ -118,6 +118,15 @@ function proximity(from: Place, to: Place) {
     Math.cos(lat * rad) * Math.cos(otherLat * rad) * Math.sin((lon - otherLon) * rad / 2) ** 2;
 }
 
+// Catalog pins only. Distances never imply a route or a device location.
+export function pinMeters(from:Place,to:Place){
+  if(!from.coordinatesSource || !to.coordinatesSource)return;
+  for(const xy of [from.coordinates,to.coordinates]){
+    if(!xy || !xy.every(Number.isFinite) || Math.abs(xy[0])>90 || Math.abs(xy[1])>180)return;
+  }
+  return 2*6371000*Math.asin(Math.sqrt(Math.min(1,proximity(from,to))));
+}
+
 // Editorial copy describes the view, not a visit by a member. Keys survive reordering.
 const leads = new Map([
   ['ha-long','Từ boong tàu, những lớp đảo đá nhạt dần về phía chân trời. Xuống sát mặt nước, thử nhìn qua khe hẹp giữa hai đảo.'],

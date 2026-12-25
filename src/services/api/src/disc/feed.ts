@@ -1,4 +1,5 @@
 import {crowdedAuthors,focus,legacyLookup,otherAuthors,partition,primaryLimit,queries,supplement,type Partition} from './partitions.ts';
+import {relation,visibleAnchor,visualVersion} from './related.ts';
 import {delivery,token} from './delivery.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {DocumentData,Firestore,Transaction,QueryDocumentSnapshot} from 'firebase-admin/firestore';
@@ -152,26 +153,20 @@ export function venueTopics(id:string){
 function inArea(item:Candidate,destination:string){
   return item.area===destination || !!item.areas?.includes(destination);
 }
-function contextMatch(item:Candidate,input:Input){
-  if(input.destination && !inArea(item,input.destination))return false;
-  if(input.topic && !item.topics.includes(input.topic))return false;
-  if(input.surface==='before')return !!input.placeId && item.place===input.placeId && item.type==='notice';
-  if(item.type==='notice')return false;
-  if(input.surface==='related'){
-    const p=catalog.get(input.placeId??'');
-    if(!p || (item.kind==='place' && item.id===p.id))return false;
-    const tags=themes(p.name+' '+p.category);
-    return item.place===input.placeId || inArea(item,p.destination) || tags.some(t=>item.topics.includes(t));
+function contextMatch(item:Candidate,input:Input):{context?:number;reason?:string}|undefined{
+  if(input.destination && !inArea(item,input.destination))return;
+  if(input.topic && !item.topics.includes(input.topic))return;
+  if(input.surface==='before'){
+    if(input.placeId && item.place===input.placeId && item.type==='notice')
+      return {reason:'Thông tin có thời hạn đã được kiểm tra'};
+    return;
   }
-  return true;
-}
-function contextReason(item:Candidate,input:Input,fallback:string){
-  if(input.surface==='before')return 'Thông tin có thời hạn đã được kiểm tra';
-  if(input.surface!=='related')return fallback;
-  const p=catalog.get(input.placeId??'');
-  if(item.place===p?.id)return 'Cùng địa điểm';
-  if(p && inArea(item,p.destination))return 'Cùng điểm đến · '+p.destination;
-  return 'Cùng chủ đề · '+(p && themes(p.name+' '+p.category).find(t=>item.topics.includes(t)) || item.topics[0]);
+  if(item.type==='notice')return;
+  if(input.surface==='related'){
+    const anchor=visibleAnchor(input.placeId);
+    return anchor && relation(anchor,item);
+  }
+  return {};
 }
 export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,uid:string|undefined,profile:Profile,now:number,config=standard,inspect=false,detail:'grid'|'search'|'questions'='grid',onDenied?:(owner:string)=>Promise<void>){
   const {kind,id}=ptr;
@@ -238,6 +233,10 @@ export async function searchPage(uid:string|undefined,kind:'post'|'guide',input:
 }
 export async function serve(db:Firestore,uid:string|undefined,input:Input){
   if(!enabled())throw new ApiError(404,'unavailable');
+  if((input.surface==='before' || input.surface==='related') && !visibleAnchor(input.placeId)){
+    if(input.cursor)throw new ApiError(409,'refresh-discovery');
+    return {items:[],nextCursor:null,fallback:false};
+  }
   const now=Date.now();
   const {config:runtime,revision:controlVersion}=await readControl(db);
   const config=runtime.ranking;
@@ -246,7 +245,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   const profile=profileWithHistory(discoveryState(raw),raw,now);
   const scoped=process.env.TRIPMATE_DISC_PARTITIONS!=='off';
   const rotate=scoped && process.env.TRIPMATE_DISC_AUTHORS!=='off';
-  const scope=digest([scoped,rotate,rotate && legacyLookup(),uid??'',profile.version,input.session,input.surface,input.leading,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
+  const scope=digest([scoped,rotate,input.surface==='related' && visualVersion(),rotate && legacyLookup(),uid??'',profile.version,input.session,input.surface,input.leading,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
   const page=await delivery.resume(scope,input.cursor);
   if(input.cursor && !page)throw new ApiError(409,'refresh-discovery');
   let order=page?.order;
@@ -271,15 +270,16 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
       candidates.push(item);
       generations.set(item.kind+'_'+item.id,generation);
     }
-    if(input.surface==='related' && input.placeId){
-      const area=catalog.get(input.placeId)?.destination;
-      for(const c of candidates)c.context=c.place===input.placeId?1:area && inArea(c,area)?.65:.15;
-    }
+    const matching=candidates.filter(item=>{
+      const match=contextMatch(item,input);
+      if(match?.context!==undefined)item.context=match.context;
+      return !!match;
+    });
     const season=runtime.season;
     if(season && season.until>now && !input.query && !input.destination && !input.topic){
       for(const c of candidates)if(c.topics.includes(season.topic))c.seasonal=true;
     }
-    const ordered=diversify(candidates.filter(c=>contextMatch(c,input)),profile,input.session,now,config,!!input.destination)
+    const ordered=diversify(matching,profile,input.session,now,config,!!input.destination)
       .map(({item:{kind,id,author}})=>{
         const slot=author && dominant?dominant.indexOf(author):-1;
         return {kind,id,generation:generations.get(kind+'_'+id),...(slot>=0?{authorSlot:slot}:{})};
@@ -314,10 +314,11 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
           const value=catalogRows.get(id);
           if(!value)return;
           const item=venue(value);
-          if(!permittedTopic(profile,item.topics))return;
+          const match=contextMatch(item,input);
+          if(!match || !permittedTopic(profile,item.topics))return;
           const reason=diversify([item],profile,input.session,now,config)[0]?.reason;
           if(!reason)return;
-          return {ptr,card:feedEntry.parse({...attributes,kind,value,reason:contextReason(item,input,reason),version:0,topic:item.topics[0]})};
+          return {ptr,card:feedEntry.parse({...attributes,kind,value,reason:match.reason??reason,version:0,topic:item.topics[0]})};
         }
         // Reuse the reader's block snapshots already loaded by the author check.
         const onDenied=uid && authorSlot!==undefined && attempt===0?async (owner:string)=>{
@@ -329,8 +330,9 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
         if(input.query && !matchesSearch(input.query,...('body' in value?[value.body,value.location]:[value.title,value.summary])))return;
         const item=fromRow(r);
         const reason=diversify([item],profile,input.session,now,config)[0]?.reason;
-        if(!reason || !contextMatch(item,input))return;
-        return {ptr,trial:!!item.newcomer,card:feedEntry.parse({...attributes,kind,value,reason:contextReason(item,input,reason),version:r.revision,
+        const match=contextMatch(item,input);
+        if(!reason || !match)return;
+        return {ptr,trial:!!item.newcomer,card:feedEntry.parse({...attributes,kind,value,reason:match.reason??reason,version:r.revision,
           until:item.type==='notice'?Math.min(r.expires,r.review?.until??r.expires):undefined,
           catalogPhoto:kind==='post' && r.summary.cover?catalogCover(r.image):undefined,
           topic:item.topics[0],cover:r.summary.cover??undefined})};

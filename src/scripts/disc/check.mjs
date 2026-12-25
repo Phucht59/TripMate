@@ -38,6 +38,7 @@ async function execute(context,metrics,model){
   if(stage==='trial')return (await import('./trial.mjs')).trialTest({...context,db,reader,writer,load});
   if(['authors','groups','lookup'].includes(stage))return (await import('./authors.mjs')).authorsTest({...context,db,reader,writer,story});
   if(stage==='coverage')return (await import('./coverage.mjs')).coverageTest({...context,db,reader,writer,story});
+  if(stage==='connections')return (await import('./connections.mjs')).connectionsTest({...context,db,reader});
   if(stage==='related')return (await import('./related.mjs')).relatedTest({...context,db,reader,writer,story,load});
   if(stage==='matrix')return (await import('./matrix.mjs')).matrixTest({...context,db,reader,writer,load});
   if(stage==='restore')return (await import('./restore.mjs')).restoreTest({...context,db,reader,writer,story,model,metrics,load});

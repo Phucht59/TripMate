@@ -14,7 +14,7 @@ Chỉ dùng dự án demo-tripmate-foundation và dịch vụ cục bộ. Thêm 
 
 **Trạng thái** Có thể duyệt luồng kỹ thuật trên máy. Chưa nghiệm thu chất lượng với người dùng thật. Bản chính thức [heytripmate.me](https://heytripmate.me/explore) vẫn là [M12](../M0/evidence/m12/production.md). Các phần DISC không được bật trên máy chủ thật. Không push Git, không mua tài nguyên.
 
-[Goal](GOAL.md) · [Nhật ký](PROGRESS.md) · [Dọn dữ liệu khi quay lui](RETENTION.md) · [Tìm theo nơi và chủ đề](COVERAGE.md) · [So sánh chi phí](COST.md) · [Thang điểm](SCORING.md) · [Chấm độc lập](LABELS.md) · [Kiểm tra trùng mẫu](ISOLATION.md) · [Giãn thẻ có ảnh cắt](CROPS.md) · [Kiểm chứng](QA.md)
+[Goal](GOAL.md) · [Nhật ký](PROGRESS.md) · [Dọn dữ liệu khi quay lui](RETENTION.md) · [Tìm theo nơi và chủ đề](COVERAGE.md) · [So sánh chi phí](COST.md) · [Thang điểm](SCORING.md) · [Chấm độc lập](LABELS.md) · [Kiểm tra trùng mẫu](ISOLATION.md) · [Giãn thẻ có ảnh cắt](CROPS.md) · [Ảnh tương tự và khoảng cách](CONNECTIONS.md) · [Kiểm chứng](QA.md)
 
 Muốn thử chấm mù, chạy `node --experimental-strip-types scripts/disc/review-demo.mjs disc-review-next` từ src. [Cách mở, chấm và so sánh kết quả](LABELS.md). Bộ 25 bài minh họa dùng ảnh có quyền, chưa có phiếu độc lập.
 
@@ -37,6 +37,7 @@ npm.cmd test --workspace services/api -- disc
 node --experimental-strip-types --test scripts/disc/*.test.mjs
 node scripts/disc/check-label.mjs
 node scripts/disc/catalog-covers.mjs
+node scripts/disc/catalog-links.mjs
 node --experimental-strip-types scripts/disc/measure-text.mjs
 node --experimental-strip-types scripts/disc/compare.mjs
 node --experimental-strip-types scripts/disc/stability.mjs
@@ -44,7 +45,7 @@ node --experimental-strip-types scripts/disc/measure-encoder.mjs
 node scripts/disc/costs.mjs > .local/disc-prices.json
 ```
 
-Khi thay ảnh danh mục, cập nhật catalog-images.json theo quy trình nguồn hiện có. Từ src chạy `node scripts/disc/catalog-covers.mjs --write` rồi kiểm lại với lệnh không có --write. Công cụ chỉ đọc danh mục công khai.
+Khi thay ảnh danh mục, cập nhật catalog-images.json theo quy trình nguồn hiện có. Từ src chạy `node scripts/disc/catalog-covers.mjs --write` và `node scripts/disc/catalog-links.mjs --write` rồi kiểm lại với lệnh không có --write. Công cụ chỉ đọc danh mục công khai.
 
 Ví dụ chạy một ca trong quy trình tách biệt từ thư mục gốc.
 
@@ -58,7 +59,7 @@ pwsh -NoProfile -Command {
 }
 ```
 
-Thay album bằng mixed, crops, composition, editions, ui, intent, privacy, retention, orphans, marketing, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, coverage, authors, groups, lookup, restore, scale, parallel, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
+Thay album bằng mixed, crops, composition, editions, ui, intent, privacy, retention, orphans, marketing, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, connections, coverage, authors, groups, lookup, restore, scale, parallel, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
 
 ## Luồng dữ liệu và cách ngắt
 

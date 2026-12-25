@@ -1,3 +1,4 @@
+import {discoveryReason} from './discoveryReason';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {discoveryTopics} from '@tripmate/api-contract/social';
@@ -35,7 +36,7 @@ export function DiscoveryActions({item,choices,close,changed}:{item:Suggestion;c
   </Modal>;
   return <Modal sheet title={t('Vì sao thấy gợi ý này?')} close={close} busy={hide.pending || choices.busy}>
     <div className="tm-stack tm-disc-actions">
-      <p>{t(item.reason)}</p>
+      <p>{discoveryReason(item.reason,t)}</p>
       {profile && topic && profile.personalized && !profile.less.includes(topic) &&
         <button type="button" className="tm-button" onClick={async()=>{
           if(await choices.save.run({...profile,prefer:profile.prefer.filter(v=>v!==topic),less:[...profile.less,topic]}))

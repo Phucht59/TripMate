@@ -682,6 +682,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
     return useWorkspace.getState().placeHistory.get(key);
   });
 
+  const [panel,setPanel]=useState(view?.panel);
   const [failedPhoto, setFailedPhoto] = useState('');
   const comesFromPost = storyId || state?.fromPostId as string | undefined;
   const place = useResource<Place>(`/v1/places/${placeId}`);
@@ -780,7 +781,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const snapshot = useRef(view);
   useLayoutEffect(() => {
     snapshot.current = {
-      key, allGuides, allStories, detailMap, scrollTop: 0,
+      key, allGuides, allStories, detailMap, panel, scrollTop: 0,
       reviewTopic,questionTopic,expandedReviews,expandedQuestions,questionDepth:inbox.data?inbox.depth:view?.questionDepth,
       guideDepth: guides.data ? guides.depth : visit.guideDepth ?? 0,
       postDepth: posts.data ? posts.depth : visit.postDepth ?? 0,
@@ -947,7 +948,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
         {album && !!photos.length && <PlacePhoto name={place.data.name} photos={photos} selected={slide} choose={choose} loaded={setCoverId} close={closeAlbum}/>}
         {detailMap && hasMap && <TravelMap key={placeId} places={[place.data]} detail/>}
         <DataSuggestions place={place.data}/>
-        {discoveryEnabled && !storyId && !suspended && <PlaceDiscovery key={placeId} placeId={placeId} signedIn={!!user}/>}
+        {discoveryEnabled && !storyId && !suspended && <PlaceDiscovery key={placeId} placeId={placeId} signedIn={!!user} panel={panel} select={setPanel}/>}
         <PlaceChapters name={place.data.name} experienceTitle={experienceTitle} album={photos.length?openAlbum:undefined}
           ready={previewReady} checking={suspended || guides.loading || posts.loading || reviews.loading || inbox.loading} sparse={!questions.length && !reviews.items.length && !inbox.cursor}>
           {(allStories || stories.length>0 || posts.error || posts.cursor) && <section id="stories" tabIndex={-1}>

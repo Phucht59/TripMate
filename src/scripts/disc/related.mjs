@@ -40,6 +40,24 @@ export async function relatedTest({db,p,reader,writer,story,report,login,wait,sh
   await link.click();
   await p.locator('.tm-place-story').waitFor();
   assert.equal(new URL(p.url()).searchParams.get('post'),story.id);
-  report.related={checked:true,geography:true,isolated:true,source:true};
+  const goBack=async()=>{
+    const read=p.waitForResponse(r=>r.url().includes('/v1/discovery?')&&r.url().includes('placeId=ha-long'));
+    await p.goBack();
+    const response=await read;
+    assert(response.ok());
+    await panel.locator('article').first().waitFor();
+    await wait(400);
+    assert.equal(await button('Trải nghiệm liên quan').getAttribute('aria-expanded'),'true');
+    return (await response.json()).items;
+  };
+  assert((await goBack()).some(row=>row.id===story.id));
+  assert(await link.evaluate(el=>el===document.activeElement));
+  await link.click();await p.locator('.tm-place-story').waitFor();
+  const original=await call(writer,'/v1/posts/'+story.id);
+  await call(writer,'/v1/posts/'+story.id,{operationId:key(),baseRevision:0,body:original.body,visibility:'public',distribute:false},'PATCH');
+  assert(!(await goBack()).some(row=>row.id===story.id));
+  assert.equal(await link.count(),0);
+  await panel.scrollIntoViewIfNeeded();await shot('after-withdrawal');
+  report.related={checked:true,geography:true,isolated:true,source:true,back:true,withdrawnOnBack:true};
   assert(report.screens.every(x=>!x.overflow));
 }

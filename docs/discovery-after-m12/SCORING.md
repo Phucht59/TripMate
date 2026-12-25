@@ -73,3 +73,7 @@ Tính riêng mức phạt tác giả theo lần gần nhất thay vì để đ�
 ### Giãn thẻ dùng ảnh cắt
 
 [So khung và đo độ nhầm](CROPS.md) áp dụng cho hai ảnh bìa của bài đăng. Khi dHash lệch 9–22 bit, chỉ tăng khoảng cách trong cửa sổ năm thẻ nếu cả sai số màu và dấu của một khung cắt đều đạt ngưỡng. Dùng cùng mức phạt của ảnh gần trùng, không cộng hai lần. Giữ quyền, điểm Q, cơ hội thử và danh sách bìa hợp lệ. Tắt so khung cắt bằng TRIPMATE_DISC_CROPS=off.
+
+### Quan hệ giữa địa điểm
+
+[Phân biệt ảnh tương tự, khoảng cách và chủ đề](CONNECTIONS.md). Điểm ngữ cảnh chiếm vị trí thứ ba trong công thức, trọng số gốc 0,15 trước khi chuẩn hóa. Chỉ chọn một quan hệ. Không cộng thêm cho việc vừa xem hay cho nhiều tín hiệu trùng nhau. Chủ đề và vùng lọc rõ ràng tiếp tục được ưu tiên. Khi không có liên kết ảnh, giữ đường cùng chủ đề nếu đủ điều kiện.

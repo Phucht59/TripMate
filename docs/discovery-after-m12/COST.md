@@ -149,3 +149,7 @@ Trong [1.024 lượt tuần tự](authors-scale/report.json) riêng, p95 lúc x�
 ### Chi phí so ảnh cắt
 
 [Đo CPU và dung lượng](CROPS.md) dùng lại ảnh đang được đọc. Thêm tối đa 64 ký tự mỗi khung được chọn, không nhân đôi khóa bìa, không thêm truy vấn, ghi tài liệu hay lượt gọi mô hình. Với 1.000 lượt lấy đầu vào lúc cache trống, mỗi lượt 48 ứng viên có khóa, tăng khoảng 3,696 MB JSON nội bộ trước nén. Khóa không lên trình duyệt. Đề nghị miễn lập chỉ mục cropKey. Chưa đo phí hạ tầng thực tế.
+
+### So ảnh địa điểm
+
+[Đo ngoại tuyến](connections/model.json) trên 503.438 byte ảnh công khai có sẵn trong repo. Dựng lại khi thay ảnh hoặc điều kiện ghép. Chỉ đưa bảng bốn cặp vào API, không thêm tệp mô hình vào web. [Đối chứng bật và tắt](connections/report.json) trong hàm phục vụ trang khách, mẫu Bãi Sao chưa có bài động và cache trống. Nếu lặp đúng điều kiện này 1.000 trang sẽ có 4.000 truy vấn rỗng, 2.000 khóa không có tài liệu và 0 lượt ghi ở cả hai chế độ. Không có lượt suy luận trực tuyến hay dịch vụ mua thêm. Không bao gồm tải ảnh, luồng phản hồi, thông tin tài khoản hoặc đọc riêng của nút lưu. Truy vấn rỗng vẫn có thể tính phí. Chưa có số quét chỉ mục hoặc hóa đơn thật.

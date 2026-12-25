@@ -1,0 +1,270 @@
+{
+  "stage": "connections",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "place-320",
+      "width": 320,
+      "overflow": 0,
+      "hero": [
+        16,
+        -383,
+        288,
+        192
+      ],
+      "bar": [
+        16,
+        609,
+        288,
+        51
+      ]
+    },
+    {
+      "name": "place-360",
+      "width": 360,
+      "overflow": 0,
+      "hero": [
+        16,
+        -480,
+        328,
+        219
+      ],
+      "bar": [
+        16,
+        641,
+        328,
+        51
+      ]
+    },
+    {
+      "name": "place-390",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -333,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        616,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "place-768",
+      "width": 768,
+      "overflow": 0,
+      "hero": [
+        16,
+        -587,
+        737,
+        491
+      ],
+      "bar": [
+        16,
+        577,
+        737,
+        51
+      ]
+    },
+    {
+      "name": "place-1280",
+      "width": 1280,
+      "overflow": 0,
+      "hero": [
+        38,
+        -216,
+        679,
+        453
+      ],
+      "bar": [
+        38,
+        532,
+        1203,
+        51
+      ]
+    },
+    {
+      "name": "place-1440",
+      "width": 1440,
+      "overflow": 0,
+      "hero": [
+        96,
+        -231,
+        703,
+        469
+      ],
+      "bar": [
+        96,
+        533,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "place-1528",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -131,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        452,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "english",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -131,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        818,
+        358,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "checks": {
+    "cafe": [
+      [
+        "hoi-an",
+        "Khoảng 900 m giữa hai ghim · Hội An"
+      ],
+      [
+        "hoi-an-chua-cau",
+        "Khoảng 200 m giữa hai ghim · Hội An"
+      ],
+      [
+        "hoi-an-cho",
+        "Khoảng 400 m giữa hai ghim · Hội An"
+      ]
+    ],
+    "beach": [
+      [
+        "son-tra",
+        "Ảnh tương tự · cảnh biển ở Đà Nẵng"
+      ],
+      [
+        "cau-dat",
+        "Cùng chủ đề · Thiên nhiên"
+      ],
+      [
+        "da-lat",
+        "Cùng chủ đề · Thiên nhiên"
+      ],
+      [
+        "ha-long",
+        "Cùng chủ đề · Thiên nhiên"
+      ]
+    ],
+    "hidden": 0
+  },
+  "comparison": [
+    {
+      "state": "off",
+      "reason": "Cùng chủ đề · Thiên nhiên",
+      "cost": {
+        "keys": 2,
+        "queries": 4,
+        "results": 0,
+        "found": 0,
+        "missing": 2,
+        "writes": 0
+      }
+    },
+    {
+      "state": "on",
+      "reason": "Ảnh tương tự · cảnh biển ở Đà Nẵng",
+      "cost": {
+        "keys": 2,
+        "queries": 4,
+        "results": 0,
+        "found": 0,
+        "missing": 2,
+        "writes": 0
+      }
+    }
+  ],
+  "back": [
+    {
+      "width": 320,
+      "dark": false,
+      "larger": false,
+      "keyboard": false,
+      "position": 396,
+      "after": 396,
+      "focused": true
+    },
+    {
+      "width": 360,
+      "dark": true,
+      "larger": true,
+      "keyboard": false,
+      "position": 381.453125,
+      "after": 381.453125,
+      "focused": true
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "larger": false,
+      "keyboard": false,
+      "position": 256.0625,
+      "after": 256.0625,
+      "focused": true
+    },
+    {
+      "width": 768,
+      "dark": false,
+      "larger": true,
+      "keyboard": true,
+      "position": 388.84375,
+      "after": 388.84375,
+      "focused": true
+    },
+    {
+      "width": 1280,
+      "dark": true,
+      "larger": false,
+      "keyboard": false,
+      "position": 344.34375,
+      "after": 344.34375,
+      "focused": true
+    },
+    {
+      "width": 1440,
+      "dark": false,
+      "larger": false,
+      "keyboard": false,
+      "position": 344.90625,
+      "after": 344.90625,
+      "focused": true
+    },
+    {
+      "width": 1528,
+      "dark": false,
+      "larger": false,
+      "keyboard": false,
+      "position": 267.515625,
+      "after": 267.515625,
+      "focused": true
+    }
+  ],
+  "english": true
+}
