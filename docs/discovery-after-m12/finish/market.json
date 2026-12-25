@@ -1,0 +1,80 @@
+{
+  "stage": "market",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "hue",
+      "width": 390,
+      "overflow": 0,
+      "bar": [
+        16,
+        988,
+        358,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "market": {
+    "authorPin": "test-dong-ba",
+    "temporaryCatalog": true,
+    "location": "Huế",
+    "scene": "food",
+    "topics": [
+      "Ẩm thực"
+    ],
+    "withoutPin": {
+      "score": 67,
+      "state": "testing",
+      "parts": {
+        "travel": 19.904,
+        "advice": 11,
+        "photo": 14.613815517800873,
+        "inspiration": 14.494989523278061,
+        "original": 0,
+        "place": 4.5,
+        "source": 2.5
+      }
+    },
+    "parts": {
+      "travel": 19.904,
+      "advice": 11,
+      "photo": 14.613815517800873,
+      "inspiration": 14.494989523278061,
+      "original": 0,
+      "place": 8.5,
+      "source": 6.5
+    },
+    "state": "recommended",
+    "score": 75,
+    "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+    "questions": 2,
+    "distinct": 1,
+    "useful": 1,
+    "priceOnlyInCaption": true,
+    "sourceUnchanged": true,
+    "noVisit": true,
+    "otherCityExcluded": true,
+    "reachedPin": true,
+    "revoked": true,
+    "job": {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 115066,
+      "reused": 0,
+      "attempted": 1,
+      "queueMs": 2744
+    },
+    "metrics": [
+      {
+        "startupMs": 1020,
+        "inferenceMs": 317,
+        "cpuMs": 1547,
+        "peakBytes": 191467520,
+        "images": 1,
+        "warm": false
+      }
+    ]
+  }
+}

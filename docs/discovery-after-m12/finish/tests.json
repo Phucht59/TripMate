@@ -1,0 +1,188 @@
+{
+  "suite": [
+    "Test Files  43 passed (43)",
+    "Tests  178 passed (178)",
+    "ℹ pass 8",
+    "ℹ fail 0",
+    "ℹ cancelled 0",
+    "ℹ skipped 0",
+    "Test Files  38 passed (38)",
+    "Tests  211 passed (211)",
+    "> node sync.mjs --check"
+  ],
+  "rules": [
+    "✔ DISC direct reads, lists and writes to server-only discovery records stay denied (2202.5156ms)",
+    "ℹ pass 10",
+    "ℹ fail 0",
+    "ℹ cancelled 0",
+    "ℹ skipped 0"
+  ],
+  "m5": [
+    {
+      "scenario": "owner",
+      "resource": "header",
+      "status": 200
+    },
+    {
+      "scenario": "owner",
+      "resource": "plans",
+      "status": 200
+    },
+    {
+      "scenario": "companion",
+      "resource": "header",
+      "status": 200
+    },
+    {
+      "scenario": "companion",
+      "resource": "plans",
+      "status": 200
+    },
+    {
+      "scenario": "companion",
+      "resource": "projections",
+      "status": 403
+    },
+    {
+      "scenario": "companion",
+      "resource": "grants",
+      "status": 200
+    },
+    {
+      "scenario": "companion",
+      "resource": "private",
+      "status": 200
+    },
+    {
+      "scenario": "companion",
+      "resource": "financial",
+      "status": 403
+    },
+    {
+      "scenario": "companion",
+      "resource": "personalReceipts",
+      "status": 403
+    },
+    {
+      "scenario": "viewer",
+      "resource": "header",
+      "status": 403
+    },
+    {
+      "scenario": "viewer",
+      "resource": "plans",
+      "status": 403
+    },
+    {
+      "scenario": "viewer",
+      "resource": "projections",
+      "status": 200
+    },
+    {
+      "scenario": "viewer",
+      "resource": "grants",
+      "status": 200
+    },
+    {
+      "scenario": "viewer",
+      "resource": "private",
+      "status": 403
+    },
+    {
+      "scenario": "viewer",
+      "resource": "financial",
+      "status": 403
+    },
+    {
+      "scenario": "viewer",
+      "resource": "personalReceipts",
+      "status": 403
+    },
+    {
+      "scenario": "viewer-stale",
+      "resource": "projections",
+      "status": 403
+    },
+    {
+      "scenario": "editor-stale",
+      "resource": "plans",
+      "status": 403
+    },
+    {
+      "scenario": "editor",
+      "resource": "plans",
+      "status": 200
+    },
+    {
+      "scenario": "owner-blocked-peer",
+      "resource": "plans",
+      "status": 403
+    },
+    {
+      "scenario": "owner-blocked-peer",
+      "resource": "projections",
+      "status": 403
+    },
+    {
+      "scenario": "peer-blocked-owner",
+      "resource": "plans",
+      "status": 403
+    },
+    {
+      "scenario": "peer-blocked-owner",
+      "resource": "projections",
+      "status": 403
+    },
+    {
+      "scenario": "expired",
+      "resource": "plans",
+      "status": 403
+    },
+    {
+      "scenario": "left",
+      "resource": "header",
+      "status": 403
+    },
+    {
+      "scenario": "left",
+      "resource": "plans",
+      "status": 403
+    },
+    {
+      "scenario": "left",
+      "resource": "projections",
+      "status": 403
+    },
+    {
+      "scenario": "left",
+      "resource": "grants",
+      "status": 403
+    },
+    {
+      "scenario": "left",
+      "resource": "private",
+      "status": 403
+    },
+    {
+      "scenario": "left",
+      "resource": "financial",
+      "status": 403
+    },
+    {
+      "scenario": "left",
+      "resource": "personalReceipts",
+      "status": 403
+    },
+    {
+      "scenario": "disabling",
+      "resource": "plans",
+      "status": 403
+    }
+  ],
+  "offline": [
+    "ℹ pass 37",
+    "ℹ fail 0",
+    "ℹ cancelled 0",
+    "ℹ skipped 0"
+  ]
+}

@@ -6,6 +6,8 @@ Mở từ thư mục gốc trên máy phát triển đã cài công cụ M5 và 
 pwsh -NoProfile -File src/scripts/preview-disc.ps1 -Examples
 ```
 
+[Bàn giao ngày 25/12/2026](HANDOFF.md) · [Kết quả K01–K22](QA.md) · [So sánh cấu hình trên màn hình rộng](finish/wide.png)
+
 Thêm `-Parallel` để [mở bản thử hai tiến trình trên máy](PARALLEL.md). Mặc định một tiến trình API.
 
 Chỉ dùng dự án demo-tripmate-foundation và dịch vụ cục bộ. Thêm `-Economy` để chạy A hoặc `-Smoke` để tự kiểm rồi đóng. Khi môi trường mô hình không sẵn sàng, bỏ suy luận, không chuyển sang API thương mại. Ba cửa sổ đăng nhập thử tách biệt, đóng cả ba để dừng. Không dùng tài khoản thật.
@@ -62,7 +64,7 @@ pwsh -NoProfile -Command {
 }
 ```
 
-Thay album bằng mixed, crops, composition, editions, ui, intent, privacy, retention, orphans, oversized, marketing, vision, feedback, exchange, wake, visible, thread, trial, tung, consent, limits, admin, matrix, related, connections, together, itinerary, coverage, authors, groups, lookup, restore, scale, parallel, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
+Thay album bằng mixed, crops, composition, editions, ui, intent, privacy, retention, orphans, oversized, marketing, vision, feedback, exchange, wake, visible, thread, trial, tung, consent, limits, admin, policy, market, matrix, related, connections, together, itinerary, coverage, authors, groups, lookup, restore, scale, parallel, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
 
 ## Luồng dữ liệu và cách ngắt
 

@@ -2,6 +2,8 @@
 
 [Chạy trên máy](README.md) · [Yêu cầu](GOAL.md) · [Phân tích](PROGRESS.md)
 
+[Bản bàn giao 16e81568](HANDOFF.md) · Ngày 25/12/2026, chủ dự án bỏ yêu cầu 900 lượt chấm độc lập cho vòng này. Giữ nguyên các giới hạn về dữ liệu bên dưới. Cột trạng thái phản ánh cả mức kiểm chứng còn thiếu ngoài máy. Hồ sơ bàn giao tách riêng kết quả kỹ thuật trên emulator.
+
 **Cách đọc** Đạt cục bộ nghĩa là đúng luồng và giới hạn đã ghi trong dữ liệu thử. Một phần nghĩa là còn thiếu dữ liệu đúng loại, đường đi hoặc điều kiện kiểm. Mọi kết quả chất lượng độc lập vẫn chờ tập chuẩn. Các ca không chạy trên người thật. Cột bằng chứng liên kết mã kiểm hoặc kết quả của từng lượt, không mặc định mọi lượt dùng cùng commit.
 
 | Mã | Trạng thái | Đã đối chiếu và phần còn lại |
@@ -12,8 +14,8 @@
 | DISC-04 | Một phần | [Màn hình](matrix/report.json), [liên quan](related/report.json), [hai trang](scale/report.json). Tìm kiếm và bản đồ tái sử dụng M12. [Đã kiểm ứng viên theo nơi và chủ đề](COVERAGE.md). [Ảnh tương tự và khoảng cách giữa ghim](CONNECTIONS.md). [Đã thử cặp lưu chung ngoại tuyến](TOGETHER.md). [Xếp thử chuyến đi](SAVED-PLAN.md). Thiếu dữ liệu có đồng thuận riêng và đánh giá độc lập. |
 | DISC-05 | Một phần | [Quyền duyệt](admin/report.json), [chống lặp](trial/report.json), [phản hồi theo lô](EXCHANGE.md). Chưa chứng minh nhận diện nhóm phối hợp thật. |
 | DISC-06 | Một phần | [Tài nguyên](COST.md), [ngân sách](limits.json). [Hai tiến trình](PARALLEL.md) dùng chung tập ứng viên. Thiếu hóa đơn, chỉ mục và lưu lượng thực tế. |
-| DISC-07 | Một phần | [Chấm mù](LABELS.md), [Edge](labels/report.json), [25 bài đối chứng](labels/demo-report.json). 0/900 mẫu chấm độc lập. |
-| DISC-08 | Một phần | [Đợt hồi quy](legacy-journeys.json), [preview](preview/report.json), [rollback](restore/report.json). Còn các giới hạn nêu dưới đây. |
+| DISC-07 | Một phần | [Chấm mù](LABELS.md), [Edge](labels/report.json), [25 bài đối chứng](labels/demo-report.json). 0 phiếu độc lập. Đã bỏ điều kiện 900 mẫu cho lần bàn giao kỹ thuật này. |
+| DISC-08 | Một phần | [Đợt hồi quy](legacy-journeys.json), [preview](preview/report.json), [rollback](finish/restore.json) và [hồi quy cuối](finish/tests.json). Còn các giới hạn nêu dưới đây. |
 
 ## K01–K22
 
@@ -24,7 +26,7 @@
 | K03 | Đạt cục bộ | [Bãi Sao](vision-rgb2/report.json) tác giả ít chữ và [đối chứng B](compare.json), không đánh dấu đã ghé. |
 | K04 | Một phần | [Unit](../../src/services/api/test/disc.test.ts) và [so sánh](compare.json) chặn quảng cáo. [Ca bán tour và kháng nghị](marketing/report.json) đạt cho bài có ba ảnh trùng và cẩm nang lặp đoạn. [Cẩm nang trùng lời mở đầu](editions/report.json) và [chỉnh vài chữ](../../src/services/api/test/disc-text.test.ts). Chưa có tập sao chép đã xác minh. |
 | K05 | Đạt cục bộ | [Cảnh báo](related/report.json) chỉ ở mục đúng nơi sau khi duyệt, [kiểm hạn](../../src/services/api/test/disc.test.ts). [Hội An khi có 640 bài nền](coverage/notice.png). |
-| K06 | Một phần | [Bún bò tại Huế](composition-rgb2/hue.png) được thử trong Ẩm thực, Q 60. Lời hỏi địa chỉ được tính, giá ở nguyên trong bài. Ca thứ hai dùng [Chợ Hội An](food-pin/market.png) do tác giả chọn. [Đối chiếu hai món](food-pin/report.json) cùng câu chữ, hai tác giả và hai khu vực. Chưa có ghim quán Huế được đối chiếu. |
+| K06 | Đạt cục bộ | [Món ở Chợ Đông Ba](finish/hue.png) và [kết quả](finish/market.json). Cùng một ảnh và câu chữ, Q 67 khi chỉ có Huế, Q 75 khi tác giả chọn ghim chợ. Hai câu hỏi từ một người chỉ tính một lần. Mở đúng chợ, giữ nguyên giá trong lời tác giả, rút quyền có hiệu lực. Ghim chợ dùng trong emulator, chưa xác minh quầy cụ thể. [Đối chiếu với Hội An](food-pin/report.json). |
 | K07 | Đạt cục bộ | [Hai chân dung tổng hợp, biển, quán, đồ uống](mixed-rgb2/report.json). [Mở ảnh thứ ba](mixed-rgb2/story.png), [Back](mixed/back.png) lệch 0 px, khóa lại bìa đầu dùng lại 5 ảnh. [Thu hồi khi đang xem](mixed/revoked.png) làm cả 5 ảnh mất quyền. |
 | K08 | Đạt cục bộ | [Trả lời trên Edge](thread/linked.png), [về câu cha](thread/published.png), [chặn, xóa và câu cha ngoài mẫu](thread/report.json). [Đối chứng ý định](../../src/services/api/test/disc.test.ts). Chỉ hiện liên kết trong cùng trang đã kiểm quyền. |
 | K09 | Đạt cục bộ | [Hai tập 10000 và 3000, 1/1](../../src/services/api/test/disc.test.ts), [vị trí và hoàn tác](../../src/services/api/test/disc-feedback.test.ts). Chưa có vị trí và xác suất chọn ngoài thực tế. |
@@ -38,8 +40,8 @@
 | K17 | Đạt cục bộ | [Ngưỡng, tranh suất cuối và lease](limits.json), [encoder lỗi](vision-race.json). |
 | K18 | Một phần | [Tái sử dụng](album/report.json), [đổi phiên bản và chạy lại](restore-rgb2/report.json), [29 cặp ảnh](labels/norm-after.json), [ảnh giống và thay đại diện](../../src/services/api/test/disc-photos.test.ts), [chọn 5 vị trí trong 105](../../src/services/api/test/disc.test.ts). [Đo 105 vị trí và kiểm nguồn sai cấu trúc](LONG-ALBUM.md). Chưa có album 105 tệp khác nhau được chấm độc lập. Không gửi album dài qua hợp đồng bài thường. |
 | K19 | Đạt cục bộ | [Qua hai tiến trình](parallel/report.json), [hai trang](scale/report.json), [bài mới](vision.json), [mở lại](album/report.json), [quay lại sau khi tác giả rút phân phối](connections-related/report.json). |
-| K20 | Đạt cục bộ | [Quản trị](admin/report.json), [kiểm ngưỡng ghim bằng hai ảnh](exchange/admin.json). Chỉ tài khoản thử được chọn, kiểm 403, hết hạn ghim, hoàn tác và quyền nguồn. |
-| K21 | Đạt cục bộ cho tải tuần tự và đồng thời | [256 trang trên hai tiến trình](PARALLEL.md) và [1024 trang](coverage-scale/report.json) với kho 64 và 640 bài sinh. [Ba chế độ](COST.md) gồm C chỉ mô phỏng. |
+| K20 | Đạt cục bộ | [Quản trị](finish/admin.json), [so hai cấu hình](finish/policy.json) khớp 20/20 và 8/8 theo thứ tự, bỏ kết quả cũ đến muộn, [kiểm ngưỡng ghim bằng hai ảnh](exchange/admin.json). Chỉ tài khoản thử được chọn, kiểm 403, hết hạn ghim, hoàn tác và quyền nguồn. |
+| K21 | Đạt cục bộ cho tải tuần tự và đồng thời | [256 trang trên hai tiến trình](PARALLEL.md) và [1.024 trang](finish/scale.json) với kho 64 và 640 bài sinh. [Ba chế độ](COST.md) gồm C chỉ mô phỏng. |
 | K22 | Đạt cục bộ | [Ngắt giữa lô và phục hồi](restore/report.json) cùng nguồn, quyền, lịch, biên nhận và dấu lưu. [Kiểm khi dừng phân phối](RETENTION.md). |
 
 ## Điều kiện trước khi cân nhắc bật ngoài máy
@@ -161,3 +163,29 @@ Auth và Firestore Emulator chạy npm test đạt 174 kiểm thử web, 8 Node 
 Chạy ca [composition](../../src/scripts/disc/composition.mjs) trên Edge 390 px với Auth và Firestore Emulator, dùng mô hình CPU. [Báo cáo](food-pin/report.json) và [bài có ghim](food-pin/market.png) không tràn ngang. Hai tác giả thử, hai ảnh khác nhau, cùng câu “35k mà ngon hết nước chấm”, cùng một người khác hỏi địa chỉ. Hai bài cùng đủ điều kiện thử trong Ẩm thực. Lọc Huế chỉ thấy bún bò trong cặp này, lọc Hội An chỉ thấy cao lầu. Mỗi câu hỏi có ích được tính một lần. Đã mở từ kết quả Chợ Hội An đến bài rồi theo ghim sang chi tiết chợ. Đối chiếu toàn bộ phản hồi thông tin chợ trước và sau thấy giống nhau. Không tự sinh khoảng giá hoặc xác nhận đã ghé.
 
 Tác giả thử chọn Chợ Hội An theo kịch bản. Giá và liên kết với chợ là dữ liệu giả lập. Không dùng làm thông tin quầy bán, giá thực tế hay vị trí chụp. Nguồn [bún bò](../../src/scripts/disc/fixtures/CREDITS.md) và [cao lầu](../../src/apps/web/public/assets/catalog/CREDITS.txt). Bún bò không có ghim quán vì hai địa điểm Huế trong danh mục là di tích. Hai bài khác cả ảnh và ghim nên không suy ra mức tăng điểm do riêng ghim từ 60 và 68 điểm.
+
+### 25/12/2026 · Mã 16e81568 · Bàn giao trên máy
+
+[Hồ sơ và kết luận](HANDOFF.md) · [Kết quả hồi quy](finish/tests.json) · [Quyền](../../src/firebase/tests/rules.test.mjs) · [Kiểm so sánh](../../src/scripts/disc/policy.mjs) · [Kiểm món có ghim](../../src/scripts/disc/market.mjs)
+
+Đạt 444 kiểm thử tự động gồm 178 web, 8 Node API, 211 Vitest API, 37 ngoại tuyến và 10 Rules. 32 tổ hợp tài khoản và tài nguyên M5 được đối chiếu riêng. Ca Rules mới kiểm khách và thành viên đọc, liệt kê, tạo, sửa, xóa trực tiếp dữ liệu DISC ở 13 đường dẫn của máy chủ. Không đổi Rules và chỉ mục. Hai luồng demo, matrix, policy, market, admin, restore, coverage và scale được kiểm riêng. Kiểm công cụ chấm trên Edge, ảnh và liên kết danh mục, bảng tính chi phí, lint, typecheck, OpenAPI và build đều đạt.
+
+Từ src với JDK 21, Node 24 và PowerShell 7, chạy tuần tự. Xem [các lệnh theo ca](README.md) và thay tên ca lần lượt. Hai lệnh demo cuối dùng thư mục gốc.
+
+```powershell
+$env:TRIPMATE_RUN_KIND='canonical-ephemeral'
+$env:METADATA_SERVER_DETECTION='none'
+$env:FIREBASE_CLI_DISABLE_UPDATE_CHECK='true'
+node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only auth,firestore --config firebase/afterglow-social-emulator.json --non-interactive "npm.cmd test"
+node --experimental-strip-types --test scripts/disc/*.test.mjs
+node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only auth,firestore --config firebase/afterglow-social-emulator.json --non-interactive "node --experimental-strip-types scripts/check-m5-rules.mjs"
+Push-Location firebase
+try {
+  node node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only firestore --config firebase.json --non-interactive "npm.cmd run test:rules"
+} finally { Pop-Location }
+Set-Location ..
+pwsh -NoProfile -File src/scripts/preview-disc.ps1 -Smoke -Examples -Economy
+pwsh -NoProfile -File src/scripts/preview-disc.ps1 -Smoke -Examples -Parallel
+```
+
+Lần dựng sạch đầu gọi git archive sai thư mục nên tệp trống. npm ci tìm ngược về src, cài lại thư viện và làm gián đoạn hai demo. Đã xác minh thư viện theo lockfile và chạy lại thành công cả [A](finish/economy.json) và [B](finish/vision.json). Không thay đổi tệp nguồn do sự cố. Lần dựng sạch đạt dùng `git -C .. archive --format=tar 16e81568:src` với tùy chọn --output từ src. Giải nén vào thư mục mới, kiểm package-lock.json, mã API, gói web và npm prefix trùng đích trước khi cài. Chạy npm ci --offline --no-audit --no-fund, npm run openapi --workspace services/api -- --check, npm run typecheck --workspace services/api, npm run lint, npm run build. OpenAPI SHA-256 `C4C7DA9EBA5BB484DDE0E91DCBBCBD08CF5FFEF18FA562CFFD7AF6CCD6AC9AD6`. npm có cảnh báo gói cũ và script cài đặt của @firebase/util, protobufjs. Không mở rộng quyền chạy script.

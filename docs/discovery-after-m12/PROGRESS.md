@@ -280,3 +280,7 @@ Còn rủi ro về chi phí lọc OR khi mất cache và độ lệch theo thứ
 ### 25/12/2026 · DISC-02, DISC-03, DISC-04, DISC-08 · K06, K10 · từ 1af6d571
 
 [Thử hai món có cùng lời giới thiệu](food-pin/report.json) qua ca composition theo [hướng dẫn](README.md). Bài Chợ Hội An mở đúng điểm, bài Huế giữ nguyên địa danh. Còn thiếu quán Huế đã được xác minh và dữ liệu độc lập. Chỉ thay kiểm thử và tài liệu. Đối chiếu lại hai mã phiên bản công khai của heytripmate.me và API đều là 74430604, /explore trả HTTP 200. Không đưa DISC lên máy chủ.
+
+### 25/12/2026 · 16e81568 · Bàn giao DISC-01 đến DISC-08
+
+Chủ dự án bỏ điều kiện 900 lượt chấm độc lập trong vòng này. [Hồ sơ](HANDOFF.md) và [ma trận](QA.md) tách bằng chứng kỹ thuật khỏi kết luận cần dữ liệu người thật. Khắc phục sai thứ tự, nơi bị ẩn và phản hồi cấu hình đến trễ ở bản xem trước. Kiểm lại [K20](finish/policy.json) với hai cấu hình, [K06](finish/market.json) với ghim Chợ Đông Ba tạm thời và [K21](finish/scale.json) với 1.024 lượt đọc, không suy luận lại. Hoàn tất dựng sạch, kiểm quyền và khôi phục. Không đẩy Git hoặc phát hành DISC. Nếu tiếp tục đánh giá ngoài máy, ưu tiên kiểm quyền và vòng đời dữ liệu, đo chất lượng theo nhóm có đồng thuận và xác định chi phí hạ tầng trước khi quyết định phát hành.

@@ -1,0 +1,66 @@
+{
+  "stage": "admin",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "review",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "admin": {
+    "opaqueCursor": true,
+    "operatorOnly": true,
+    "rejected": {
+      "score": 85,
+      "confidence": 0.6285,
+      "status": 422
+    },
+    "score": 93,
+    "confidence": 0.6942,
+    "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+    "preview": [
+      {
+        "scenario": "new",
+        "first": 16,
+        "second": 8
+      },
+      {
+        "scenario": "sea",
+        "first": 16,
+        "second": 8
+      },
+      {
+        "scenario": "mountain",
+        "first": 16,
+        "second": 8
+      },
+      {
+        "scenario": "cafe",
+        "first": 4,
+        "second": 4
+      },
+      {
+        "scenario": "indoor",
+        "first": 16,
+        "second": 8
+      },
+      {
+        "scenario": "off",
+        "first": 16,
+        "second": 8
+      }
+    ],
+    "expires": true,
+    "appeal": true,
+    "configurationRestored": true,
+    "history": [
+      "rollback",
+      "configure"
+    ],
+    "sourceBlock": true,
+    "revoked": true,
+    "originalCommunity": true
+  }
+}
