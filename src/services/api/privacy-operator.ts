@@ -15,6 +15,7 @@ if (action === 'complete') {
   if (!authGone) throw new Error('The Firebase Auth account still exists.');
 }
 
+const discovery=action==='begin' && process.env.TRIPMATE_DISC==='on' && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation';
 const request = db.doc(`accountDeletionRequests/${uid}`);
 const member = db.doc(`members/${uid}`);
 await db.runTransaction(async (tx: FirebaseFirestore.Transaction) => {
@@ -22,15 +23,23 @@ await db.runTransaction(async (tx: FirebaseFirestore.Transaction) => {
   const record = entry.data() as { status?: string; receiptId?: string } | undefined;
   if (!record) throw new Error('No verified request exists.');
   const target = action === 'begin' ? 'processing' : 'completed';
-  if (record.status === target) return;
+  if (record.status === target) {
+    if(discovery && !entry.get('discoveryCleanup'))tx.update(request,{discoveryCleanup:'pending'});
+    return;
+  }
   if (action === 'begin') {
     if (record.status !== 'requested') throw new Error('Only a requested deletion can enter processing.');
     if (membership.exists) tx.update(member, { enabled: false, status: 'disabling' });
   } else {
     if (record.status !== 'processing') throw new Error('Begin processing before recording completion.');
+    if (entry.get('discoveryCleanup')==='pending') throw new Error('Finish discovery cleanup before recording completion.');
     if (account.exists || membership.exists) throw new Error('Remove the account records before recording completion.');
   }
-  tx.update(request, { status: target, updatedAt: Date.now(), ...(evidence ? { evidence } : {}) });
+  tx.update(request, { status: target, updatedAt: Date.now(), ...(discovery?{discoveryCleanup:'pending'}:{}), ...(evidence ? { evidence } : {}) });
   if (record.receiptId) tx.set(db.doc(`beta2DeletionStatus/${record.receiptId}`), { status: target });
 });
+if (discovery) {
+  const {eraseDiscovery}=await import('./src/disc/privacy.ts');
+  await eraseDiscovery(db,uid);
+}
 console.log(action === 'begin' ? 'Deletion is processing.' : 'Deletion is complete.');

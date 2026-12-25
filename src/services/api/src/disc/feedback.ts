@@ -33,7 +33,8 @@ function persist(tx:Transaction,ref:DocumentReference,rows:Receipt[],now:number,
 }
 function storeLearning(tx:Transaction,ref:DocumentReference,raw:DocumentData|undefined,list:Interest[],now:number){
   if(!raw?.personalized || isDeepStrictEqual(raw.learning??[],list))return;
-  tx.update(ref,{learning:list,discExpiry:cleanupAt(list,now)});
+  tx.update(ref,list.length?{learning:list,discExpiry:cleanupAt(list,now)}:
+    {learning:FieldValue.delete(),discExpiry:FieldValue.delete()});
 }
 async function check(db:Firestore,reader:PageReader,ptr:Pointer,uid:string,state:Profile,now:number){
   if(state.dismissed?.includes(ptr.kind+':'+ptr.id))return;
@@ -69,6 +70,12 @@ async function record(db:Firestore,uid:string,events:Event[],confirmed=false){
   await db.runTransaction(async tx=>{
     const reader=pageReader(tx);
     const [prior,raw]=(await reader.getAll(ref,pref)).map(doc=>doc.data());
+    // A delayed packet must not recreate erased feedback. The operator deletes
+    // this same document after disabling the member, so concurrent writes retry.
+    if(!prior){
+      const member=await reader.get(db.doc('members/'+uid));
+      if(member.get('enabled')!==true || member.get('status')==='disabling')return;
+    }
     const rows=validRows(prior,now),state=discoveryState(raw);
     let history:Interest[]=state.personalized?raw?.learning??[]:[];
     const accepted=await Promise.all([...grouped].map(async ([token,{display:d,actions}])=>{
@@ -121,7 +128,8 @@ export async function reconcileBookmark(db:Firestore,uid:string,ptr:Pointer,disp
     const reader=pageReader(tx);
     const prior=(await reader.get(ref)).data();
     const rows=validRows(prior,now),related=rows.filter(r=>matches(r,ptr));
-    if(!related.length)return;
+    // An unsave can outlive the seven-day attribution window. Recheck the
+    // current bookmark even if only its 30-day interest remains.
     const [saved,settingsDoc]=await reader.getAll(saveRef(db,uid,ptr.kind,ptr.id),pref);
     const raw=settingsDoc.data(),state=discoveryState(raw);
     let history:Interest[]=state.personalized?raw?.learning??[]:[];
@@ -129,7 +137,7 @@ export async function reconcileBookmark(db:Firestore,uid:string,ptr:Pointer,disp
       for(const r of related)r.saved=false;
       if(state.personalized)history=history.map(v=>v.key===key(ptr)?{...v,kept:0}:v).filter(v=>v.kept || v.recent);
     }else{
-      if(related.some(r=>r.saved))return;
+      if(!related.length || related.some(r=>r.saved))return;
       const created=saved.createTime?.toMillis()??0;
       const row=related.sort((a,b)=>b.open-a.open)[0];
       const direct=row.open;
@@ -139,7 +147,7 @@ export async function reconcileBookmark(db:Firestore,uid:string,ptr:Pointer,disp
       row.saved=true;
       if(state.personalized)history=learn(history,key(row),topics,now,undefined,created);
     }
-    if(!isDeepStrictEqual(prior?.rows,rows))persist(tx,ref,rows,now,prior?.due);
+    if(prior && !isDeepStrictEqual(prior.rows,rows))persist(tx,ref,rows,now,prior?.due);
     storeLearning(tx,pref,raw,history,now);
   });
 }

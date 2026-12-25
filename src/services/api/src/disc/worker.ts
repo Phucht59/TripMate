@@ -10,7 +10,7 @@ import {digest} from '../accounts.ts';
 import {analyse,conversation,sampleIndices,language} from './evidence.ts';
 import {readControl,reserve,release} from './limits.ts';
 import {canReuse,preprocess,analysePhotos,type Encoder,type Stored} from './photos.ts';
-import {enabled,itemRef,jobRef,permitted,revision,schedule,sourceRef,type Source} from './outbox.ts';
+import {enabled,itemRef,jobRef,permitted,revision,schedule,sourceRef,subject,type Source} from './outbox.ts';
 type Job={discussion?:boolean;backfill?:boolean;kind:Source;id:string;revision:number;generation:string;attempts:number;lease:string;queuedAt:number};
 type Options={model?:{version:string;encode:Encoder};maxImages?:number;batch?:number};
 const ttl=120000;
@@ -160,7 +160,8 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
         trialStart=Math.min(Date.now(),...history.map(x=>x?.start??Infinity));
         trialViews=Math.max(0,...history.map(x=>x?.views??0));
         refs.forEach((ref,i)=>{
-          if(history[i]?.start!==trialStart || history[i]?.views!==trialViews)tx.set(ref,{start:trialStart,views:trialViews});
+          if(history[i]?.start!==trialStart || history[i]?.views!==trialViews || !history[i]?.subject)
+            tx.set(ref,{start:trialStart,views:trialViews,subject:subject(owner)});
         });
       }
       const retry=photos.partial && job.attempts<maxAttempts;
@@ -222,12 +223,18 @@ export async function backfill(db:Firestore,kind:Source,limit=10,epoch=0){
     const rows=await tx.get(query);
     const refs=rows.docs.flatMap(doc=>[jobRef(db,kind,doc.id),itemRef(db,kind,doc.id)]);
     const existing=new Map((refs.length?await tx.getAll(...refs):[]).map(d=>[d.ref.path,d.data()]));
+    // One membership read per distinct author in this bounded batch. Exclude
+    // disabled authors even if an older public source survives erasure.
+    const author=(row:DocumentData)=>kind==='post'?row.uid:row.ownerUid;
+    const owners=[...new Set(rows.docs.flatMap(d=>permitted(kind,d.data())?[author(d.data())]:[]))];
+    const members=owners.length?await tx.getAll(...owners.map(uid=>db.doc('members/'+uid))):[];
+    const active=new Set(members.filter(d=>d.get('enabled')===true && d.get('status')!=='disabling').map(d=>d.id));
     let queued=0;
     for(const doc of rows.docs){
       const info=existing.get(itemRef(db,kind,doc.id).path);
       const pending=existing.get(jobRef(db,kind,doc.id).path);
       const source=doc.data();
-      if(!permitted(kind,source)){
+      if(!permitted(kind,source) || !active.has(author(source))){
         if(info || pending)schedule(db,tx,kind,doc.id);
         continue;
       }

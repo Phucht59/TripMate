@@ -153,3 +153,11 @@ Khi duyệt, mốc trang trước đây có thể chứa tên tài liệu cuối
 ### Chốt kiểm tra cục bộ
 
 Mã ứng dụng e85481c7 đã dựng sạch. [Màn hình thu hồi 320 px](album/revoked.png) xếp dọc, không tràn. [Kiểm tra lại album](album/report.json) đạt, Back lệch 0 px. Lượt cuối chạy preview A, B, thread, vision, intent, album trên kho giả lập hỗ trợ xóa. Lệnh tái hiện trong [README](README.md). Tiếp tục từ [ma trận kiểm chứng](QA.md) và [khoảng trống dữ liệu](LABELS.md). Không tự gán nhãn thay người chấm, không dùng lượt mô phỏng để kết luận hiệu quả thực. M12 trên web và API vẫn cùng mã 74430604 lúc kiểm tra lại. Không phát hành DISC.
+
+### K11, K12 · Xóa tín hiệu và xử lý tài khoản
+
+[Ca quyền riêng tư](privacy/report.json) dùng tài khoản thứ mười trong Auth Emulator. Kiểm thử ban đầu thất bại vì sau khi dọn biên nhận bảy ngày, bỏ lưu không xóa sở thích đã học có hạn ba mươi ngày. Đã tách kiểm trạng thái dấu lưu khỏi hạn biên nhận. Thử lại bằng cách dịch đồng hồ của tác vụ dọn sang ngày thứ tám, kiểm sở thích cũ còn tồn tại trước bỏ lưu và mất sau bỏ lưu.
+
+Trong bản chạy DISC giả lập, lệnh begin của công cụ quyền riêng tư đánh dấu pending cùng giao dịch vô hiệu hóa tài khoản, sau đó chạy [dọn dữ liệu dẫn xuất](../../src/services/api/src/disc/privacy.ts). Cần chạy trước khi xóa chỉ mục exportEntries. Trạng thái pending chặn ghi nhận hoàn tất. Chạy lại begin khi gián đoạn. Mỗi lô kiểm trạng thái xử lý và quyền thành viên. Xóa biên nhận, tín hiệu, bản chiếu, việc, giới hạn và dấu thử theo chủ sở hữu, mỗi truy vấn tối đa 20 tài liệu. Đặt lại việc tính đóng góp vào thảo luận của người khác theo chỉ mục hiện có. Không xóa bài gốc, ảnh hoặc bản ghi dùng chung trong bước này. Việc tính lại thảo luận chờ worker.
+
+Kiểm yêu cầu khi tài khoản còn hoạt động bị từ chối, 23 hạn chế giả lập không còn nguồn được xóa qua hai lô, bản ghi đối chứng giữ nguyên, gọi lại begin hai lần an toàn, quét lại không xếp bài của người đã khóa. Lần tạo biên nhận đầu kiểm thêm một tài liệu thành viên. Mỗi lô backfill kiểm thêm một lần mỗi tác giả khác nhau. Các khóa subject dạng băm dùng để dọn, không phải ẩn danh tuyệt đối. Trước chuyển môi trường cần đối soát phiên bản cũ thiếu subject, chốt chính sách nhật ký duyệt và số liệu đã tổng hợp. Chưa kiểm xóa tài khoản thực, nhà cung cấp hay nhiều tiến trình trên máy chủ.

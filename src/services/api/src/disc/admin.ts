@@ -6,7 +6,7 @@ import {ApiError,jsonBody,responses,type ApiScope} from '../http.ts';
 import {acknowledgement,digest,discoveryState} from '../accounts.ts';
 import {pageReader} from '../page-reader.ts';
 import {control,baseline,current,active,type Control} from './limits.ts';
-import {enabled,itemRef} from './outbox.ts';
+import {enabled,itemRef,subject} from './outbox.ts';
 import {available,editorial,fromRow,invalidate,resolveSource,venue} from './feed.ts';
 import {diversify,type Profile} from './rank.ts';
 import {day} from './learning.ts';
@@ -151,7 +151,7 @@ async function moderate(db:Firestore,uid:string,input:z.infer<typeof decision>){
       throw new ApiError(422,'not-eligible');
     if(next?.action==='approve' && !available(candidate,now))throw new ApiError(422,'not-eligible');
     const restriction=db.doc('discRestrictions/'+ref.id);
-    if(next?.action==='restrict')tx.set(restriction,{active:true,category:next.category,revision});
+    if(next?.action==='restrict')tx.set(restriction,{active:true,category:next.category,revision,subject:subject(r.owner)});
     else tx.delete(restriction);
     const rank=next?.action==='verify'?r.summary.q:r.summary.type==='notice'?-1:r.rank;
     tx.update(ref,{review:next,reviewRevision:revision,appeal:false,rank});

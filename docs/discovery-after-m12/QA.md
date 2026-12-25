@@ -30,7 +30,7 @@
 | K09 | Đạt cục bộ | [Hai tập 10000 và 3000, 1/1](../../src/services/api/test/disc.test.ts), [vị trí và hoàn tác](../../src/services/api/test/disc-feedback.test.ts). Chưa có vị trí và xác suất chọn ngoài thực tế. |
 | K10 | Một phần | [Đợt tăng tương tác và tác giả](../../src/services/api/test/disc-feedback.test.ts), [đăng lại](trial/report.json). Không dùng báo cáo đơn lẻ để kết tội. Còn thiếu mạng phối hợp nhiều ngày. |
 | K11 | Đạt cục bộ | [Tắt, bật và đặt lại](feedback.json), [ẩn trên hai phiên](matrix/report.json), [chặn](admin/report.json). |
-| K12 | Một phần | [Worker hoàn thành muộn](vision-race.json), [gỡ giữa trang](scale/report.json), [ảnh nhỏ khi thu hồi](measure-b/report.json). Đã thử [xóa bài và cả 5 ảnh lúc đang đọc](album/report.json). Cần kiểm dọn hậu quả xóa tài khoản ngoài emulator. |
+| K12 | Một phần | [Worker hoàn thành muộn](vision-race.json), [gỡ giữa trang](scale/report.json), [ảnh nhỏ khi thu hồi](measure-b/report.json). Đã thử [xóa bài và cả 5 ảnh lúc đang đọc](album/report.json). [Dọn khi khóa tài khoản](privacy/report.json) đã thử trên emulator. Cần kiểm lưu giữ và dữ liệu lịch sử trước khi ra ngoài máy. |
 | K13 | Đạt cục bộ | [15 bài cafe và 3 nguồn còn lại](../../src/services/api/test/disc-feedback.test.ts), [không lặp giữa trang](scale/report.json). |
 | K14 | Đạt cục bộ | [Hai tài khoản](intent/report.json) tìm [Phú Quốc](intent/island.png) rồi chuyển sang [Hạ Long](intent/bay.png) ở phiên có sở thích. Từ khóa chỉ có hiệu lực trong tìm kiếm, không dùng để học lâu dài. [Suy giảm tín hiệu mở và lưu](../../src/services/api/test/disc-feedback.test.ts). |
 | K15 | Đạt cục bộ trong phạm vi kế thừa | [5 ca M12](legacy-journeys.json) chạy lại, gồm điều hướng, Back và mật độ. Không dùng phân phối thật. |

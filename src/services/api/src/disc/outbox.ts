@@ -1,9 +1,11 @@
 import type {Firestore,Transaction,DocumentData} from 'firebase-admin/firestore';
 import {usesFirebaseEmulators} from '../../lib/firebase-admin.mjs';
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 export type Source='post'|'guide';
 export const enabled=()=>process.env.TRIPMATE_DISC==='on' && usesFirebaseEmulators() &&
   process.env.GCLOUD_PROJECT==='demo-tripmate-foundation';
+// This link is indexed only for erasure of derived records, including orphaned jobs.
+export const subject=(uid:string)=>createHash('sha256').update('disc-owner:'+uid).digest('hex');
 export const sourceRef=(db:Firestore,kind:Source,id:string)=>db.doc((kind==='post'?'beta2Posts/':'beta2Guides/')+id);
 export const itemRef=(db:Firestore,kind:Source,id:string)=>db.doc('discItems/'+kind+'_'+id);
 export const jobRef=(db:Firestore,kind:Source,id:string)=>db.doc('discJobs/'+kind+'_'+id);
@@ -23,7 +25,7 @@ export function schedule(db:Firestore,tx:Transaction,kind:Source,id:string,row?:
     tx.delete(job);
     return;
   }
-  tx.set(job,{kind,id,backfill,revision:revision(kind,row),generation:randomUUID(),status:'pending',
+  tx.set(job,{kind,id,subject:subject(kind==='post'?row.uid:row.ownerUid),backfill,revision:revision(kind,row),generation:randomUUID(),status:'pending',
     attempts:0,queuedAt:now,due:now+500});
 }
 
@@ -33,5 +35,5 @@ export async function scheduleThread(db:Firestore,tx:Transaction,id:string,row:D
   const ref=db.doc('discJobs/thread_'+id);
   const prior=(await tx.get(ref)).data();
   if(prior && prior.status!=='failed')return;
-  tx.set(ref,{kind:'post',id,discussion:true,attempts:0,status:'pending',generation:randomUUID(),queuedAt:now,due:now+15000});
+  tx.set(ref,{kind:'post',id,subject:subject(row.uid),discussion:true,attempts:0,status:'pending',generation:randomUUID(),queuedAt:now,due:now+15000});
 }
