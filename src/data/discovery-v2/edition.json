@@ -1,5 +1,5 @@
 {
-  "edition": 3,
+  "edition": 4,
   "author": "TripMate · Ban biên tập",
   "notes": [
     {
@@ -205,12 +205,12 @@
       "topic": "Văn hóa",
       "scope": "here",
       "idea": "Tìm hiểu nghề cá ở Cửa Vạn",
-      "subject": "Nhịp thuyền ở Cửa Vạn",
+      "subject": "Làng chài Cửa Vạn",
       "text": "Từ mặt nước, thử quan sát cách thuyền nhỏ đi giữa các nhà nổi. Nếu muốn tìm hiểu nghề cá, hỏi đơn vị tàu có dừng ở Cửa Vạn và có người thuyết minh không. Xin phép trước khi chụp người dân.",
       "source": "https://vietnam.travel/things-to-do/three-days-aboard-au-co-cruise/",
       "checkedAt": "2026-12-26",
       "expires": "2027-06-22",
-      "version": 1,
+      "version": 2,
       "status": "approved",
       "photo": "boat"
     },
