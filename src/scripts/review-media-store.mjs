@@ -9,7 +9,7 @@ import {usesFirebaseEmulators} from '../services/api/lib/firebase-admin.mjs';
 
 export async function startMediaStore(pfx,web,signed=false){
   assert(usesFirebaseEmulators() && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation');
-  assert.equal(web,'https://127.0.0.1:4173');
+  assert.equal(web,process.env.TRIPMATE_TM94==='admin'?'https://localhost:4173':'https://127.0.0.1:4173');
   await mkdir('.local/t25',{recursive:true});
   const root=await mkdtemp('.local/t25/objects-');
   if(signed && process.env.TRIPMATE_NEXT==='disc'){

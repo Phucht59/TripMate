@@ -3,7 +3,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 export async function run(env){
  const {p,baseURL,wait}=env;
- assert.equal(baseURL,'https://127.0.0.1:4173');
+ assert.equal(baseURL,process.env.TRIPMATE_TM94==='admin'?'https://localhost:4173':'https://127.0.0.1:4173');
  assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
  const suite=process.env.TRIPMATE_TM94, dir='.local/tm94/'+suite;
  await mkdir(dir,{recursive:true});

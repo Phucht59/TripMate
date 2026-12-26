@@ -1,0 +1,166 @@
+import {useRef,useState} from 'react';
+import {Link,useMatch,useSearchParams} from 'react-router-dom';
+import {ChevronLeft,ChevronRight,RotateCw,Search} from 'lucide-react';
+import {caseKind,caseState,staffRegion,type CasePage,type CaseDetail,type CaseCommand,type CaseRow,type StaffSession,type AdminModule} from '@tripmate/api-contract/admin';
+import {api,operationKey,TripMateError,useMutation,useResource} from '@/lib/api';
+import {useLanguage} from '@/lib/language';
+
+const areas:Record<CaseRow['kind'],AdminModule>={
+  user:'AD-02',report:'AD-03',appeal:'AD-03',pin:'AD-04',content:'AD-05',ranking:'AD-06',
+  privacy:'AD-07',incident:'AD-08',cost:'AD-09',access:'AD-10',
+};
+const words:Record<string,string>={
+  all:'Tất cả',today:'Đến hạn hôm nay',unassigned:'Chưa giao',overdue:'Quá hạn',closed:'Đã đóng',
+  user:'Hỗ trợ',report:'Báo cáo',appeal:'Kháng nghị',pin:'Địa điểm',content:'Nội dung',ranking:'Khám phá',
+  privacy:'Quyền riêng tư',incident:'Sự cố',cost:'Chi phí',access:'Phân quyền',
+  received:'Mới nhận',triaged:'Đã phân loại',assigned:'Đã giao',investigating:'Đang xác minh',proposed:'Đã đề xuất',
+  pending:'Chờ duyệt',returned:'Trả lại',approved:'Đã duyệt',applying:'Đang thi hành',remediation:'Chờ khắc phục',
+  applied:'Đã thi hành',verified:'Đã xác minh',VN:'Cả nước',north:'Miền Bắc',central:'Miền Trung',south:'Miền Nam',
+  receive:'Tiếp nhận',triage:'Phân loại',assign:'Giao việc',investigate:'Bắt đầu xác minh',propose:'Đề xuất',
+  submit:'Gửi duyệt',return:'Trả lại',approve:'Phê duyệt',apply:'Thi hành',verify:'Xác minh kết quả',
+  close:'Đóng vụ việc',reopen:'Mở lại',restore:'Phục hồi',
+};
+const english:Record<string,string>={today:'Due today',pin:'Places',ranking:'Discovery',access:'Staff access',VN:'National',apply:'Implement'};
+function useLabels(){
+  const en=useLanguage(s=>s.language==='en');
+  const label=(key:string)=>en?english[key]??key.charAt(0).toUpperCase()+key.slice(1):words[key]??key;
+  const time=(stamp:number)=>new Date(stamp).toLocaleString(en?'en-GB':'vi-VN',{timeZone:'Asia/Ho_Chi_Minh',
+    day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  return {en,label,time};
+}
+type Session=Extract<StaffSession,{active:true}>;
+export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
+  const {en,label,time}=useLabels();
+  const [params,setParams]=useSearchParams();
+  const id=useMatch('/admin/cases/:id')?.params.id;
+  const filter=params.toString();
+  const page=useResource<CasePage>(id?null:'/v1/admin/cases?'+filter);
+  const data=page.data;
+  const period=params.get('period')||'all';
+  const change=(key:string,value:string)=>{
+    const next=new URLSearchParams(params);
+    if(key!=='after')next.delete('after');
+    if(value)next.set(key,value);
+    else next.delete(key);
+    setParams(next);
+  };
+  if(id)return <Detail key={id} id={id} session={session} refresh={refresh} back={'/admin'+(filter?'?'+filter:'')}/>;
+  const filters:[string,string,string[]][]=[
+    ['kind',en?'Category':'Phân hệ',caseKind.options.filter(k=>session.modules.includes(areas[k]))],
+    ['priority',en?'Priority':'Ưu tiên',['P0','P1','P2']],
+    ['region',en?'Region':'Khu vực',staffRegion.options.filter(key=>session.staff.regions.includes('VN') || session.staff.regions.includes(key))],
+    ['state',en?'Status':'Trạng thái',caseState.options],
+  ];
+  return <div className="tm-admin-work">
+    <aside>
+      <h1>{en?'Work queue':'Hàng đợi'}</h1>
+      <div className="tm-admin-periods">
+        {(['all','overdue','today','unassigned','closed'] as const).map(key=>
+          <button type="button" key={key} aria-pressed={period===key} onClick={()=>change('period',key)}>
+            {label(key)}<span>{data?.counts[key]??'–'}</span>
+          </button>)}
+      </div>
+      <button type="button" aria-pressed={params.get('mine')==='1'}
+        onClick={()=>change('mine',params.has('mine')?'':'1')}>
+        {en?'Assigned to me':'Việc của tôi'}
+      </button>
+    </aside>
+    <section>
+      <header>
+        <h2>{period==='all'?(en?'All cases':'Tất cả vụ việc'):label(period)}</h2>
+        <button type="button" onClick={page.refresh} aria-label={en?'Refresh':'Làm mới'}><RotateCw size={18}/></button>
+      </header>
+      <div className="tm-admin-filters">
+        <form key={params.get('search')} onSubmit={e=>{
+          e.preventDefault();change('search',String(new FormData(e.currentTarget).get('id')).trim().toUpperCase());
+        }}>
+          <Search size={18} aria-hidden/><input type="search" name="id" aria-label={en?'Case ID':'Mã vụ việc'}
+            placeholder={en?'Case ID':'Mã vụ việc'} defaultValue={params.get('search')??''}
+            pattern="[a-zA-Z]{2,4}-[a-zA-Z0-9]{2,24}" maxLength={29}/>
+        </form>
+        {filters.map(([key,title,options])=><select key={key} aria-label={title} value={params.get(key)??''} onChange={e=>change(key,e.target.value)}>
+          <option value="">{title}</option>
+          {options.map(option=><option key={option} value={option}>{label(option)}</option>)}
+        </select>)}
+        {filter && <button onClick={()=>setParams({})}>{en?'Clear filters':'Xóa bộ lọc'}</button>}
+      </div>
+      {page.loading && <p role="status">{en?'Loading…':'Đang tải…'}</p>}
+      {page.error && <Failure error={page.error} retry={()=>{refresh();page.refresh()}}/>}
+      {data && <>
+        <p className="tm-admin-stamp">{en?'Updated':'Cập nhật'} {time(data.asOf)} · GMT+7</p>
+        {!data.items.length && <p role="status">{en?'No matching cases.':'Chưa có vụ việc phù hợp.'}</p>}
+        <ul className="tm-admin-rows">{data.items.map(row=><li key={row.id}>
+          <Link to={'/admin/cases/'+row.id+(filter?'?'+filter:'')}>
+            <span className="tm-admin-code">{row.id}<small>{row.priority}</small></span>
+            <span><strong>{row.title}</strong><small>{label(row.region)} · {row.assignee??label('unassigned')}</small></span>
+            <span>{label(row.state)}</span>
+            <time dateTime={new Date(row.dueAt).toISOString()} data-late={row.dueAt<data.asOf && row.state!=='closed'}>
+              {row.dueAt<data.asOf && row.state!=='closed' && <small>{label('overdue')}</small>}{time(row.dueAt)}
+            </time>
+            <ChevronRight size={18} aria-hidden/>
+          </Link>
+        </li>)}</ul>
+        {data.next && <button type="button" onClick={()=>change('after',data.next!)}>{en?'Next page':'Trang sau'}</button>}
+      </>}
+    </section>
+  </div>;
+}
+function Failure({error,retry}:{error:Error;retry:()=>void}){
+  const {en}=useLabels();
+  const status=error instanceof TripMateError?error.status:0;
+  return <div role="alert">
+    {status===409?(en?'This case changed. Reload before continuing.':'Vụ việc đã thay đổi. Hãy tải lại trước khi tiếp tục.'):
+      status===403?(en?'Access denied or session expired.':'Bạn không còn quyền hoặc phiên đã hết hạn.'):
+      status===422?(en?'Check the action and evidence.':'Hãy kiểm tra thao tác và bằng chứng.'):
+      (en?'Unable to complete the request.':'Chưa thể thực hiện yêu cầu.')}
+    <button type="button" onClick={retry}>{en?'Reload':'Tải lại'}</button>
+  </div>;
+}
+
+function Detail({id,back,session,refresh}:{id:string;back:string;session:Session;refresh:()=>void}){
+  const {en,label,time}=useLabels();
+  const path='/v1/admin/cases/'+encodeURIComponent(id);
+  const query=useResource<CaseDetail>(path);
+  const row=query.data;
+  const [choice,choose]=useState<CaseCommand['action']>();
+  const [confirmed,setConfirmed]=useState('');
+  const attempt=useRef<{input:string;operationId:string}|undefined>(undefined);
+  const mutation=useMutation(async(command:Omit<CaseCommand,'operationId'>)=>{
+    const input=JSON.stringify(command);
+    if(input!==attempt.current?.input)attempt.current={input,operationId:operationKey()};
+    await api(path+'/actions',{method:'POST',body:{...command,operationId:attempt.current.operationId}});
+    setConfirmed(label(command.action));choose(undefined);query.refresh();
+  },row);
+  return <section className="tm-admin-detail">
+    <Link to={back} replace><ChevronLeft size={18}/>{en?'Work queue':'Hàng đợi'}</Link>
+    {query.loading && <p role="status">{en?'Loading…':'Đang tải…'}</p>}
+    {query.error && <Failure error={query.error} retry={()=>{refresh();query.refresh()}}/>}
+    {row && <>
+      <p className="tm-admin-stamp">{row.id} · {row.priority} · {label(row.region)}</p>
+      <h1>{row.title}</h1>
+      <p>{label(row.state)} · {row.assignee??label('unassigned')} · {en?'Due':'Hạn'} {time(row.dueAt)} GMT+7</p>
+      {confirmed && <p role="status">{en?'Recorded':'Đã ghi nhận'} · {confirmed}</p>}
+      {!!row.evidence.length && <p>{en?'Evidence':'Bằng chứng'} · {row.evidence.join(', ')}</p>}
+      {!!row.actions.length && <div className="tm-admin-actions">
+        {row.actions.map(action=><button key={action} type="button" disabled={mutation.pending} aria-pressed={choice===action}
+          onClick={()=>{setConfirmed('');choose(action)}}>{label(action)}</button>)}
+      </div>}
+      {choice && row.actions.includes(choice) && <form key={choice} className="tm-admin-command" onSubmit={e=>{
+        e.preventDefault();
+        const data=new FormData(e.currentTarget);
+        void mutation.run({action:choice,reason:String(data.get('reason')).trim(),expectedVersion:row.version,
+          ...(data.get('assignee') && {assignee:String(data.get('assignee')).trim()}||{}),
+          ...(data.get('evidence') && {evidence:[String(data.get('evidence')).trim()]}||{})});
+      }}>
+        {choice==='assign' && <label>{en?'Staff ID':'Mã người nhận'}<input name="assignee" required defaultValue={session.staff.id}/></label>}
+        {['propose','verify'].includes(choice) && <label>{en?'Evidence ID':'Mã bằng chứng'}<input name="evidence" pattern="[A-Za-z0-9_\-]+" required/></label>}
+        <label>{en?'Reason':'Lý do'}<textarea name="reason" rows={3} required minLength={8} maxLength={300}/></label>
+        <small>{en?'At least 8 characters. Omit private information.':'Tối thiểu 8 ký tự. Không nhập thông tin riêng tư.'}</small>
+        <button type="submit" className="tm-admin-action" disabled={mutation.pending}>{en?'Confirm':'Xác nhận'} · {label(choice)}</button>
+      </form>}
+      {mutation.error && <Failure error={mutation.error} retry={()=>{choose(undefined);refresh();query.refresh()}}/>}
+      <h2>{en?'History':'Lịch sử'}</h2>
+      <ol>{row.history.map(event=><li key={event.version}>{time(event.at)} · {label(event.action)}</li>)}</ol>
+    </>}
+  </section>;
+}

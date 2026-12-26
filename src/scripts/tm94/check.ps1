@@ -2,6 +2,7 @@
 param([ValidateSet('baseline','community','reliability','today','navigation','discovery','trips','admin')][string]$Suite='reliability')
 $ErrorActionPreference='Stop'
 $env:TRIPMATE_TM94=$Suite
+if($Suite -eq 'admin'){ $env:TRIPMATE_ADMIN='on';$env:VITE_TRIPMATE_ADMIN='on' }
 $env:TRIPMATE_NEXT='disc'
 $env:TRIPMATE_STAGE='preview'
 $env:VITE_TRIPMATE_DISC_OPENING='grid'

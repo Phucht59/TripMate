@@ -64,6 +64,8 @@ const PlacePage = placeRoute('PlacePage');
 const libraryRoute = routeGroup<'ProfilePage' | 'SavedPage'>(() => import('@/features/Library'));
 const ProfilePage = libraryRoute('ProfilePage');
 const SavedPage = libraryRoute('SavedPage');
+const adminRoute = routeGroup<'AdminPage'>(() => import('@/features/admin/AdminPage'));
+const AdminPage = adminRoute('AdminPage');
 const privacyRoute = routeGroup<'PrivacyPage'>(() => import('@/features/Privacy'));
 const PrivacyPage = privacyRoute('PrivacyPage');
 const tripsRoute = routeGroup<'TodayPage' | 'TripCreatePage' | 'TripsPage' | 'TripWorkspace'>(() => import('@/features/Trips'));
@@ -294,6 +296,8 @@ export function WorkspaceRoutes() {
   return <>
   {user && <PostOutbox />}
   <Routes location={underlay || location}>
+    {import.meta.env.VITE_TRIPMATE_ADMIN==='on' && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation' &&
+      <Route element={<SessionGate requireUser/>}><Route path="/admin/*" element={<AdminPage/>}/></Route>}
     <Route path="/auth" element={<AuthPage />} />
     <Route path="/auth/otp" element={<OTPPage />} />
     <Route path="/auth/reset" element={<ResetPage />} />

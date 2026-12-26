@@ -1,0 +1,58 @@
+import {z} from 'zod';
+import {entityId,operationId} from './schemas.ts';
+
+export const staffRole=z.enum(['support','moderation','places','analysis','operations','review','access']);
+export const staffRegion=z.enum(['VN','north','central','south']);
+export const staffIdentity=z.object({
+  id:entityId,roles:z.array(staffRole).min(1).max(7),regions:z.array(staffRegion).min(1).max(4),
+  version:z.number().int().positive(),enabled:z.boolean(),
+}).strict();
+export type StaffIdentity=z.infer<typeof staffIdentity>;
+export type StaffRole=z.infer<typeof staffRole>;
+export const adminModule=z.enum(['AD-01','AD-02','AD-03','AD-04','AD-05','AD-06','AD-07','AD-08','AD-09','AD-10']);
+export type AdminModule=z.infer<typeof adminModule>;
+export const staffSession=z.discriminatedUnion('active',[
+  z.object({active:z.literal(false),enroll:z.boolean()}),
+  z.object({active:z.literal(true),staff:staffIdentity,expiresAt:z.number(),confirmUntil:z.number(),modules:z.array(adminModule)}),
+]);
+export type StaffSession=z.infer<typeof staffSession>;
+export const passkeyRequest=z.object({kind:z.enum(['enroll','authenticate']),options:z.record(z.string(),z.unknown())});
+export const passkeyReply=z.object({credential:z.record(z.string(),z.unknown())}).strict();
+
+export const caseKind=z.enum(['user','report','appeal','pin','content','ranking','privacy','incident','cost','access']);
+export const caseState=z.enum(['received','triaged','assigned','investigating','proposed','pending','returned',
+  'approved','applying','remediation','applied','verified','closed']);
+export const reason=z.string().trim().min(8).max(300).refine(text=>!/[\r\n]|https?:|@|\d{7,}/i.test(text));
+export const caseId=z.string().regex(/^[A-Z]{2,4}-[A-Z0-9]{2,24}$/);
+export const caseVersion=z.number().int().positive();
+export const caseCommand=z.object({
+  operationId,expectedVersion:caseVersion,reason,
+  action:z.enum(['triage','assign','investigate','propose','submit','return','approve','apply','verify','close','reopen','restore']),
+  assignee:entityId.optional(),evidence:z.array(entityId).max(10).optional(),
+}).strict();
+export type CaseCommand=z.infer<typeof caseCommand>;
+export const caseRow=z.object({
+  id:caseId,kind:caseKind,region:staffRegion,state:caseState,version:caseVersion,
+  title:z.string().min(1).max(140),priority:z.enum(['P0','P1','P2']),updatedAt:z.number(),dueAt:z.number(),
+  assignee:entityId.nullable(),
+});
+export type CaseRow=z.infer<typeof caseRow>;
+
+export const caseFilters=z.object({
+  kind:caseKind.optional(),state:caseState.optional(),priority:caseRow.shape.priority.optional(),
+  region:staffRegion.optional(),mine:z.literal('1').optional(),search:caseId.optional(),
+  period:z.enum(['all','overdue','today','unassigned','closed']).optional(),
+  after:caseId.optional(),limit:z.coerce.number().int().min(1).max(50).default(20),
+}).strict();
+export const casePage=z.object({
+  items:z.array(caseRow),next:caseId.nullable(),counts:z.object({
+    all:z.number(),overdue:z.number(),today:z.number(),unassigned:z.number(),closed:z.number(),
+  }),asOf:z.number(),timezone:z.string(),
+});
+export const caseDetail=caseRow.extend({
+  actions:z.array(caseCommand.shape.action),evidence:z.array(entityId),
+  history:z.array(z.object({at:z.number(),action:z.string(),version:caseVersion})),
+  revision:caseVersion.optional(),
+});
+export type CasePage=z.infer<typeof casePage>;
+export type CaseDetail=z.infer<typeof caseDetail>;

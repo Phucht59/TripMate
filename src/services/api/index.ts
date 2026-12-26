@@ -1,3 +1,5 @@
+import {registerCases} from './src/admin/cases.ts';
+import {registerStaff} from './src/admin/access.ts';
 import { routePath } from 'hono/route';
 import { randomUUID } from 'node:crypto';
 import {OpenAPIHono, createRoute, z} from '@hono/zod-openapi';
@@ -310,6 +312,8 @@ export function createAuthority({
     verified: verifyIdToken(admin, 'enroll'), activeIdentity: verifyIdToken(admin, 'identity'),
   };
   registerHostedDiscovery(scope);
+  registerStaff(scope);
+  registerCases(scope);
   registerAccounts(scope);
   const postReader = verifyIdToken(admin, 'postReader');
   registerCommunity({ ...scope, browsePost: (c, next) =>

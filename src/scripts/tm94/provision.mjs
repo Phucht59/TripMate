@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {usesFirebaseEmulators,getFirebaseAdmin} from '../../services/api/lib/firebase-admin.mjs';
+import {staffIdentity} from '@tripmate/api-contract/admin';
+
+export async function provision(){
+  assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
+  assert.ok(usesFirebaseEmulators() && process.env.TRIPMATE_ADMIN==='on');
+  const {db,auth}=getFirebaseAdmin();
+  const staff=['support','moderation','places','analysis','operations','review','access'];
+  for(const [i,role] of staff.entries()){
+    const id='beta2-demo-ux'+(4+i);
+    const account=await auth.getUser(id);
+    assert.equal(account.uid,id);
+    const doc=staffIdentity.parse({id,enabled:true,version:1,roles:[role],regions:role==='support'?['north']:['VN']});
+    const ref=db.collection('adminStaff').doc(id);
+    await db.runTransaction(async tx=>{
+      if((await tx.get(ref)).exists)return;
+      tx.create(ref,{...doc,enrollUntil:Date.now()+15*60_000});
+      tx.create(db.collection('adminAudit').doc(),{action:'provision',at:Date.now(),actor:'local-fixture',
+        roles:[],reason:'isolated-qa',target:id,version:1,after:role,outcome:'allowed',correlationId:'fixture-'+role});
+    });
+  }
+  const cases=[
+    ['VH-03','incident','north','P1','Hôm nay · Nút chuẩn bị bị lặp','TM-076'],
+    ['VH-04','incident','central','P1','Khám phá · Lỗi tải tùy chọn','TM-034'],
+    ['BC-17','report','north','P1','Ảnh chưa có sự đồng ý','photo-17'],
+    ['DD-42','pin','north','P2','Phân biệt ghim giữa hồ và bến vào','pin-42'],
+    ['KP-09','ranking','central','P2','Cẩm nang chưa đủ điều kiện phân phối','guide-09'],
+    ['HT-01','user','south','P2','Yêu cầu kiểm tra trạng thái tài khoản','user-01'],
+    ['DL-01','privacy','north','P1','Kiểm tra tiến độ yêu cầu dữ liệu','privacy-01'],
+  ];
+  const now=Date.now();
+  for(const [i,[id,kind,region,priority,title,target]] of cases.entries()){
+    const ref=db.collection('adminCases').doc(id);
+    await db.runTransaction(async tx=>{
+      if((await tx.get(ref)).exists)return;
+      tx.create(ref,{id,kind,region,priority,title,target,version:1,state:'received',closed:false,
+        assignee:null,evidence:[],dueAt:now+(i-1)*3600000+120000,updatedAt:now});
+      tx.create(ref.collection('history').doc('1'),{version:1,at:now,action:'receive'});
+    });
+  }
+  return db;
+}

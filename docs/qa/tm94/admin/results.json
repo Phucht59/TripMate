@@ -1,0 +1,37 @@
+{
+  "suite": "admin",
+  "base": "03ab2af2c17f66dfec45b3fa39c5c4310c980ecb",
+  "date": "2026-12-26T14:22:54.770Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "AD-10",
+      "denied": "trip owner"
+    },
+    {
+      "id": "AD-10",
+      "passkey": "enroll"
+    },
+    {
+      "id": "AD-10",
+      "passkey": "verify"
+    },
+    {
+      "id": "AD-01",
+      "scope": "support-north",
+      "rows": 2
+    },
+    {
+      "id": "AD-10",
+      "oldSession": "revoked"
+    },
+    {
+      "id": "AD-08",
+      "scenario": "VH-03",
+      "conflict": 409,
+      "replay": true,
+      "reopened": true,
+      "version": 7
+    }
+  ]
+}

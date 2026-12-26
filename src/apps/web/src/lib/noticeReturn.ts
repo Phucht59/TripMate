@@ -33,7 +33,7 @@ export function noticeBackground(state:unknown){
     !state || typeof state!=='object' || !('noticeOrigin' in state) || state.noticeOrigin!==visit.key)return;
   const {source}=visit;
   if(!/^\/(?:community|explore|search|places|guides|trips|today|settings|create|profile|saved|u|inbox|invites)(?:\/|$)/.test(source.pathname) ||
-    /[\\\x00-\x1f]/.test(source.pathname))return;
+    Array.from(source.pathname).some(ch=>ch==='\\' || ch.charCodeAt(0)<32))return;
   return source;
 }
 

@@ -7,6 +7,7 @@
     "./search": "./search.ts",
     "./social": "./social.ts",
     "./rounds": "./rounds.ts",
+    "./admin": "./admin.ts",
     "./journey": "./journey.ts",
     "./connection": "./connection.ts",
     "./openapi.json": "./openapi.json"

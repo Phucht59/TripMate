@@ -1,0 +1,139 @@
+import {createRoute,z} from '@hono/zod-openapi';
+import type {Firestore,Transaction,Query} from 'firebase-admin/firestore';
+import {bearer} from '@tripmate/api-contract';
+import {caseId,caseFilters,caseRow,casePage,caseDetail,caseCommand,caseKind,type StaffIdentity} from '@tripmate/api-contract/admin';
+import {digest} from '../digest.ts';
+import {ApiError,jsonBody,responses,type ApiScope} from '../http.ts';
+import {audit,modules,requireStaff,staffOnly,staffRecord} from './access.ts';
+import {areas,eligible,inScope,transitions,type WorkItem} from './policy.ts';
+
+const params=z.object({id:caseId});
+const unavailable=()=>new ApiError(404,'case-unavailable');
+function baseQuery(db:Firestore,staff:StaffIdentity,filter:z.infer<typeof caseFilters>){
+  const visible=modules(staff);
+  const kinds=caseKind.options.filter(k=>visible.includes(areas[k]));
+  if(filter.kind && !kinds.includes(filter.kind))throw unavailable();
+  let query:Query=db.collection('adminCases');
+  query=filter.kind?query.where('kind','==',filter.kind):query.where('kind','in',kinds);
+  if(filter.region){
+    if(!staff.regions.includes('VN') && !staff.regions.includes(filter.region))throw unavailable();
+    query=query.where('region','==',filter.region);
+  }else if(!staff.regions.includes('VN'))query=query.where('region','in',staff.regions);
+  if(filter.state)query=query.where('state','==',filter.state);
+  if(filter.priority)query=query.where('priority','==',filter.priority);
+  if(filter.search)query=query.where('id','==',filter.search);
+  if(filter.mine)query=query.where('assignee','==',staff.id);
+  return query;
+}
+
+function periodQuery(query:Query,period:z.infer<typeof caseFilters>['period'],now:number){
+  const todayEnd=(Math.floor((now+7*3600000)/86400000)+1)*86400000-7*3600000;
+  switch(period){
+    case 'closed':return query.where('closed','==',true);
+    case 'unassigned':return query.where('closed','==',false).where('assignee','==',null);
+    case 'today':return query.where('closed','==',false).where('dueAt','>=',now).where('dueAt','<',todayEnd);
+    case 'overdue':return query.where('closed','==',false).where('dueAt','<',now);
+    default:return query;
+  }
+}
+
+async function loadCase(db:Firestore,tx:Transaction,staff:StaffIdentity,id:string){
+  const ref=db.collection('adminCases').doc(id);
+  const item=(await tx.get(ref)).data() as WorkItem | undefined;
+  if(!item || item.id!==id || !inScope(staff,item))throw unavailable();
+  return {item,ref};
+}
+
+export function registerCases({app,db,member}:ApiScope){
+  const middleware=[staffOnly,member];
+  app.openapi(createRoute({method:'get',path:'/v1/admin/cases',security:bearer,middleware,
+    request:{query:caseFilters},responses:responses(casePage,'Cases and queue counts for the current scope')}),async c=>{
+    const store=db(),filter=c.req.valid('query');
+    const page=await store.runTransaction(async tx=>{
+      const {staff}=await requireStaff(c,store,tx);
+      const now=Date.now();
+      const base=baseQuery(store,staff,filter);
+      const filterKeys=['all','overdue','today','unassigned','closed'] as const;
+      const selected=periodQuery(base,filter.period,now);
+      let rows=selected.orderBy('dueAt').orderBy('id');
+      if(filter.after){
+        const {item}=await loadCase(store,tx,staff,filter.after);
+        rows=rows.startAfter(item.dueAt,item.id);
+      }
+      const [snapshot,totals]=await Promise.all([
+        tx.get(rows.limit(filter.limit+1)),
+        Promise.all(filterKeys.map(async key=>(await tx.get(periodQuery(base,key,now).count())).data().count)),
+      ]);
+      const items=snapshot.docs.slice(0,filter.limit).map(d=>caseRow.parse(d.data()));
+      const [all,overdue,today,unassigned,closed]=totals;
+      return {items,next:snapshot.size>filter.limit?items.at(-1)!.id:null,asOf:now,timezone:'Asia/Ho_Chi_Minh',
+        counts:{all,overdue,today,unassigned,closed}};
+    },{readOnly:true});
+    return c.json(page,200);
+  });
+
+  app.openapi(createRoute({method:'get',path:'/v1/admin/cases/{id}',security:bearer,middleware,
+    request:{params},responses:responses(caseDetail,'Scoped detail and allowed actions')}),async c=>{
+    const store=db(),{id}=c.req.valid('param');
+    const detail=await store.runTransaction(async tx=>{
+      const {staff}=await requireStaff(c,store,tx);
+      const {item,ref}=await loadCase(store,tx,staff,id);
+      const actions=transitions(staff,item);
+      const authorized=item.assignee===staff.id || !!actions.approve || !!actions.apply;
+      const history=(await tx.get(ref.collection('history').orderBy('version','desc').limit(25))).docs.map(d=>d.data());
+      if(authorized && item.evidence.length)audit(c,store,tx,staff,{action:'view-evidence',target:id,
+        version:item.version,outcome:'allowed',reason:'assigned-case'});
+      return caseDetail.parse({...caseRow.parse(item),evidence:authorized?item.evidence:[],actions:Object.keys(actions),history});
+    });
+    return c.json(detail,200);
+  });
+
+  app.openapi(createRoute({method:'post',path:'/v1/admin/cases/{id}/actions',security:bearer,middleware,
+    request:{params,body:jsonBody(caseCommand)},responses:responses(caseRow,'Versioned case command')}),async c=>{
+    const store=db(),{id}=c.req.valid('param'),input=c.req.valid('json');
+    const result=await store.runTransaction(async tx=>{
+      const {staff}=await requireStaff(c,store,tx,['approve','apply','restore','return'].includes(input.action));
+      const {item,ref}=await loadCase(store,tx,staff,id);
+      const receipt=store.collection('adminReceipts').doc(digest([staff.id,input.operationId]));
+      const previous=(await tx.get(receipt)).data();
+      const fingerprint=digest({id,input});
+      if(previous){
+        if(previous.digest!==fingerprint)throw new ApiError(409,'changed-intent');
+        return {row:caseRow.parse(previous.result)};
+      }
+      const deny=(error:ApiError)=>{
+        audit(c,store,tx,staff,{target:id,action:input.action,reason:error.code,version:item.version,
+          outcome:error.status===409?'conflict':'denied'});
+        return {error};
+      };
+      if(input.expectedVersion!==item.version)return deny(new ApiError(409,'conflict',{currentRevision:item.version}));
+      const nextState=transitions(staff,item)[input.action];
+      if(!nextState)return deny(new ApiError(403,'case-action-denied'));
+      const now=Date.now(),version=item.version+1;
+      const next:WorkItem={...item,state:nextState,closed:nextState==='closed',version,updatedAt:now};
+      if(input.action==='assign'){
+        const assignee=input.assignee??staff.id;
+        if(assignee!==staff.id && !staff.roles.includes('operations') && !staff.roles.includes('access'))
+          return deny(new ApiError(403,'assignment-denied'));
+        const recipient=await staffRecord(store,tx,assignee);
+        if(!eligible(recipient,item))return deny(new ApiError(403,'assignment-denied'));
+        next.assignee=assignee;
+      }
+      if(input.action==='propose' || input.action==='verify'){
+        if(!input.evidence?.length)return deny(new ApiError(422,'evidence-required'));
+        next.evidence=[...new Set([...item.evidence,...input.evidence])].slice(-30);
+        if(input.action==='propose')next.proposer=staff.id;
+      }
+      if(input.action==='approve')next.decisionBy=staff.id;
+      if(input.action==='apply')return deny(new ApiError(422,'case-effect-unavailable'));
+      tx.set(ref,next);
+      tx.create(ref.collection('history').doc(String(version)),{version,at:now,action:input.action});
+      const row=caseRow.parse(next);
+      tx.create(receipt,{digest:fingerprint,result:row,at:now});
+      audit(c,store,tx,staff,{target:id,action:input.action,reason:input.reason,version,before:item.state,after:nextState,outcome:'allowed'});
+      return {row};
+    });
+    if('error' in result)throw result.error;
+    return c.json(result.row,200);
+  });
+}

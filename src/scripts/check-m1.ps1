@@ -24,7 +24,7 @@ try {
   $env:TRIPMATE_REVIEW_BASE=$Baseline
   $key=[System.Security.Cryptography.RSA]::Create(2048)
   $request=[System.Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=127.0.0.1',$key,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)
-  if($Case -in 'handoff','compose','preview','preview-smoke'){$san=[System.Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder]::new();$san.AddIpAddress([Net.IPAddress]::Loopback);$request.CertificateExtensions.Add($san.Build());}
+  if($Case -in 'handoff','compose','preview','preview-smoke'){$san=[System.Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder]::new();$san.AddIpAddress([Net.IPAddress]::Loopback);if($env:TRIPMATE_TM94 -eq 'admin'){$san.AddDnsName('localhost')};$request.CertificateExtensions.Add($san.Build());}
   $cert=$request.CreateSelfSigned([DateTimeOffset]::Now.AddMinutes(-1),[DateTimeOffset]::Now.AddHours(1))
   $env:TRIPMATE_REVIEW_PFX=[Convert]::ToBase64String($cert.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx))
   if($Case -in 'offline','preview','preview-smoke','pixel') { $env:TRIPMATE_REVIEW_SPKI=[Convert]::ToBase64String([Security.Cryptography.SHA256]::HashData($key.ExportSubjectPublicKeyInfo())) }
