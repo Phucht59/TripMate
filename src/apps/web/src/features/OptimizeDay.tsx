@@ -145,7 +145,8 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
             {manual.has(i) && <small>{t('Thời gian tự nhập')}</small>}
             {row.timeLocked && <small>{t('Đã cố định giờ')}</small>}
             <small>{i?t(modeName[modes[i]])+' · '+duration(result.legs[i-1]):t('Điểm xuất phát')}</small>
-            <small>{stay(row)} {t('phút')}{hoursText(row.visit)?' · '+hoursText(row.visit):''}</small>
+            <small>{row.visit?stay(row)+' '+t('phút'):t('Tạm tính 60 phút')}</small>
+            <small>{hoursText(row.visit) || t('Chưa rõ giờ mở cửa')}</small>
             {item.wait>0 && <small>{t('Chờ mở cửa')} · {duration(item.wait*60)}</small>}</div>
           <div><strong>{row.time}–{clock(item.end)}</strong>{prior.time!==row.time && prior.time && <small>{t('Giờ cũ')} {prior.time}</small>}</div>
         </li>;
