@@ -232,8 +232,19 @@ async function run(engine,theme) {
      await resize(1440);
      const images=page.locator('.tm-community-rail .tm-rail-thumb');
      await images.first().waitFor();
-     assert.equal(await images.count(),places.length);
-     for(const [i,place] of places.entries()){
+     const visible=variant==='before'?places:places.slice(0,4);
+     assert.equal(await images.count(),visible.length);
+     if(variant==='after'){
+       // A short feed must stay visible even if the adjacent rail grows.
+       const rail=page.locator('.tm-community-rail');
+       await rail.locator('a[href="/explore"]').first().waitFor();
+       await rail.evaluate(el=>{el.style.minHeight='15000px'});
+       const feed=await page.locator('.tm-community > .tm-feed').boundingBox();
+       const grid=await page.locator('.tm-community').boundingBox();
+       assert(feed && grid && Math.abs(feed.y-grid.y)<2 && feed.y<height,'Feed displaced by the rail');
+       await rail.evaluate(el=>{el.style.removeProperty('min-height')});
+     }
+     for(const [i,place] of visible.entries()){
        const image=images.nth(i);
        const info=await image.evaluate(async el=>{
          await el.decode();
@@ -245,7 +256,7 @@ async function run(engine,theme) {
        assert.equal(info.href,'/places/'+place.id);
        assert(info.pixels>=info.needed&&info.side>0,JSON.stringify(info));
      }
-     assert.equal(reads.size,places.length);
+     assert.equal(reads.size,visible.length);
      console.log('THUMBS',engine.name(),theme,variant,reads.size,[...reads.values()].reduce((a,b)=>a+b,0));
      await page.locator('.tm-community-rail').screenshot({path:dir+'/thumbs.png',scale:'css'});
      assert.deepEqual(errors,[]);

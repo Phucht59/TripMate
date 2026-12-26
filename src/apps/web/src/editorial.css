@@ -105,7 +105,8 @@
   .tm-shell .tm-community-header h1 {font-size:2rem}
   .tm-main .tm-screen:has(.tm-community-header) {max-width:1680px;margin:auto}
   .tm-main .tm-community {padding-inline:4vw;gap:4vw;grid-template-columns:minmax(0,1fr)}
-  .tm-community .tm-feed {max-inline-size:56rem;width:100%;margin:auto;padding:0}
+  /* Only center horizontally. A tall sidebar must never offset the feed. */
+  .tm-community .tm-feed {max-inline-size:56rem;width:100%;margin:0 auto;align-self:start;padding:0}
   .tm-community .tm-feed .tm-post {padding-inline:0}
   .tm-main .tm-community:has(.tm-community-rail) {grid-template-columns:minmax(0,2.18fr) minmax(320px,1fr)}
   .tm-main .tm-community:has(.tm-community-rail) .tm-feed {max-inline-size:none}

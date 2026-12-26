@@ -835,8 +835,10 @@ export function CommunityPage() {
   // or destination cards after the last empty page.
   const emptyFeed = !hidden && !!feed.data && !feed.items.length && !feed.cursor && !feed.error && !feed.more.error && !feed.refreshing;
   const inspiration = !groups && !groupId && mode === 'for-you' && emptyFeed;
-  const places = useCatalog<CatalogPlace>(rail || inspiration ||
-    feed.items.some(item => item.placeIds.length > 0));
+  // Suggestions only need the first page. Keep the complete directory
+  // available for tagged posts, which may reference any place.
+  const places = useResource<Page<CatalogPlace>>(rail || inspiration ? '/v1/places' : null);
+  const taggedPlaces = useCatalog<CatalogPlace>(feed.items.some(item => item.placeIds.length > 0));
   const shelf = !wide && !groups && !groupId && mode === 'for-you';
   const guides = useResource(!hidden && (rail || shelf) ? '/v1/guides' : null, loadShelf);
   const account = useCommunityProfile(rail && !!user);
@@ -872,6 +874,11 @@ export function CommunityPage() {
   const guideId = params.get('guide');
   const own = account.data?.profile;
   const people = pages.denied ? [] : [...new Set(feed.items.map(item => item.author.handle))].filter(handle => handle !== own?.handle).slice(0, 3);
+
+  const guideCovers = new Set(guides.data?.items.slice(0, 3).map(guide => guide.cover));
+  const suggestions = places.data?.items ?? noPlaces;
+  const otherPlaces = suggestions.filter(place => !guideCovers.has(place.photo));
+  const railPlaces = (otherPlaces.length ? otherPlaces : suggestions).slice(0, 4);
 
   const guideShelf = shelf && guides.data?.items.length ? (
     <section className="tm-pocket-guides" aria-label={t("Gợi ý cẩm nang")}>
@@ -941,7 +948,7 @@ export function CommunityPage() {
       <Message loading={feed.loading || pages.searching || (feed.refreshing && !!feed.error)} error={feed.error} retry={retryFeed} />
       {feed.data && !feed.items.length && !pages.searching && !pages.failure && <Empty>{feed.cursor
         ? t("Chưa có bài phù hợp trên trang này.") : t("Nhóm chưa có bài viết.")}</Empty>}
-      {feed.items.map(item => <FeedPost feedRefresh={refreshFeed} key={item.id} item={item} places={places.data?.items ?? noPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />)}
+      {feed.items.map(item => <FeedPost feedRefresh={refreshFeed} key={item.id} item={item} places={taggedPlaces.data?.items ?? noPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />)}
       <Message error={feed.more.error} retry={pages.retry} />
       {!pages.searching && !pages.failure && <More cursor={feed.cursor} pending={feed.more.pending} onMore={pages.next} />}
     </div>
@@ -1007,7 +1014,7 @@ export function CommunityPage() {
             </li>)}</ol>
           </section>}
         {!pages.denied && feed.items.map((item, index) => <div key={item.id} className="tm-feed-entry">
-          <FeedPost feedRefresh={refreshFeed} item={item} places={places.data?.items ?? noPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
+          <FeedPost feedRefresh={refreshFeed} item={item} places={taggedPlaces.data?.items ?? noPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
           {index === 0 && user && !hasDraft && !restoring && !draftGroup &&
             <button type="button" className="tm-daily-question" onClick={()=>open('status',false,true)}>
               <span><small>{t('Chuyện hôm nay')}</small><strong>{question}</strong></span>
@@ -1042,12 +1049,10 @@ export function CommunityPage() {
         {own?.tastes.length && people.length ? <section><h2>{t("Người cùng gu du lịch")}</h2>
           {people.map(handle => <SimilarTraveler key={handle} handle={handle} tastes={own.tastes} />)}
         </section> : places.data?.items.length ? <section><h2>{t("Khám phá điểm đến")}</h2>
-          {places.data.items.filter((place,_,all)=>{
-            const covers=guides.data?.items.slice(0,3).map(guide=>guide.cover);
-            return !covers?.includes(place.photo) || all.every(item=>covers.includes(item.photo));
-          }).map(place => <Link to={`/places/${place.id}`} key={place.id}>
+          {railPlaces.map(place => <Link to={`/places/${place.id}`} key={place.id}>
             <img className="tm-rail-thumb" src={catalogPreview(place.photo, 'rail')} alt="" /><div><strong>{place.name}</strong><small>{place.destination} · {t(place.category)}</small></div>
           </Link>)}
+          <Link className="tm-guide-more" to="/explore">{t("Khám phá thêm")} <ChevronRight size={16}/></Link>
         </section> : null}
         </>}
       </aside>}
