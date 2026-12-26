@@ -425,20 +425,27 @@
   "action": "Khi soạn trong nhóm, tên nhóm thay cho phạm vi đăng thông thường.",
   "accept": "Đăng vào nhóm test, chuyển qua hội thoại và quay lại. Chỉ nhóm đích thấy bài. Người rời nhóm mất quyền xem cả qua URL cũ.",
   "route": "/community, /trips/:tripId",
-  "area": "CommunityTrips, IdeaDiscussion, GroupIdeas",
+  "area": "Nhóm kín",
   "api": "trips/{tripId}/suggestions, community",
   "data": "Chuyến, thành viên, thảo luận",
   "roles": "Thành viên theo quyền",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Bài có ghim, ảnh và tên nhóm. Mở hội thoại, quay lại thấy đúng bài. Cả người ngoài lẫn thành viên đã rời nhận 404 ở bảng nhóm, bài và ảnh.",
   "repro": "Đăng vào nhóm test, chuyển qua hội thoại và quay lại. Chỉ nhóm đích thấy bài. Người rời nhóm mất quyền xem cả qua URL cũ.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cần kiểm tra đường dẫn cũ sau khi rời nhóm.",
+  "changes": [
+    "Kiểm thử đăng, đọc lại, hội thoại, rời nhóm ở cùng một luồng."
+  ],
+  "test": "scripts/tm94/groups.mjs · TM-014",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite groups",
+  "evidence": [
+    "community/groups.json",
+    "community/groups-preview.png",
+    "community/groups-board.png",
+    "community/groups-rejected.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "c4afac0e"
 },{
   "id": "TM-015",
   "name": "Thảo luận",
@@ -449,20 +456,29 @@
   "action": "Cần đảm bảo quay lại đúng bình luận khi đóng lớp bên trong.",
   "accept": "Gắn một điểm vào bình luận, gửi khi đủ dữ liệu, mở menu báo cáo rồi đóng. Giữ đúng chuỗi, vị trí và nội dung chưa gửi. Xử lý bài bị gỡ giữa lúc viết.",
   "route": "/community, /trips/:tripId",
-  "area": "CommunityTrips, IdeaDiscussion, GroupIdeas",
+  "area": "Thảo luận",
   "api": "trips/{tripId}/suggestions, community",
   "data": "Chuyến, thành viên, thảo luận",
   "roles": "Thành viên theo quyền",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Gắn điểm Hội An cho bình luận. 13 phản hồi. Bản cũ nhảy 795 px về đầu, bản sửa giữ đúng 795 px và chữ chưa gửi. Khi chủ bài gỡ, gửi bị chặn 404 và chuỗi bị đóng.",
   "repro": "Gắn một điểm vào bình luận, gửi khi đủ dữ liệu, mở menu báo cáo rồi đóng. Giữ đúng chuỗi, vị trí và nội dung chưa gửi. Xử lý bài bị gỡ giữa lúc viết.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Tùy chọn chỉ có ở phần đầu bài, buộc cuộn về đầu để báo cáo.",
+  "changes": [
+    "Chuyển cùng một nút tùy chọn xuống thanh tương tác khi phần đầu khuất."
+  ],
+  "test": "scripts/tm94/groups.mjs · TM-015",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite groups",
+  "evidence": [
+    "community/groups.json",
+    "community/groups-thread.png",
+    "community/groups-return.png",
+    "community/groups-gone.png",
+    "before/discussion.json",
+    "before/discussion-return.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "c4afac0e"
 },{
   "id": "TM-016",
   "name": "Gửi bài viết trong nhóm",
@@ -473,20 +489,26 @@
   "action": "Kiểm tra lại quyền trên máy chủ lúc gửi lẫn khi người nhận mở.",
   "accept": "Chỉ hiện người đủ quyền. Thu hồi quyền sau khi mở bộ chọn, trước gửi và trước đọc. Cả ba bước phải chặn dữ liệu riêng, kể cả ảnh nhỏ và trích dẫn.",
   "route": "/community, /trips/:tripId",
-  "area": "CommunityTrips, IdeaDiscussion, GroupIdeas",
-  "api": "trips/{tripId}/suggestions, community",
+  "area": "Gửi bài nhóm kín",
+  "api": "GET /v1/inbox?box=main&forGroupPost=… · POST, GET /v1/inbox/{threadId}/messages",
   "data": "Chuyến, thành viên, thảo luận",
   "roles": "Thành viên theo quyền",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Bộ chọn 2 → 1 đích sau thu hồi. Chặn 404 khi mất quyền trong lúc gửi. Sau khi rời, liên kết cũ chỉ còn available=false, không ảnh hay trích dẫn.",
   "repro": "Chỉ hiện người đủ quyền. Thu hồi quyền sau khi mở bộ chọn, trước gửi và trước đọc. Cả ba bước phải chặn dữ liệu riêng, kể cả ảnh nhỏ và trích dẫn.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Danh sách liên hệ của bên gửi chưa kiểm tra quyền đọc của người nhận theo tác giả bài.",
+  "changes": [
+    "Lọc trong giao dịch đọc theo từng bài, kiểm lại khi ghi và khi mở tin nhắn."
+  ],
+  "test": "scripts/tm94/groups.mjs · TM-016",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite groups",
+  "evidence": [
+    "community/groups.json",
+    "community/groups-picker.png",
+    "community/groups-rejected.png"
+  ],
+  "risk": "Kiểm tra lặp lại theo trang hộp thư khi mở danh sách gửi.",
+  "commit": "c4afac0e"
 },{
   "id": "TM-017",
   "name": "Story 24 giờ",
