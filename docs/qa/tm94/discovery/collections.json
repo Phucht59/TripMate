@@ -1,0 +1,41 @@
+{
+  "suite": "collections",
+  "base": "f8d69dcc814f8372d2d609c3337ddffef8183196",
+  "date": "2026-12-26T17:22:35.245Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-044",
+      "empty": 422,
+      "rename": true,
+      "search": true,
+      "filter": true,
+      "movedTwice": true,
+      "otherDelete": 404,
+      "stale": 409,
+      "cancel": true,
+      "replayMoved": 0,
+      "default": true,
+      "otherUnchanged": true
+    },
+    {
+      "id": "TM-045",
+      "idea": "banh-mi",
+      "parent": "hoi-an",
+      "independent": true,
+      "removedIdea": true,
+      "parentKept": true,
+      "tripUnchanged": true,
+      "otherIdeas": 0
+    },
+    {
+      "id": "TM-044",
+      "syntheticRows": 101,
+      "pages": [
+        100,
+        1
+      ],
+      "blockedWhileDraining": 404
+    }
+  ]
+}

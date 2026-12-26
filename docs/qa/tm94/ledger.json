@@ -1344,20 +1344,28 @@
   "action": "Đã bỏ lưu và kiểm tra thư viện chỉ còn mục ban đầu. Không kết luận đồng bộ thiết bị.",
   "accept": "Lưu bảo tàng, mở thư viện, tải lại, đối chiếu phiên đăng nhập độc lập, bỏ lưu và hoàn tác. Mất mạng giữa lúc ghi không để giao diện khác dữ liệu thật.",
   "route": "/saved/:collectionId?",
-  "area": "Library, SavedRoute, SavedPlan, PersonalIdeas",
+  "area": "Đã lưu · bảo tàng",
   "api": "saved, saved-ideas, saved-collections",
   "data": "Bộ sưu tập và ý tưởng riêng",
   "roles": "Chủ tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Cắt phản hồi ngay sau khi máy chủ đã ghi. Chỉ 1 lần ghi, 1 lần đọc xác minh, không tạo trùng. Hai phiên cùng tài khoản thấy kết quả. Tài khoản khác không thấy.",
   "repro": "Lưu bảo tàng, mở thư viện, tải lại, đối chiếu phiên đăng nhập độc lập, bỏ lưu và hoàn tác. Mất mạng giữa lúc ghi không để giao diện khác dữ liệu thật.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cơ chế đối soát khi mất phản hồi đã có.",
+  "changes": [
+    "Bổ sung ca buộc mất phản hồi, mở thư viện, tải lại, bỏ lưu và hoàn tác từ giao diện."
+  ],
+  "test": "scripts/tm94/library.mjs · TM-043",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite library",
+  "evidence": [
+    "discovery/library.json",
+    "discovery/library-confirmed.png",
+    "discovery/library-independent.png",
+    "discovery/library-undo.png",
+    "discovery/library-saved.png"
+  ],
+  "risk": "Hai phiên trình duyệt độc lập trên cùng máy thử.",
+  "commit": "750bbf42"
 },{
   "id": "TM-044",
   "name": "Bộ sưu tập",
@@ -1368,20 +1376,27 @@
   "action": "Phân biệt rõ bộ sưu tập và Ý tưởng của tôi.",
   "accept": "Tạo, đổi tên, chuyển mục giữa bộ, tìm và lọc. Xử lý tên rỗng và xóa bộ có mục bằng xác nhận rõ, không tự xóa địa điểm hay dữ liệu người khác.",
   "route": "/saved/:collectionId?",
-  "area": "Library, SavedRoute, SavedPlan, PersonalIdeas",
+  "area": "Bộ sưu tập",
   "api": "saved, saved-ideas, saved-collections",
   "data": "Bộ sưu tập và ý tưởng riêng",
   "roles": "Chủ tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Tạo và đổi tên, lọc, tìm không dấu, chuyển giữa hai bộ, hủy và xác nhận xóa bộ. Tên trống 422, tên cũ 409, sai chủ 404. Chuyển 101 mục theo hai lượt 100 và 1, không còn mục mồ côi.",
   "repro": "Tạo, đổi tên, chuyển mục giữa bộ, tìm và lọc. Xử lý tên rỗng và xóa bộ có mục bằng xác nhận rõ, không tự xóa địa điểm hay dữ liệu người khác.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Thiếu lệnh xóa bộ có mục an toàn.",
+  "changes": [
+    "Chuyển vào Chưa phân loại theo lô có thể tiếp tục, từ chối chuyển vào bộ đang xóa. Có xác nhận và biên nhận khi thử lại."
+  ],
+  "test": "scripts/tm94/collections.mjs · TM-044",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite collections",
+  "evidence": [
+    "discovery/collections.json",
+    "discovery/collections-filtered.png",
+    "discovery/collections-delete.png",
+    "discovery/collections-kept.png"
+  ],
+  "risk": "Nếu đóng tab giữa các lô, cần mở lại bộ và xác nhận để chuyển nốt. Những mục đã chuyển vẫn được lưu.",
+  "commit": "750bbf42"
 },{
   "id": "TM-045",
   "name": "Ý tưởng của tôi",
@@ -1392,20 +1407,26 @@
   "action": "Dùng một ví dụ để phân biệt lưu món và lưu quán.",
   "accept": "Lưu món ăn và địa điểm chứa món đó. Hai mục mở đúng cấp, có thể bỏ một mà giữ mục kia. Ý tưởng cá nhân không tự xuất hiện trong nhóm.",
   "route": "/saved/:collectionId?",
-  "area": "Library, SavedRoute, SavedPlan, PersonalIdeas",
+  "area": "Ý tưởng cá nhân",
   "api": "saved, saved-ideas, saved-collections",
   "data": "Bộ sưu tập và ý tưởng riêng",
   "roles": "Chủ tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Mở đúng bánh mì theo mục banh-mi và đúng trang Hội An theo thẻ địa điểm. Bỏ món giữ địa điểm. Không đổi phiên bản chuyến và không có ý tưởng ở người khác.",
   "repro": "Lưu món ăn và địa điểm chứa món đó. Hai mục mở đúng cấp, có thể bỏ một mà giữ mục kia. Ý tưởng cá nhân không tự xuất hiện trong nhóm.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Chưa giải thích rõ hai loại lưu.",
+  "changes": [
+    "Thêm ví dụ và phân biệt điều hướng ý tưởng, giữ nội dung ghi chú riêng."
+  ],
+  "test": "scripts/tm94/collections.mjs · TM-045",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite collections",
+  "evidence": [
+    "discovery/collections.json",
+    "discovery/collections-food.png",
+    "discovery/routes.json"
+  ],
+  "risk": "Đã dùng tài khoản giả lập và món có nguồn trong danh mục.",
+  "commit": "750bbf42"
 },{
   "id": "TM-046",
   "name": "Chọn điểm dừng",
