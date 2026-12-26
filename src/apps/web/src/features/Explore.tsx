@@ -5,6 +5,7 @@ import { discoveryEnabled,discoveryLab,discoveryCloud } from './Distribution';
 import { useDiscoveryFeedback } from './discoveryFeedback';
 import { DataSuggestions } from './DataSuggestions';
 import { DiscoveryChoices,useDiscoveryChoices } from './DiscoveryChoices';
+import { discoveryVisitId } from '@/lib/discoveryStart';
 import { useSelectionMotion } from './useSelectionMotion';
 import { useReadingReturn } from './useReadingReturn';
 import './place-reader.css';
@@ -65,7 +66,7 @@ function useInterestPage<T>(page: ReturnType<typeof usePaged<T>>, needed: boolea
 }
 
 // History entries survive a hard reload. Only reuse their feed order within this document.
-const discoveryVisit=crypto.randomUUID();
+const discoveryVisit=discoveryVisitId();
 export function ExplorePage() {
   const rememberLink=useReadingReturn();
   const t = useTranslate();

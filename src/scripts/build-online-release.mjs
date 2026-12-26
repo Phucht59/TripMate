@@ -26,7 +26,9 @@ for (const page of ['index','auth','workspace','community','explore','place']) {
   assert(policy.value.includes("'sha256-"+digest(code,'base64')+"'"));
   const file='assets/language-'+digest(code,'hex').slice(0,16)+'.js';
   await writeFile(join(dir,'public',file),code);
-  await writeFile(path,html.replace(tag,'<script async src="/'+file+'"></script>'));
+  // Run the tiny public-entry check before the app module even in WebKit.
+  const mode=page==='index'||page==='auth'?'defer':'async';
+  await writeFile(path,html.replace(tag,'<script '+mode+' src="/'+file+'"></script>'));
 }
 const scripts=live.match(/script-src [^;]+/)[0];
 const approved=policy.value.replace(/script-src [^;]+/,scripts);

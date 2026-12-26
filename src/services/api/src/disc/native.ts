@@ -2,7 +2,6 @@ import {createRequire} from 'node:module';
 import {join} from 'node:path';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import sharp from 'sharp';
 import type {Encoder} from './photos.ts';
 
 // Keep label order, normalization and score margins aligned with scripts/disc/encode.py.
@@ -30,6 +29,7 @@ async function load(){
 let loader:ReturnType<typeof load>|undefined;
 export const encode:Encoder=async photos=>{
   if(photos.length<1 || photos.length>5)throw Error('batch');
+  const {default:sharp}=await import('sharp');
   const {ort,centers,session}=await (loader??=load().catch(e=>{loader=undefined;throw e}));
   const results=[];
   for(const photo of photos){

@@ -1,3 +1,4 @@
+import { publicEntry } from './public-entry.mjs';
 import { readFile } from 'node:fs/promises';
 import { resolve4, resolveCname, resolveMx, resolveTxt } from 'node:dns/promises';
 import assert from 'node:assert/strict';
@@ -45,7 +46,7 @@ const tests={
     assert.equal(planner.headers.get('content-security-policy'),home.headers.get('content-security-policy'));
     assert.equal(planner.headers.get('x-content-type-options'),'nosniff');
     // A split entry must match the direct route byte for byte apart from
-    // replacing its small stylesheet with the declared workspace stylesheet.
+    // its own cover preloads and the declared workspace stylesheet.
     const styles=/href="(\/assets\/entry-[a-f0-9]{16}\.css)" data-workspace-css="(\/assets\/index-[\w-]+\.css)"/;
     if(shell.includes('data-workspace-css')){
       const match=shell.match(styles);
@@ -65,7 +66,11 @@ const tests={
         assert(!html.includes('data-workspace-css'));
       }
     }
-    assert.equal(await planner.text(),shell.replace(styles,'href="$2"'));
+    const cover=/<link rel="preload" as="image" fetchpriority="high" href="\/assets\/catalog\/hoi-an-evening(?:-thumb|-mobile)?\.webp" media="[^"]+">/g;
+    if(shell.includes('data-workspace-css'))assert.equal(shell.match(cover)?.length,3);
+    const intro=await publicEntry();
+    if(shell.includes('data-workspace-css'))assert(shell.includes(intro));
+    assert.equal(await planner.text(),shell.replace(intro,'').replace('<script defer src=', '<script async src=').replace(cover,'').replace(styles,'href="$2"'));
   },
   'Hosting release':async()=>{
     const obj=await (await probe(web,'/release.json')).json();
@@ -99,9 +104,12 @@ if(!stg)Object.assign(tests,{
   'MX':async()=>assert((await resolveMx('send.heytripmate.me')).length),
 });
 if(postShell)tests['Asset lifetime and fresh shell']=async()=>{
-  for (const path of ['/','/community','/release.json']) {
+  for (const path of ['/','/explore','/community','/release.json']) {
     const r=await probe(web,path);
-    assert.match(r.headers.get('cache-control')??'',/no-cache/);
+    const cache=r.headers.get('cache-control')??'';
+    if(path==='/' || path==='/explore'){
+      for(const directive of ['public','max-age=0','s-maxage=300','must-revalidate'])assert(cache.split(/,\s*/).includes(directive),path+' '+cache);
+    }else assert.match(cache,/no-cache/);
     if(path!=='/')continue;
     const html=await r.text();
     for (const ext of ['js','css']) {

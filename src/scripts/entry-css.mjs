@@ -25,7 +25,11 @@ export async function entryShell(out, shell) {
   tree.walkAtRules(rule => {
     if (rule.nodes?.length === 0) rule.remove();
   });
-  const css = tree.toString();
+  // Keep the first guest link in place until the real sign-in form mounts.
+  const css = tree.toString()+
+    'html:not([data-new-visitor]) [data-public-entry]{display:none}'+
+    '[data-public-entry] .tm-auth-title{min-height:44px}'+
+    '@media(min-width:1024px){[data-public-entry] .tm-auth-form>p{min-height:32rem}}';
   for (const selector of ['.tm-auth-form','.tm-guest-start','.tm-action-menu-panel','.tm-otp','.tm-dialog','.tm-sample-browser']) {
     assert(css.includes(selector), 'Missing entry style '+selector);
   }

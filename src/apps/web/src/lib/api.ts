@@ -1,5 +1,6 @@
 // The API can move into a shared chunk evaluated before the app entry.
 import './schema-runtime';
+import { takeDiscoveryStart } from './discoveryStart';
 import { bookmarkRepresentation, heartState, shelfRepresentation } from '@tripmate/api-contract/social';
 import { messageHeadRepresentation, shortcutRepresentation, storyPortraitRepresentation } from '@tripmate/api-contract/connection';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -181,6 +182,15 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
     // the preflight, never an authenticated response, across workspace reads.
     const read = actor && !options.method && path.startsWith('/v1/') && !path.startsWith('/v1/auth/');
     options.onDispatch?.(actor?.uid);
+    if (!refresh && !options.method && !options.body && target.startsWith('/v1/discovery?')) {
+      const opening = takeDiscoveryStart(target, !user && useSession.getState().ready, signal);
+      if (opening) {
+        const response = await opening;
+        signal.throwIfAborted();
+        if (generation !== useSession.getState().generation) throw new DOMException('Account changed', 'AbortError');
+        if (response) return response;
+      }
+    }
     return fetch(baseUrl + target, {
       headers, method: options.method, priority: options.priority, cache: read ? 'default' : 'no-store', signal,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),

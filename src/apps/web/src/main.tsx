@@ -3,7 +3,7 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useLanguage } from './lib/language';
 import { App } from './App';
-import { firebaseAuth } from './lib/session';
+import { firebaseAuth, useSession } from './lib/session';
 import './styles.css';
 import './design-system.css';
 import './surfaces.css';
@@ -50,10 +50,24 @@ function StartingEnglish() {
   </main>;
 }
 
-createRoot(root).render(
+// Preserve usable public links during the short session lookup. Never let
+// stalled storage prevent the app's normal loading state from taking over.
+const app = createRoot(root);
+const mount = () => app.render(
   <StrictMode>
     {incomplete ? <main className="tm-screen" role="alert">
       <h1>TripMate</h1><p>Cấu hình kết nối chưa đầy đủ. Vui lòng liên hệ đội hỗ trợ.</p>
     </main> : <LocalizedApp />}
   </StrictMode>,
 );
+
+if (!incomplete && root.querySelector('[data-public-entry]') && document.documentElement.hasAttribute('data-new-visitor')
+    && !useSession.getState().ready) {
+  const start = () => {
+    clearTimeout(timeout);
+    unsubscribe();
+    mount();
+  };
+  const timeout = setTimeout(start, 1000);
+  const unsubscribe = useSession.subscribe(state => { if (state.ready) start(); });
+} else mount();

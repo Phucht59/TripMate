@@ -1,4 +1,4 @@
-import sharp, { type Sharp } from 'sharp';
+import type { Sharp } from 'sharp';
 import { createHash, createPrivateKey, randomBytes, sign } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
@@ -95,7 +95,7 @@ async function validateImage(bytes: Buffer, compact = false) {
   if (!image || offset !== bytes.length) return false;
   try {
     // Decode before admitting a file. A valid RIFF header alone does not imply a usable frame.
-    const decoder = imageDecoder(bytes);
+    const decoder = await imageDecoder(bytes);
     const meta = await decoder.metadata();
     if (meta.format !== 'webp' || meta.width > 1600 || meta.height > 1600 || (meta.pages ?? 1) !== 1) return false;
     const size = { width: meta.width, height: meta.height };
@@ -108,13 +108,14 @@ async function validateImage(bytes: Buffer, compact = false) {
         // Release the validated original to concurrent full-size readers
         // before encoding. At most two 960 x 1280 RGBA buffers are in flight.
         const { data, info } = await fitFeed(decoder).raw().toBuffer({ resolveWithObject: true });
+        const {default: sharp} = await import('sharp');
         const image = sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } });
         return { size, variant: trackPreview(encodeFeed(image, bytes.length)) };
       } catch {
         encoding--;
       }
     }
-    await (attempt ? imageDecoder(bytes) : decoder).resize(1, 1).raw().toBuffer();
+    await (attempt ? await imageDecoder(bytes) : decoder).resize(1, 1).raw().toBuffer();
     return { size, variant: undefined };
   } catch { return false; }
 }
@@ -191,7 +192,7 @@ export async function storyPortrait(bytes: Buffer<ArrayBuffer>) {
 
 async function encodePortrait(bytes: Buffer<ArrayBuffer>) {
   try {
-    const small = await sharp(bytes, { limitInputPixels: 1600 * 1600, failOn: 'warning' })
+    const small = await (await imageDecoder(bytes))
       .resize({ width: 240, height: 240, fit: 'cover', withoutEnlargement: true })
       .webp({ quality: 82, effort: 2 }).toBuffer();
     return small.length <= bytes.length * .75 ? small : undefined;
@@ -202,7 +203,9 @@ async function encodePortrait(bytes: Buffer<ArrayBuffer>) {
   }
 }
 
-function imageDecoder(bytes: Buffer) {
+// Public metadata, ranking and account reads do not need the native codec.
+async function imageDecoder(bytes: Buffer) {
+  const {default: sharp} = await import('sharp');
   return sharp(bytes, { limitInputPixels: 1600 * 1600, failOn: 'warning' });
 }
 
@@ -222,7 +225,7 @@ async function encodeFeed(image: Sharp, originalSize: number, quality=82) {
 }
 
 async function feedVersion(bytes: Buffer) {
-  const image = imageDecoder(bytes);
+  const image = await imageDecoder(bytes);
   if (needsResize(await image.metadata())) return encodeFeed(fitFeed(image), bytes.length);
 }
 
@@ -254,8 +257,8 @@ export async function readAttachedMedia(db: Firestore, mediaId: string, postId: 
       encoding++;
       const compactGrid=process.env.TRIPMATE_DISC_RERANK==='on';
       const width=compactGrid?360:480;
-      entry.tile=trackPreview(encodeFeed(imageDecoder(bytes).resize({width,height:width*4/3,fit:'inside',
-        withoutEnlargement:true}),bytes.length,compactGrid?74:82));
+      entry.tile=trackPreview(imageDecoder(bytes).then(image=>encodeFeed(
+        image.resize({width,height:width*4/3,fit:'inside',withoutEnlargement:true}),bytes.length,compactGrid?74:82)));
     }
     const variant=entry.tile;
     const recheck=waited || Boolean(variant && !variant.ready);

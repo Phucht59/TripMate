@@ -19,7 +19,7 @@ import {placeGallery} from '../place-gallery.ts';
 import {edition,editionEnabled,ideaKey} from './edition.ts';
 import {discoverySchema,discoverPlaces,notesFor} from '../place-detail.ts';
 import {attachedPhoto,currentPhotos,enabled,hosted,live,itemRef,permitted,revision,sourceRef} from './outbox.ts';
-import {active,current,readControl,type Control} from './limits.ts';
+import {active,current,type Control} from './limits.ts';
 import {type Display,profileWithHistory,totals,type Pointer} from './learning.ts';
 import {responseEvidence,blend,contributorPrior} from './signals.ts';
 import {discoverPosts} from '../discovery.ts';
@@ -303,31 +303,47 @@ export async function gather(input:Input,profile:Profile,runtime:Control,now:num
   }
   return {matching,generations,dominant,fallback};
 }
-export async function serve(db:Firestore,uid:string|undefined,input:Input){
+type Timings = { policy?:number; pool?:number; ranking?:number; cards?:number };
+export async function serve(db:Firestore,uid:string|undefined,input:Input,timing:Timings={}){
   if(!enabled())throw new ApiError(404,'unavailable');
   if((input.surface==='before' || input.surface==='related') && !visibleAnchor(input.placeId)){
     if(input.cursor)throw new ApiError(409,'refresh-discovery');
     return {items:[],nextCursor:null,fallback:false};
   }
-  const now=Date.now();
-  const {config:runtime,revision:controlVersion}=await readControl(db);
+  // A live feed is stateless. Read controls, preferences, blocks and sources
+  // against a single consistent snapshot. Only the public candidate index
+  // can outlive a request. It is never sufficient to authorize a card.
+  if(live())return db.runTransaction(tx=>servePage(db,uid,input,timing,pageReader(tx)),{readOnly:true});
+  return servePage(db,uid,input,timing);
+}
+
+async function servePage(db:Firestore,uid:string|undefined,input:Input,timing:Timings,snapshot?:PageReader){
+  const now=Date.now(),started=performance.now();
+  const initial=snapshot??pageReader(db);
+  const [policy,prefs]=await Promise.all([initial.get(current(db)),uid?
+    initial.get(db.doc('beta2Accounts/'+uid+'/settings/discovery')):undefined]);
+  const row=policy.data(),runtime=active(row),controlVersion=row?.revision??0;
   const config=runtime.ranking;
   const limit=Math.min(input.limit??config.pageSize,config.pageSize);
-  const raw=uid?(await db.doc('beta2Accounts/'+uid+'/settings/discovery').get()).data():undefined;
+  const raw=prefs?.data();
+  timing.policy=Math.round(performance.now()-started);
   const profile=profileWithHistory(discoveryState(raw),live() && !raw?.adaptive?undefined:raw,now);
   const scoped=process.env.TRIPMATE_DISC_PARTITIONS!=='off';
   const rotate=scoped && process.env.TRIPMATE_DISC_AUTHORS!=='off';
   const issue=edition();
   const forRound=(round?:number)=>digest([issue?.edition,round,scoped,rotate,input.surface==='related' && visualVersion(),rotate && legacyLookup(),uid??'',profile.version,input.session,input.surface,input.leading,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
   const scope=forRound(input.round);
-  const cloud=live();
+  const cloud=!!snapshot;
   const page=cloud?null:await delivery.resume(scope,input.cursor);
   if(!cloud && input.cursor && !page)throw new ApiError(409,'refresh-discovery');
+  const poolStart=performance.now();
   let order=page?.order;
   const catalogRows=input.surface==='before'?new Map<string,z.infer<typeof discoverySchema>>():editorial(input);
   if(!order){
     const {matching,generations,dominant,fallback}=await gather(input,profile,runtime,now,catalogRows,
       (policy,group,exclude)=>publicPool(db,policy,group,exclude).catch(()=>({candidates:[],places:[],fallback:true})));
+    const rankStart=performance.now();
+    timing.pool=Math.round(rankStart-poolStart);
     // Never re-use a grant. Prior orders contribute ids only, inside this
     // account, revision, filter and tab. No persistent read history is needed.
     const recent=new Set<string>();
@@ -353,18 +369,22 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
       });
     order=cloud?{scope,ordered,stamp:digest([scope,ordered]),fallback,expires:now+300000}:
       await delivery.publish(scope,ordered,fallback);
+    timing.ranking=Math.round(performance.now()-rankStart);
   }
   const selected=order;
   const start=cloud && input.cursor?Number(input.cursor.split('_')[1]):page?.index??0;
   if(cloud && input.cursor && (!Number.isSafeInteger(start) || start<1 || start>=selected.ordered.length ||
       input.cursor!==selected.stamp+'_'+start))throw new ApiError(409,'refresh-discovery');
-  const {items,index}=await db.runTransaction(async tx=>{
-    const reader=pageReader(tx);
-    const controlDoc=(await reader.get(current(db))).data();
-    if((controlDoc?.revision??0)!==controlVersion || active(controlDoc).algorithm!==runtime.algorithm)throw new ApiError(409,'refresh-discovery');
-    if(uid){
-      const current=discoveryState((await reader.get(db.doc('beta2Accounts/'+uid+'/settings/discovery'))).data());
-      if(current.version!==profile.version)throw new ApiError(409,'refresh-discovery');
+  const cardsStart=performance.now();
+  const loadCards=async(reader:PageReader)=>{
+    if(!snapshot){
+      // A preview order may have been restored from another worker. Its
+      // current revision still needs to be validated in the delivery snapshot.
+      const [control,preferences]=await Promise.all([reader.get(current(db)),uid?
+        reader.get(db.doc('beta2Accounts/'+uid+'/settings/discovery')):undefined]);
+      const controlDoc=control.data();
+      if((controlDoc?.revision??0)!==controlVersion || active(controlDoc).algorithm!==runtime.algorithm ||
+        (uid && discoveryState(preferences?.data()).version!==profile.version))throw new ApiError(409,'refresh-discovery');
     }
     const items:{card:Entry;ptr:Pointer;trial?:boolean}[]=[];
     // Only a confirmed two-way block can skip later references with this
@@ -411,7 +431,10 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
       if(!batch.length)break;
     }
     return {items,index};
-  },{readOnly:true});
+  };
+  const {items,index}=snapshot?await loadCards(snapshot):
+    await db.runTransaction(tx=>loadCards(pageReader(tx)),{readOnly:true});
+  timing.cards=Math.round(performance.now()-cardsStart);
   // Attribute position to the actual opening group, not its old grid slot.
   if(issue && edition()?.edition!==issue.edition)throw new ApiError(409,'refresh-discovery');
   if(!issue && !start && input.leading && !input.query && !input.destination && !input.topic && !input.surface){
@@ -438,8 +461,13 @@ export function registerDiscovery({app,db,browse}:ApiScope){
   app.openapi(createRoute({method:'get',path:'/v1/discovery',middleware:[browse] as const,security:[...bearer,{}],
     request:{query},responses:responses(response,'Current permitted travel suggestions')}),async c=>{
       c.header('Cache-Control','private, no-store');
-      const handler=hosted() && !live()?serveHosted:serve;
-      return c.json(await handler(db(),c.get('actor')?.uid,c.req.valid('query')),200);
+      const user=c.get('actor')?.uid,input=c.req.valid('query');
+      if(hosted() && !live())return c.json(await serveHosted(db(),user,input),200);
+      const timing:Timings={};
+      const result=await serve(db(),user,input,timing);
+      const stages=Object.entries(timing).map(([step,ms])=>step+';dur='+ms);
+      c.set('readTiming',[c.get('readTiming'),...stages].filter(Boolean).join(', '));
+      return c.json(result,200);
     });
 }
 

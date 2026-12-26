@@ -1,5 +1,4 @@
 import {cropSketch,meanColor} from './crops.ts';
-import sharp from 'sharp';
 import type {Photo} from './evidence.ts';
 import {distance,preprocess} from './evidence.ts';
 
@@ -7,6 +6,7 @@ export type Encoder=(photos:Buffer[])=>Promise<NonNullable<Photo['semantic']>[]>
 export type Stored=Photo & {cropKey?:string;checksum:string;preprocess:string};
 export {preprocess};
 export async function inspect(bytes:Buffer){
+  const {default:sharp}=await import('sharp');
   const source=sharp(bytes,{limitInputPixels:16000000,animated:false});
   // A decoder's native shrink may differ across containers with identical
   // pixels. Decode one bounded frame to RGB first, then apply the same kernel.
