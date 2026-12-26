@@ -11,10 +11,12 @@ export function SlotChange({stop}:{stop:Stop}) {
     slot.date ? date.format(Date.parse(slot.date)) : (slot.dayIndex ? t('Ngày')+' '+slot.dayIndex : t('Chưa xếp ngày')),
     slot.time || t('Chưa xếp giờ'),
   ].join(' · ');
+  const sameDay=old.date===stop.date && (old.date || (old.dayIndex??null)===(stop.dayIndex??null));
+  const before=sameDay ? old.time || t('Chưa xếp giờ') : label(old);
+  const after=sameDay ? stop.time || t('Chưa xếp giờ') : label(stop);
   return <small className="tm-slot-change">
     {t(old.source==='OWNER'?'Chủ chuyến đổi lịch':'Người chỉnh sửa đổi lịch')}
-    <span>{old.date===stop.date && (old.date || (old.dayIndex??null)===(stop.dayIndex??null)) ?
-      <>{old.time || t('Chưa xếp giờ')} → <ins>{stop.time || t('Chưa xếp giờ')}</ins></> :
-      <><del>{label(old)}</del> → <ins>{label(stop)}</ins></>}</span>
+    <span aria-hidden="true">{before} → <ins>{after}</ins></span>
+    <b className="sr-only">{t('Giờ cũ')} {before}. {t('Giờ mới')} {after}.</b>
   </small>;
 }

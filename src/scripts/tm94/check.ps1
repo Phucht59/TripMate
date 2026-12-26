@@ -1,7 +1,8 @@
 [CmdletBinding()]
-param([ValidateSet('baseline','community','reliability','today','navigation','discovery','trips','guides','shell','keyboard','social','photos','daily','costs','composer','drafts','story','publishing','groups','supply','routes','explore','catalog','map','pin','visitor','ratings','library','collections','select','create','hub','planner','activities','legs','delay','votes','team','baggage','balance','finance','quick','budget','reports','settle','members','roles','access','inbox','alerts','profile','preferences','security','admin')][string]$Suite='reliability',[switch]$ReuseWeb)
+param([ValidateSet('baseline','community','reliability','today','navigation','discovery','trips','guides','shell','keyboard','social','photos','daily','costs','composer','drafts','story','publishing','groups','supply','routes','explore','catalog','map','pin','visitor','ratings','library','collections','select','create','hub','planner','activities','legs','delay','votes','team','baggage','balance','finance','quick','budget','reports','settle','members','roles','access','inbox','alerts','profile','preferences','security','now','departure','memories','sharing','quota','throughput','skew','video','matrix','timings','journey','circle','speech','admin')][string]$Suite='reliability',[switch]$ReuseWeb)
 $ErrorActionPreference='Stop'
 $env:TRIPMATE_TM94=$Suite
+if($Suite -ne 'admin'){ $env:VITE_TRIPMATE_LOCAL_OUTLOOK='on' }
 $env:TRIPMATE_RELEASE=git rev-parse --short=10 HEAD
 if($Suite -eq 'admin'){ $env:TRIPMATE_ADMIN='on';$env:VITE_TRIPMATE_ADMIN='on' }
 $env:TRIPMATE_NEXT='disc'

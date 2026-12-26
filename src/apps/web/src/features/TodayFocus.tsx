@@ -2,7 +2,9 @@ import {DataSuggestions} from './DataSuggestions';
 import {DepartureOrigin} from './DepartureOrigin';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
-import {Clock3,CloudRain} from 'lucide-react';
+import {rainShelter} from './rainShelter';
+import type {CatalogPlace} from '@/components/tripmate/PlacePicker';
+import {ArrowUpRight,Clock3,CloudRain} from 'lucide-react';
 import {useTranslate} from '@/lib/language';
 import {leaveAt,todayPhase} from './todayTiming';
 import {LocalOutlook} from './LocalOutlook';
@@ -35,13 +37,14 @@ function Departure({zone,stop,clock,destination}:{destination?:string;zone:strin
   </details>;
 }
 
-export function TodayFocus({plan,stage,clock,stop,budget,missing,destination}:{destination?:string;plan:Plan;missing:Stop[];stage:Stage;clock:Date;stop?:Stop;budget?:{currency:string;amount:number}|null}){
+export function TodayFocus({plan,stage,clock,stop,budget,missing,destination,places}:{places?:CatalogPlace[];destination?:string;plan:Plan;missing:Stop[];stage:Stage;clock:Date;stop?:Stop;budget?:{currency:string;amount:number}|null}){
   const t=useTranslate();
   const [publish,show]=useState(false);
   const {trip}=plan;
   const root='/trips/'+trip.id;
   const planner=root+'/planner';
   const fallback=stop?.alternativeId && plan.activities.find(row=>row.id===stop.alternativeId && !row.date && !row.dayIndex);
+  const indoor=stage==='active' && !fallback && places && stop ? rainShelter(places,stop) : undefined;
   const ready=stage==='week' || stage==='tomorrow';
   const open=trip.state==='OPEN';
   const scheduled=new Set(plan.activities.map(row=>row.date));
@@ -90,13 +93,16 @@ export function TodayFocus({plan,stage,clock,stop,budget,missing,destination}:{d
         {open && (plan.role==='OWNER'||plan.role==='EDITOR') &&
           <Link className="tm-rain-preview" to={planner+'?day='+stop.date+'&alternative='+stop.id}>{t('Xem trước khi đổi')}</Link>}
       </p>:<p>{t('Cân nhắc quán cà phê hoặc bảo tàng trong nhà. Kiểm tra giờ mở cửa và hỏi nhóm trước khi đổi lịch.')}</p>}
+      {indoor && <Link className="tm-indoor" to={'/places/'+indoor.id}>
+        {t('Gần điểm hẹn')} · {indoor.name} · {t(indoor.category)}<ArrowUpRight size={16} aria-hidden="true"/>
+      </Link>}
       <div>
         <Link to={planner+'?ideas=1'}>{t('Xem Ý tưởng')}</Link>
         {plan.groupRounds && open && <Link to={planner+'?round=1'}>{t('Bình chọn nhóm')}</Link>}
       </div>
       {import.meta.env.MODE==='device-review' && import.meta.env.VITE_TRIPMATE_LOCAL_OUTLOOK==='on' &&
         import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation' && stop?.placeId && stop.date
-        ?<LocalOutlook key={trip.id+':'+stop.id+':'+stop.date+':'+stop.placeId} place={stop.placeId} date={stop.date} clock={clock}/>
+        ?<LocalOutlook key={trip.id+':'+stop.id+':'+stop.date+':'+stop.placeId} place={stop.placeId} date={stop.date} clock={clock} zone={trip.timezone}/>
         :<small>{t('Chưa có dự báo thời tiết cho điểm này.')}</small>}
     </details>
   </section>;

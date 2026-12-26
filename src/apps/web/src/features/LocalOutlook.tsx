@@ -15,7 +15,7 @@ function matches(value:unknown,place:string,date:string,now:number):value is Bul
     item.issuedAt<=now && now<item.expiresAt && item.expiresAt-item.issuedAt<=86400000;
 }
 
-export function LocalOutlook({place,date,clock}:{place:string;date:string;clock:Date}){
+export function LocalOutlook({place,date,clock,zone}:{place:string;date:string;clock:Date;zone:string}){
   const t=useTranslate();
   const [state,set]=useState<'idle'|'pending'|'failed'|'missing'|Bulletin>('idle');
   const active=useRef<AbortController|null>(null);
@@ -46,7 +46,10 @@ export function LocalOutlook({place,date,clock}:{place:string;date:string;clock:
   return <>
     <small role="status">{state==='pending'?t('Đang tải…'):
       state==='failed'?t('Chưa tải được bản tin. Bạn vẫn có thể chọn phương án khi mưa.'):
-      valid?<>{t('Bản tin mô phỏng · Khả năng mưa')} {state.rainPercent}%</>:
+      valid?<>{t('Bản tin mô phỏng · Khả năng mưa')} {state.rainPercent}% · {t('Cập nhật lúc')}{' '}
+        <time dateTime={new Date(state.issuedAt).toISOString()}>
+          {new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(state.issuedAt)}
+        </time> · {zone}</>:
       t('Chưa có dự báo thời tiết cho điểm này.')}</small>
     <button className="tm-inline-action" type="button" disabled={state==='pending'} onClick={check}>
       {state==='failed'?t('Thử lại'):t('Kiểm tra bản tin mô phỏng')}

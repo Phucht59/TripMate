@@ -5,6 +5,7 @@ import {useTripClock} from './useTripClock';
 import {reviewEnabled} from './dayReview';
 import {ManualAgenda,agendaDemo,validateAgenda,type Agenda} from './ManualAgenda';
 import {Weekend,WeekendCost,weekendDemo} from './Weekend';
+import {RecentSchedule} from './RecentSchedule';
 import {TodayFocus} from './TodayFocus';
 import {todayPhase} from './todayTiming';
 import {RoadDownload} from './RoadDownload';
@@ -1010,6 +1011,7 @@ export function TodayPage() {
     hero.current?.focus({preventScroll:true});
     hero.current?.scrollIntoView({block:'center'});
   }, [selection]);
+  const overdue=next && next.time && next.date===today && next.time<now && !liveIds.has(next.id) && !arrivedHere;
   const captureStopId = checked && !selectedStop ? receipt.stopId : next?.id;
   // Native pickers can finish while the page is hidden or its membership
   // check is in flight. Keep the file out of persisted drafts until both reads finish.
@@ -1056,6 +1058,9 @@ export function TodayPage() {
     readSchedules.get(plan.trip.id+':'+stop.id)!==stop.previousSlot.revision &&
     (stop.date===today || stop.previousSlot.date===today)) ?? [];
   const outline = active ? stops : preview.filter(stop => stop.date === preview[0]?.date && stop.dayIndex === preview[0]?.dayIndex);
+  const tomorrow=active && plan?.trip.endDate && today<plan.trip.endDate ? shiftDate(today,1) : undefined;
+  const later=overdue && upcomingStop ? upcomingStop : tomorrow && !upcomingStop && !underway
+    ? preview.find(stop=>stop.date===tomorrow && !visited.has(stop.id)) : undefined;
   const spend = Object.entries(finances.data?.sharedActual ?? {}).map(([currency, amount]) => money(amount, currency, true)).join(' · ');
   // A synthesized touch click can land on a replacement button after
   // the original was removed. Keep the press across keyed stop changes.
@@ -1067,7 +1072,11 @@ export function TodayPage() {
     const previous = attempts.current.get(key);
     const operationId = previous ?? operationKey();
     attempts.current.set(key, operationId);
-    return applyTrip(plan.trip.id, { action: 'check-in', operationId, baseRevision: plan.trip.revision, stopId: next.id,arrivalId }, !!previous);
+    const result=await applyTrip(plan.trip.id, { action: 'check-in', operationId, baseRevision: plan.trip.revision, stopId: next.id,arrivalId }, !!previous);
+    // Only a lost acknowledgement should reuse this operation. After an undo,
+    // a new tap must create a new visit even if the plan revision is unchanged.
+    attempts.current.delete(key);
+    return result;
   }, plan);
   const undo = useMutation(async () => {
     if (!plan || !checked) return;
@@ -1114,6 +1123,11 @@ export function TodayPage() {
     </header>
     <div className="tm-screen-body tm-today-content tm-stack">
       <Message error={trips.error ?? current.error ?? personal.error} loading={trips.loading || scanMore || current.loading} retry={trips.error ? trips.refresh : current.error ? current.refresh : personal.refresh} />
+      {actor && selected?.available && access==='visible' && personal.data && !personal.error && !trips.error &&
+        (plan?.role===selected.role || (current.error instanceof TripMateError && current.error.status>=500)) &&
+        <RecentSchedule key={JSON.stringify([actor,selected.id,selected.role])} id={selected.id} actor={actor} role={selected.role}
+          at={current.receivedAt} zone={selected.trip.timezone} rows={outline} recheck={recheck}
+          failed={!!current.error && !trips.refreshing && !personal.refreshing}/>}
       {quickEntry?.kind === 'expense' && (trips.error || current.error) && quickEntry.draft.read() && <div className="tm-stack">
         <p className="tm-muted">{t("Thử lại để tiếp tục nhập chi phí. Bản nháp chỉ được giữ trên màn hình này.")}</p>
         <button type="button" className="tm-inline-action" onClick={()=>setQuickEntry(undefined)}>{t("Bỏ bản nháp")}</button>
@@ -1141,7 +1155,6 @@ export function TodayPage() {
                   if (!await undo.run(undefined)) return;
                   if (keyboard && button.isConnected && (document.activeElement === button || document.activeElement === document.body))
                     undoReturn.current = { trip: plan.trip.id, date: today, stop: receipt.stopId };
-                  attempts.current.delete(JSON.stringify([plan.trip.id,receipt.stopId,plan.trip.revision]));
                   setReceipt(current=>current === receipt ? undefined : current);
                   personal.refresh();
                 }}>{t('Hoàn tác')}</button>
@@ -1166,6 +1179,7 @@ export function TodayPage() {
               <p className="tm-photo-eyebrow">{next ? (t(arrivedHere?'Bạn đã đến':selectedStop ? 'Đang xem' : underway ? 'Đang diễn ra theo lịch' : upcomingStop ? 'Hoạt động tiếp theo' : 'Đã qua giờ')) + (next.time ? ' · ' + (arrivedHere?t('Theo lịch')+' ':'') + next.time : '') : active ? (!personal.data ? t("Lịch hôm nay") : skippedCount ? t("Không còn điểm nào trong hôm nay") : stops.length ? t("Đã ghé hết các điểm hôm nay") : t("Hôm nay chưa có lịch")) : until ? (until === 1 ? t("Ngày mai khởi hành") : t('Còn {days} ngày nữa').replace('{days}', String(until))) : stage}</p>
               {next && options.length===1 && !trips.cursor && <small className="tm-today-trip-name">{plan.trip.title}</small>}
               <h2 id="today-stop">{next?.title ?? plan.trip.title}</h2>
+              {overdue && <strong className="tm-overdue-prompt">{t('Bạn đã ghé điểm này chưa?')}</strong>}
               {next && next===underway && <small className="tm-live-duration">
                 {next.date!==today && t('Từ hôm qua')+' · '}{next.visit?.minutes} {t('phút')}
                 {upcomingStop && <> · {t('Tiếp theo')} {upcomingStop.time} · {upcomingStop.title}</>}
@@ -1217,6 +1231,11 @@ export function TodayPage() {
                       personal.refresh();
                     }
                   }}><Check size={16} /> {t('Hoàn tất')}</button>}
+                {next && overdue && plan.trip.state==='OPEN' && import.meta.env.VITE_TRIPMATE_SKIP_TODAY!=='off' &&
+                  <button type="button" className="tm-button tm-skip-today" disabled={visitBusy || personal.refreshing}
+                    aria-label={t('Bỏ qua')+' · '+next.title} aria-describedby="tm-today-visit-help"
+                    onKeyDown={event=>{if(event.repeat && event.key==='Enter')event.preventDefault()}}
+                    onClick={event=>{if(event.detail<=1)void skip.run(next.id)}}>{t('Bỏ qua')}</button>}
                 {next && personal.data && (!arrived || arrivedHere) && plan.trip.state==='OPEN' &&
                   <button type="button" className="tm-button tm-arrival" aria-describedby="tm-today-visit-help" disabled={visitBusy || personal.refreshing}
                     aria-pressed={arrivedHere} onKeyDown={event=>{if(event.repeat)event.preventDefault()}}
@@ -1240,8 +1259,15 @@ export function TodayPage() {
           {selectedStop && <button className="tm-inline-action tm-resume-today" type="button" disabled={check.pending || undo.pending}
             onClick={()=>{focusAfterSelection.current=true; chooseStop(undefined);}}><RotateCw size={16}/>{t("Trở lại lịch tự động")}</button>}
           {next && <small id="tm-today-visit-help" role="status" className="tm-visit-hint">{arrivedHere?
-            t('Chỉ bạn thấy trạng thái này. Chọn “Hoàn tất” để lưu lần ghé vào kỷ niệm riêng.'):
-            t('“Hoàn tất” lưu vào kỷ niệm riêng.')+(personal.data && !arrived && plan.trip.state==='OPEN'?' '+t('“Đã đến” đánh dấu bạn đang ở đây.'):'')}</small>}
+            t('Chỉ bạn thấy trạng thái này đến hết ngày theo giờ chuyến đi. “Hoàn tất” lưu vào kỷ niệm riêng.'):
+            t('“Hoàn tất” lưu vào kỷ niệm riêng.')+(personal.data && !arrived && plan.trip.state==='OPEN'?' '+t('Chỉ bạn thấy “Đã đến” đến hết ngày theo giờ chuyến đi.'):'')+
+            (overdue && plan.trip.state==='OPEN' && import.meta.env.VITE_TRIPMATE_SKIP_TODAY!=='off'?' '+t('Bỏ qua chỉ thay đổi Hôm nay của bạn.'):'')}</small>}
+          {active && personal.data && (overdue || !remaining.length) && (later || tomorrow) && <Link className="tm-review-next"
+            to={'/trips/'+plan.trip.id+'/planner?'+(later ? 'stop='+later.id : 'day='+tomorrow)}>
+            <span><small>{t(later?.date===today?'Tiếp theo':'Ngày mai')}</small><br/>
+              {later ? <>{later.time && <time>{later.time} · </time>}{later.title}</> : t('Xem lịch trình')}
+            </span><ArrowUpRight size={19} aria-hidden="true"/>
+          </Link>}
           <TodayError error={arrival.error} reload={reloadPlan}/>
           <TodayError error={check.error} reload={reloadPlan} />
           <div className="tm-today-shortcuts">
@@ -1279,7 +1305,7 @@ export function TodayPage() {
             <button type="button" className="tm-inline-action" disabled={current.refreshing || visitBusy}
               onClick={reloadPlan}><RotateCw size={15}/>{t(current.refreshing?'Đang tải…':'Tải lại lịch')}</button>
           </div>}
-          <TodayFocus key={plan.trip.id+focus} plan={plan} clock={clock} stage={focus}
+          <TodayFocus key={plan.trip.id+focus} plan={plan} clock={clock} stage={focus} places={places.data?.items}
             destination={destination||searchName||undefined} stop={active?next:preview[0]} missing={plan.activities.filter(row=>row.date && !hasCoordinates(row.coordinates) && !row.placeId)} budget={finances.data?.budget}/>
           {!!changes.length && <details className="tm-today-history" key={plan.trip.id}>
             <summary>{t('Thay đổi trong lịch hôm nay')} ({changes.length})</summary>
@@ -1293,14 +1319,14 @@ export function TodayPage() {
             </div>
             {reviewEnabled && active && editable && remaining.some(row=>row.time && row.date===today && !liveIds.has(row.id)) &&
               <Link className="tm-inline-action tm-today-delay" to={plannerPath+'&delay=1'}>{t('Báo trễ giờ')}</Link>}
-            {active && personal.data && plan.trip.state==='OPEN' && (skippedCount>0 || (next && import.meta.env.VITE_TRIPMATE_SKIP_TODAY!=='off')) &&
+            {active && personal.data && !overdue && plan.trip.state==='OPEN' && (skippedCount>0 || (next && import.meta.env.VITE_TRIPMATE_SKIP_TODAY!=='off')) &&
               <small role="status" className="tm-muted">{t('Bỏ qua chỉ thay đổi Hôm nay của bạn.')}</small>}
             <TodayError error={skip.error} reload={reloadPlan}/>
             {outline.length ? <ol className="tm-today-timeline">{outline.map(stop => <li key={stop.id}
               data-stop={visited.has(stop.id) ? 'visited' : active && skipped.has(stop.id) ? 'skipped' : stop.id === next?.id ? 'next' : 'later'}>
               <time>{stop.time ?? t("Chưa xếp giờ")}{active && stop.date!==today && <small>{t('Hôm qua')}</small>}</time><Link to={`/trips/${plan.trip.id}/planner?stop=${stop.id}`}>{stop.placeId && <MapPin size={15} aria-hidden="true"/>}{stop.title}</Link>{visited.has(stop.id) ? <Check size={16} /> :
                 active && personal.data && plan.trip.state==='OPEN' && (skipped.has(stop.id) ||
-                  (next?.id===stop.id && !arrivedHere && import.meta.env.VITE_TRIPMATE_SKIP_TODAY!=='off')) ?
+                  (next?.id===stop.id && !overdue && !arrivedHere && import.meta.env.VITE_TRIPMATE_SKIP_TODAY!=='off')) ?
                   <button type="button" className="tm-focus-stop tm-skip-today" disabled={visitBusy || personal.refreshing}
                     aria-label={t(skipped.has(stop.id)?'Hoàn tác bỏ qua':'Bỏ qua')+' · '+stop.title}
                     onKeyDown={event=>{if(event.repeat && event.key==='Enter')event.preventDefault()}}
