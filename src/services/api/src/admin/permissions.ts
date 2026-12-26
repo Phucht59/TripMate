@@ -1,11 +1,11 @@
 import {createRoute,z} from '@hono/zod-openapi';
-import type {Firestore,Transaction,Query} from 'firebase-admin/firestore';
+import type {Firestore,Transaction,Query,QueryDocumentSnapshot} from 'firebase-admin/firestore';
 import {bearer,entityId} from '@tripmate/api-contract';
 import {caseId,logSearch,logEvent,logPage,staffIdentity,staffList,staffChange,reviewAccess,
   type StaffIdentity} from '@tripmate/api-contract/admin';
 import {digest} from '../digest.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from '../http.ts';
-import {audit,requireStaff,staffOnly,staffRef,sessionRef,staffSchema} from './access.ts';
+import {audit,expiredAuditRead,requireStaff,staffOnly,staffRef,sessionRef,staffSchema} from './access.ts';
 import type {WorkItem} from './policy.ts';
 
 const management=(staff:StaffIdentity)=>staff.roles.includes('access') && staff.regions.includes('VN');
@@ -122,15 +122,22 @@ export function registerPermissions({app,db,member}:ApiScope){
       if(filter.from)query=query.where('at','>=',filter.from);
       if(filter.until)query=query.where('at','<',filter.until);
       query=query.orderBy('at','desc');
+      const now=Date.now();
       if(filter.cursor){
         const cursor=await tx.get(store.collection('adminAudit').doc(filter.cursor));
-        if(!cursor.exists)throw new ApiError(404,'cursor-unavailable');
+        if(!cursor.exists || expiredAuditRead(cursor.data()!,now))throw new ApiError(404,'cursor-unavailable');
         query=query.startAfter(cursor);
       }
-      const snapshot=await tx.get(query.limit(26));
+      const visible:QueryDocumentSnapshot[]=[];
+      while(visible.length<26){
+        const snapshot=await tx.get(query.limit(26));
+        visible.push(...snapshot.docs.filter(row=>!expiredAuditRead(row.data(),now)));
+        if(snapshot.size<26)break;
+        query=query.startAfter(snapshot.docs[25]);
+      }
       audit(c,store,tx,staff,{action:'search-audit',target:filter.case??'directory',reason:'staff-audit',outcome:'allowed'});
-      return {items:snapshot.docs.slice(0,25).map(row=>logEvent.parse(row.data())),
-        next:snapshot.size>25?snapshot.docs[24].id:null};
+      return {items:visible.slice(0,25).map(row=>logEvent.parse(row.data())),
+        next:visible.length>25?visible[24].id:null};
     });
     return c.json(page,200);
   });

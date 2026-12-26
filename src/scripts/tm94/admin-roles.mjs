@@ -1,7 +1,46 @@
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
+import {adminEnabled,purgeExpiredAuditReads} from '../../services/api/src/admin/access.ts';
 
 const op=()=>randomBytes(10).toString('hex');
+async function verifyReadRetention(db,search){
+  assert.ok(adminEnabled());
+  const log=db.collection('adminAudit');
+  const window=30*86400000,now=Date.now();
+  const staffRead=(await log.where('action','==','list-staff').limit(1).get()).docs[0];
+  assert.equal(staffRead.get('expiresAt')-staffRead.get('at'),window);
+  const target='QA-'+op().toUpperCase(),actor='qa-retention';
+  const batch=db.batch();
+  const add=(action,at,extra={})=>{
+    const ref=log.doc();
+    batch.create(ref,{action,target,actor,at,roles:['access'],correlationId:ref.id,
+      reason:'QA-retention',outcome:'allowed',...extra});
+    return ref;
+  };
+  const recent=add('view-photo',now,{expiresAt:now+window});
+  const expired=Array.from({length:26},(_,i)=>add('view-photo',now-window-1000-i,{expiresAt:now-1000-i}));
+  const decisions=Array.from({length:26},(_,i)=>add('approve',now-window-2000-i));
+  await batch.commit();
+  const query=cursor=>search({case:target,actor,...(cursor && {cursor})});
+  const first=await query();
+  assert.equal(first.status(),200);
+  const page=await first.json();
+  assert.equal(page.items.length,25);
+  assert.equal(page.next,decisions[23].id);
+  assert.equal((await query(expired[0].id)).status(),404);
+  const last=await (await query(page.next)).json();
+  assert.equal(last.next,null);
+  const all=page.items.concat(last.items);
+  assert.deepEqual(all.map(row=>row.correlationId),[recent,...decisions].map(ref=>ref.id));
+  assert.ok(all.every(row=>!('expiresAt' in row)));
+  assert.equal(await purgeExpiredAuditReads(target),25);
+  assert.equal(await purgeExpiredAuditReads(target),1);
+  assert.equal(await purgeExpiredAuditReads(target),0);
+  assert.ok((await db.getAll(recent,...decisions)).every(row=>row.exists));
+  assert.ok((await db.getAll(...expired)).every(row=>!row.exists));
+  return {days:30,expiredCursor:404,pages:[25,2],purged:[25,1,0],decisionsRetained:26};
+}
+
 export async function verifyRoles({login,record,db,tab:operator,headers:opsHeaders,verify,shot}){
   const accounts=[];
   for(const index of [9,8]){
@@ -151,6 +190,7 @@ export async function verifyRoles({login,record,db,tab:operator,headers:opsHeade
   await directory.getByRole('button',{name:'Tra cứu'}).click();
   await directory.locator('article').filter({hasText:'return'}).first().waitFor();
   await shot(directory,'audit');
-  await record({id:'AD-10',multiRoleSelfApproval:403,ui:{submit:true,returned:true,roleUnchanged:true,audit:true}});
+  const retention=await verifyReadRetention(db,filter=>send(admin,'/audit/search',filter));
+  await record({id:'AD-10',multiRoleSelfApproval:403,retention,ui:{submit:true,returned:true,roleUnchanged:true,audit:true}});
   return {admin,reviewer};
 }

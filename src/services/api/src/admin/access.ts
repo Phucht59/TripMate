@@ -6,7 +6,7 @@ import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {bearer} from '@tripmate/api-contract';
 import {staffIdentity,staffSession,passkeyRequest,passkeyReply,type StaffIdentity,type StaffRole,type AdminModule} from '@tripmate/api-contract/admin';
 import type {AuthenticationResponseJSON,RegistrationResponseJSON} from '@simplewebauthn/server';
-import {usesFirebaseEmulators} from '../../lib/firebase-admin.mjs';
+import {getFirebaseAdmin,usesFirebaseEmulators} from '../../lib/firebase-admin.mjs';
 import {ApiError,problem,jsonBody,responses,type ApiScope,type ApiEnv} from '../http.ts';
 
 const grants:Record<StaffRole,AdminModule[]>={
@@ -60,12 +60,48 @@ export async function requireStaff(c:Ctx,db:Firestore,tx:Transaction,stepUp=fals
   if(stepUp && session.data.confirmUntil<=now)throw new ApiError(403,'staff-confirmation-required');
   return {staff,session:session.data};
 }
+// A QA retention window for staff reads only. Never infer a decision's
+// retention policy from its age or from an arbitrary expiresAt field.
+const readActions=['support-status','privacy-status','view-evidence','view-photo','review-content',
+  'list-staff','read-access-proposal','search-audit'];
+const readWindow=30*86400000;
+export function auditExpiry(action:string,at:number){
+  return adminEnabled() && readActions.includes(action)?{expiresAt:at+readWindow}:{};
+}
+export function expiredAuditRead(row:{action?:string;at?:number;expiresAt?:number},now:number){
+  if(!adminEnabled() || !row.action || !readActions.includes(row.action))return false;
+  // Older QA rows predate the explicit expiry field.
+  const expiry=row.expiresAt??(typeof row.at==='number'?row.at+readWindow:Infinity);
+  return typeof expiry==='number' && expiry<=now;
+}
+// Local maintenance only. There is no HTTP handler and no caller-supplied
+// database, cutoff, action list or deletion count.
+export async function purgeExpiredAuditReads(target?:string){
+  if(!adminEnabled())throw new Error('QA emulator required');
+  const app=getFirebaseAdmin();
+  if(app.projectId!=='demo-tripmate-foundation')throw new Error('QA emulator required');
+  const db:Firestore=app.db;
+  const now=Date.now();
+  return db.runTransaction(async (tx:Transaction)=>{
+    let query=db.collection('adminAudit').where('action','in',readActions).where('at','<=',now-readWindow);
+    if(target)query=query.where('target','==',target);
+    const page=await tx.get(query.orderBy('at').limit(25));
+    let count=0;
+    for(const row of page.docs){
+      if(!expiredAuditRead(row.data(),now))continue;
+      tx.delete(row.ref);
+      count++;
+    }
+    return count;
+  });
+}
 export function audit(c:Ctx,db:Firestore,tx:Transaction,staff:StaffIdentity,event:{
   action:string;target:string;reason:string;outcome:'allowed'|'denied'|'conflict';
   before?:string;after?:string;version?:number;
 }){
+  const at=Date.now();
   tx.create(db.collection('adminAudit').doc(),{
-    correlationId:c.get('requestId'),actor:staff.id,roles:staff.roles,at:Date.now(),...event,
+    correlationId:c.get('requestId'),actor:staff.id,roles:staff.roles,at,...event,...auditExpiry(event.action,at),
   });
 }
 
