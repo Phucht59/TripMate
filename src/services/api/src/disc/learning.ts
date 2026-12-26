@@ -1,3 +1,4 @@
+import {discoveryTopics} from '@tripmate/api-contract/social';
 import {digest} from '../digest.ts';
 import type {DocumentData} from 'firebase-admin/firestore';
 import type {Profile} from './rank.ts';
@@ -41,6 +42,15 @@ export function profileWithHistory(state:Profile,raw:DocumentData|undefined,now:
   }
   return {...state,...(Object.keys(recent).length?{recent}:{}),...(Object.keys(learned).length?{learned}:{})};
 }
+// Return only in-scope topic names, never the opaque keys or event metadata.
+export function activeTopics(state:Profile,raw:DocumentData|undefined,now:number){
+  const profile=state.personalized && state.adaptive?profileWithHistory(state,raw,now):undefined;
+  return {
+    recent:discoveryTopics.filter(topic=>!!profile?.recent?.[topic]),
+    saved:discoveryTopics.filter(topic=>!!profile?.learned?.[topic]),
+  };
+}
+
 export function learn(list:Interest[],key:string,topics:string[],now:number,recent?:number,kept?:number){
   const old=list.find(x=>x.key===key);
   const result=list.filter(x=>x.key!==key && (x.recent>now-21600000 || x.kept>now-30*day));

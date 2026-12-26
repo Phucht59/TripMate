@@ -97,3 +97,18 @@ it('abstains on uncertain scenes without suppressing commercial review',()=>{
   expect(reliableScene({...photo,semantic:{...photo.semantic,confidence:.9}})?.scene).toBe('sea');
   expect(reliableScene({...photo,semantic:{...photo.semantic,scene:'other',confidence:.9}})).toBeUndefined();
 });
+
+it('flags a likely poster behind a travel cover without restricting the album or guessing its location',()=>{
+  const cover={id:'front',hash:'0000000000000000',clarity:1,shape:1,light:1,
+    semantic:{scene:'sea',confidence:.8,travel:.95,commercial:.1,personal:.1,model:'cpu'}};
+  const poster={...cover,id:'second',hash:'ffffffffffffffff',
+    semantic:{...cover.semantic,scene:'poster',travel:.1,commercial:.93}};
+  const check=(second:typeof poster)=>analyse({body:'Một ngày bên biển',kind:'post',places:[],photos:[cover,second]});
+  const result=check(poster);
+  expect(result.cover).toBe('front');
+  expect(result.areas).toEqual([]);
+  expect(result.reasons).toContain('poster-in-album');
+  expect(result.state).not.toBe('limited');
+  expect(result.featured).toBe(false);
+  expect(check({...poster,semantic:{...poster.semantic,confidence:.15}}).reasons).not.toContain('poster-in-album');
+});

@@ -71,10 +71,17 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
   // existing covers only, without borrowing images or reordering after scoring.
   const pace=rerank && !areaIntent && remaining.length>=2*width &&
     remaining.some(e=>e.item.kind==='place' && e.item.id.includes('__'));
-  // Distribute real photos across the first four pages even when many
+  // Distribute real photos across up to six pages even when many
   // map-only pins are available. A topic illustration isn't a venue photo.
   const photoCount=pace?new Set(remaining.flatMap(e=>e.item.image?[e.item.image]:[])).size:0;
-  const photoShare=photoCount?Math.min(1,photoCount/Math.min(remaining.length,4*width)):0;
+  // Reserve a quarter of early slots when supply permits, then spread
+  // the balance over later refreshes. A preferred cover can still win early.
+  const horizon=Math.min(remaining.length,6*width);
+  const opening=Math.min(horizon,3*width);
+  const covers=Math.min(photoCount,horizon);
+  const initial=Math.min(covers,Math.max(Math.ceil(covers*opening/(horizon||1)),Math.ceil(opening/4)));
+  const target=(slot:number)=>slot<=opening?Math.ceil(initial*slot/(opening||1)):
+    initial+Math.ceil((covers-initial)*Math.min(1,(slot-opening)/(horizon-opening||1)));
   let photosShown=0;
   const output:(typeof eligible[number]&{adjusted:number})[]=[];
   const seen=new Set<string>(),counts=new Map<string,number>();
@@ -96,8 +103,7 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
     const n=output.length%width;
     const cursor=output.length%5;
     const preferenceGap=preferred && (counts.get('preferred')??0)<Math.ceil((n+1)*.60);
-    const ahead=photosShown>Math.ceil(output.length*photoShare);
-    const behind=photosShown<Math.ceil((output.length+1)*photoShare);
+    const behind=photosShown<target(output.length+1);
     let best=-Infinity,index=-1;
     for(let i=0;i<remaining.length;i++){
       const entry=remaining[i];
@@ -138,7 +144,7 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
       const spread=rerank?((authorFull && !reserve?2.8:0)+(placeFull && !reserve?2.7:0)+(repeatedOrigin?.8:0)+
         (repeats?2:0)-(reserve?.29:fit?.065:0)-qualityLift-(n<10 && !counts.has(entry.kind)?.14:0)-(n<10 && entry.topic && !counts.has(entry.topic)?.10:0)
         -(!areaIntent && entry.place && !counts.has(entry.place) && n>0?.065:0)):0;
-      const pacing=photoShare && a.image?(ahead && !row.affinity?-.25:behind?.23:0):0;
+      const pacing=covers && a.image?(behind?.27:row.affinity?0:-.34):0;
       const adjusted=row.score+pacing-spread-config.diversity*penalty-(overflow?.14:0)-(adjacent?.55:0)-(crowded?.5:0)+
         (bonus?.08:0)+entry.jitter;
       if(adjusted>best){best=adjusted;index=i}

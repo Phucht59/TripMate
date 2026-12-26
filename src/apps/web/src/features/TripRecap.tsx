@@ -1,3 +1,4 @@
+import {VisitList} from './VisitedPlaces';
 import type {PersonalTrip,TripResult} from './journey';
 import {SaveButton} from '@/components/tripmate/SaveButton';
 import {RecapPost} from './RecapPost';
@@ -287,6 +288,7 @@ export function TripRecap({id,owner,activities}:{id:string;owner:boolean;activit
             <span>{info.places.find(item=>item.id===visit.placeId)?.name??t('Chưa có địa điểm')}</span>
           </div>)}
           {info.segments && !!info.segments.missing && <small>{t('Chỉ tính đường thẳng ở chặng đủ ghim')} · {info.segments.known} {t('chặng')} · {info.segments.meters.toLocaleString('vi-VN')} m · {t('Thiếu')} {info.segments.missing} {t('chặng')}</small>}
+          {timeline && <VisitList info={info} partial={info.partial}/>}
           {timeline && <Unconfirmed base={base} activities={activities}/>}
         </details>
         {compose ? <>

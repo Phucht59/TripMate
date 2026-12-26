@@ -133,7 +133,7 @@
 .tm-main .tm-trip-create .tm-travel-date-title label {min-height:44px}
 .tm-main .tm-trip-create .tm-travel-dates {gap:8px}
 .tm-main .tm-trip-create .tm-date-pair .tm-date-field {
-  background:var(--journey-soft);border-radius:17px;border:1px solid var(--journey-edge);
+  color:var(--tm-ink-primary);background:var(--journey-soft);border-radius:17px;border:1px solid var(--journey-edge);
   min-height:68px;padding:11px 14px;gap:4px;
 }
 .tm-main .tm-date-field:has(input:valid) {box-shadow:inset 0 -3px var(--tm-accent)}
@@ -813,6 +813,7 @@
 .tm-recap-order {margin:0;padding:0;list-style:none}
 .tm-recap-order li,.tm-private-timeline>div {display:flex;gap:12px;justify-content:space-between;align-items:baseline;min-height:44px;overflow-wrap:anywhere}
 .tm-recap-order button,.tm-private-timeline time {flex-shrink:0}
+.tm-private-timeline select {width:100%;min-height:44px;font:inherit;color:inherit;background:var(--tm-bg-canvas);border:1px solid var(--tm-line);border-radius:12px;padding:.65rem}
 .tm-private-timeline summary,.tm-recap-print button {cursor:pointer;min-height:44px}
 .tm-private-timeline small {display:block;margin-bottom:12px;color:var(--tm-ink-secondary)}
 .tm-recap-poster h3,.tm-recap-print p,.tm-recap-print strong {overflow-wrap:anywhere}

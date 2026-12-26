@@ -44,7 +44,8 @@ assert(html.includes('<head>'));
 assert(!Array.isArray(bundle));
 const dictionary = bundle.output.find(file => file.type === 'chunk' && file.facadeModuleId?.replaceAll('\\','/').endsWith('/lib/english.ts'));
 assert(dictionary && /^assets\/english-[\w-]+\.js$/.test(dictionary.fileName));
-const hint = `try{if(localStorage.getItem("tripmate.language")==="en"){const l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="anonymous";l.href="/${dictionary.fileName}";document.head.append(l)}}catch{}`;
+// Start the visible cover before React mounts. Keep other routes image-free.
+const hint = `if(["/","/auth","/auth/"].includes(location.pathname)){const p=document.createElement("link");p.rel="preload";p.as="image";p.fetchPriority="high";p.href="/assets/catalog/hoi-an-evening"+(matchMedia("(max-width:480px) and (max-resolution:1.5dppx)").matches?"-thumb":"")+".webp";document.head.append(p)}try{if(localStorage.getItem("tripmate.language")==="en"){const l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="anonymous";l.href="/${dictionary.fileName}";document.head.append(l)}}catch{}`;
 const hintHash = createHash('sha256').update(hint).digest('base64');
 const hintPath = 'assets/language-' + createHash('sha256').update(hint).digest('hex').slice(0,16) + '.js';
 if (existingPolicy) await writeFile(join(out,hintPath),hint);

@@ -67,6 +67,12 @@ function RoundDialog({close}:{close:()=>void}){
     return saved;
   },edit??scope);
   const updating=query.refresh;
+  // TripWorkspace suspends this dialog offline and rechecks access on return.
+  // Keep unsent answers visible for review if a different ballot comes back.
+  const changed=!!edit && !!poll && (edit.mode==='answer'
+    ? edit.snapshot.round?.expected!==round?.expected || round?.state!=='open' || !round.eligible
+    : edit.snapshot.version!==poll.version);
+  const checking=!!query.error || changed;
   useEffect(()=>{
     if(!uid)return;
     let disposed=false;
@@ -88,6 +94,7 @@ function RoundDialog({close}:{close:()=>void}){
     return ()=>clearTimeout(timer);
   },[poll,updating]);
   const send:Send=async body=>{
+    if(checking)return;
     const parsed=roundInput.safeParse({expected:(edit?.snapshot??poll)?.version,operationId:operationKey(),...body});
     setReceipt('');
     setInvalid(!parsed.success);
@@ -108,12 +115,14 @@ function RoundDialog({close}:{close:()=>void}){
   const reset=()=>{setScope({});setEdit(undefined);setShowHistory(false);setInvalid(false);updating();};
   const network=mutation.error instanceof TripMateError ? mutation.error : undefined;
   const stale=network && [403,404,409].includes(network.status);
-  const locked=mutation.pending || !!stale;
+  const locked=checking || mutation.pending || !!stale;
   const canDraft=editable && owner && (!round || ['final','cancelled','draft'].includes(round.state));
   return <Modal title={showHistory?t('Các vòng đã kết thúc'):t('Bình chọn nhóm')} close={close} busy={mutation.pending} className="tm-round-dialog">
     <div className="tm-stack tm-round">
       {(edit || showHistory) && <button className="tm-text-button" disabled={mutation.pending} onClick={reset}>← {t('Quay lại')}</button>}
       <Message loading={query.loading} error={query.error} retry={recheck}/>
+      {edit && query.refreshing && <small role="status">{t('Đang cập nhật bình chọn…')}</small>}
+      {changed && <p role="alert">{t('Bình chọn đã thay đổi. Xem lại lựa chọn của bạn rồi quay lại để mở phiếu mới.')}</p>}
       {receipt && !showHistory && <p role="status">{receipt}</p>}
       {invalid && <p role="alert">{t('Kiểm tra lựa chọn, ngày và khoảng chi. Các phương án cần khác nhau.')}</p>}
       {stale ? <div role="alert">

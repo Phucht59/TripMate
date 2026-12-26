@@ -86,7 +86,7 @@ it('serves each reviewed idea once and resolves its exact underlying note, optio
   expect(editorial({session:'rollback'}).size).toBe(9+pins.length);
 });
 
-it('paces authentic images across three refreshes without duplicating or borrowing a cover',()=>{
+it('paces authentic images over six pages without duplicating or borrowing a cover',()=>{
   enable();
   const cards=[...editorial({session:'mobile'})].map(([key,row])=>venue(row,key));
   for(const session of ['travelguest26','apple','saigon','guest_1','cold-session']){
@@ -94,9 +94,9 @@ it('paces authentic images across three refreshes without duplicating or borrowi
     expect(new Set(order.map(row=>row.item.id)).size).toBe(order.length);
     const images=order.flatMap(row=>row.item.image?[row.item.image]:[]);
     expect(new Set(images).size).toBe(images.length);
-    for(const start of [0,12,24]){
+    for(const start of [0,12,24,36,48,60]){
       const page=order.slice(start,start+12);
-      expect(page.filter(row=>row.item.image).length).toBeGreaterThanOrEqual(3);
+      expect(page.filter(row=>row.item.image).length).toBeGreaterThanOrEqual(start<36?3:1);
       expect(new Set(page.map(row=>row.item.place)).size).toBeGreaterThanOrEqual(6);
     }
   }

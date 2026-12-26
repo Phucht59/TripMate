@@ -50,12 +50,14 @@ const communityRoute = routeGroup<'CommunityPage' | 'PostDetailPage'>(() => impo
 const CommunityPage = communityRoute('CommunityPage');
 const PostDetailPage = communityRoute('PostDetailPage');
 const ReviewRoute=routeGroup<'DiscoveryReview'>(()=>import('@/features/DiscoveryReview'))('DiscoveryReview');
-const exploreRoute = routeGroup<'ExplorePage' | 'StandaloneStory' | 'GuideEditorPage' | 'GuidePage' | 'PlacePage'>(() => import('@/features/Explore'));
+const exploreRoute = routeGroup<'ExplorePage'>(() => import('@/features/Explore'));
+const placeRoute = routeGroup<'PlacePage'>(() => import('@/features/PlaceDetail'));
+const guideRoute = routeGroup<'GuidePage'>(() => import('@/features/GuideDetail'));
 const ExplorePage = exploreRoute('ExplorePage');
-const GuideEditorPage = exploreRoute('GuideEditorPage');
-const GuidePage = exploreRoute('GuidePage');
-const StandaloneStory = exploreRoute('StandaloneStory');
-const PlacePage = exploreRoute('PlacePage');
+const GuideEditorPage = routeGroup<'GuideEditorPage'>(() => import('@/features/GuideEditor'))('GuideEditorPage');
+const GuidePage = guideRoute('GuidePage');
+const StandaloneStory = routeGroup<'StandaloneStory'>(() => import('@/features/PlaceStory'))('StandaloneStory');
+const PlacePage = placeRoute('PlacePage');
 const libraryRoute = routeGroup<'ProfilePage' | 'SavedPage'>(() => import('@/features/Library'));
 const ProfilePage = libraryRoute('ProfilePage');
 const SavedPage = libraryRoute('SavedPage');
@@ -154,7 +156,9 @@ function prepareEntry(path: string) {
   if (path === '/' || path === '/community' || path.startsWith('/posts/')) return communityRoute.prepare();
   if (/^\/(inbox|invites)(\/|$)/.test(path)) return connectionsRoute.prepare();
   if (/^\/(profile|saved|u)(\/|$)/.test(path)) return libraryRoute.prepare();
-  if (/^\/(explore|search|places|guides)(\/|$)/.test(path)) return exploreRoute.prepare();
+  if (path.startsWith('/places/')) return placeRoute.prepare();
+  if (path.startsWith('/guides/')) return guideRoute.prepare();
+  if (/^\/(explore|search)(\/|$)/.test(path)) return exploreRoute.prepare();
   if (path === '/today' || path === '/trips' || path.startsWith('/trips/')) {
     const child = path.split('/')[3];
     const module = child === 'planner' ? plannerRoute : child === 'expenses' ? expensesRoute

@@ -1,3 +1,4 @@
+import { useDisconnected } from '@/lib/pageVisibility';
 import {OfferInbox} from './PlaceOffers';
 import { updateSocialAccess } from '@/lib/socialAccess';
 import { LeaveTrip, LeaveMembership } from './LeaveTrip';
@@ -308,6 +309,7 @@ function ChatComposer({ threadId, trip, recheck, pinRef }: {
     setResumeQuery(pinRef.current?.threadId === threadId ? pinRef.current.query : undefined);
     showPicker(type);
   }
+  const offline=useDisconnected();
   const pending = !!delivery && !delivery.error;
   const sendingLabel = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -364,8 +366,9 @@ function ChatComposer({ threadId, trip, recheck, pinRef }: {
   return <form className="tm-form tm-chat-composer" onSubmit={event => {
     event.preventDefault();
     pinRef.current = null;
-    if (!unknownVenue && !trip && !delivery?.recheck && !separate && (draft.text.trim() || draft.attachment || draft.placeName)) void sendMessage(threadId, draft);
+    if (!offline && !unknownVenue && !trip && !delivery?.recheck && !separate && (draft.text.trim() || draft.attachment || draft.placeName)) void sendMessage(threadId, draft);
   }}>
+    {offline && <small className="tm-chat-sending" role="status">{t('Đang ngoại tuyến. Bản nháp sẽ không tự gửi.')}</small>}
     {pending && <small ref={sendingLabel} role="status" className="tm-chat-sending">{t("Đang gửi…")} {delivery.draft.text || delivery.draft.placeName || t("Đính kèm")}</small>}
     {delivery?.error && !delivery.recheck && <div className="tm-send-failure" role="alert">
       <span>{separate && <strong className="tm-chat-sending">{delivery.draft.placeName || delivery.draft.text || t("Đính kèm")}</strong>}
@@ -373,13 +376,13 @@ function ChatComposer({ threadId, trip, recheck, pinRef }: {
           ? separate ? t("Tin trước có thể đã gửi. Kiểm tra trước khi gửi tin mới.") : t("Chưa xác nhận được tin nhắn.")
           : delivery.error instanceof TripMateError && [403,404,410].includes(delivery.error.status) && delivery.draft.attachment
             ? t("Chưa gửi được. Kiểm tra hoặc bỏ đính kèm.") : t(delivery.error.message)}</span>
-      <button type="button" disabled={!separate && unknownVenue} onClick={() => void sendMessage(threadId, delivery.draft)} className="tm-text-button">{t("Thử lại")}</button>
+      <button type="button" disabled={offline || (!separate && unknownVenue)} onClick={() => void sendMessage(threadId, delivery.draft)} className="tm-text-button">{t("Thử lại")}</button>
       {separate && <button type="button" className="tm-icon-button" aria-label={uncertainSend(delivery.error) ? t("Ngừng thử lại tin trước") : t("Bỏ tin chưa gửi")} onClick={dismiss}><X size={16}/></button>}
     </div>}
     {shareOnly && <div className="tm-chat-draft-attachment tm-share-intent">
       <Route size={17} aria-hidden="true"/>
       <span>{title.data?.trip?.title || t("Chuyến đi")}<small>{t("Giữ lại bản nháp")}</small></span>
-      <button type="button" className="tm-text-button tm-share-alone" disabled={!!delivery || !title.data?.trip}
+      <button type="button" className="tm-text-button tm-share-alone" disabled={offline || !!delivery || !title.data?.trip}
         onClick={() => {
           void sendMessage(threadId, newMessage(trip), true);
           consumeTrip();
@@ -414,7 +417,7 @@ function ChatComposer({ threadId, trip, recheck, pinRef }: {
       <label><span className="sr-only">{t("Tin nhắn")}</span><textarea rows={1} placeholder={t("Nhắn tin…")} value={draft.text}
         onChange={event => change({ text: event.target.value })} maxLength={4000} /></label>
       <button className="tm-button tm-primary tm-attachment-trigger" aria-label={delivery?.error && !separate ? t("Gửi lại") : t("Gửi")}
-        disabled={unknownVenue || !!trip || separate || delivery?.recheck || (!draft.text.trim() && !draft.attachment && !draft.placeName)}><Send size={18} /></button>
+        disabled={offline || unknownVenue || !!trip || separate || delivery?.recheck || (!draft.text.trim() && !draft.attachment && !draft.placeName)}><Send size={18} /></button>
     </div>
     {picker && <ChatAttachmentPicker type={picker} resumeQuery={resumeQuery}
       remember={query => { pinRef.current = { threadId, query }; }} initialPlace={picker === 'place' ? draft.placeName || venue?.name : undefined} close={() => setPicker(null)} select={(id, placeName, venue, version) => {
@@ -655,6 +658,12 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     if (accessError || (threadId && pinRef.current?.threadId !== threadId)) pinRef.current = null;
   }, [accessError, threadId, pinRef]);
   const denied = Boolean(accessError);
+  useDisconnected(()=>{
+    if(document.hidden || denied)return;
+    if(threads.error)threads.refresh();
+    if(direct.error && !selected)direct.refresh();
+    if(messages.error)messages.refresh();
+  });
   // Drop the history before clearing its bookmark. Otherwise the changed
   // restore depth starts another read of a room that just denied access.
   if (threadId && accessError instanceof TripMateError && revoked?.thread !== threadId) {

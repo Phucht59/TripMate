@@ -1,3 +1,4 @@
+import {VisitList} from './VisitedPlaces';
 import {sharingWarning} from './sharingWarning';
 import {TripRecap} from './TripRecap';
 import {GroupAlbum,PhotoPermissions} from './GroupAlbum';
@@ -435,6 +436,13 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
       <Empty>{footprint ? t("Đánh dấu Đã ghé trong Hôm nay để xem các điểm dừng trên bản đồ.") :
         tripId ? t("Đăng ảnh kèm chuyến đi hoặc đánh dấu Đã ghé để lưu kỷ niệm ở đây.") : t("Đánh dấu Đã ghé trong Hôm nay để tạo album.")}
         {' '}<Link className="tm-inline-action" to={tripId ? '/trips/'+tripId+'/planner' : '/today'}>{tripId ? t("Xem lịch trình") : t("Hôm nay")}</Link></Empty>}
+    {tripId && !footprint && !suspended && !entries.error && !!entries.data &&
+      entries.items.some(item=>item.tripId===tripId && item.placeId && catalog.has(item.placeId)) &&
+      <details className="tm-private-timeline">
+        <summary>{t('Ghé lại nơi yêu thích')}</summary>
+        <VisitList info={{places:places.data?.items??[],timeline:entries.items.filter(item=>item.tripId===tripId)
+          .sort((a,b)=>a.visitedAt-b.visitedAt).map(({placeId})=>({placeId}))}} partial={!!entries.cursor}/>
+      </details>}
     {showMap && !footprint && entries.items.length > 0 && <div className="tm-footprint-summary tm-static-panel">
       <strong><MapPin size={17} /> {t("Dấu chân hành trình")}</strong>
       <span className="tm-muted">{visited.size - Number(visited.has(null))}{entries.cursor ? '+' : ''} {t("địa điểm đã ghé")}</span>

@@ -26,6 +26,12 @@ export async function readControl(db:Firestore){
   const row=(await current(db).get()).data();
   return {config:active(row),revision:row?.revision??0};
 }
+export function effectiveLimits(limits:Control['limits']){
+  // Server-side ceilings apply even when an operator submits a larger budget.
+  return live()?{...limits,inferencesPerDay:Math.min(240,limits.inferencesPerDay),
+    bytesPerMinute:Math.min(12000000,limits.bytesPerMinute),images:Math.min(5,limits.images),
+    parallel:Math.min(1,limits.parallel),perMinute:Math.min(12,limits.perMinute)}:limits;
+}
 export function stage(used:number,ceiling:number){
   if(ceiling<=0 || used>=ceiling)return 'stop';
   if(used>=.9*ceiling)return 'reduce';
@@ -43,10 +49,7 @@ export async function reserve(db:Firestore,request:{bytes:number;images:number;b
   return db.runTransaction(async tx=>{
     const [policyDoc,usage]=await tx.getAll(current(db),meter(db));
     const limits=active(policyDoc.data()).limits;
-    // Server-side ceilings apply even when an operator submits a larger budget.
-    const config=live()?{...limits,inferencesPerDay:Math.min(240,limits.inferencesPerDay),
-      bytesPerMinute:Math.min(12000000,limits.bytesPerMinute),images:Math.min(5,limits.images),
-      parallel:Math.min(1,limits.parallel),perMinute:Math.min(12,limits.perMinute)}:limits;
+    const config=effectiveLimits(limits);
     const fair=process.env.TRIPMATE_DISC_FAIR==='on' && !live();
     const ceiling=fair?Math.min(240,config.inferencesPerDay):config.inferencesPerDay;
     const minute=Math.floor(now/60000),day=Math.floor(now/86400000);

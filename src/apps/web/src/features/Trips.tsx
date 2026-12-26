@@ -484,7 +484,7 @@ function TripForm({ source }: { source?: RouteSource }) {
           </label>}
           {sample && <section className="tm-sample-create">
             <label className="tm-check-row"><input type="checkbox" checked={!!selectedSample} disabled={undated || city.trim()!==sample.city} onChange={e=>applySample(e.target.checked)}/>
-              {t('Dùng lịch mẫu')} · {sample.name}</label>
+              {t('Dùng lịch mẫu')} · {t(sample.name)}</label>
             {selectedSample?<><SampleTimeline sample={sample}/><small>{t(sample.stops.some(s=>!s[4])?'Các điểm chưa có ghim cần chọn vị trí trước khi dẫn đường.':'Mỗi điểm đã có ghim. Kiểm tra đường đi trước khi khởi hành.')}</small></>:
               <small>{t('Lịch mẫu chỉ áp dụng khi có ngày và đúng điểm đến.')}</small>}
           </section>}

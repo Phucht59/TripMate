@@ -2,11 +2,11 @@ import {live} from './disc/outbox.ts';
 import {requiresPersonalization} from './disc/edition.ts';
 import {feedbackKey} from './disc/exchange.ts';
 import {digest} from './digest.ts';
-import {activeInterests,cleanupAt} from './disc/learning.ts';
+import {activeTopics,activeInterests,cleanupAt} from './disc/learning.ts';
 import { createHash, randomBytes } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
 import { bearer, entityId, pageQuery, tripSummary, tripStop } from '@tripmate/api-contract';
-import { discoveryPreferences, discoveryUpdate, account, post, deletionState, exportGroups, handle, profileSetup, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
+import { discoveryTopics, discoveryPreferences, discoveryUpdate, account, post, deletionState, exportGroups, handle, profileSetup, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
 import { privateTrip } from '@tripmate/api-contract/journey';
 import { placeOffers, profileMap, blocked, blockRefs, inDiscussion } from './trip-access.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
@@ -212,6 +212,15 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
   }),async c=>{
     const doc=await db().doc('beta2Accounts/'+c.get('actor').uid+'/settings/discovery').get();
     return c.json(discoveryState(doc.data()),200);
+  });
+  app.openapi(createRoute({
+    method:'get',path:'/v1/account/discovery/interests',middleware:[member] as const,security:bearer,
+    responses:responses(z.object({recent:z.array(z.enum(discoveryTopics)),saved:z.array(z.enum(discoveryTopics))}),
+      'Active topic signals for this account'),
+  }),async c=>{
+    c.header('Cache-Control','private, no-store');
+    const raw=(await db().doc('beta2Accounts/'+c.get('actor').uid+'/settings/discovery').get()).data();
+    return c.json(activeTopics(discoveryState(raw),raw,Date.now()),200);
   });
   app.openapi(createRoute({
     method:'put',path:'/v1/account/discovery',middleware:[member] as const,security:bearer,

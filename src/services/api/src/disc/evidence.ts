@@ -192,6 +192,10 @@ export function analyse(input:Input){
   const inspiration=Math.max(usable?focus!.score:0,text.activity?.8:text.topics.length?.55:0);
   const source=input.sourceVerified?1:locality?.65:.25;
   const frame=focus?.frame??0;
+  // A clean cover must not erase a high-confidence advertising signal on
+  // another slide. Secondary images never supply a location or a scene tag.
+  const additionalPoster=input.photos.some(p=>p!==focus?.p && reliableScene(p)?.scene==='poster' &&
+    (p.semantic?.commercial??0)>=.75);
   const risk=Math.max(text.spam,raw?.commercial??0);
   const caution=input.caution||text.warning;
   const type=input.kind==='guide'?'guide':input.kind==='place'?'place':caution?'notice':input.sequence?'collection':
@@ -211,12 +215,14 @@ export function analyse(input:Input){
   if(raw && !scene)reasons.push('uncertain-scene');
   if(conflict)reasons.push('place-conflict');
   if(text.commerce||risk>=.5)reasons.push('commercial-review');
+  // Request a human check, without penalizing a travel album automatically.
+  if(additionalPoster)reasons.push('poster-in-album');
   if(text.stuffing)reasons.push('repetition');
   if(expired)reasons.push('expired');
   if(caution)reasons.push('notice');
   if(!usable && !text.travel && !input.sequence)reasons.push('insufficient-evidence');
   const confidence=conflict?.1:usable?scene.confidence:text.travel>.6?.72:.38;
-  const featured=q>=85 && confidence>=.65 && !!usable && input.sourceVerified===true;
+  const featured=!additionalPoster && q>=85 && confidence>=.65 && !!usable && input.sourceVerified===true;
   let state:State='community_only';
   if(conflict || risk>=.5 || text.commerce)state='limited';
   else if(expired || (input.kind==='guide' && !input.guideReady))state='excluded';

@@ -29,7 +29,14 @@ it.skipIf(!usesFirebaseEmulators())('online opt-in learns only from issued cards
     version,adaptive,personalized:true,prefer:[],less:[],authors:[],hidden:[],operationId:randomBytes(10).toString('hex')},'PUT');
   try{
     await account.set({enabled:true,status:'active'});
+    const signals=async()=>{
+      const result=await app.request('/v1/account/discovery/interests');
+      expect(result.status).toBe(200);
+      expect(result.headers.get('cache-control')).toContain('no-store');
+      return result.json();
+    };
     await preferences(0,false);
+    expect(await signals()).toEqual({recent:[],saved:[]});
     const feed=()=>serve(db,uid,{session:'review'});
     const prior=await feed();
     expect(prior.items.every(c=>c.display.length===36)).toBe(true);
@@ -41,6 +48,7 @@ it.skipIf(!usesFirebaseEmulators())('online opt-in learns only from issued cards
     await new Promise(resolve=>setTimeout(resolve,1100));
     await send();
     expect((await pref.get()).get('learning')[0].topics).toContain(entry.topic);
+    expect(await signals()).toEqual({recent:expect.arrayContaining([entry.topic]),saved:[]});
     expect((await expiry.get()).exists).toBe(true);
     expect((await ref.get()).get('rows')).toHaveLength(1);
     await send();
@@ -51,6 +59,7 @@ it.skipIf(!usesFirebaseEmulators())('online opt-in learns only from issued cards
     await send();
     expect((await pref.get()).get('learning')).toBeUndefined();
     expect((await ref.get()).exists).toBe(false);
+    expect(await signals()).toEqual({recent:[],saved:[]});
     expect((await expiry.get()).exists).toBe(false);
   }finally{
     vi.unstubAllEnvs();

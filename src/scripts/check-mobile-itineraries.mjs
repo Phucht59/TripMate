@@ -20,5 +20,20 @@ try{
     await p.locator('.tm-discovery-wait').waitFor({state:'hidden'});
     assert.equal(await list.count(),Number(!!expected),query);
   }
-  console.log('Passed six successive changes of search intent');
+  await list.click();
+  const stops=p.locator('dialog[open] .tm-sample-times');
+  await stops.waitFor();
+  assert.equal(await stops.locator('li').count(),await stops.locator('a[href^="/places/"]').count());
+  await stops.locator('a').last().click();
+  await p.getByRole('button',{name:'Chỉ đường',exact:true}).click();
+  const panel=p.locator('dialog[open] .tm-route-actions');
+  const point=await panel.locator('input').inputValue();
+  assert.match(point,/^\d+(?:\.\d+)?,\d+(?:\.\d+)?$/);
+  for(const [host,key] of [['maps.apple.com','daddr'],['www.google.com','destination']]){
+    const dest=new URL(await panel.locator('a[href*="'+host+'"]').getAttribute('href'));
+    assert.equal(dest.hostname,host);
+    assert.equal(dest.searchParams.get(key),point);
+    assert(!dest.searchParams.has('origin'));
+  }
+  console.log('Passed six changes of search intent, itinerary links and both map destinations');
 }finally{await browser.close()}

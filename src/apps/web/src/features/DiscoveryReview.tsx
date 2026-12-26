@@ -10,7 +10,10 @@ type Item={kind:'post'|'guide';id:string;generation:string;revision:number;state
   risk:number;reasons:string[];topics:string[];expires:number|null;title:string;parts:Record<string,number>;mode:string;
   model:string|null;cover:string|null;original:string|null;featureUntil:number|null;appeal:boolean;decision:string;
   category:string;canFeature:boolean;canVerify:boolean};
-type Summary={revision:number;config:Record<string,unknown>;history:{revision:number;at:number;action:string}[];
+type Meter={key:'jobs'|'images'|'bytes';used:number;limit:number;pressure:'normal'|'warn'|'reduce'|'stop'};
+const units={jobs:'Tác vụ mỗi phút',images:'Ảnh mỗi ngày UTC',bytes:'Byte mỗi phút'};
+const warnings={normal:'Trong hạn mức',warn:'Từ 70%',reduce:'Từ 90%',stop:'Đã chạm trần'};
+type Summary={meters?:Meter[];revision:number;config:Record<string,unknown>;history:{revision:number;at:number;action:string}[];
   items:Item[];nextCursor:string|null;usage:{jobs:number;bytes:number;images:number}};
 type Sample={id:string;kind:'post'|'guide'|'place';title:string};
 type Variant={candidates:number;modelCalls:number;readLimit:number;queryLimit:number;resultLimit:number;
@@ -21,6 +24,7 @@ const url='/v1/discovery/admin';
 const reasons:Record<string,string>={quality:'Chất lượng',rights:'Quyền sử dụng',misleading:'Thông tin chưa chính xác',
   promotion:'Quảng bá',timing:'Tính cập nhật',duplicate:'Trùng lặp',recheck:'Kiểm tra lại'};
 const signals:Record<string,string>={
+  'poster-in-album':'Kiểm tra ảnh quảng bá trong album',
   'uncertain-scene':'Ảnh khó phân loại, đã bỏ qua nhãn cảnh',
   'place-conflict':'Cần kiểm tra địa điểm','commercial-review':'Có dấu hiệu quảng bá',
   'repetition':'Lặp từ khóa','expired':'Hết hạn','notice':'Thông báo cần kiểm tra',
@@ -28,7 +32,7 @@ const signals:Record<string,string>={
 };
 const labels:Record<string,string>={restrict:'Hạn chế',restore:'Khôi phục',approve:'Duyệt',feature:'Đặt nổi bật',
   verify:'Xác minh lưu ý',rollback:'Hoàn tác',restricted:'Đang hạn chế',limited:'Cần xem xét',testing:'Đang thử',
-  recommended:'Có thể đề xuất',community_only:'Chỉ ở Cộng đồng',excluded:'Chưa đủ điều kiện',verified:'Đã xác minh'};
+  eligible:'Đủ điều kiện',featured:'Đang nổi bật',recommended:'Có thể đề xuất',community_only:'Chỉ ở Cộng đồng',excluded:'Chưa đủ điều kiện',verified:'Đã xác minh'};
 const dates=(time:number)=>new Date(time).toLocaleString('vi-VN');
 const why={duplicate:'Trùng ảnh hoặc nội dung',page:'Ngoài trang đầu',disabled:'Đã tắt nguồn',window:'Ngoài tập đủ điều kiện'};
 const kinds={place:'Địa điểm',post:'Bài viết',guide:'Cẩm nang'};
@@ -111,7 +115,14 @@ function Panel({board,reload}:{board:Summary;reload:()=>void}){
   const validDuration=Number(hours)>0 && Number(hours)<=168;
   return <>
     <div className="tm-stack">
-      <p>Phiên bản {board.revision} · {board.usage.images} ảnh hôm nay · {board.usage.jobs} việc và {board.usage.bytes} byte trong phút này</p>
+      {board.meters?<section>
+        <h3>Hạn mức xử lý · Bản {board.revision}</h3>
+        {board.meters.map(m=><p key={m.key}>
+          {units[m.key]} · {m.used.toLocaleString('vi-VN')} / {m.limit.toLocaleString('vi-VN')}{' '}
+          <strong>{m.limit?warnings[m.pressure]:'Đã tắt'}</strong>
+        </p>)}
+        <small>Số lượt đã giữ chỗ tại lần tải này. Chi phí lưu trữ và truyền dữ liệu tính riêng.</small>
+      </section>:<p>Phiên bản {board.revision} · {board.usage.images} ảnh hôm nay · {board.usage.jobs} việc và {board.usage.bytes} byte trong phút này</p>}
       {discoveryCloud && <small>Máy chủ dùng SigLIP 2 trên CPU, tối đa 240 ảnh mỗi ngày. Thay đổi tại đây áp dụng cho bản chính thức.</small>}
       {discoveryCloud && <><button className="tm-button" type="button" disabled={processBatch.pending}
         onClick={()=>void processBatch.run(undefined)}>Xử lý lô tiếp theo</button>
@@ -163,6 +174,8 @@ function Panel({board,reload}:{board:Summary;reload:()=>void}){
         <ActivityCheck key={item.revision} item={item} reload={reload}/>
         {item.featureUntil && <small>Hết can thiệp {dates(item.featureUntil)}</small>}
         {item.expires && <small>Hết hạn nguồn {dates(item.expires)}</small>}
+        {item.reasons.includes('poster-in-album') && <small>Ảnh phụ có thể là quảng cáo hoặc bảng thông tin. Kiểm tra bài gốc trước khi quyết định.</small>}
+        {item.reasons.includes('uncertain-scene') && <small>So ảnh gốc với nội dung bài. Không dùng nhãn cảnh để xác minh địa điểm.</small>}
         <details><summary>Thành phần điểm</summary><p>{item.model??'Quy tắc cục bộ'} · {item.type} · {Object.entries(item.parts).map(([k,n])=>k+' '+n.toFixed(1)).join(' · ')}</p></details>
         <div className="tm-actions">{commands.map(action=><button type="button" className="tm-button" key={action} disabled={disabled || (timed(action) && !validDuration)}
           onClick={()=>void change.run({path:'/review',body:{kind:item.kind,id:item.id,generation:item.generation,revision:item.revision,action,category,
@@ -192,8 +205,12 @@ export function DiscoveryReview(){
         <label>Nguồn<select name="kind"><option value="">Tất cả</option><option value="post">Bài viết</option><option value="guide">Cẩm nang</option></select></label>
         <label>Rủi ro<select name="risk"><option value="">Tất cả</option><option value="high">Cao</option><option value="low">Thấp</option></select></label>
         <label>Thời hạn<select name="expiry"><option value="">Tất cả</option><option value="active">Còn hạn</option><option value="expired">Đã hết</option></select></label>
-        <label>Trạng thái<input name="state" maxLength={30}/></label>
-        <label>Mã lý do<input name="reason" maxLength={60}/></label>
+        <label>Trạng thái<select name="state"><option value="">Tất cả</option>
+          {['restricted','limited','testing','eligible','featured','recommended','community_only','excluded','verified'].map(k=><option key={k} value={k}>{labels[k]}</option>)}
+        </select></label>
+        <label>Lý do<select name="reason"><option value="">Tất cả</option>
+          {Object.entries({...signals,...reasons}).map(([k,label])=><option key={k} value={k}>{label}</option>)}
+        </select></label>
         <button type="submit" className="tm-button">Lọc</button>
       </form>
       <Message loading={result.loading} error={result.error} retry={result.refresh}/>

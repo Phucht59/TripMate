@@ -1,3 +1,4 @@
+import './place-reader.css';
 import {ExperienceNote} from './PostExperience';
 import {PostEstimate} from './PostEstimate';
 import {useWorkspace} from '@/state/workspace';

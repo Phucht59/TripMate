@@ -27,7 +27,7 @@ import { TripMateError, useCatalog, api, endpoint, operationKey, readFeedPage, u
 import { ProfilePostOverlay } from '@/lib/openingProfile';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
-import { GuideTile, MoreResults } from './Explore';
+import { GuideTile, MoreResults } from './DiscoveryTiles';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import { retryPhoto } from '@/lib/postReading';

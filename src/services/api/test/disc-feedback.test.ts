@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {day,lifetime,profileWithHistory,learn,counts,updateBuckets,totals,type Receipt} from '../src/disc/learning.ts';
+import {day,lifetime,activeTopics,interestKey,profileWithHistory,learn,counts,updateBuckets,totals,type Receipt} from '../src/disc/learning.ts';
 import {responseEvidence} from '../src/disc/signals.ts';
 import {diversify,scoreCard,standard,type Candidate,type Profile} from '../src/disc/rank.ts';
 const now=50*day;
@@ -175,4 +175,16 @@ it('K11 masks both learned weights of a dismissed source without discarding inde
   expect(restored.learned).toEqual({'Thiên nhiên':1,'Biển đảo':.5});
   expect(restored.recent).toEqual({'Thiên nhiên':1,'Biển đảo':1});
   expect(profileWithHistory(profile,{learning},now+31*day).learned).toBeUndefined();
+});
+
+it('shows only opted-in topic names and respects expiry, hidden and dismissed sources',()=>{
+  const state={...viewer,adaptive:true};
+  const raw={learning:learn([],interestKey('place','beach'),['Biển đảo'],now,now,now)};
+  const empty={recent:[],saved:[]};
+  expect(activeTopics(viewer,raw,now)).toEqual(empty);
+  expect(activeTopics(state,raw,now)).toEqual({recent:['Biển đảo'],saved:['Biển đảo']});
+  expect(activeTopics({...state,hidden:['Biển đảo']},raw,now)).toEqual(empty);
+  expect(activeTopics({...state,dismissed:['place:beach']},raw,now)).toEqual(empty);
+  expect(activeTopics(state,raw,now+6*3600000)).toEqual({recent:[],saved:['Biển đảo']});
+  expect(activeTopics(state,raw,now+30*day)).toEqual(empty);
 });

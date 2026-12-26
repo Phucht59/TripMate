@@ -5,7 +5,7 @@ import {bearer,entityId} from '@tripmate/api-contract';
 import {ApiError,jsonBody,responses,type ApiScope} from '../http.ts';
 import {acknowledgement,digest,discoveryState} from '../accounts.ts';
 import {pageReader} from '../page-reader.ts';
-import {control,baseline,current,active} from './limits.ts';
+import {control,baseline,current,active,effectiveLimits,stage} from './limits.ts';
 import {enabled,live,itemRef,subject} from './outbox.ts';
 import {available,invalidate,resolveSource} from './feed.ts';
 import {compare,comparison,comparePolicies} from './comparison.ts';
@@ -30,7 +30,9 @@ const details=target.extend({generation:entityId,revision:version,state:z.string
   decision:z.string(),category:z.string(),canFeature:z.boolean(),canVerify:z.boolean()});
 const changeSummary=z.object({revision:version,at:z.number(),action:z.string(),category:z.string()});
 const board=z.object({revision:version,config:control,history:z.array(changeSummary),items:z.array(details),
-  nextCursor:entityId.nullable(),usage:z.object({images:version,jobs:version,bytes:version})});
+  nextCursor:entityId.nullable(),
+  meters:z.array(z.object({key:z.enum(['images','jobs','bytes']),used:version,limit:version,
+    pressure:z.enum(['normal','warn','reduce','stop'])})),usage:z.object({images:version,jobs:version,bytes:version})});
 const ownerState=z.object({state:z.string(),category:z.string(),appeal:z.boolean(),generation:entityId});
 const revisionOf=(r:DocumentData)=>r.reviewRevision??0;
 export function reviewer(uid:string){
@@ -94,9 +96,13 @@ async function inspect(db:Firestore,uid:string,filter:z.infer<typeof filters>){
         featureUntil:r.review?.until??null,canFeature:canFeature(r,now),canVerify:!!canVerify(r,now)})};
     }))).filter(v=>!!v);
     const used=load.data();
-    return {state,rows,info:board.parse({config:active(settings.data()),revision:settings.data()?.revision??0,
-      usage:{images:used?.day===Math.floor(now/day)?used?.images:0,bytes:used?.minute===Math.floor(now/60000)?used?.bytes:0,
-        jobs:used?.minute===Math.floor(now/60000)?used?.jobs:0},
+    const config=active(settings.data()),limits=effectiveLimits(config.limits);
+    const usage={images:used?.day===Math.floor(now/day)?used?.images??0:0,
+      bytes:used?.minute===Math.floor(now/60000)?used?.bytes??0:0,jobs:used?.minute===Math.floor(now/60000)?used?.jobs??0:0};
+    const maximum={bytes:limits.bytesPerMinute,jobs:limits.perMinute,images:limits.inferencesPerDay};
+    const meters=(['images','jobs','bytes'] as const).map(key=>({key,used:usage[key],limit:maximum[key],
+      pressure:stage(usage[key],maximum[key])}));
+    return {state,rows,info:board.parse({config,revision:settings.data()?.revision??0,usage,meters,
       items:rows.map(v=>v.details),history:history.docs.map(d=>changeSummary.parse(d.data())),
       nextCursor:batch.size===12?await delivery.boundary('admin',scope,batch.docs.at(-1)!.id):null})};
   },{readOnly:true});

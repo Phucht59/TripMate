@@ -65,6 +65,24 @@ export function DiscoveryChoices({choices,authors,expanded}:{choices:Choices;aut
     </>}
   </details>;
 }
+function LearnedTopics(){
+  const t=useTranslate();
+  const [open,toggle]=useState(false);
+  const summary=useResource<{recent:Topic[];saved:Topic[]}>(open?endpoint+'/interests':null);
+  const names=(topics:Topic[])=>topics.map(topic=>t(topic)).join(' · ') || t('Chưa có');
+  return <div>
+    <button type="button" className="tm-inline-action" aria-expanded={open}
+      onClick={()=>toggle(!open)}>{t('Chủ đề đang ảnh hưởng đến gợi ý')}</button>
+    {open && <>
+      <Message loading={summary.loading} error={summary.error} retry={summary.refresh}/>
+      {summary.data && <div role="status">
+        <p>{t('Đã mở trong 6 giờ qua')} · {names(summary.data.recent)}</p>
+        <p>{t('Đã lưu trong 30 ngày qua')} · {names(summary.data.saved)}</p>
+      </div>}
+    </>}
+  </div>;
+}
+
 function ChoiceEditor({choices,value,authors}:{choices:Choices;value:Preferences;authors:string[]}){
   const t=useTranslate();
   const [draft,edit]=useState(value);
@@ -86,9 +104,10 @@ function ChoiceEditor({choices,value,authors}:{choices:Choices;value:Preferences
     <p>{t('Chỉ bạn thấy các lựa chọn này. Khi tắt, TripMate giữ thứ tự mặc định và vẫn ẩn các mục bạn đã chọn. Tìm kiếm không ưu tiên sở thích.')}</p>
     {discoveryCloud && draft.personalized && <label className="tm-preference-switch">
       <input type="checkbox" name="adaptive" checked={!!draft.adaptive}
-        onChange={e=>edit({...draft,adaptive:e.target.checked || undefined})}/>Tự học từ cách tôi xem và lưu gợi ý
+        onChange={e=>edit({...draft,adaptive:e.target.checked || undefined})}/>{t('Tự học từ cách tôi xem và lưu gợi ý')}
     </label>}
-    {discoveryCloud && draft.personalized && <p>Khi bật, TripMate ghi nhận thẻ đã xem, lượt mở bài, bản đồ và lưu để điều chỉnh gợi ý. Tín hiệu gần đây dùng trong 6 giờ, chủ đề đã lưu trong 30 ngày. Tắt rồi lưu để xóa lịch sử học.</p>}
+    {discoveryCloud && draft.personalized && <p>{t('Khi bật, TripMate ghi nhận thẻ đã xem, lượt mở bài, bản đồ và lưu để điều chỉnh gợi ý. Tín hiệu gần đây dùng trong 6 giờ, chủ đề đã lưu trong 30 ngày. Tắt rồi lưu để xóa lịch sử học.')}</p>}
+    {discoveryCloud && value.adaptive && draft.personalized && draft.adaptive && <LearnedTopics key={value.version}/>}
     {import.meta.env.VITE_TRIPMATE_DISC==='on' && <p>{t('Khi bật, các chủ đề bạn mở gần đây ảnh hưởng đến gợi ý trong 6 giờ, chủ đề đã lưu trong 30 ngày. Tắt để xóa các tín hiệu này.')}</p>}
     {discoveryTopics.map(topic=>{
       const mode=draft.prefer.includes(topic)?'prefer':draft.less.includes(topic)?'less':draft.hidden.includes(topic)?'hidden':'neutral';

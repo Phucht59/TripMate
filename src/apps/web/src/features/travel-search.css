@@ -21,7 +21,7 @@
 .tm-compare-sheet section>a svg{flex:none}
 .tm-compare-sheet section>p{color:var(--tm-ink-secondary);line-height:1.4}
 .tm-pin-credits{display:block;color:var(--tm-ink-secondary);font-size:.8125rem}
-.tm-pin-credits a{display:inline-block;line-height:2rem;text-decoration:underline;text-underline-offset:.22em}
+.tm-pin-credits a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;line-height:1.45;text-decoration:underline;text-underline-offset:.22em}
 .tm-pin-banner{margin:0;position:relative}
 .tm-pin-banner img{display:block;width:100%;height:clamp(8rem,34vw,18rem);object-fit:cover;border-radius:22px}
 .tm-pin-banner figcaption{position:absolute;bottom:12px;left:12px;background:#14232dda;color:white;font-size:.875rem;padding:6px 12px;border-radius:16px;max-width:calc(100% - 24px)}
