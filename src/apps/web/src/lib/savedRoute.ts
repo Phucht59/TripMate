@@ -46,3 +46,11 @@ export function savedGroups(places:Location[],anchor?:string):SavedGroup[]{
   return [...groups.values()].filter(g=>g.ids.length>=2 && g.ids.length<=20 && (!anchor || g.ids.includes(anchor)))
     .sort((a,b)=>b.ids.length-a.ids.length);
 }
+
+export function reorderSelection(ids:string[],from:number,to:number){
+  if(from===to || !ids[from] || !ids[to])return ids;
+  const result=[...ids];
+  const [item]=result.splice(from,1);
+  result.splice(to,0,item);
+  return result;
+}

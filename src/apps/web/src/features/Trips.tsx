@@ -25,7 +25,7 @@ import { useDisconnected, usePageHidden, usePageVisibility } from '@/lib/pageVis
 import { useTripGrantSignal } from '@/lib/chatSignal';
 import { useSession } from '@/lib/session';
 import { RouteMerge } from './RouteMerge';
-import { savedRoute } from '@/lib/savedRoute';
+import { savedRoute,reorderSelection } from '@/lib/savedRoute';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import type { guideDetail } from '@tripmate/api-contract/social';
 import { useTranslate,useLanguage } from '@/lib/language';
@@ -547,6 +547,17 @@ function TripForm({ source }: { source?: RouteSource }) {
             <summary>{t("Chọn điểm dừng")} · {chosen.length}</summary>
             <PlacePicker choices={available} selected={selection} change={setSelection} max={20} />
           </details> : <PlacePicker choices={available} selected={selection} change={setSelection} max={20} />)}
+          {complete && <details className="tm-journey-settings tm-picked-order" open={chosen.length<=3}>
+            <summary>{t("Thứ tự")} · {chosen.length} {t("địa điểm")}</summary>
+            {schedule && <small className="tm-muted">{language==='en'?'The suggested schedule groups stops by city. Check the final order below.':'Lịch gợi ý gom điểm theo thành phố. Xem thứ tự theo ngày ở dưới.'}</small>}
+            {chosen.map((place,index)=><label key={place.id}>
+              <span>{place.name}</span>
+              <select value={index+1} disabled={chosen.length<2 || write.pending} aria-label={t("Đổi thứ tự")+' · '+place.name}
+                onChange={event=>setSelection(reorderSelection(selection,index,Number(event.target.value)-1))}>
+                {chosen.map((_,i)=><option value={i+1} key={i}>{i+1}</option>)}
+              </select>
+            </label>)}
+          </details>}
           {complete && !target && !span && <p className="tm-muted">{chosen.length} {t("địa điểm sẽ vào mục Ý tưởng để bạn xếp lịch sau.")}</p>}
           {saved.data && places.data && removed.length>0 && <section className="tm-stack" role="status">
             <strong>{t('Không còn trong Đã lưu')} · {removed.length}</strong>

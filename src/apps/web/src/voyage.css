@@ -192,3 +192,10 @@
   @keyframes tm-landfall {from{transform:scale(1.035)}}
   @keyframes tm-postmark {from{transform:rotate(-11deg) scale(.94);opacity:.5}}
 }
+
+.tm-main .tm-trip-create .tm-picked-order label{
+  display:grid;grid-template-columns:minmax(0,1fr) 76px;align-items:center;gap:12px;
+  margin:0;min-height:52px;border-top:1px solid var(--tm-line)
+}
+.tm-main .tm-picked-order label span{overflow-wrap:anywhere;font-weight:500;color:var(--tm-ink-primary)}
+.tm-main .tm-picked-order select{min-height:44px;width:100%}

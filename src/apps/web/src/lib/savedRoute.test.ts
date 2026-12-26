@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { savedGroups, savedRoute } from './savedRoute';
+import { savedGroups, savedRoute, reorderSelection } from './savedRoute';
 
 const places = ['Huế', 'Hội An', 'Huế', 'Hội An', 'Huế'].map((destination, i) =>
   ({ id: String(i), destination, name: String(i), photo: '', region: '', category: '' }));
@@ -28,4 +28,14 @@ it('offers only distinct saved places in the same canonical destination and regi
   const many=Array.from({length:21},(_,i)=>({...visible[0],id:String(i)}));
   expect(savedGroups(many)).toEqual([]);
   expect(savedGroups(many.slice(0,20))[0].ids).toHaveLength(20);
+});
+
+it('reorders 20 selected IDs without changing the input or duplicating an ID',()=>{
+ const source=Array.from({length:20},(_,index)=>String(index));
+ const moved=reorderSelection(source,19,0);
+ expect(moved[0]).toBe('19');
+ expect(new Set(moved).size).toBe(20);
+ expect(source[0]).toBe('0');
+ expect(reorderSelection(moved,0,19)).toEqual(source);
+ expect(reorderSelection(source,0,20)).toBe(source);
 });
