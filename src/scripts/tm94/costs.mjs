@@ -72,7 +72,7 @@ export async function run({p,login,shot,record,wait,f}){
  await send.click();const refused=await deny;assert.equal(refused.status(),422);
  assert.equal(refused.request().postDataJSON().guideVersion,1);
  await dialog.getByText(/Lịch trình đã thay đổi/).waitFor();
- await shot(p,'withdrawn');
+ assert.ok(await send.isDisabled());await shot(p,'withdrawn');
  await btn('Chọn lịch trình').click();assert.equal(await field.inputValue(),body);
  await p.keyboard.press('Escape');await btn('Bỏ bản nháp').click();
  await dialog.waitFor({state:'hidden'});

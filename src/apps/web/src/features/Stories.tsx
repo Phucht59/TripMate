@@ -5,7 +5,7 @@ import { useCommunityProfile } from '@/lib/openingProfile';
 import { useTranslate } from '@/lib/language';
 import { useCallback, useEffect, useLayoutEffect, useId, useImperativeHandle, type Dispatch, type SetStateAction, type Ref, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Ellipsis, Pause, Play, Plus, Send } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Users, Ellipsis, Pause, Play, Plus, Send } from 'lucide-react';
 import type { z } from 'zod';
 import type { capabilities, story } from '@tripmate/api-contract/connection';
 import { More, Message, Modal } from '@/components/tripmate/Controls';
@@ -238,6 +238,31 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
   }
   const [compose, setCompose] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [fileState,setFileState]=useState<'checking'|'invalid'>();
+  const photoGeneration=useRef(0);
+  async function choosePhoto(input:HTMLInputElement){
+    const candidate=input.files?.[0];
+    const generation=++photoGeneration.current;
+    setFile(null);
+    setFocus(50);
+    setAttempt({id:operationKey()});
+    if(!candidate){setFileState(undefined);return}
+    setFileState('checking');
+    const url=URL.createObjectURL(candidate);
+    try{
+      if(!candidate.type.startsWith('image/') || candidate.type==='image/svg+xml')throw new Error();
+      const image=new Image();
+      image.src=url;
+      await image.decode();
+      if(generation!==photoGeneration.current)return;
+      setFile(candidate);
+      setFileState(undefined);
+    }catch{
+      if(generation!==photoGeneration.current)return;
+      input.value='';
+      setFileState('invalid');
+    }finally{URL.revokeObjectURL(url)}
+  }
   const [caption, setCaption] = useState('');
   const [focus, setFocus] = useState(50);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -250,6 +275,8 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
   function closeComposer(confirmed?: string) {
     slots.finish(confirmed ? [confirmed] : []);
     setCompose(false);
+    photoGeneration.current++;
+    setFileState(undefined);
     setFile(null);
     setCaption('');
     setUploaded(undefined);
@@ -444,8 +471,11 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
     </Modal>}
     {compose && <Modal title={t("Tạo Story")} className="tm-story-compose" sheet busy={publish.pending} close={() => closeComposer()}
       footer={<>
+        {!uncertain && <p className="tm-story-audience" id={formId+'-audience'}>
+          <Users size={18} aria-hidden="true"/><span>{t("Tất cả thành viên TripMate")}<br/>{t('Trong 24 giờ')}</span>
+        </p>}
         {uncertain && <p role="alert">{t("Chưa xác nhận được Story. Thử lại với cùng ảnh và chú thích để tránh đăng trùng.")}</p>}
-        <button form={formId} type="submit" className="tm-button tm-primary" disabled={publish.pending || !file}>
+        <button form={formId} type="submit" className="tm-button tm-primary" aria-describedby={uncertain?undefined:formId+'-audience'} disabled={publish.pending || !file}>
           {publish.pending ? t("Đang đăng ảnh…") : uncertain ? t("Thử lại") : t("Đăng Story")}
         </button>
       </>}>
@@ -454,8 +484,10 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
         const confirmed = await publish.run(undefined);
         if (confirmed) closeComposer(confirmed);
       }}>
-        <p className="tm-story-audience">{t("Thành viên TripMate có thể xem tin trong 24 giờ.")}</p>
-        <label className="tm-story-preview" style={{objectPosition:focus+'% '+focus+'%'}}>{file ? <PhotoPreview file={file}/> : <><Plus/>{t("Chọn ảnh từ thiết bị")}</>}<input type="file" disabled={locked} accept="image/*" onChange={event => {setFocus(50);setAttempt({ id: operationKey() });setFile(event.target.files?.[0] ?? null);}} required /></label>
+        {fileState && <small role={fileState==='invalid'?'alert':'status'}>
+          {t(fileState==='invalid'?'Không đọc được ảnh. Hãy chọn ảnh khác từ thiết bị.':'Đang kiểm tra ảnh…')}
+        </small>}
+        <label className="tm-story-preview" style={{objectPosition:focus+'% '+focus+'%'}}>{file ? <PhotoPreview file={file}/> : <><Plus/>{t("Chọn ảnh từ thiết bị")}</>}<input type="file" disabled={locked} accept="image/*" onChange={event=>void choosePhoto(event.currentTarget)} required /></label>
         {file && <label className="tm-story-focus">{t("Vùng ảnh")}
           <input type="range" min="0" max="100" value={focus} disabled={locked}
             onChange={event => { setFocus(Number(event.target.value)); setAttempt({ id: operationKey() }); }} />

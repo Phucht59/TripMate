@@ -444,7 +444,8 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
       guideId: draft.kind === 'trip' ? draft.tripId : null, guideVersion:draft.kind==='trip'?guide?.version:undefined, mediaIds: [],
     } });
     return {...result,submitted};
-  });
+  },draft.kind==='trip'?guide:undefined);
+  const guideChanged=write.error instanceof TripMateError && write.error.code==='guide-unavailable';
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (cannotPost) return;
@@ -501,7 +502,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   const awaitingReceipt = !!draft.operationId && draft.kind!=='photo' && !busy &&
     (!write.error || !(write.error instanceof TripMateError) || write.error.status >= 500);
   const reconfirm=draft.kind!=='trip' && !!draft.reconfirmExtras && !!(draft.costDraft || experience || sequence);
-  const cannotPost=changeType!==undefined || reconfirm || (!!sequence && !postSequence.safeParse(sequence).success) || (!!experience && (!postExperience.safeParse(experience).success || !draft.body.trim())) || (draft.kind!=='trip' && !!draft.costDraft && !estimate) || busy || conflict || needsPhotos || missingPlace || (!!purpose && !draft.body.trim()) || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
+  const cannotPost=guideChanged || (draft.kind!=='trip' && changeType!==undefined) || reconfirm || (!!sequence && !postSequence.safeParse(sequence).success) || (!!experience && (!postExperience.safeParse(experience).success || !draft.body.trim())) || (draft.kind!=='trip' && !!draft.costDraft && !estimate) || busy || conflict || needsPhotos || missingPlace || (!!purpose && !draft.body.trim()) || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
     (draft.kind === 'status' && !draft.body.trim()) || (draft.kind === 'photo' && !draft.files.length) || (draft.kind === 'trip' && (!draft.tripId || !guide));
   return <Modal title={confirmClose ? t("Lưu bản nháp?") : preview ? t("Bản xem trước") : t("Tạo bài viết mới")} busy={busy} dismissInPlace={dirty || preview || confirmClose} close={requestClose} className="tm-dialog-composer" headerAction={pinnedAudience} sheet footer={!confirmClose && <>
     {saveError}{!preview && save}
@@ -750,6 +751,12 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
               <MapPin size={15} />{name}<X size={13} />
             </button>;
           })}
+          {draft.placeIds.length===1 && attached[0] && !draft.location && purpose!=='review' && !sequence &&
+            <button type="button" className="tm-inline-action" onClick={()=>{
+              edit({placeIds:[],location:attached[0]!.name});
+              setLocating(true);
+              requestAnimationFrame(()=>addressInput.current?.select());
+            }}>{t('Sửa tên và bỏ ghim')}</button>}
           {unresolved && <small role="status">{directory.loading ? t('Đang tải tên địa điểm…') : retryNames
             ? t('Chưa xác nhận được địa điểm. Tải lại tên hoặc bỏ điểm trước khi đăng.')
             : t('Không tìm thấy địa điểm đã ghim. Hãy bỏ điểm đó trước khi đăng.')}</small>}
@@ -784,7 +791,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           {locating && <DestinationMatches query={address.label} pick={location=>{edit({location});setLocating(false);}}/>}
         </div>
       </fieldset>
-      {write.error instanceof TripMateError && write.error.code==='guide-unavailable'?
+      {guideChanged?
         <div className="tm-stack" role="alert"><span>{t('Lịch trình đã thay đổi hoặc bị gỡ. Hãy chọn lại trước khi đăng.')}</span>
           <button type="button" className="tm-inline-action" onClick={()=>{edit({tripId:''});setPreview(false);guides.refresh()}}>{t('Chọn lịch trình')}</button>
         </div>:write.error instanceof TripMateError && write.error.code==='new-posts-paused'?

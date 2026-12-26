@@ -1,3 +1,4 @@
+import {ChevronDown} from 'lucide-react';
 import {api,useMutation,useResource} from '@/lib/api';
 import {Message} from '@/components/tripmate/Controls';
 import {useTranslate} from '@/lib/language';
@@ -12,7 +13,7 @@ export function Distribution({draft,count,edit}:{draft:State;count:number;edit:(
   const t=useTranslate();
   if(!discoveryEnabled)return null;
   return <details className="tm-disc-consent">
-    <summary>{t('Khám phá')} · {t(draft.distribute===false?'Không đề xuất':'Cho phép đề xuất')}</summary>
+    <summary>{t('Khám phá')} · {t(draft.distribute===false?'Không đề xuất':'Cho phép đề xuất')}<ChevronDown size={17} aria-hidden="true"/></summary>
     <label className="tm-check-row">
       <input type="checkbox" checked={draft.distribute!==false}
         onChange={e=>edit({distribute:e.target.checked,lockCover:true})}/>
