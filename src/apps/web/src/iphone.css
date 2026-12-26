@@ -332,7 +332,17 @@
 .tm-sample-times a{display:flex;align-items:center;gap:.4rem;min-height:44px;font-weight:650}
 .tm-sample-times a svg{flex:none;color:var(--tm-teal)}
 .tm-route-actions{display:grid;gap:.625rem}
-.tm-route-actions a,.tm-route-actions button{min-height:48px;white-space:normal}
+dialog.tm-dialog .tm-route-actions .tm-button{
+  inline-size:100%;width:100%;justify-self:stretch;
+  display:flex;align-items:center;justify-content:space-between;gap:.65rem;
+  padding:.75rem 1rem;min-height:48px;white-space:normal;border-radius:16px;
+  color:var(--tm-ink-primary);background:var(--tm-frost);border:1px solid var(--tm-rim)
+}
+dialog.tm-dialog .tm-route-actions button.tm-button{justify-content:center}
+.tm-dialog .tm-route-actions .tm-button:active{background:var(--tm-mist)}
+.tm-route-actions [role=status]:empty{display:none}
+.tm-discovery-content .tm-message>strong+small{display:block;margin-top:.3rem;line-height:1.5}
+
 .tm-route-actions input{width:100%;padding:.75rem;border-radius:12px;font-size:1rem;background:var(--tm-bg-canvas);color:inherit;border:1px solid var(--tm-line)}
 
 /* Keep sender and notice links touchable without shifting adjacent times. */
