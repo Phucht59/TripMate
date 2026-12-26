@@ -398,7 +398,10 @@ try{
     c.outsideFocus=await p.evaluate(()=>document.activeElement.getAttribute('aria-label'));
   if(!c.outsideFocus)console.log('outside landed on',await p.evaluate(()=>[document.activeElement.tagName,document.activeElement.className,document.elementFromPoint(4,310)?.className]));
   await trigger.click();await menu.waitFor();
+  const priorTab=p.url();
   await l('.tm-page-tabs button').first().click();await menu.waitFor({state:'hidden'});await wait(150);
+  assert.equal(p.url(),priorTab);assert(await trigger.evaluate(n=>document.activeElement===n));
+  await l('.tm-page-tabs button').first().click();
   assert(await l('.tm-page-tabs button').first().evaluate(n=>document.activeElement===n));
   await trigger.click();await menu.waitFor();
   await resize([844,390]);await menu.waitFor();await shot('rotated');

@@ -12,6 +12,18 @@ export default defineConfig(({mode})=>({
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['@jsquash/webp'] },
   plugins: [react(), tailwindcss(), {
+    // Hosted builds share this code with the existing language hint.
+    // Run it before paint in the local preview without changing CSP.
+    name: 'tripmate-preview-palette',
+    transformIndexHtml(html, context) {
+      if (mode === 'production' || !context.filename.endsWith('index.html')) return;
+      return html.replace('<head>', '<head><script src="/theme-start.js"></script>');
+    },
+    async generateBundle() {
+      if (mode === 'production') return;
+      this.emitFile({type:'asset',fileName:'theme-start.js',source:await readFile(entry('./theme-start.js'),'utf8')});
+    },
+  }, {
     name: 'tripmate-road-shell',
     apply: 'build',
     enforce: 'post',

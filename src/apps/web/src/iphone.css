@@ -50,17 +50,21 @@
     background:var(--tm-frost);-webkit-backdrop-filter:saturate(1.7) blur(23px);backdrop-filter:saturate(1.7) blur(23px);
   }
   .tm-shell .tm-mobile-bottom.tm-glass nav{
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;min-height:62px;height:auto;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;min-height:54px;height:auto;
     width:100%;margin:0;border-radius:36px;isolation:isolate;overflow:visible;
   }
   .tm-shell .tm-mobile-bottom.tm-glass nav .tm-nav-link,.tm-shell .tm-mobile-bottom.tm-glass nav .tm-nav-link[aria-current]{
-    display:grid;position:relative;grid-template-rows:24px auto;justify-content:center;align-content:center;gap:2px;
-    padding:3px 0;min-height:52px;color:var(--tm-ink-primary);border-radius:26px;background:none;box-shadow:none;
+    display:grid;position:relative;grid-template-rows:1fr;justify-content:center;align-items:center;gap:0;
+    padding:0;min-height:44px;color:var(--tm-ink-primary);border-radius:26px;background:none;box-shadow:none;
   }
   .tm-shell .tm-mobile-bottom.tm-glass nav .tm-nav-link[aria-current]{color:var(--tm-accent-ink)}
-  .tm-shell .tm-mobile-bottom.tm-glass nav .tm-nav-label{display:block;font-size:clamp(.6875rem,2.95vw,.75rem);font-weight:625;line-height:1.12;white-space:normal;overflow-wrap:anywhere;letter-spacing:-.025em}
+  .tm-shell .tm-mobile-bottom.tm-glass nav .tm-nav-label{display:none}
   .tm-shell .tm-mobile-bottom.tm-glass nav .tm-nav-link:nth-child(3) svg{width:23px;height:23px;background:none;color:inherit;border-radius:0;padding:0}
-  .tm-shell .tm-mobile-bottom.tm-glass nav .tm-nav-link[aria-current]:before,.tm-shell .tm-mobile-bottom.tm-glass nav .tm-nav-link[aria-current]:after{display:none}
+  .tm-shell .tm-mobile-bottom.tm-glass nav .tm-nav-link[aria-current]:before{display:none}
+  .tm-shell .tm-mobile-bottom.tm-glass nav .tm-nav-link[aria-current]:after{
+    display:block;content:"";position:absolute;inset:auto calc(50% - 6px) 5px;
+    width:12px;height:2px;border-radius:2px;background:currentColor;
+  }
   .tm-shell .tm-mobile-bottom.tm-glass nav:has([aria-current])::before{
     display:block;content:"";inset:4px auto 4px 4px;width:calc((100% - 8px)/4);height:auto;border-radius:30px;
     background:color-mix(in srgb,var(--tm-accent-soft) 82%,transparent);box-shadow:inset 0 1px 1px #ffffff7a,inset 0 -1px 2px #0001;
@@ -82,7 +86,7 @@
     content:'';position:absolute;top:7px;left:calc(50% - 18px);width:36px;height:5px;border-radius:6px;background:var(--tm-rim)
   }
   @media(prefers-reduced-motion:no-preference){
-    .tm-shell .tm-mobile-bottom nav::before{transition:transform .31s cubic-bezier(.22,.85,.22,1.055),scale .17s ease-out}
+    .tm-shell .tm-mobile-bottom nav::before{transition:transform .19s cubic-bezier(.2,0,0,1),scale .17s ease-out}
     .tm-shell .tm-mobile-bottom nav:active::before{scale:1.035 1.055;transform-origin:center}
     .tm-shell .tm-mobile-bottom .tm-nav-link svg{transition:transform .22s ease}
     .tm-shell .tm-mobile-bottom .tm-nav-link:active svg{transform:scale(.9)}
@@ -307,12 +311,6 @@
     position:static;max-width:100%;border:1px solid #ffffff4a;box-shadow:inset 0 1px 1px #ffffff40;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:26px;
     padding-inline:10px;align-self:start
   }
-  .tm-shell .tm-mobile-bottom.tm-glass>.tm-nav-link{
-    align-content:center;justify-content:center;gap:0;grid-template-rows:auto auto;
-    color:var(--tm-ink-primary);background:color-mix(in srgb,var(--tm-surface-elevated) 88%,transparent)
-  }
-  .tm-shell .tm-mobile-bottom.tm-glass>.tm-nav-link .tm-nav-label{display:block;line-height:1.12;font-weight:650;font-size:clamp(11px,.72rem,13px);letter-spacing:-.02em}
-  .tm-shell .tm-mobile-bottom.tm-glass>.tm-nav-link svg{height:22px;width:22px;stroke-width:2.3}
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
   .tm-shell .tm-mobile-bottom.tm-glass>.tm-nav-link{background:var(--tm-surface-elevated)}
@@ -410,9 +408,9 @@ dialog.tm-dialog .tm-route-actions button.tm-button{justify-content:center}
   @keyframes tm-arrival-fade{from{opacity:.68}}
   @keyframes tm-heading-in{from{translate:var(--arrival-x) var(--arrival-y);opacity:.38}}
   .tm-shell .tm-mobile-bottom nav .tm-nav-link[aria-current] svg{
-    animation:tm-tab-settle .31s cubic-bezier(.2,.78,.22,1)
+    animation:tm-tab-settle .18s cubic-bezier(.2,0,0,1)
   }
-  @keyframes tm-tab-settle{from{scale:.91}55%{scale:1.075}to{scale:1}}
+  @keyframes tm-tab-settle{from{scale:.94}to{scale:1}}
   .tm-auth .tm-sample-open,.tm-auth-form .tm-button,.tm-place-tasks .tm-button,
   .tm-place-shortcuts summary,.tm-route-menu summary,.tm-moment-photo{
     transition:scale 200ms cubic-bezier(.2,.82,.22,1.1)

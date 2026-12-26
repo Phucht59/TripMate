@@ -59,7 +59,6 @@ const NavItem = memo(function NavItem({ item, tooltip, onClick, expanded }: {
   );
   if(item.href==='/explore' && /^\/(places|guides|search)(\/|$)/.test(location.pathname))return (
     <Link className="tm-nav-link" to={target} aria-label={t(item.label)} aria-current="location">
-      {tooltip && <div className="tm-desktop-active" aria-hidden="true" />}
       <item.Icon size={23} strokeWidth={2.35} aria-hidden="true" />
       <span className="tm-nav-label">{t(item.label)}</span>
       {tooltip && <span className="tm-nav-tooltip tm-static-panel" aria-hidden="true">{t(item.label)}</span>}
@@ -69,7 +68,6 @@ const NavItem = memo(function NavItem({ item, tooltip, onClick, expanded }: {
     <NavLink className="tm-nav-link" to={target} aria-label={t(item.label)}
       {...(item.href === '/notifications' ? noticeLink(location,'bell') : {})}>
       {({ isActive }) => <>
-        {tooltip && isActive && <div className="tm-desktop-active" aria-hidden="true" />}
         <item.Icon size={23} strokeWidth={isActive ? 2.35 : 1.85} aria-hidden="true" />
         <span className="tm-nav-label">{t(item.label)}</span>
         {tooltip && <span className="tm-nav-tooltip tm-static-panel" aria-hidden="true">{t(item.label)}</span>}
@@ -222,19 +220,33 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
         return;
       }
       const anchor = trigger.getBoundingClientRect();
-      const above = anchor.top > innerHeight-anchor.bottom;
-      const available = above ? anchor.top : innerHeight-anchor.bottom;
+      // The visible viewport can be smaller than the layout viewport
+      // (classic scrollbars, pinch zoom and the on-screen keyboard).
+      const view = window.visualViewport;
+      const root = document.documentElement;
+      const style = getComputedStyle(panel);
+      const inset = (side: string) => parseFloat(style.getPropertyValue('--safe-'+side)) || 0;
+      const x = view?.offsetLeft ?? 0;
+      const y = view?.offsetTop ?? 0;
+      const start = x + inset('left') + 12;
+      const end = Math.min(root.clientWidth, document.body.clientWidth, x+(view?.width ?? innerWidth)) - inset('right') - 12;
+      const top = y + inset('top');
+      const bottom = Math.min(root.clientHeight, y+(view?.height ?? innerHeight)) - inset('bottom');
+      const high = Math.min(bottom,anchor.top);
+      const low = Math.max(top,anchor.bottom);
+      const above = high-top > bottom-low;
+      const available = above ? high-top : bottom-low;
       const gap = available < 244 ? 4 : 10;
-      // Measure before writing. Align the near edge directly so wrapping
-      // or resizing the links never needs a second measurement of height.
-      const width = panel.offsetWidth;
+      const cap = Math.max(0,end-start);
+      const width = Math.min(cap,parseFloat(getComputedStyle(root).fontSize)*15);
       const center = anchor.left + anchor.width/2;
-      const left = Math.max(10, Math.min(innerWidth-width-10,center-width/2));
+      const left = Math.max(start, Math.min(end-width,center-width/2));
+      panel.style.width = width+'px';
       panel.style.maxHeight = Math.max(0,available-gap*2)+'px';
-      panel.style.top = above ? 'auto' : anchor.bottom+gap+'px';
-      panel.style.bottom = above ? innerHeight-anchor.top+gap+'px' : 'auto';
+      panel.style.top = above ? 'auto' : low+gap+'px';
+      panel.style.bottom = above ? root.clientHeight-high+gap+'px' : 'auto';
       panel.style.left = left+'px';
-      panel.style.transformOrigin = (center-left)+'px '+(above ? 'bottom' : 'top');
+      panel.style.transformOrigin = Math.max(0, Math.min(width,center-left))+'px '+(above ? 'bottom' : 'top');
     }
     align();
     const back = () => {
@@ -257,18 +269,26 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
     panel?.addEventListener('focusin', reveal);
     window.addEventListener('resize', align);
     window.addEventListener('scroll',align,{passive:true});
-    const restoreIfEmpty = () => {
-      // A pointer's default action can clear focus
-      // after the event handler returns. Never override another control.
-      requestAnimationFrame(() => {
-        if ((document.activeElement === document.body || document.activeElement?.id === 'main-content') && trigger?.offsetWidth)
-          trigger.focus({ preventScroll:true });
-      });
+    const viewport = window.visualViewport;
+    viewport?.addEventListener('resize',align);
+    viewport?.addEventListener('scroll',align);
+    const outside = (event: Event) =>
+      !trigger?.contains(event.target as Node) && !panel?.contains(event.target as Node);
+    const dismiss = (event: FocusEvent) => {
+      if (outside(event)) fold();
     };
-    const dismiss = (event: PointerEvent | FocusEvent) => {
-      if (trigger?.contains(event.target as Node) || panel?.contains(event.target as Node)) return;
-      fold();
-      if (event.type === 'pointerdown') restoreIfEmpty();
+    // Keep the first outside click from submitting, following a link or
+    // focusing a field underneath. Keyboard Tab still moves focus normally.
+    const hold = (event: PointerEvent) => {
+      if (event.button !== 0 || !outside(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const cancel = (event: globalThis.MouseEvent) => {
+      if (!outside(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      back();
     };
     const escape = (event: KeyboardEvent) => {
       if (panel && ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
@@ -279,9 +299,10 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
           (index + (event.key === 'ArrowUp' ? -1 : 1) + links.length) % links.length;
         links[next]?.focus({ preventScroll: true });
       }
-      if (event.key === 'Escape') back();
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); back(); }
     };
-    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('pointerdown', hold, true);
+    document.addEventListener('click', cancel, true);
     document.addEventListener('focusin', dismiss);
     document.addEventListener('keydown', escape);
     return () => {
@@ -290,7 +311,10 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       window.removeEventListener('resize', align);
       window.removeEventListener('scroll',align);
       document.removeEventListener('focusin', dismiss);
-      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('pointerdown', hold, true);
+      document.removeEventListener('click', cancel, true);
+      viewport?.removeEventListener('resize',align);
+      viewport?.removeEventListener('scroll',align);
       document.removeEventListener('keydown', escape);
     };
   }, [createOpen,trigger]);
@@ -303,8 +327,8 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
           {[0,2,3,1,4].map(i=><NavItem key={i} item={navigation[i]}/>)}
         </nav>
         <div>
-          <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>
-          {[5,6,8,9].map(i=><NavItem key={i} item={navigation[i]}/>)}
+          <NavItem tooltip item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>
+          {[5,6,8,9].map(i=><NavItem tooltip key={i} item={navigation[i]}/>)}
         </div>
       </header>
       {!tripWorkspace && !/^\/(places|guides|u)\/[^/]+$/.test(pathname) && <header className="tm-mobile-utility">

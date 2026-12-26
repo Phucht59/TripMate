@@ -34,6 +34,7 @@
 /* Feed. A quiet author line, uninterrupted photography, then actions and text. */
 .tm-main .tm-community .tm-feed {
   --post-side:clamp(14px,3.8vw,20px); --post-radius:14px;
+  --tm-type-body:1rem;--tm-leading-body:1.5;--tm-type-meta:.8125rem;--tm-leading-meta:1.384615;
 }
 .tm-main .tm-community .tm-feed .tm-feed-entry .tm-post {
   border:0; border-radius:0; box-shadow:none; background:transparent;
@@ -47,7 +48,7 @@
 }
 .tm-main .tm-community .tm-feed .tm-post-heading .tm-avatar {width:38px;height:38px}
 .tm-main .tm-community .tm-feed .tm-post .tm-post-identity strong {font-size:.955rem;font-weight:670}
-.tm-main .tm-community .tm-feed .tm-post .tm-post-meta {font-size:.79rem;line-height:1.42}
+.tm-main .tm-community .tm-feed .tm-post .tm-post-meta {font-size:var(--tm-type-meta);line-height:var(--tm-leading-meta)}
 .tm-main .tm-community .tm-feed .tm-post .tm-post-menu {margin-right:-8px}
 .tm-main .tm-community .tm-feed .tm-post[data-kind=photo] .tm-photo-story {
   display:flex; width:100%;max-width:none; gap:0; margin:0;overflow-x:auto;
@@ -92,11 +93,12 @@
 .tm-main .tm-community .tm-feed .tm-post .tm-post-actions .tm-icon-button svg,
 .tm-dialog-post-detail .tm-post-actions svg {height:24px;width:24px;stroke-width:1.85}
 .tm-main .tm-community .tm-feed .tm-post .tm-post-body {
-  margin:0; font-size:.96rem; line-height:1.43;letter-spacing:-.009em; max-width:none;
+  margin:0;font-size:var(--tm-type-body);line-height:var(--tm-leading-body);font-weight:400;
+  letter-spacing:normal;max-width:70ch;overflow-wrap:anywhere;
 }
 .tm-caption-author {font-weight:var(--tm-weight-bold);margin-right:.1em;color:var(--tm-ink-primary)}
 .tm-main .tm-community .tm-feed .tm-post .tm-location {align-self:flex-start;font-size:var(--tm-type-label);min-height:42px}
-.tm-main .tm-community .tm-feed .tm-post:not([data-kind=photo]) .tm-post-body {margin-block:.25rem .55rem;font-size:1.025rem}
+.tm-main .tm-community .tm-feed .tm-post:not([data-kind=photo]) .tm-post-body {margin-block:.25rem .55rem}
 @media(width < 768px){
   .tm-main .tm-community .tm-feed {--post-side:16px;--post-radius:0px}
   .tm-main .tm-community .tm-feed .tm-post[data-kind=photo] .tm-photo-story {

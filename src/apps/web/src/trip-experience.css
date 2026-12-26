@@ -442,7 +442,7 @@
 .tm-main .tm-profile-content .tm-profile-tabs {gap:12px;justify-content:space-between}
 .tm-main .tm-profile-content .tm-profile-tabs button {min-height:44px;line-height:var(--tm-leading-title)}
 .tm-main .tm-community .tm-feed .tm-post[data-kind=status] .tm-post-body {
-  margin:0;font-size:1.03rem;line-height:1.5;letter-spacing:-.013em;
+  margin:0;
 }
 .tm-main .tm-community .tm-feed .tm-post[data-kind=status] .tm-post-actions {margin-top:6px}
 @media(min-width:768px){

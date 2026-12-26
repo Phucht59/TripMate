@@ -28,7 +28,7 @@ for (const page of ['index','auth','workspace','community','explore','place']) {
   await writeFile(join(dir,'public',file),code);
   // Run the tiny public-entry check before the app module even in WebKit.
   const mode=page==='index'||page==='auth'?'defer':'async';
-  await writeFile(path,html.replace(tag,'<script '+mode+' src="/'+file+'"></script>'));
+  await writeFile(path,html.replace(tag,'<script '+mode+' src="/'+file+'" blocking="render"></script>'));
 }
 const scripts=live.match(/script-src [^;]+/)[0];
 const approved=policy.value.replace(/script-src [^;]+/,scripts);
