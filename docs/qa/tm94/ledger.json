@@ -102,29 +102,30 @@
   "action": "Cần thử thêm bằng trình đọc màn hình, chỉ dùng bàn phím và phóng chữ.",
   "accept": "Đi hết luồng tìm → xem → lưu → chọn chuyến bằng bàn phím. Mỗi hộp thoại có tên, focus vào đúng lớp, Esc chỉ đóng lớp trên, thông báo được đọc một lần.",
   "route": "/*",
-  "area": "AdaptiveShell, Explore, PlaceDetail, SavedNotice, AddPlaceToTrip, useTripChoices",
+  "area": "SavedNotice, Controls, PlaceDetail, keyboard và speech",
   "api": "account, capabilities",
   "data": "Tài khoản và giao diện",
   "roles": "Khách, chủ tài khoản",
-  "status": "IN PROGRESS",
-  "observed": "Bàn phím từ tìm kiếm đến chọn chuyến qua 1440 và 390. Một lần cập nhật vùng trạng thái, hộp thoại có tên và Esc trả focus.",
+  "status": "PASS",
+  "observed": "Bàn phím qua tìm, xem, lưu, chọn chuyến và Esc. Sau sửa có đúng một thông báo và một tên hộp thoại trên mỗi khổ 1440 và 390. Đã nghe hai câu phát bằng Microsoft An.",
   "repro": "Đi hết luồng tìm → xem → lưu → chọn chuyến bằng bàn phím. Mỗi hộp thoại có tên, focus vào đúng lớp, Esc chỉ đóng lớp trên, thông báo được đọc một lần.",
-  "cause": "Qua hồi quy, phát hiện QA-01 so sai điểm đến của chuyến nhiều vùng.",
+  "cause": "Khi Esc, trạng thái cũ hiện lại trong cây trợ năng dù DOM chỉ ghi một lần.",
   "changes": [
-    "Kiểm tên trong cây trợ năng, thông báo và focus. Đối chiếu đúng tên từng vùng."
+    "Kết thúc thông báo lưu lúc hộp thoại nhận tiêu điểm. Đọc cây trợ năng Edge và kiểm tên, thứ tự, số lần, trả focus."
   ],
-  "test": "scripts/tm94/keyboard.mjs · TM-004",
-  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite keyboard",
+  "test": "scripts/tm94/speech.mjs · TM-004",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite speech",
   "evidence": [
-    "shell/keyboard.json",
+    "shell/speech.json",
+    "shell/reader.wav",
     "shell/README.md",
     "shell/before-choose.png",
-    "shell/choose-390.png",
-    "shell/saved-390.png",
-    "shell/choose-1440.png"
+    "shell/speech-saved-390.png",
+    "shell/speech-choose-390.png",
+    "shell/speech-choose-1440.png"
   ],
-  "risk": "Trình giả lập kiểm cây trợ năng và số lần cập nhật. Chưa nghe trình đọc màn hình thật.",
-  "commit": "30056abd"
+  "risk": "Dùng bộ đọc thử trên Edge. Chưa thử trực tiếp NVDA, VoiceOver hoặc TalkBack.",
+  "commit": "b5c0642c"
 },{
   "id": "TM-005",
   "name": "Giao diện",
