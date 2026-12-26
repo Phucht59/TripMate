@@ -29,7 +29,7 @@ export async function entryShell(out, shell) {
   const css = tree.toString()+
     'html:not([data-new-visitor]) [data-public-entry]{display:none}'+
     '[data-public-entry] .tm-auth-title{min-height:44px}'+
-    '@media(min-width:1024px){[data-public-entry] .tm-auth-form>p{min-height:32rem}}';
+    '@media(min-width:1024px){[data-public-entry] .tm-auth-form>p{min-height:33.75rem}}';
   for (const selector of ['.tm-auth-form','.tm-guest-start','.tm-action-menu-panel','.tm-otp','.tm-dialog','.tm-sample-browser']) {
     assert(css.includes(selector), 'Missing entry style '+selector);
   }

@@ -10,8 +10,9 @@ const site='https://heytripmate.me';
 for(const engine of ['chromium','webkit']){
   const driver=engine==='chromium'?await chromium.launch({channel:'msedge'}):await webkit.launch();
   try{
-    for(const mode of ['fresh','returning','restored','filtered','blocked','offline','saved-language']){
-      const page=await driver.newPage({viewport:{width:390,height:844},deviceScaleFactor:3,hasTouch:true,isMobile:true});
+    for(const mode of ['fresh','desktop','returning','restored','filtered','blocked','offline','saved-language']){
+      const page=await driver.newPage(mode==='desktop'?{viewport:{width:1440,height:950}}:
+        {viewport:{width:390,height:844},deviceScaleFactor:3,hasTouch:true,isMobile:true});
       page.setDefaultTimeout(7000);
       const errors=[],calls=[];
       page.on('pageerror',e=>errors.push(e.name));
@@ -40,6 +41,19 @@ for(const engine of ['chromium','webkit']){
           }
           return r.abort();
         });
+        if(mode==='desktop'){
+          await page.goto(site+'/',{waitUntil:'commit'});
+          const guest=page.locator('.tm-guest-start a[href="/explore"]');
+          await guest.waitFor();
+          const before=await guest.boundingBox();
+          resume();
+          await page.locator('input[name="email"]').waitFor();
+          const after=await guest.boundingBox();
+          assert(before && after && Math.abs(after.y-before.y)<2,'Guest link shifted when login became ready');
+          assert.deepEqual(errors,[]);
+          console.log(engine,mode,'OK');
+          continue;
+        }
         if(mode==='fresh'){
           await page.goto(site+'/',{waitUntil:'commit'});
           const link=page.locator('[data-public-entry] a[href="/explore"]');
