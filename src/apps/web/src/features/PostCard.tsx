@@ -318,6 +318,10 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
   // The feed carousel has a single visible slide even on wide screens.
   const carousel = leadAlbum !== undefined && item.kind === 'photo' && item.mediaIds.length > 1;
   const [slide,setSlide]=useState(0);
+  const [failedSlides,setFailedSlides]=useState<string[]>([]);
+  const [retries,retry]=useState<Record<string,number>>({});
+  const currentSlide=item.mediaIds[slide];
+  const showRetry=leadAlbum!==undefined && failedSlides.includes(currentSlide) && !check.missing.includes(currentSlide);
   const firstRow = !carousel && item.mediaIds.length === 4 ? 2 : 1;
   const [waitingTile, setWaitingTile] = useState<Element | 'visible' | { ahead: Element }>();
   const [requestedTile, setRequestedTile] = useState<string>();
@@ -423,7 +427,10 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
       else navigate(location.state?.from ?? '/community', { replace: true });
     }
   }
-  return <article inert={!detail && checking} aria-busy={!detail && checking || undefined}
+  return <article style={!detail && item.mediaIds.length===1 && photoSize ? {
+      '--tm-single-scale':photoSize.width/photoSize.height,
+    } as CSSProperties : undefined}
+    inert={!detail && checking} aria-busy={!detail && checking || undefined}
     data-checking={!detail && checking ? t("Đang kiểm tra…") : undefined}
     className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-feed-id={detail ? undefined : item.id} data-component="social-post" data-kind={item.kind}>
     <header className="tm-post-heading">
@@ -526,7 +533,6 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
         }
       }:undefined}
       style={photoSize ? {
-        '--tm-photo-scale': photoSize.width / photoSize.height,
         '--tm-photo-ratio': photoSize.width + ' / ' + photoSize.height,
       } as CSSProperties : undefined}>
       {item.mediaIds.map((id, index) => check.missing.includes(id) ? <span key={id} className="tm-photo-status tm-photo-retry">
@@ -541,11 +547,28 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
         else setRequestedTile(id);
       } : undefined} {...postLink(navigate, location, item.id, id, restricted)} aria-label={t('Xem') + ' ' + photoLabel(item, index, t)}>
         {admitted && (resuming ? id === resuming : !waitingTile || index < firstRow || requestedTile === id) ? <PrivatePhoto
-          onReady={viewingPhoto ? undefined : releaseTiles} onUnavailable={viewingPhoto ? undefined : releaseTiles}
+          key={retries[id]??0}
+          onReady={()=>{
+            if (!viewingPhoto) releaseTiles?.();
+            if (failedSlides.includes(id)) setFailedSlides(list=>list.filter(key=>key!==id));
+          }}
+          onUnavailable={()=>{
+            if (!viewingPhoto) releaseTiles?.();
+            if (leadAlbum!==undefined) setFailedSlides(list=>list.includes(id)?list:[...list,id]);
+          }}
           feedPriority={leadAlbum === undefined ? undefined : !onEntry ? 'auto' : leadAlbum && (index === 0 || (waitingTile && (index < firstRow || requestedTile === id))) ? 'high' : 'low'}
           onDenied={() => denied(id)} publicPost={!restricted} path={`/v1/posts/${item.id}/media/${id}`} alt={photoLabel(item, index, t)} /> : <span className="tm-photo-status" aria-hidden="true" />}
       </Link>)}
     </div>}
+    {showRetry && !hideMedia && <button type="button" className="tm-inline-action tm-retry-slide"
+      onClick={event=>{
+        // Keep the original link available to open the full viewer. Retry
+        // only this failed slide with a fresh authorization check.
+        const origin=event.currentTarget.previousElementSibling?.children[slide];
+        if(origin instanceof HTMLAnchorElement)origin.focus({preventScroll:true});
+        setFailedSlides(list=>list.filter(key=>key!==currentSlide));
+        retry(counts=>({...counts,[currentSlide]:(counts[currentSlide]??0)+1}));
+      }}>{t('Tải lại ảnh')}</button>}
     {carousel && !hideMedia && <div className="tm-album-progress" aria-hidden="true">
       {item.mediaIds.map((id,index)=><i key={id} data-active={index===slide}/>)}
     </div>}

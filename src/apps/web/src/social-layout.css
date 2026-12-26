@@ -77,6 +77,9 @@
   background:radial-gradient(circle at 70% 28%,currentColor 2px,transparent 2.4px),
   linear-gradient(140deg,transparent 48%,currentColor 49% 54%,transparent 55%) 1px 6px/15px 13px no-repeat;
 }
+.tm-main .tm-community .tm-feed .tm-post .tm-retry-slide {
+  order:-2;align-self:center;min-height:44px;padding-inline:16px;color:var(--tm-accent-ink);
+}
 .tm-main .tm-community .tm-feed .tm-post .tm-album-progress {
   order:-2;display:flex;gap:5px;justify-content:center; align-items:center; min-height:16px;
 }
@@ -300,8 +303,10 @@
 
 @media(min-width:768px){
   .tm-main .tm-community .tm-feed .tm-feed-entry {width:min(100%,680px);margin-inline:auto}
-  .tm-main .tm-community .tm-feed .tm-post[data-kind=photo] .tm-photo-story[data-count="1"] {
-    max-width:clamp(240px,calc(min(64svh,680px) * var(--tm-photo-scale,2)),100%);
+  /* Align byline, heart, save and caption with the actual edges of one
+     portrait. Give controls enough room even on short landscape screens. */
+  .tm-main .tm-community .tm-feed .tm-feed-entry .tm-post[data-kind=photo] {
+    width:100%;max-width:clamp(300px,calc(min(64svh,680px) * var(--tm-single-scale,2)),100%);
     margin-inline:auto;
   }
 }
