@@ -38,7 +38,7 @@ export const reportInput = z.object({
   operationId, type: z.enum(['post', 'profile', 'guide', 'review']), targetId: entityId, placeId:entityId.optional(),
   reason: z.string().trim().min(10).max(1000),
 }).strict().refine(input=>(input.type==='review')===!!input.placeId);
-export const deletionState = z.object({ status: z.enum(['none', 'requested', 'processing', 'completed']) });
+export const deletionState = z.object({ status: z.enum(['none', 'requested', 'processing', 'completed','cancelled']), requestCode:entityId.optional() });
 export const discoveryTopics=['Ẩm thực','Cà phê','Văn hóa','Thiên nhiên','Đi bộ','Biển đảo','Lưu trú','Đi tự túc','Nhiếp ảnh','Đi nhóm'] as const;
 const topicList=z.array(z.enum(discoveryTopics)).max(discoveryTopics.length);
 export const discoveryPreferences=z.object({

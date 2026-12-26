@@ -57,11 +57,18 @@ export const casePage=z.object({
     all:z.number(),overdue:z.number(),today:z.number(),unassigned:z.number(),closed:z.number(),
   }),asOf:z.number(),timezone:z.string(),
 });
+export const privacyRequest=z.object({
+  purpose:z.enum(['export','deletion']),verification:z.enum(['session','email']),
+  state:z.enum(['available','expired','requested','processing','completed','cancelled']),
+  createdAt:z.number(),deadline:z.number(),
+});
+export const exportGrant=z.object({id:caseId,expiresAt:z.number()});
+export const cancelDeletion=z.object({id:caseId,operationId}).strict();
 export const caseDetail=caseRow.extend({
   proof:z.object({type:z.enum(['post','profile','guide','review']),revision:z.number(),mediaCount:z.number(),current:z.boolean(),
     excerpt:z.string().max(280).optional(),statement:z.string().max(280).optional(),
     postId:entityId.optional(),media:z.array(entityId).optional(),source:entityId.optional(),prior:caseId.optional()}).optional(),
-  sourceCode:entityId.optional(),decision:safetyDecision.optional(),actions:z.array(caseCommand.shape.action),evidence:z.array(entityId),
+  privacy:privacyRequest.optional(),sourceCode:entityId.optional(),decision:safetyDecision.optional(),actions:z.array(caseCommand.shape.action),evidence:z.array(entityId),
   history:z.array(z.object({at:z.number(),action:z.string(),version:caseVersion})),
   revision:caseVersion.optional(),
 });

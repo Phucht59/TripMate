@@ -426,6 +426,7 @@ export function createAuthOtpHandler({
   db,
   auth,
   sendMail,
+  onDeletion,
   secret,
   now = Date.now,
   allowedOrigins,
@@ -649,7 +650,9 @@ export function createAuthOtpHandler({
             const previous = (await transaction.get(deletion)).data();
             receiptId = previous?.receiptId ?? candidate;
             const status = previous?.status ?? 'requested';
-            if (!previous) transaction.set(deletion, {status, receiptId, requestedAt: FieldValue.serverTimestamp()});
+            const requestCode = await onDeletion?.(db, transaction, userRecord.uid, receiptId, status);
+            if (!previous) transaction.set(deletion, {status, receiptId, requestedAt: FieldValue.serverTimestamp(), ...(requestCode && {requestCode})});
+            else if (requestCode && !previous.requestCode) transaction.update(deletion, {requestCode,receiptId});
             else if (!previous.receiptId) transaction.update(deletion, {receiptId});
             transaction.set(db.doc('beta2DeletionStatus/' + receiptId), {status});
           },

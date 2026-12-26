@@ -1,3 +1,4 @@
+import {registerDataRequests,trackDeletion} from './src/admin/privacy.ts';
 import {registerRanking} from './src/admin/ranking.ts';
 import {registerContent} from './src/admin/content.ts';
 import {registerAdminPlaces} from './src/admin/places.ts';
@@ -235,7 +236,7 @@ export function createAuthority({
         // Only cache the cross-origin handshake. Each real request still checks origin and access.
         if (origin) c.header('Access-Control-Max-Age', '600');
         c.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-        c.header('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+        c.header('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-TripMate-Export');
         return c.body(null, 204);
       }
       await next();
@@ -261,7 +262,7 @@ export function createAuthority({
   });
 
   async function handleOtp(c: Context<Env>, action: OtpAction, body: unknown) {
-    otp ??= createAuthOtpHandler({...admin(), allowedOrigins: [...allowedOrigins], emulatorMode: usesFirebaseEmulators()});
+    otp ??= createAuthOtpHandler({...admin(), onDeletion:trackDeletion, allowedOrigins: [...allowedOrigins], emulatorMode: usesFirebaseEmulators()});
     let status = 503;
     const headers = new Headers();
     let result: string | undefined;
@@ -319,6 +320,7 @@ export function createAuthority({
   registerHostedDiscovery(scope);
   registerStaff(scope);
   registerSafety(scope);
+  registerDataRequests(scope);
   registerRanking(scope);
   registerContent(scope);
   registerAdminPlaces(scope);

@@ -179,7 +179,20 @@ if(accountCase){
   const {createAuthority}=await import('../services/api/index.ts');
   if(previewCase)for(const flag of ['MEMBER_PRECONDITIONS','MANUAL_AGENDA','OFFLINE','RANKED_FEED','PLACE_OFFERS','QUESTION_PLACES','PROFILE_MAP'])process.env['TRIPMATE_'+flag]='on';
   if(previewCase && process.env.TRIPMATE_TM94 && process.env.TRIPMATE_TM94_OFFLINE!=='on')process.env.TRIPMATE_OFFLINE='off';
-  const app=previewCase && process.env.TRIPMATE_NEXT==='overnight'?createAuthority({visitClock:()=>Date.parse('2026-12-26T00:15:00+07:00')}):previewCase && !['delay','alternative','journey','solo'].includes(process.env.TRIPMATE_NEXT) &&
+  let isolatedOtp;
+  if(previewCase && process.env.TRIPMATE_TM94==='admin'){
+    assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
+    const {createAuthOtpHandler}=await import('../services/api/lib/service.mjs');
+    const {getFirebaseAdmin,usesFirebaseEmulators}=await import('../services/api/lib/firebase-admin.mjs');
+    const {trackDeletion}=await import('../services/api/src/admin/privacy.ts');
+    assert.ok(usesFirebaseEmulators());
+    isolatedOtp=createAuthOtpHandler({...getFirebaseAdmin(),onDeletion:trackDeletion,emulatorMode:true,
+      allowedOrigins:['http://127.0.0.1:4173'],now:()=>Date.now()+otpClockOffset,sendMail:async message=>{
+        if(message.to!==f.accounts[1] || message.purpose!=='data_deletion')throw Error('Unexpected demo recipient');
+        mail.set(message.purpose,message.code);
+      }});
+  }
+  const app=isolatedOtp?createAuthority({otp:isolatedOtp}):previewCase && process.env.TRIPMATE_NEXT==='overnight'?createAuthority({visitClock:()=>Date.parse('2026-12-26T00:15:00+07:00')}):previewCase && !['delay','alternative','journey','solo'].includes(process.env.TRIPMATE_NEXT) &&
     !(process.env.TRIPMATE_NEXT==='disc' && process.env.TRIPMATE_STAGE==='d2-m12')?createAuthority():createAuthority({visitClock:()=>Date.parse('2026-12-26T07:40:00+07:00')});
   const parallel=previewCase && process.env.TRIPMATE_NEXT==='disc' && process.env.TRIPMATE_STAGE==='preview' &&
     process.env.TRIPMATE_DISC_PARALLEL==='on';
@@ -244,7 +257,7 @@ try{
    await verifyPilot({p,go,shot,wait,c});
  }else if(previewCase && process.env.TRIPMATE_TM94){
    const {run}=await import('./tm94/run.mjs');
-   await run({p,login,f,cdp,baseURL,wait,browser});
+   await run({p,login,f,cdp,baseURL,wait,browser,mail,advanceOtp:()=>{otpClockOffset+=61000}});
  }else if(previewCase && process.env.TRIPMATE_NEXT){
    const {run}=await import('./check-next.mjs');
    await run({p,login,f,cdp,baseURL,wait});

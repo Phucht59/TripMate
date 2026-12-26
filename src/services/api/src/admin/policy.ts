@@ -39,7 +39,7 @@ export function transitions(staff:StaffIdentity,row:WorkItem):Partial<Record<Act
       return owner?{propose:'proposed'}:{};
     case 'investigating':
       if(!owner)return {};
-      if(row.kind==='incident' || (row.kind==='ranking' && row.sourceAudit))return {verify:'verified'};
+      if(row.kind==='incident' || row.kind==='privacy' || (row.kind==='ranking' && row.sourceAudit))return {verify:'verified'};
       return {propose:'proposed'};
     case 'proposed':return owner && row.proposer===staff.id?{submit:'pending'}:{};
     case 'pending':return reviewer?{approve:'approved',return:'returned'}:{};

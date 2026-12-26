@@ -1,3 +1,4 @@
+import {readPrivacy} from './privacy.ts';
 import {applyRanking} from './ranking.ts';
 import {applyContent,returnContent,sourceSnapshot} from './content.ts';
 import {applyPlace,proposePlace} from './places.ts';
@@ -92,9 +93,14 @@ export function registerCases({app,db,member}:ApiScope){
       const authorized=!item.closed && ((item.assignee===staff.id && eligible(staff,item)) || !!actions.approve || !!actions.apply);
       const proof=authorized && ['report','appeal'].includes(item.kind)?await readEvidence(store,tx,item):undefined;
       const history=(await tx.get(ref.collection('history').orderBy('version','desc').limit(25))).docs.map(d=>d.data());
+      const privacy=item.kind==='privacy'?await readPrivacy(store,tx,id):undefined;
+      if(privacy){
+        if(!['cancelled','expired','completed'].includes(privacy.state))delete actions.verify;
+        audit(c,store,tx,staff,{action:'privacy-status',target:id,version:item.version,outcome:'allowed',reason:'scoped-request'});
+      }
       if(authorized && item.evidence.length)audit(c,store,tx,staff,{action:'view-evidence',target:id,
         version:item.version,outcome:'allowed',reason:'assigned-case'});
-      return caseDetail.parse({...caseRow.parse(item),proof,...((item.kind==='content'||item.sourceAudit) && {sourceCode:item.target}),decision:authorized?item.decision:undefined,evidence:authorized?item.evidence:[],actions:Object.keys(actions),history});
+      return caseDetail.parse({...caseRow.parse(item),proof,privacy,...((item.kind==='content'||item.sourceAudit) && {sourceCode:item.target}),decision:authorized?item.decision:undefined,evidence:authorized?item.evidence:[],actions:Object.keys(actions),history});
     });
     return c.json(detail,200);
   });
@@ -180,6 +186,11 @@ export function registerCases({app,db,member}:ApiScope){
         if(!input.evidence?.length)return deny(new ApiError(422,'evidence-required'));
         next.evidence=[...new Set([...item.evidence,...input.evidence])].slice(-30);
         if(input.action==='propose')next.proposer=staff.id;
+      }
+      if(item.kind==='privacy' && input.action==='verify'){
+        const privacy=await readPrivacy(store,tx,id);
+        if(!privacy || !['cancelled','expired','completed'].includes(privacy.state) || !input.evidence?.includes(id))
+          return deny(new ApiError(409,'request-active'));
       }
       if(item.sourceAudit && (input.action==='verify'||input.action==='close')){
         if(!item.target || !staff.regions.includes('VN'))return deny(new ApiError(403,'source-access'));

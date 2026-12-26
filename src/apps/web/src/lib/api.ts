@@ -94,7 +94,7 @@ const feedPhotos = new WeakSet<Blob>();
 export const isFeedPhoto = (file: Blob) => feedPhotos.has(file);
 export type PhotoResponse = Blob | { data: unknown };
 
-type ApiOptions = { beforeSend?: AbortSignal; onDispatch?: (actor?: string) => void; bookmarkOnly?: boolean; storyPortrait?: boolean; feedPhoto?: boolean|'tile'; messageHead?: boolean; guidePreview?: boolean; inboxPreview?: boolean; priority?: RequestPriority; checkPhoto?: boolean; openingPhoto?: boolean; photoId?: string; method?: string; body?: unknown; signal?: AbortSignal; auth?: 'always' | 'never'; binary?: boolean; generation?: number };
+type ApiOptions = { exportId?:string; beforeSend?: AbortSignal; onDispatch?: (actor?: string) => void; bookmarkOnly?: boolean; storyPortrait?: boolean; feedPhoto?: boolean|'tile'; messageHead?: boolean; guidePreview?: boolean; inboxPreview?: boolean; priority?: RequestPriority; checkPhoto?: boolean; openingPhoto?: boolean; photoId?: string; method?: string; body?: unknown; signal?: AbortSignal; auth?: 'always' | 'never'; binary?: boolean; generation?: number };
 
 const readPlace = createPlaceCache(import.meta.env.VITE_TRIPMATE_ADMIN==='on' && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation'?0:undefined);
 
@@ -165,6 +165,7 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
     options.beforeSend?.throwIfAborted();
     signal.throwIfAborted();
     const headers = new Headers();
+    if(options.exportId && path.startsWith('/v1/account/export?'))headers.set('X-TripMate-Export',options.exportId);
     if (options.guidePreview && path === '/v1/guides') headers.set('Accept', shelfRepresentation);
     if (options.bookmarkOnly && !options.method) headers.set('Accept', bookmarkRepresentation);
     else if (options.messageHead) headers.set('Accept', messageHeadRepresentation);

@@ -29,6 +29,14 @@ export async function provision(f){
         roles:[],reason:'isolated-qa',target:id,version:1,after:role,outcome:'allowed',correlationId:'fixture-'+role});
     });
   }
+  for(const [index,region] of [[0,'south'],[1,'north']]){
+    const {uid}=await auth.getUserByEmail(f.accounts[index]);
+    const scope=db.doc('adminSupportScopes/'+uid);
+    if(!(await scope.get()).exists)await scope.create({region});
+  }
+  const sample=db.doc('adminPrivacy/DL-01');
+  if(!(await sample.get()).exists)await sample.create({purpose:'export',createdAt:Date.now()-3600000,deadline:Date.now()-2700000,
+    verification:'session',uid:'sample-closed'});
   const cases=[
     ['VH-03','incident','north','P1','Hôm nay · Nút chuẩn bị bị lặp','TM-076'],
     ['VH-04','incident','central','P1','Khám phá · Lỗi tải tùy chọn','TM-034'],

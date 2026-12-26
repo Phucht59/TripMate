@@ -1,3 +1,4 @@
+import {verifyPrivacy} from './privacy.mjs';
 import {verifyRanking} from './ranking.mjs';
 import {verifyContent} from './content.mjs';
 import {verifyAtlas} from './atlas.mjs';
@@ -13,10 +14,11 @@ async function verify(tab,button){
   assert.equal(response.status(),200);
   await tab.getByRole('button',{name:'Khóa phiên'}).waitFor();
 }
-export async function run({p,f,login,shot,record,wait}){
+export async function run({p,f,login,shot,record,wait,mail,advanceOtp}){
   const db=await provision(f);
   let tab=p;
   try{
+    if(process.env.TRIPMATE_TM94_FOCUS==='privacy')return await verifyPrivacy({login,verify,db,shot,record,f,mail,advanceOtp});
     if(process.env.TRIPMATE_TM94_FOCUS==='ranking')return await verifyRanking({login,verify,db,shot,record});
     if(process.env.TRIPMATE_TM94_FOCUS==='content')return await verifyContent({login,verify,db,shot,record});
     if(process.env.TRIPMATE_TM94_FOCUS==='places')return await verifyAtlas({login,f,verify,db,shot,record});
@@ -103,6 +105,7 @@ export async function run({p,f,login,shot,record,wait}){
     const editor=await verifyAtlas({login,f,verify,db,shot,record,staff,reader:users.first});
     const study=await verifyContent({login,verify,db,shot,record,editor,reviewer:staff.reviewer});
     await verifyRanking({login,verify,db,shot,record,editor,...study});
+    await verifyPrivacy({login,verify,db,shot,record,f,mail,advanceOtp,support});
   }catch(e){
     await shot(tab,'failure');await record({id:'AD-10',failure:String(e).slice(0,240)});throw e;
   }

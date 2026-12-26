@@ -1,3 +1,5 @@
+import {checkExport} from './admin/privacy.ts';
+import {publishedGuide,postSequence,postEstimate,postExperience} from '@tripmate/api-contract/social';
 import {adminEnabled} from './admin/access.ts';
 import {queueReport} from './admin/moderation.ts';
 import {live} from './disc/outbox.ts';
@@ -22,6 +24,20 @@ export function discoveryState(raw?:FirebaseFirestore.DocumentData){
 }
 export const acknowledgement = z.object({ ok: z.literal(true) });
 const exportStops = z.array(tripStop.extend({ sharedNote: z.string().optional() }));
+// Storage rows also carry service-only fields. Only export the owner's documented fields.
+const exportFields={
+  posts:z.object({kind:z.string(),body:z.string(),location:z.string().nullish(),createdAt:z.number(),updatedAt:z.number(),
+    distribute:z.boolean(),lockCover:z.boolean(),visibility:z.string(),mediaIds:z.array(entityId),placeIds:z.array(entityId),
+    photoDescriptions:z.array(z.string()),sequence:postSequence,estimate:postEstimate,experience:postExperience,
+    guideId:entityId.nullable(),purpose:z.string()}).partial(),
+  guides:publishedGuide.extend({publishedAt:z.number(),version:z.number(),withdrawn:z.boolean()}).partial(),
+  saved:z.object({collectionId:entityId,kind:z.string(),id:entityId,placeId:entityId}).partial(),
+  collections:z.object({title:z.string(),createdAt:z.number(),updatedAt:z.number()}).partial(),
+  memories:z.object({tripId:entityId,stopId:entityId,title:z.string(),placeId:entityId.nullable(),note:z.string(),
+    visitedAt:z.number(),mediaIds:z.array(entityId),revision:z.number()}).partial(),
+  following:z.object({since:z.number()}).partial(),
+  blocks:z.object({since:z.number(),handle:z.string().optional()}),
+};
 const profileParams = z.object({ handle });
 
 export function writeKey(actor: string, operation: string) {
@@ -259,15 +275,24 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
   });
 
   app.openapi(createRoute({
+    method:'get',path:'/v1/account/blocks',middleware:[member] as const,security:bearer,
+    request:{query:pageQuery},responses:responses(pageOf(exportFields.blocks.extend({id:entityId})),'My block list'),
+  }),async c=>{
+    const page=await readPage(db().collection('beta2Accounts/'+c.get('actor').uid+'/blocks'),c.req.valid('query').cursor);
+    return c.json({items:page.rows.map(row=>({...exportFields.blocks.parse(row.data()),id:row.id})),nextCursor:page.nextCursor},200);
+  });
+  app.openapi(createRoute({
     // Recheck membership on each page. Disabling access must stop an ongoing
     // export even before token revocation. Receipt lookup remains independent.
     method: 'get', path: '/v1/account/export', middleware: [member] as const, security: bearer,
-    request: { query: pageQuery.extend({ group: z.enum(exportGroups) }) },
+    request: { query: pageQuery.extend({ group: z.enum(exportGroups) }), headers:z.object({'x-tripmate-export':entityId.optional()}) },
     responses: responses(pageOf(z.record(z.string(), z.unknown())), 'Actor-authored data, one group per page'),
   }), async c => {
     const uid = c.get('actor').uid;
     const store = db();
     const { group, cursor } = c.req.valid('query');
+    await checkExport(store,uid,c.get('actor').auth_time,c.req.header('x-tripmate-export'));
+    c.header('Cache-Control','private, no-store');
     const account = store.doc(`beta2Accounts/${uid}`);
     if (group === 'profile') {
       const row = (await account.get()).data();
@@ -329,7 +354,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
       const items = documents.flatMap<Record<string, unknown>>(row => {
         const record = row.data();
         if (!record) return [];
-        if (group === 'reviews') return row.id === uid ? [{ ...record, placeId: row.ref.parent.parent?.id }] : [];
+        if (group === 'reviews') return row.id === uid ? [{ stars:record.stars,text:record.text,updatedAt:record.updatedAt,visitLength:record.visitLength,placeId:row.ref.parent.parent?.id }] : [];
         if (group === 'expenses') return record.ownerUid === uid ? [{
           id: row.id, originalAmount: record.originalAmount, currency: record.currency,
           ...(record.deposit && {deposit:record.deposit}),
@@ -368,7 +393,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     const query = group === 'posts' ? store.collection('beta2Posts').where('uid', '==', uid)
       : group === 'guides' ? store.collection('beta2Guides').where('ownerUid', '==', uid) : account.collection(group);
     const page = await readPage(query, cursor);
-    return c.json({ items: page.rows.map(row => ({ ...row.data(), id: row.id })), nextCursor: page.nextCursor }, 200);
+    return c.json({ items: page.rows.map(row => ({ ...exportFields[group].parse(row.data()), id: row.id })), nextCursor: page.nextCursor }, 200);
   });
 
   app.openapi(createRoute({
@@ -386,6 +411,6 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     responses: responses(deletionState, 'Current account deletion request state'),
   }), async c => {
     const row = (await db().doc(`accountDeletionRequests/${c.get('actor').uid}`).get()).data();
-    return c.json(deletionState.parse({ status: row?.status ?? 'none' }), 200);
+    return c.json(deletionState.parse({ status: row?.status ?? 'none',...(adminEnabled() && row?.requestCode && {requestCode:row.requestCode}) }), 200);
   });
 }

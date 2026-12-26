@@ -11,8 +11,9 @@ import { SettingsLayout, ThemePicker } from '@/components/tripmate/SettingsLayou
 import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
+const dataDesk=import.meta.env.VITE_TRIPMATE_ADMIN==='on' && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation';
 type DeletionState = 'none' | 'requested' | 'processing' | 'completed';
-const deletionLabels = { none: 'Chưa yêu cầu', requested: 'Đã gửi yêu cầu', processing: 'Đang xử lý', completed: 'Đã hoàn tất' };
+const deletionLabels = { cancelled:'Đã hủy yêu cầu', none: 'Chưa yêu cầu', requested: 'Đã gửi yêu cầu', processing: 'Đang xử lý', completed: 'Đã hoàn tất' };
 
 function download(data: unknown) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -31,7 +32,7 @@ function BlockList({ expanded }: { expanded: boolean }) {
   const t = useTranslate();
   const [open,setOpen] = useState(expanded);
   const [target,choose] = useState<BlockEntry>();
-  const blocks = usePaged<BlockEntry>(open ? '/v1/account/export?group=blocks' : null);
+  const blocks = usePaged<BlockEntry>(open ? dataDesk?'/v1/account/blocks':'/v1/account/export?group=blocks' : null);
   const remove = useMutation(({id,since}: BlockEntry) => api('/v1/account/unblock', {
     method: 'POST', body: {id,since},
   }));
@@ -70,7 +71,7 @@ export function PrivacyPage() {
   useEffect(() => {
     if (hash === '#reports' || hash === '#blocks' || hash==='#hidden-posts') document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [ready, hash, key]);
-  const state = useResource<{ status: DeletionState }>(ready ? '/v1/account/deletion' : null);
+  const state = useResource<{ status: DeletionState;requestCode?:string }>(ready ? '/v1/account/deletion' : null);
   const [reported, setReported] = useState<ReportResult>();
   const [operationId, setOperationId] = useState(operationKey);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -80,7 +81,7 @@ export function PrivacyPage() {
   const [receiptInput, setReceiptInput] = useState('');
   const [copy, setCopy] = useState<'done' | 'manual'>();
   const lookup = useMemo(() => ({ value: receiptInput.trim() }), [receiptInput]);
-  const [receiptStatus, setReceiptStatus] = useState<{ lookup: typeof lookup; status: DeletionState }>();
+  const [receiptStatus, setReceiptStatus] = useState<{ lookup: typeof lookup; status: DeletionState|'cancelled' }>();
   const requested = state.data?.status === 'requested';
   const progress = state.data?.status === 'none' ? undefined : state.data?.status;
   const sendCode = useMutation(async () => api('/v1/auth/otp/request-data-deletion', {
@@ -89,26 +90,39 @@ export function PrivacyPage() {
   const confirmCode = useMutation(async () => api<{ receiptId?: string }>('/v1/auth/otp/confirm-data-deletion', {
     method: 'POST', auth: 'never', body: { email: user?.email, code, locale: useLanguage.getState().language },
   }));
-  const checkReceipt = useMutation(async () => api<{ status: DeletionState }>('/v1/account/deletion-status', {
+  const checkReceipt = useMutation(async () => api<{ status: DeletionState|'cancelled' }>('/v1/account/deletion-status', {
     method: 'POST', auth: 'never', body: { receiptId: lookup.value },
   }), lookup);
   const report = useMutation(async (form: FormData) => api<ReportResult>('/v1/account/reports', {
     method: 'POST', body: { operationId, type: form.get('type'), targetId: form.get('targetId'), reason: form.get('reason') },
   }));
+  const [expiry,showExpiry]=useState<number>();
+  const [cancelled,setCancelled]=useState(false);
+  const cancelRequest=useMutation(async (id:string)=>{
+    await api('/v1/account/deletion/cancel',{method:'POST',body:{id,operationId:operationKey()}});
+    setCancelled(true);setReceiptStatus(undefined);setReceiptId('');setDeleteOpen(false);setSent(false);setCode('');state.refresh();
+  });
   const exportData = useMutation(async () => {
     const generation = useSession.getState().generation;
+    showExpiry(undefined);
+    const grant=dataDesk?await api<{id:string;expiresAt:number}>('/v1/account/exports',{
+      method:'POST',body:{operationId:operationKey()},generation,
+    }):undefined;
     const result: Record<string, unknown[]> = {};
     for (const group of exportGroups) {
       result[group] = [];
       let cursor: string | undefined;
       do {
         if (useSession.getState().generation !== generation) return;
-        const page = await api<Page<unknown>>(endpoint('/v1/account/export', { group, cursor }));
+        const page = await api<Page<unknown>>(endpoint('/v1/account/export', { group, cursor }),{exportId:grant?.id,generation});
         result[group].push(...page.items);
         cursor = page.nextCursor ?? undefined;
       } while (cursor);
     }
-    if (useSession.getState().generation === generation) download(result);
+    if (useSession.getState().generation === generation) {
+      download(result);
+      showExpiry(grant?.expiresAt);
+    }
   });
   return <SettingsLayout title={t("Quyền riêng tư & Dữ liệu")}>
     <div className="tm-stack tm-privacy-sections">
@@ -139,6 +153,9 @@ export function PrivacyPage() {
           <Download size={16} />{exportData.pending ? t("Đang xuất dữ liệu…") : t("Xuất dữ liệu cá nhân")}
         </button> : <Link className="tm-button" to="/auth" state={{ returnTo: '/settings/privacy' }}>{t("Đăng nhập")}</Link>}
         </div>
+        {expiry && <small role="status">{en?'File created on this device. Download access expires at ':'Đã tạo tệp trên thiết bị. Quyền tải hết hạn lúc '}
+          {new Date(expiry).toLocaleTimeString(en?'en-GB':'vi-VN')}. {en?'Keep the saved copy private.':'Hãy giữ kín bản đã lưu.'}</small>}
+        {cancelled && !progress && <p role="status">{en?'Request cancelled.':'Đã hủy yêu cầu.'}</p>}
         <Message error={exportData.error} retry={() => void exportData.run(undefined)} />
         <Message loading={state.loading} error={state.error} retry={state.refresh} />
         {user && state.data?.status === 'none' && <button className="tm-button tm-danger-outline" type="button"
@@ -151,6 +168,12 @@ export function PrivacyPage() {
             aria-current={progress === status ? 'step' : undefined}><span aria-hidden="true" />{t(deletionLabels[status])}</li>)}
         </ol>
         <p className="tm-muted" role="status">{t(deletionLabels[progress])} {progress !== 'completed' && t("· Việc xóa chỉ hoàn tất sau khi hệ thống xử lý xong dữ liệu.")}</p>
+        {requested && dataDesk && state.data?.requestCode && <div className="tm-stack">
+          <p>{en?'You can cancel until processing begins.':'Có thể hủy khi hệ thống chưa bắt đầu xử lý.'}</p>
+          <button className="tm-button" type="button" disabled={cancelRequest.pending}
+            onClick={()=>void cancelRequest.run(state.data!.requestCode!)}>{en?'Cancel deletion request':'Hủy yêu cầu xóa'}</button>
+          <Message error={cancelRequest.error} retry={state.refresh}/>
+        </div>}
         {requested && !receiptId && <button type="button" className="tm-inline-action" onClick={() => setDeleteOpen(true)}>{t("Xác minh lại để lấy mã theo dõi")}</button>}
         </>}
         {receiptId && <div className="tm-receipt-code">
@@ -174,7 +197,7 @@ export function PrivacyPage() {
             maxLength={36} required /></label>
           <button className="tm-button" disabled={checkReceipt.pending || !lookup.value}>{t("Kiểm tra yêu cầu")}</button>
           <Message error={checkReceipt.error} />
-          {receiptStatus?.lookup === lookup && <p role="status">{t(deletionLabels[receiptStatus.status])}</p>}
+          {receiptStatus?.lookup === lookup && <p role="status">{receiptStatus.status==='cancelled' && en?'Cancelled':t(deletionLabels[receiptStatus.status])}</p>}
         </form>
         </details>
       </section>
@@ -217,7 +240,7 @@ export function PrivacyPage() {
         } else {
           const result = await confirmCode.run(undefined);
           if (result) {
-            setCopy(undefined); setReceiptId(result.receiptId ?? ''); setDeleteOpen(false); setCode(''); setSent(false); state.refresh();
+            setCancelled(false);setCopy(undefined); setReceiptId(result.receiptId ?? ''); setDeleteOpen(false); setCode(''); setSent(false); state.refresh();
           }
         }
       }}>

@@ -209,6 +209,16 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
           <p>{en?'Affects one item. A hold expires automatically and can be appealed.':'Ảnh hưởng một nội dung. Lệnh tạm ẩn tự hết hạn và có thể kháng nghị.'}</p>
         </>}
       </article>}
+      {row.privacy && <article className="tm-admin-change">
+        <strong>{en?'Request details':'Thông tin yêu cầu'}</strong>
+        <dl className="tm-admin-facts">
+          <div><dt>{en?'Verification':'Xác nhận'}</dt><dd>{row.privacy.verification==='session'?(en?'Signed-in owner':'Phiên chủ tài khoản'):(en?'Email confirmed':'Đã xác minh email')}</dd></div>
+          <div><dt>{en?'Received':'Tiếp nhận'}</dt><dd>{time(row.privacy.createdAt)}</dd></div>
+          <div><dt>{en?'Deadline':'Hạn xử lý'}</dt><dd>{time(row.privacy.deadline)}</dd></div>
+          <div><dt>{en?'Status':'Trạng thái'}</dt><dd>{en?row.privacy.state:({available:'Còn hạn tải',expired:'Hết hạn tải',requested:'Đã tiếp nhận',processing:'Đang xử lý',completed:'Đã hoàn tất',cancelled:'Đã hủy yêu cầu'})[row.privacy.state]}</dd></div>
+        </dl>
+        <small>{en?'Only the owner has access to their personal data.':'Chỉ chủ tài khoản được truy cập dữ liệu cá nhân.'}</small>
+      </article>}
       {row.kind==='pin' && session.staff.roles.some(r=>r==='places'||r==='operations'||r==='review') &&
         <PinDiff key={row.version} id={id} version={row.version} ready={allowReview}/>}
       {row.kind==='ranking' && row.sourceCode && <Link to={'/admin/quality?prefix='+row.sourceCode}>{en?'Inspect guide eligibility':'Kiểm tra điều kiện cẩm nang'} · {row.sourceCode}</Link>}
