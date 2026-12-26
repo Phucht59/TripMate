@@ -928,20 +928,26 @@
   "action": "Không suy ra cá nhân hóa đang hoạt động. Cho biết cách chuyển sang đề xuất riêng.",
   "accept": "So hai chế độ chung và cá nhân. Lý do phải lấy từ quyết định xếp hạng thực. Ẩn, hoàn tác, tải lại và mở tab khác cho kết quả nhất quán.",
   "route": "/explore, /search, /explore/read",
-  "area": "Explore, DiscoveryChoices, DiscoveryGrid, ComparePlaces, TravelMap",
+  "area": "Khám phá · Lý do",
   "api": "discovery, account/discovery, places, place-areas",
   "data": "Tùy chọn, ấn bản, địa điểm, nội dung",
   "roles": "Khách, người xem theo tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Chế độ chung tại Hội An nêu Văn hóa. Ưu tiên Ẩm thực đổi lý do và tăng 0,145 điểm so với ứng viên cùng chất lượng không trùng sở thích trong cùng mô hình.",
   "repro": "So hai chế độ chung và cá nhân. Lý do phải lấy từ quyết định xếp hạng thực. Ẩn, hoàn tác, tải lại và mở tab khác cho kết quả nhất quán.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Thay đổi ở tab này không làm mới lựa chọn ở tab khác.",
+  "changes": [
+    "Báo cho các tab đọc lại từ máy chủ. Kiểm ẩn và hoàn tác qua hai tab, tải lại và tài khoản khác."
+  ],
+  "test": "scripts/tm94/explore.mjs · TM-030",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite explore",
+  "evidence": [
+    "discovery/explore.json",
+    "discovery/explore-general.png",
+    "discovery/explore-personal.png"
+  ],
+  "risk": "Không chuyển hồ sơ qua kênh liên tab. Nếu trình duyệt chặn kênh, cần đọc lại.",
+  "commit": "acce7f9f"
 },{
   "id": "TM-031",
   "name": "Lọc mở rộng",
@@ -952,20 +958,26 @@
   "action": "Nói rõ điều kiện mở khóa ngay bên cạnh.",
   "accept": "Kết hợp vùng, gu và loại. Điều khiển bị khóa có giải thích. Áp dụng, bỏ từng điều kiện, Back và tải lại không làm lệch chip, kết quả hay bản đồ.",
   "route": "/explore, /search, /explore/read",
-  "area": "Explore, DiscoveryChoices, DiscoveryGrid, ComparePlaces, TravelMap",
+  "area": "Khám phá · bộ lọc",
   "api": "discovery, account/discovery, places, place-areas",
   "data": "Tùy chọn, ấn bản, địa điểm, nội dung",
   "roles": "Khách, người xem theo tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Hạ Long, địa điểm, Miền Bắc và Thiên nhiên còn 3 mục, giữ đúng ghim qua Back và tải lại. Bỏ từng điều kiện còn 6 địa điểm.",
   "repro": "Kết hợp vùng, gu và loại. Điều khiển bị khóa có giải thích. Áp dụng, bỏ từng điều kiện, Back và tải lại không làm lệch chip, kết quả hay bản đồ.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Bộ nhớ ứng dụng mất khi nạp lại tài liệu.",
+  "changes": [
+    "Khôi phục lựa chọn dùng một lần khi tải lại đúng tài khoản và mục lịch sử. Xác minh lời giải thích khóa sở thích."
+  ],
+  "test": "scripts/tm94/explore.mjs · TM-031",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite explore",
+  "evidence": [
+    "discovery/explore.json",
+    "discovery/explore-filtered.png",
+    "discovery/explore-reloaded.png"
+  ],
+  "risk": "Giới hạn 120 giây và chỉ trong tab. Nếu chặn lưu cục bộ thì về mặc định.",
+  "commit": "acce7f9f"
 },{
   "id": "TM-032",
   "name": "Cẩm nang",
@@ -976,20 +988,27 @@
   "action": "Cho biết phạm vi lọc và khác biệt giữa bài chưa đủ điều kiện và nguồn trống nếu biết chắc.",
   "accept": "Thử kho trống, có cẩm nang hợp lệ, vượt ngân sách và chưa khai chi phí. Mức đúng bằng trần được nhận. Không coi chi phí thiếu là 0. Có xóa lọc và điểm đến thay thế.",
   "route": "/explore, /search, /explore/read",
-  "area": "Explore, DiscoveryChoices, DiscoveryGrid, ComparePlaces, TravelMap",
+  "area": "Khám phá · cẩm nang",
   "api": "discovery, account/discovery, places, place-areas",
   "data": "Tùy chọn, ấn bản, địa điểm, nội dung",
   "roles": "Khách, người xem theo tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Ba cẩm nang có trần lần lượt 1 triệu, 2 triệu và chưa khai. Lọc 1, 2, 5 và 10 triệu được 1, 2, 2, 2 kết quả. Xóa lọc còn 3.",
   "repro": "Thử kho trống, có cẩm nang hợp lệ, vượt ngân sách và chưa khai chi phí. Mức đúng bằng trần được nhận. Không coi chi phí thiếu là 0. Có xóa lọc và điểm đến thay thế.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Giá trị trống đã bị loại đúng nhưng chưa giải thích.",
+  "changes": [
+    "Hiện rõ trần gồm mức bằng, cách xử lý thiếu dữ liệu và đường ra khi trống."
+  ],
+  "test": "scripts/tm94/catalog.mjs · TM-032",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite catalog",
+  "evidence": [
+    "discovery/catalog.json",
+    "discovery/catalog-guides-empty.png",
+    "discovery/catalog-guides-all.png",
+    "discovery/catalog-guides-cap.png"
+  ],
+  "risk": "Dữ liệu thử gắn dải chi phí bằng chính hàm chia khoảng của quy trình chia sẻ chuyến.",
+  "commit": "acce7f9f"
 },{
   "id": "TM-033",
   "name": "Bài viết",
@@ -1000,20 +1019,29 @@
   "action": "Không đồng nhất bài công khai với bài đủ điều kiện vào Khám phá.",
   "accept": "So bài công khai hợp lệ, bài thiếu dữ liệu và bài kín. Chỉ mục đúng quyền, đủ điều kiện mới đi vào nguồn. Gỡ duyệt cập nhật cả danh sách cũ và tìm kiếm.",
   "route": "/explore, /search, /explore/read",
-  "area": "Explore, DiscoveryChoices, DiscoveryGrid, ComparePlaces, TravelMap",
+  "area": "Khám phá · Bài viết",
   "api": "discovery, account/discovery, places, place-areas",
   "data": "Tùy chọn, ấn bản, địa điểm, nội dung",
   "roles": "Khách, người xem theo tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "1 bài công khai đủ thông tin. Không liệt kê bài thiếu, kín và rút quyền. Bài cũ biến mất khi cửa sổ nhận lại tiêu điểm.",
   "repro": "So bài công khai hợp lệ, bài thiếu dữ liệu và bài kín. Chỉ mục đúng quyền, đủ điều kiện mới đi vào nguồn. Gỡ duyệt cập nhật cả danh sách cũ và tìm kiếm.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Hai cửa sổ cùng nhìn thấy có thể không phát sự kiện ẩn trang.",
+  "changes": [
+    "Đọc lại nguồn có bài khi cửa sổ nhận lại tiêu điểm. Giải thích điều kiện đề xuất."
+  ],
+  "test": "scripts/tm94/catalog.mjs · TM-033",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite catalog",
+  "evidence": [
+    "discovery/catalog.json",
+    "discovery/catalog-posts-empty.png",
+    "discovery/catalog-eligible.png",
+    "discovery/catalog-withdrawn.png",
+    "discovery/../before/withdrawn.png",
+    "discovery/supply.json"
+  ],
+  "risk": "Mô phỏng sự kiện cửa sổ. Không cập nhật tức thời khi giữ nguyên cửa sổ trước mặt.",
+  "commit": "acce7f9f"
 },{
   "id": "TM-034",
   "name": "Lỗi tùy chọn",
@@ -1058,20 +1086,27 @@
   "action": "Giữ chuẩn hóa dấu và kết quả nhất quán giữa danh sách và bản đồ.",
   "accept": "Cố định bộ dữ liệu Hạ Long của báo cáo. Hai cách gõ cho cùng 6 ID, thử thêm HOA, khoảng trắng, ký tự tổ hợp và không có kết quả. Không cố định số 6 trong ứng dụng.",
   "route": "/explore, /search, /explore/read",
-  "area": "Explore, DiscoveryChoices, DiscoveryGrid, ComparePlaces, TravelMap",
+  "area": "Tìm địa điểm",
   "api": "discovery, account/discovery, places, place-areas",
   "data": "Tùy chọn, ấn bản, địa điểm, nội dung",
   "roles": "Khách, người xem theo tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Cùng 6 ID Hạ Long cho không dấu, có dấu, hoa, khoảng trắng và dấu tổ hợp. Chuỗi không khớp có 0 thẻ.",
   "repro": "Cố định bộ dữ liệu Hạ Long của báo cáo. Hai cách gõ cho cùng 6 ID, thử thêm HOA, khoảng trắng, ký tự tổ hợp và không có kết quả. Không cố định số 6 trong ứng dụng.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Chuẩn hóa đã đúng trong bộ dữ liệu hiện có.",
+  "changes": [
+    "Thêm đối chứng từng ID và số ghim, giữ chuẩn hóa sẵn có."
+  ],
+  "test": "scripts/tm94/explore.mjs · TM-035",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite explore",
+  "evidence": [
+    "discovery/explore.json",
+    "discovery/explore-halong.png",
+    "discovery/explore-no-match.png",
+    "discovery/map.json"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "acce7f9f"
 },{
   "id": "TM-036",
   "name": "So sánh",
@@ -1082,20 +1117,26 @@
   "action": "Với điểm trên biển nên nhắc kiểm tra tuyến tàu, tránh suy ra thời gian chạy xe.",
   "accept": "Thay điểm mỗi bên, không cho chọn trùng. Với tọa độ gốc kiểm xấp xỉ 11,9 và 11,7 km. Ghi rõ là đường thẳng, không quy đổi thành thời gian chạy xe.",
   "route": "/explore, /search, /explore/read",
-  "area": "Explore, DiscoveryChoices, DiscoveryGrid, ComparePlaces, TravelMap",
+  "area": "So sánh",
   "api": "discovery, account/discovery, places, place-areas",
   "data": "Tùy chọn, ấn bản, địa điểm, nội dung",
   "roles": "Khách, người xem theo tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Vịnh đến bảo tàng 11,9 km. Đổi sang Hang Sửng Sốt còn 11,7 km. Không chọn trùng ở cả hai bên.",
   "repro": "Thay điểm mỗi bên, không cho chọn trùng. Với tọa độ gốc kiểm xấp xỉ 11,9 và 11,7 km. Ghi rõ là đường thẳng, không quy đổi thành thời gian chạy xe.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Chưa nhắc kiểm tra bến khi khoảng cách đường thẳng đi qua mặt nước.",
+  "changes": [
+    "Thêm lời nhắc có điều kiện, không suy ra thời gian lái xe."
+  ],
+  "test": "scripts/tm94/explore.mjs · TM-036",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite explore",
+  "evidence": [
+    "discovery/explore.json",
+    "discovery/explore-bay.png",
+    "discovery/explore-cave.png"
+  ],
+  "risk": "Nhắc theo tên, loại và vùng, không khẳng định có tuyến tàu.",
+  "commit": "acce7f9f"
 },{
   "id": "TM-037",
   "name": "Bản đồ",
@@ -1106,20 +1147,28 @@
   "action": "Thẻ điểm dưới nằm sát mép màn hình thấp. Kiểm thử khi tăng cỡ chữ.",
   "accept": "Duyệt trước/sau, zoom, mở cụm, tìm trong vùng, trở về tổng quan rồi Back. Ghim đang chọn, số thứ tự, thẻ lưu và danh sách cùng một ID. Thao tác được khi dịch vụ bản đồ lỗi.",
   "route": "/explore, /search, /explore/read",
-  "area": "Explore, DiscoveryChoices, DiscoveryGrid, ComparePlaces, TravelMap",
+  "area": "Bản đồ · duyệt",
   "api": "discovery, account/discovery, places, place-areas",
   "data": "Tùy chọn, ấn bản, địa điểm, nội dung",
   "roles": "Khách, người xem theo tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Khi nền lỗi vẫn đổi từ Vịnh sang bảo tàng, lưu đúng ID, trở lại, thử lại, mở cụm và lọc còn 2 điểm. Back giữ Cửa Hang Luồn.",
   "repro": "Duyệt trước/sau, zoom, mở cụm, tìm trong vùng, trở về tổng quan rồi Back. Ghim đang chọn, số thứ tự, thẻ lưu và danh sách cùng một ID. Thao tác được khi dịch vụ bản đồ lỗi.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Tách nền bản đồ và thông tin ghim đã có hiệu lực.",
+  "changes": [
+    "Kiểm link, số thứ tự, dòng được chọn, ghim và thao tác lưu kể cả lúc lỗi 503 và cỡ chữ 125%."
+  ],
+  "test": "scripts/tm94/map.mjs · TM-037",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite map",
+  "evidence": [
+    "discovery/map.json",
+    "discovery/map-fallback.png",
+    "discovery/map-overview.png",
+    "discovery/map-zoom.png",
+    "discovery/map-large-type.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "acce7f9f"
 },{
   "id": "TM-038",
   "name": "Bản đồ web hẹp",
@@ -1130,20 +1179,31 @@
   "action": "Đảm bảo cuộn được mục cuối lên trên thanh và vùng bàn phím.",
   "accept": "Kéo hoặc dùng nút mở rộng danh sách. Cuộn tới cuối, đổi hướng, chọn ghim, bật bàn phím. Điểm cuối, thao tác lưu và thêm luôn tiếp cận được.",
   "route": "/explore, /search, /explore/read",
-  "area": "Explore, DiscoveryChoices, DiscoveryGrid, ComparePlaces, TravelMap",
+  "area": "Bản đồ hẹp",
   "api": "discovery, account/discovery, places, place-areas",
   "data": "Tùy chọn, ấn bản, địa điểm, nội dung",
   "roles": "Khách, người xem theo tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Đến điểm cuối 20/20 và bấm được lưu, thêm khi thu chiều cao còn 495 px. Xoay ngang vẫn chạm được lưu ở dòng cuối.",
   "repro": "Kéo hoặc dùng nút mở rộng danh sách. Cuộn tới cuối, đổi hướng, chọn ghim, bật bàn phím. Điểm cuối, thao tác lưu và thêm luôn tiếp cận được.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Thanh dưới đè vùng mở rộng phía trên bàn phím. Thẻ không có ảnh chiếm nhiều chiều cao.",
+  "changes": [
+    "Ẩn thanh khi đang nhập ở màn hình thấp và thu nhỏ thẻ chữ trong danh sách."
+  ],
+  "test": "scripts/tm94/map.mjs · TM-038",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite map",
+  "evidence": [
+    "discovery/map.json",
+    "discovery/../before/map-end.png",
+    "discovery/../before/map-keyboard.png",
+    "discovery/map-compact.png",
+    "discovery/map-end.png",
+    "discovery/map-wide.png",
+    "discovery/map-keyboard.png",
+    "discovery/map-last-keyboard.png"
+  ],
+  "risk": "Mô phỏng thay đổi chiều cao và focus trên Edge, chưa chạy bàn phím iOS thật.",
+  "commit": "acce7f9f"
 },{
   "id": "TM-039",
   "name": "Thêm từ bản đồ",

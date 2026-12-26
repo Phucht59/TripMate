@@ -1,0 +1,82 @@
+{
+  "suite": "map",
+  "base": "05d3503e1bca82cb7137ba0d9e501ee0b91c5665",
+  "date": "2026-12-26T17:09:00.963Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-037",
+      "first": "ha-long",
+      "next": "vn-bao-tang-quang-ninh",
+      "saved": "vn-bao-tang-quang-ninh",
+      "failedBackground": true,
+      "retried": true,
+      "cluster": true,
+      "subset": 2,
+      "back": "vn-cua-hang-luon",
+      "enlarged": [
+        {
+          "y": 565,
+          "h": 52,
+          "visible": true
+        },
+        {
+          "y": 565,
+          "h": 44,
+          "visible": true
+        },
+        {
+          "y": 565,
+          "h": 44,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "TM-038",
+      "lastId": "vn-bai-bien-nha-trang",
+      "lastPortrait": {
+        "y": 530,
+        "h": 44,
+        "visible": true,
+        "rowSave": {
+          "y": 530,
+          "h": 44,
+          "visible": true
+        }
+      },
+      "lastLandscape": {
+        "y": 293,
+        "h": 44,
+        "visible": true,
+        "rowSave": {
+          "y": 148,
+          "h": 44,
+          "visible": true
+        }
+      },
+      "lastKeyboard": {
+        "y": 200,
+        "h": 44,
+        "visible": true,
+        "rowSave": {
+          "y": 200,
+          "h": 44,
+          "visible": true
+        }
+      },
+      "keyboard": [
+        {
+          "y": 200,
+          "h": 44,
+          "visible": true
+        },
+        {
+          "y": 200,
+          "h": 44,
+          "visible": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "suite": "catalog",
+  "base": "05d3503e1bca82cb7137ba0d9e501ee0b91c5665",
+  "date": "2026-12-26T17:07:06.024Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-032",
+      "empty": true,
+      "alternative": true,
+      "range": [
+        1000000,
+        2000000,
+        null
+      ],
+      "counts": [
+        1,
+        2,
+        2,
+        2,
+        3
+      ],
+      "cleared": true
+    },
+    {
+      "id": "TM-033",
+      "empty": true,
+      "alternative": true,
+      "valid": 1,
+      "thin": 0,
+      "private": 0,
+      "withdrawn": 0,
+      "queries": 3,
+      "oldTab": "simulated window focus"
+    }
+  ]
+}
