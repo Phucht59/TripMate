@@ -108,7 +108,7 @@ export const simulatedGuide={title:'[Mô phỏng] Từ Huế đến Hội An',de
     summary:'Sáng đi bộ trong Đại Nội Huế lúc 8h, ghé chùa Thiên Mụ rồi dành hôm sau cho phố cổ Hội An.',
     tips:'Nên nghỉ trưa giữa hai điểm và hỏi giá xe trước khi đi, dự trù 40k ăn sáng.',visibility:'public',
     itinerary:[{label:'Ngày 1',placeIds:['dai-noi','thien-mu']},{label:'Ngày 2',placeIds:['hoi-an']}]};
-export async function supply({p,report,login,db,shot,wait}){
+export async function supply({p,report,login,db,shot,wait,inspectPage}){
   p.setDefaultTimeout(12000);
   const writer=await login(1);
   const create=async (kind,payload)=>{
@@ -139,6 +139,7 @@ export async function supply({p,report,login,db,shot,wait}){
   const grid=p.locator('.tm-moment');
   const state=()=>grid.evaluateAll(els=>els.map(el=>el.dataset.result));
   const served=new Set(),seen=new Set();
+  let earlierCovers=[];
   for(let i=0;i<4;i++){
     if(i===1)await p.getByRole('button',{name:'Xem thêm gợi ý'}).click();
     if(i>=2)await p.getByRole('button',{name:'Làm mới gợi ý'}).click();
@@ -159,6 +160,17 @@ export async function supply({p,report,login,db,shot,wait}){
     await p.waitForFunction(({start,id})=>document.querySelectorAll('.tm-moment')[start]?.dataset.result===id,
       {start,id:cards[0].kind+'-'+cards[0].id});
     assert.deepEqual((await state()).slice(start),cards.map(c=>c.kind+'-'+c.id));
+    // A shared pin illustration is a fallback asset. Check what was actually
+    // rendered, including guide covers, and keep the catalog photo invariant.
+    const visibleCovers=await grid.evaluateAll(els=>els.map(el=>el.querySelector('.tm-moment-photo img')?.getAttribute('src')??null));
+    if(start)assert.deepEqual(visibleCovers.slice(0,start),earlierCovers);
+    earlierCovers=visibleCovers;
+    assert.equal(new Set(visibleCovers.filter(Boolean)).size,visibleCovers.filter(Boolean).length);
+    for(const [n,card] of cards.entries()){
+      if(card.image && !card.image.startsWith('/assets/pins/'))card.catalogImage=card.image;
+      card.image=visibleCovers[n+start]??undefined;
+    }
+    if(inspectPage)await inspectPage({i,items,res,reader,start,grid,stats,rows});
     if(!i)await shot('first');
     for(let k=0;k<cards.length;k++){
       const el=grid.nth(start+k);
@@ -186,8 +198,10 @@ export async function supply({p,report,login,db,shot,wait}){
     }
   }
   const first=log.pages[0],pair=log.pages.slice(0,2).flatMap(r=>r.cards);
-  log.eligible=37+rows.length+1;
+  const {editorial}=await import('../../services/api/src/disc/feed.ts');
+  log.eligible=editorial({session:seed}).size+rows.length+1;
   assert(first.topics>=4 && first.places>=4 && first.sources===3 && first.maxAuthor<=2 && first.maxPlace<=3 && !first.adjacent.length);
+  assert.equal(unique(pair,'catalogImage'),pair.filter(c=>c.catalogImage).length);
   assert.equal(unique(pair,'id'),40);assert.equal(unique(pair,'image'),pair.filter(c=>c.image).length);
   assert(log.pages.every(r=>r.seen.length===20 && r.maxPlace<=3 && r.maxAuthor<=2));
   assert(log.pages.slice(2).every(r=>r.vsAll>=12 && r.vsSeen>=12));
@@ -200,14 +214,27 @@ export async function supply({p,report,login,db,shot,wait}){
   };
   const bread=await search('bánh mì');
   log.bread={before:bread};
-  const postId=await create('post',{kind:'status',body:'Bánh mì Hội An cho chuyến đi sớm. Mình ghé lúc 6h, nên hỏi nhân trước khi đặt để có phần chay.',visibility:'public',placeIds:['hoi-an'],mediaIds:[],guideId:null});
+  const postId=await create('post',{kind:'status',body:'Bánh mì Hội An cho chuyến đi sớm. Mình ghé lúc 6h, nên hỏi nhân trước khi đặt để có phần chay và xin để riêng rau khi mang theo.',visibility:'public',placeIds:['hoi-an'],mediaIds:[],guideId:null});
   for(const q of ['banh mi','bánh mì']){
     const after=await search(q);log.bread[q]=after;
     console.log('Bread',q,after);assert(after.includes('post-'+postId));
-    assert(after.indexOf('post-'+postId)<after.indexOf('place-hoi-an'));
-    await p.locator('.tm-mention').first().waitFor();
+    const match=p.locator('[data-result="place-hoi-an"]');
+    if(await match.locator('.tm-mention').count())assert(after.indexOf('post-'+postId)<after.indexOf('place-hoi-an'));
+    else assert.equal(await match.locator('a').first().getAttribute('href'),'/places/hoi-an?note=banh-mi');
   }
   await shot('bread');
+  // Bánh mì now has a dedicated article. Preserve the former incidental-mention
+  // regression with two expressions found only in the body of those articles.
+  log.incidental=[];
+  for(const q of ['rau','mang theo']){
+    const after=await search(q);
+    assert(after.includes('post-'+postId));
+    assert(after.includes('place-hoi-an'));
+    assert(after.indexOf('post-'+postId)<after.indexOf('place-hoi-an'));
+    await p.locator('[data-result="place-hoi-an"] .tm-mention').first().waitFor();
+    log.incidental.push({q,post:after.indexOf('post-'+postId),mention:after.indexOf('place-hoi-an')});
+  }
+  await shot('mention');
   await call(writer,'/v1/posts/'+postId,{operationId:key(),baseRevision:0,visibility:'private',body:'Rút khỏi bảng chung'},'PATCH');
   assert(!(await search('banh mi')).includes('post-'+postId));
   log.bread.revoked=true;

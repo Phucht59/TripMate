@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([ValidateSet('baseline','community','reliability','today','navigation','discovery','trips','guides','shell','keyboard','social','photos','daily','costs','composer','drafts','story','publishing','groups','admin')][string]$Suite='reliability',[switch]$ReuseWeb)
+param([ValidateSet('baseline','community','reliability','today','navigation','discovery','trips','guides','shell','keyboard','social','photos','daily','costs','composer','drafts','story','publishing','groups','supply','routes','explore','catalog','atlas','admin')][string]$Suite='reliability',[switch]$ReuseWeb)
 $ErrorActionPreference='Stop'
 $env:TRIPMATE_TM94=$Suite
 $env:TRIPMATE_RELEASE=git rev-parse --short=10 HEAD

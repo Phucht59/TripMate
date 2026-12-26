@@ -26,7 +26,15 @@ export async function route({p,report,shot,wait,db,login}){
     await Promise.all([p.waitForResponse(r=>r.url().includes('/v1/discovery?')&&r.url().includes('round=1')),button('Làm mới gợi ý').click()]);
     await p.locator('.tm-moment').first().waitFor();
     const link=p.locator('.tm-moment a[href="/places/'+place+'?note='+id+'"]');
-    if(!await link.count())await button('Xem thêm gợi ý').click();
+    // The expanded catalog can put the requested idea beyond the second page.
+    const more=button('Xem thêm gợi ý');
+    for(let page=0;page<20&&!await link.count()&&await more.count();page++){
+      const before=await p.locator('.tm-moment').count();
+      await more.click();
+      await p.waitForFunction(n=>document.querySelectorAll('.tm-moment').length>n||
+        ![...document.querySelectorAll('button')].some(b=>b.innerText==='Xem thêm gợi ý'),before);
+      await wait(120);
+    }
     await link.evaluate(a=>a.scrollIntoView({block:'center',behavior:'instant'}));
     await wait(1100);await shot(prefix+'choice');
     await link.click();
@@ -166,7 +174,10 @@ async function rollback({db,reader,report,path}){
       if(flag==='TRIPMATE_DISC')assert(!enabled());
       else{
         const {items}=await serve(db,uid,{session:'roll-'+flag.replaceAll('_','-')});
-        assert.equal(items.length,flag===flags[0]?9:20);
+        if(flag===flags[0]){
+          assert.ok(items.length>=9 && items.length<=20);
+          assert.ok(!items.some(item=>item.kind==='place'&&item.value.match?.revision));
+        }else assert.equal(items.length,20);
       }
       assert(resolveEditorial(sample));
       assert.deepEqual(await snapshot(),baseline);

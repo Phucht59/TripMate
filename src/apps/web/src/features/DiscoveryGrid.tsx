@@ -114,7 +114,9 @@ export function DiscoveryGrid(props:Props) {
   if(feature.length<2)feature.length=0;
   const cards:Item[] = props.suggestions ? props.suggestions.filter(s=>s.kind!=='place'||!feature.includes(s.value)):
     arrange({...props,places:props.places.filter(item=>!feature.includes(item))});
-  const covers = new Set([...albumCovers,...props.places.map(place=>place.photo)]);
+  // Claim each cover once in reading order, including shared category illustrations.
+  // Appending another page must not remove a guide cover already on screen.
+  const covers = new Set([...albumCovers,...feature.map(place=>place.photo)]);
   if (!cards.length) return null;
   const single=props.places.length===1 && props.searching;
   const destination=single && cards.length===1 && !props.pin && !props.places[0].match?props.places[0]:undefined;
@@ -124,12 +126,14 @@ export function DiscoveryGrid(props:Props) {
     {offer && feature[0]?.id===offer.anchor && plan}
     <div className="tm-moments" data-edition={editionUI} data-lookup={props.searching && !props.suggestions || undefined} data-opening={openingStory && !!props.suggestions} data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
     {cards.map((card,index)=>{
-      const cover = card.kind==='guide' ? card.value.cover : null;
+      const place=card.kind==='place'?card.value:undefined;
+      const thumbnail=place?.feature && place.feature.noteId===place.match?.id?place.feature.thumbnail:undefined;
+      const cover=card.kind==='guide'?card.value.cover:place?.match
+        ? place.match.photoSrc??thumbnail?.replace('-thumb.webp','.webp') : place?.photo;
       const unique = cover && !covers.has(cover) ? cover : undefined;
       if (unique) covers.add(unique);
       return <Moment suggestion={props.suggestions?card as Suggestion:undefined} explain={props.explain} reason={props.reasons?.get(card.kind+'-'+card.value.id)} key={card.kind+':'+(props.suggestions?(card as Suggestion).id:card.value.id)} card={card} query={props.query} cover={unique} index={index}
         plan={offer?.anchor===card.value.id && card.kind==='place' && !card.value.match?plan:null}
-        albumCovers={albumCovers}
         active={props.pin===card.value.id} add={single ? props.add : undefined} focus={props.focusPin} denied={props.reloadPosts}/>;
     })}
     {suggestion && destination && <aside className="tm-only-tip">
@@ -148,8 +152,8 @@ const topicIcons:Record<string,typeof Compass>={
   'Ẩm thực':Utensils,'Cà phê':Coffee,'Đi bộ':Footprints,'Văn hóa':Landmark,'Thiên nhiên':Trees,
   'Biển đảo':Waves,'Lưu trú':BedDouble,'Nhiếp ảnh':Camera,'Đi nhóm':Users,'Đi tự túc':Compass
 };
-function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,denied,cover,add,albumCovers}:{
-  plan:React.ReactNode;albumCovers:Set<string>;
+function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,denied,cover,add}:{
+  plan:React.ReactNode;
   suggestion?:Suggestion;explain?:Props['explain'];reason?:string;card:Item;query:string;index:number;active:boolean;focus:(id:string)=>void;denied:()=>void;cover?:string;add?:(place:CatalogPlace)=>void;
 }) {
   const t = useTranslate();
@@ -168,14 +172,13 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
     .find(text=>text && matchesSearch(query,text));
   const {tile,visible}=useNearTile(!!media);
   const [failed,setFailed]=useState('');
-  const thumbnail=place?.feature && place.feature.noteId===place.match?.id?place.feature.thumbnail:undefined;
   const [saving,showSave]=useState(false);
   const signedIn=useSession(session=>session.verified && !!session.user);
   const note=place?.match;
   const TopicIcon=topicIcons[note?.topic??'']??Compass;
-  const photo=place?.match ? place.match.photoSrc??thumbnail?.replace('-thumb.webp','.webp') : place?.photo || cover;
+  const photo=cover;
   const [w,h]=dimensions[photo??'']??[];
-  const showPhoto=!!photo && failed!==photo && !albumCovers.has(photo);
+  const showPhoto=!!photo && failed!==photo;
   const by=guide?.author ?? post?.author;
   const label=(!query && note?.idea) || place?.match?.subject || place?.name || guide?.title || (post && photoCaption(post).text) || post?.location || post?.placeHints?.[0]?.name || t('Xem ảnh');
   const scope=post && (post.groupId || post.visibility!=='public')
