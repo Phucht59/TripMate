@@ -7,6 +7,7 @@ import { useTranslate } from '@/lib/language';
 import type { Stop, TripMutation, TripResult } from './journey';
 import { ClockNotice } from './SlotNotice';
 
+const calendarDate=(iso:string)=>iso.split('-').reverse().join('/');
 type Change=Extract<TripMutation,{action:'copy-day'|'arrange-day'}>;
 export type DayDraft={copy:boolean;day:Stop[];revision:number};
 export function ArrangeDay({draft,data,close,save}:{
@@ -117,12 +118,12 @@ export function ArrangeDay({draft,data,close,save}:{
       </button>
     </>}>
     {stale?<p role="alert">{t('Lịch trình đã thay đổi. Đóng và mở lại để kiểm tra.')}</p>:<>
-      <strong>{t('Ngày')} {source}{day[0].date && ' · '+day[0].date} · {day.length} {t('hoạt động')}</strong>
+      <strong>{t('Ngày')} {source}{day[0].date && ' · '+calendarDate(day[0].date)} · {day.length} {t('hoạt động')}</strong>
       {copy?<div className="tm-form">
         <label>{t('Sao chép sang ngày thứ')}<input type="number" inputMode="numeric" min={1} max={limit}
           value={target} disabled={saving} onChange={e=>{setTarget(e.target.value);reset();}}/></label>
         {invalid?<small role="alert">{t('Chọn một ngày khác trong chuyến.')} (1–{limit})</small>:
-          <strong>{t('Ngày')} {target}{date && ' · '+date}</strong>}
+          <strong>{t('Ngày')} {target}{date && ' · '+calendarDate(date)}</strong>}
         {overflow && <small role="alert">{t('Chuyến đi có tối đa 250 hoạt động.')}</small>}
         <small>{t('Thêm vào lịch chung, giữ hoạt động đã có. Không sao chép khóa giờ, giờ mở cửa, ảnh, ghi chú hoặc lượt ghé.')}</small>
       </div>:<p>{t('Kéo hoặc dùng mũi tên để đổi vị trí. Giờ và phương tiện ở lại từng khung. Kiểm tra lại thời gian di chuyển.')}</p>}

@@ -126,9 +126,9 @@ function SuggestedAuthor({ post }: { post: Post }) {
     </Link>
     <button type="button" className="tm-button" disabled={follow.pending}
       aria-label={t('Theo dõi')+' @'+handle} onClick={()=>void follow.run(undefined)}>
-      <Plus size={16} aria-hidden="true"/>{t('Theo dõi')}
+      {t('Theo dõi')}
     </button>
-    <Link to={'/posts/'+post.id}>{photoCaption(post).text.trim() || post.location || t('Mở bài viết')}</Link>
+    <Link to={'/posts/'+post.id} className="tm-author-sample"><span>{photoCaption(post).text.trim() || post.location || t('Mở bài viết')}</span><ChevronRight size={15} aria-hidden="true"/></Link>
     <Message error={follow.error}/>
   </article>;
 }
@@ -136,6 +136,9 @@ function SuggestedAuthor({ post }: { post: Post }) {
 function FollowingDiscovery({emptyFeed}: {emptyFeed: boolean}) {
   const t = useTranslate();
   const watch = useQuestionList();
+  // Keep links from a question above suggestions. Expanding in place must not
+  // move the button out from under the reader when the URL changes.
+  const [fromQuestion] = useState(watch.open);
   // Both empty states share one authorized read, including subsequent pages.
   const publicFeed = usePaged<Post>(emptyFeed || watch.empty ? '/v1/community?mode=for-you' : null, 'checked');
   const withdrawn = useWorkspace(state => state.withdrawnPosts);
@@ -160,20 +163,32 @@ function FollowingDiscovery({emptyFeed}: {emptyFeed: boolean}) {
     {(seekingAuthors || seekingQuestions) && !pages.searching && !pages.failure &&
       <More cursor={publicFeed.cursor} pending={publicFeed.more.pending} onMore={pages.next}/>}
   </>;
+  const watched = <WatchedQuestions watch={watch} suggestions={pages.denied ? [] : questions}/>;
   return <>
-    <WatchedQuestions watch={watch} suggestions={pages.denied ? [] : questions}/>
-    {watch.empty && status}
+    {fromQuestion && watched}
     {emptyFeed && <section className="tm-discover-authors">
-      <h2>{t('Tìm bạn đường')}</h2>
-      <p>{t('Chưa có bài viết từ người bạn theo dõi.')}</p>
+      <header className="tm-follow-intro">
+        <div><h2>{t('Gợi ý theo dõi')}</h2><p>{t('Chưa có bài viết từ người bạn theo dõi.')}</p></div>
+        <svg aria-hidden="true" viewBox="0 0 104 74" width="94" height="68" fill="none">
+          <circle cx="72" cy="32" r="30" fill="var(--tm-accent-soft)"/>
+          <path d="M3 64C23 65 44 48 30 43S24 79 61 43" stroke="var(--tm-teal)" strokeWidth="2" strokeLinecap="round" strokeDasharray="3 5"/>
+          <path d="M44 27 96 7 75 54 66 34Z" fill="#ff8958"/>
+          <path d="M66 34 96 7 61 31V47Z" fill="#ffefd9"/>
+          <path d="M61 31 44 27 96 7ZM66 34 70 43 61 47Z" fill="#bf421c"/>
+        </svg>
+      </header>
       {!watch.empty && status}
       {!pages.denied && Array.from(authors.values(),post=><SuggestedAuthor key={post.author.handle} post={post}/>)}
       <div className="tm-actions">
-        <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')}</Link>
-        <Link className="tm-inline-action" to="/community?feed=groups">{t('Xem bài trong nhóm')}</Link>
-        <Link className="tm-inline-action" to="/explore">{t('Khám phá địa điểm')}</Link>
+        <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')} <ChevronRight size={16} aria-hidden="true"/></Link>
+        {!authors.size && <>
+          <Link className="tm-inline-action" to="/community?feed=groups">{t('Xem bài trong nhóm')}</Link>
+          <Link className="tm-inline-action" to="/explore">{t('Khám phá địa điểm')}</Link>
+        </>}
       </div>
     </section>}
+    {!fromQuestion && watched}
+    {watch.empty && status}
   </>;
 }
 
@@ -1012,7 +1027,7 @@ export function CommunityPage() {
       {!pages.searching && !pages.failure && <More cursor={feed.cursor} pending={feed.more.pending} onMore={pages.next} />}
     </div>
   </section>;
-  return <section className="tm-screen tm-feed-page">
+  return <section className="tm-screen tm-feed-page" data-following={!groups && mode==='following'}>
     <header className="tm-page-header tm-community-header">
       <h1>{t("Cộng đồng")}</h1>{state?.blocked && <p role="status">{t("Đã chặn người dùng.")} <Link to="/settings/privacy#blocks">{t('Danh sách đã chặn')}</Link></p>}
       <div className="tm-page-tabs" role="group" aria-label={t("Nguồn bài viết")} data-source={groups ? 2 : mode==='following' ? 1 : 0}>
@@ -1074,7 +1089,7 @@ export function CommunityPage() {
           </section>}
         {!pages.denied && feed.items.map((item, index) => <div key={item.id} className="tm-feed-entry">
           <FeedPost placePreview={taggedPlaces.loading ? 'pending' : 'ready'} feedRefresh={refreshFeed} item={item} places={taggedPlaces.data?.items ?? noPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
-          {index === 0 && user && !hasDraft && !restoring && !draftGroup &&
+          {mode==='for-you' && index === 0 && user && !hasDraft && !restoring && !draftGroup &&
             <button type="button" className="tm-daily-question" onClick={()=>open('status',false,true)}>
               <span><small>{t('Chuyện hôm nay')}</small><strong>{question}</strong></span>
               <Pencil size={19} aria-hidden="true"/>

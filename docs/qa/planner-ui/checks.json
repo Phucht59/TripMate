@@ -1,0 +1,95 @@
+{
+  "base": "f1a0416efdfc879471f53115418e972d45e408ea",
+  "before": "2026-12-26T19:30:52.997Z",
+  "after": "2026-12-26T19:49:24.338Z",
+  "edge": "159.0.4402.78",
+  "screens": 38,
+  "compared": 32,
+  "matrix": 120,
+  "webTests": 228,
+  "viewer": 68,
+  "suites": [
+    {
+      "name": "shell",
+      "date": "2026-12-26T19:33:00.116Z",
+      "checks": [
+        "TM-001",
+        "TM-003",
+        "TM-006",
+        "TM-007",
+        "TM-005",
+        "TM-002"
+      ],
+      "ok": true
+    },
+    {
+      "name": "community",
+      "date": "2026-12-26T19:34:12.176Z",
+      "checks": [
+        "TM-012"
+      ],
+      "ok": true
+    },
+    {
+      "name": "design",
+      "date": "2026-12-26T19:34:44.518Z",
+      "checks": [],
+      "ok": true
+    },
+    {
+      "name": "planner",
+      "date": "2026-12-26T19:41:28.194Z",
+      "checks": [
+        "TM-052",
+        "TM-053"
+      ],
+      "ok": true
+    },
+    {
+      "name": "activities",
+      "date": "2026-12-26T19:42:02.545Z",
+      "checks": [
+        "TM-057",
+        "TM-058"
+      ],
+      "ok": true
+    },
+    {
+      "name": "legs",
+      "date": "2026-12-26T19:42:38.772Z",
+      "checks": [
+        "TM-054",
+        "TM-055"
+      ],
+      "ok": true
+    },
+    {
+      "name": "delay",
+      "date": "2026-12-26T19:43:15.392Z",
+      "checks": [
+        "TM-056"
+      ],
+      "ok": true
+    },
+    {
+      "name": "preferences",
+      "date": "2026-12-26T19:43:47.547Z",
+      "checks": [
+        "TM-091"
+      ],
+      "ok": true
+    },
+    {
+      "name": "itinerary",
+      "date": "2026-12-26T19:49:24.338Z",
+      "checks": [],
+      "ok": true
+    },
+    {
+      "name": "matrix",
+      "date": "2026-12-26T19:50:24.842Z",
+      "checks": [],
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,268 @@
+/* The activity sheet and the desktop inspector share a form. Keep their
+   scroll containers, keyboard accommodation and save bars independent. */
+:is(.tm-plan-inspector-sheet, .tm-planner-inspector) {
+  --activity-inset: clamp(10px, 3vw, 16px);
+  --activity-line: color-mix(in srgb, var(--tm-ink-primary) 10%, transparent);
+  --activity-field: color-mix(in srgb, var(--tm-ink-primary) 5%, var(--tm-panel));
+}
+.tm-main .tm-planner-columns .tm-card.tm-planner-inspector {
+  background: var(--tm-panel);
+  border: 1px solid var(--activity-line);
+  border-radius: 22px;
+  box-shadow: var(--tm-depth);
+}
+.tm-main .tm-planner-inspector > :is(header, footer) {
+  padding: 10px var(--activity-inset);
+  border-color: var(--activity-line);
+  background: var(--tm-panel);
+}
+.tm-planner-inspector > header h3,
+.tm-dialog.tm-plan-inspector-sheet .tm-dialog-header h2 {
+  font-size: 1.18rem;
+  font-weight: 690;
+  line-height: 1.28;
+  letter-spacing: -.032em;
+}
+.tm-main .tm-planner-inspector .tm-plan-form-area,
+.tm-dialog.tm-plan-inspector-sheet .tm-dialog-body {
+  background: var(--tm-paper);
+  padding-inline: var(--activity-inset);
+  overscroll-behavior: contain;
+}
+.tm-main .tm-planner-inspector .tm-plan-form-area { padding-block: 12px; }
+.tm-planner-inspector > header .tm-icon-button,
+.tm-plan-inspector-sheet .tm-dialog-header .tm-icon-button {
+  background: radial-gradient(circle, var(--activity-field) 16px, transparent 17px);
+  color: var(--tm-ink-primary);
+  flex-shrink: 0;
+}
+.tm-main .tm-plan-form-area form.tm-form.tm-activity-note,
+.tm-plan-inspector-sheet .tm-dialog-body form.tm-form.tm-activity-note {
+  container: activity-editor / inline-size;
+  gap: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--tm-ink-primary);
+  overflow-wrap: anywhere;
+}
+.tm-form.tm-activity-note > :is(.tm-writing-title, .tm-slot-editor, .tm-stop-field, .tm-visit-fields, .tm-priority-choice) {
+  margin: 0;
+  border: 0;
+  background: var(--tm-panel);
+  padding-inline: var(--activity-inset);
+  min-width: 0;
+}
+.tm-form.tm-activity-note > :is(.tm-writing-title, .tm-slot-editor) {
+  border-radius: 18px;
+  margin-bottom: 12px;
+}
+.tm-form.tm-activity-note > .tm-writing-title {
+  padding-block: 10px 4px;
+  font-weight: 600;
+}
+.tm-form.tm-activity-note > .tm-writing-title:focus-within {
+  box-shadow: inset 0 0 0 2px var(--tm-accent-ink);
+}
+:is(.tm-plan-inspector-sheet, .tm-planner-inspector) .tm-form.tm-activity-note label.tm-writing-title input[required] {
+  border: 0;
+  padding: 4px 0 6px;
+  min-block-size: 44px;
+  font-size: clamp(1.18rem, 5.5cqi, 1.38rem);
+  font-weight: 660;
+  line-height: 1.25;
+  letter-spacing: -.026em;
+  box-shadow: none;
+}
+
+.tm-form.tm-activity-note label.tm-writing-title input:not(:focus) {
+  text-overflow: ellipsis;
+}
+
+/* Preserve the native time input, including its empty-value overlay. */
+.tm-form.tm-activity-note .tm-slot-editor .tm-slot-date {
+  font-size: .95rem;
+  font-weight: 640;
+  min-height: 48px;
+  text-align: left;
+}
+.tm-form.tm-activity-note .tm-slot-editor .tm-slot-date span:last-child {
+  font-weight: 600;
+  flex: none;
+}
+.tm-form.tm-activity-note .tm-slot-time {
+  gap: 6px;
+  padding-block: 6px;
+  border-color: var(--activity-line);
+}
+.tm-form.tm-activity-note .tm-slot-time label {
+  color: var(--tm-ink-primary);
+  font-size: .9rem;
+  font-weight: 560;
+  min-width: 0;
+}
+.tm-form.tm-activity-note .tm-slot-time button {
+  padding-inline: 10px;
+  background: var(--tm-accent-soft);
+  border-radius: 13px;
+  font-weight: 600;
+}
+.tm-form.tm-activity-note .tm-slot-editor [role=group] button {
+  background: var(--activity-field);
+  color: var(--tm-ink-primary);
+  border-radius: 13px;
+}
+.tm-form.tm-activity-note .tm-slot-editor [role=group] button[aria-pressed=true] {
+  color: var(--tm-on-accent);
+  background: var(--tm-accent);
+  font-weight: 630;
+}
+.tm-form.tm-activity-note .tm-slot-editor ol {
+  gap: 2px;
+  margin-block: 0 10px;
+  color: var(--tm-ink-secondary);
+  font-size: .875rem;
+  line-height: 1.38;
+}
+.tm-form.tm-activity-note .tm-slot-editor li { padding: 7px 10px; }
+.tm-form.tm-activity-note .tm-slot-editor time { font-weight: 600; }
+.tm-form.tm-activity-note .tm-slot-editor li[data-preview=true] {
+  color: var(--tm-teal);
+  background: var(--tm-lagoon);
+  border-radius: 12px;
+}
+.tm-form.tm-activity-note > :is(.tm-overnight, .tm-locked-notice, [role=alert]),
+.tm-form.tm-activity-note .tm-visit-fields > small:is([role=status],[role=alert]) {
+  display: block;
+  padding: 9px 12px;
+  background: var(--tm-accent-soft);
+  color: var(--tm-accent-ink);
+  margin-bottom: 10px;
+  border-radius: 13px;
+  font-size: .875rem;
+  line-height: 1.4;
+}
+
+/* One group for location, priority, visit duration and notes. */
+.tm-form.tm-activity-note > .tm-stop-field:first-of-type { border-radius: 18px 18px 0 0; }
+.tm-form.tm-activity-note > .tm-stop-field:last-of-type { border-radius: 0 0 18px 18px; }
+.tm-form.tm-activity-note > :is(.tm-priority-choice, .tm-visit-fields, .tm-stop-field:last-of-type) {
+  border-top: 1px solid var(--activity-line);
+}
+.tm-form.tm-activity-note > :is(.tm-stop-field, .tm-visit-fields) > summary,
+.tm-form.tm-activity-note > label.tm-priority-choice {
+  gap: 10px;
+  font-size: .94rem;
+  font-weight: 600;
+  min-height: 54px;
+  line-height: 1.35;
+  color: var(--tm-ink-primary);
+}
+.tm-form.tm-activity-note > label.tm-priority-choice {
+  grid-template-columns: 28px minmax(0, 1fr) 22px;
+  padding-block: 11px;
+}
+.tm-form.tm-activity-note .tm-priority-choice small {
+  font-size: .81rem;
+  line-height: 1.42;
+  margin-top: 3px;
+}
+.tm-form.tm-activity-note > label.tm-priority-choice input[type=checkbox] {
+  min-height: 0;
+  margin: 0;
+}
+.tm-form.tm-activity-note :is(.tm-stop-field, .tm-visit-fields) > summary > svg:first-child,
+.tm-form.tm-activity-note .tm-priority-choice > svg {
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 9px;
+  color: var(--tm-teal);
+  background: var(--tm-lagoon);
+}
+.tm-form.tm-activity-note .tm-stop-field:first-of-type > summary > svg:first-child,
+.tm-form.tm-activity-note .tm-priority-choice:has(input:checked) > svg {
+  color: var(--tm-accent-ink);
+  background: var(--tm-accent-soft);
+}
+.tm-form.tm-activity-note .tm-priority-choice:not(:has(input:checked)) > svg,
+.tm-form.tm-activity-note :is(.tm-stop-field, .tm-visit-fields) > summary > svg:last-child {
+  color: var(--tm-ink-secondary);
+}
+.tm-form.tm-activity-note .tm-priority-choice:not(:has(input:checked)) > svg {
+  background: var(--activity-field);
+}
+.tm-form.tm-activity-note .tm-stop-field > summary > span {
+  max-inline-size: 48%;
+  font-size: .875rem;
+  font-weight: 500;
+}
+.tm-form.tm-activity-note .tm-plan-notes .tm-theme-options.tm-segments {
+  padding: 3px;
+  background: var(--activity-field);
+  border-radius: 16px;
+  gap: 3px;
+}
+.tm-form.tm-activity-note .tm-plan-notes .tm-theme-options.tm-segments button {
+  min-height: 44px;
+  padding-inline: 5px;
+  border-radius: 13px;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: normal;
+}
+.tm-form.tm-activity-note .tm-plan-notes .tm-theme-options.tm-segments button[aria-pressed=true] {
+  background: light-dark(white, #394248);
+  color: var(--tm-ink-primary);
+  box-shadow: 0 1px 4px #0617221a;
+}
+.tm-form.tm-activity-note .tm-plan-notes .tm-theme-options button svg { flex: none; }
+:is(.tm-plan-inspector-sheet, .tm-planner-inspector) :is(.tm-dialog-body, .tm-plan-form-area)
+  .tm-form.tm-activity-note :is(input:not([type=checkbox], [type=radio]), select, textarea):not(.tm-writing-title input) {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  background: var(--activity-field);
+  border: 1px solid var(--activity-line);
+  border-radius: 14px;
+  padding: 8px 10px;
+  font-size: 1rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  color: var(--tm-ink-primary);
+}
+:is(.tm-plan-inspector-sheet, .tm-planner-inspector) :is(.tm-dialog-body, .tm-plan-form-area)
+  .tm-form.tm-activity-note :is(input:not([type=checkbox], [type=radio]), select, textarea):not(.tm-writing-title input):focus {
+  border-color: var(--tm-teal);
+  box-shadow: 0 0 0 1px var(--tm-teal);
+}
+.tm-form.tm-activity-note .tm-slot-time label .tm-time-input > span {
+  inset-inline: 0;
+  text-align: center;
+}
+.tm-form.tm-activity-note .tm-slot-time label .tm-time-input input[type=time] {
+  font-weight: 600;
+  padding-inline: 6px;
+}
+.tm-form.tm-activity-note > .tm-danger-action { margin-top: 10px; justify-self: center; min-height: 44px; }
+:is(.tm-plan-inspector-sheet, .tm-planner-inspector) .tm-plan-save button.tm-primary {
+  border-radius: 16px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: normal;
+}
+@container activity-editor (max-width: 21rem) {
+  .tm-form.tm-activity-note .tm-slot-time label { flex: 1 1 9rem; }
+  .tm-form.tm-activity-note .tm-slot-time label .tm-time-input { min-width: 0; }
+  .tm-form.tm-activity-note .tm-visit-fields > div { grid-template-columns: minmax(0, 1fr); }
+  .tm-form.tm-activity-note .tm-stop-field > summary { gap: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tm-form.tm-activity-note :is(.tm-stop-field, .tm-visit-fields) > summary > svg:last-child {
+    transition: rotate .18s ease;
+  }
+}
+@media (forced-colors: active) {
+  .tm-form.tm-activity-note button[aria-pressed=true],
+  .tm-form.tm-activity-note > .tm-writing-title:focus-within { outline: 2px solid Highlight; outline-offset: -2px; }
+}
