@@ -1,0 +1,704 @@
+{
+  "baseline": "9cae8add4a1823f27bc02dbfeb6a7bbd165eac65",
+  "localEdits": true,
+  "stages": [
+    {
+      "run": "d2-design-before",
+      "errors": [],
+      "screenCount": 40,
+      "maxOverflow": 0
+    },
+    {
+      "run": "d2-design-after",
+      "errors": [],
+      "screenCount": 43,
+      "maxOverflow": 0
+    },
+    {
+      "run": "d2-viewport",
+      "errors": [],
+      "screenCount": 21,
+      "maxOverflow": 0
+    },
+    {
+      "run": "d2-route",
+      "errors": [],
+      "screenCount": 21,
+      "maxOverflow": 0
+    },
+    {
+      "run": "d2-m12",
+      "errors": [],
+      "screenCount": 5,
+      "maxOverflow": 0
+    },
+    {
+      "run": "d2-mobile",
+      "errors": [],
+      "screenCount": 5,
+      "maxOverflow": 0
+    },
+    {
+      "run": "d2-album",
+      "errors": [],
+      "screenCount": 2,
+      "maxOverflow": 0
+    },
+    {
+      "run": "d2-film",
+      "errors": [],
+      "screenCount": 2,
+      "maxOverflow": 0
+    },
+    {
+      "run": "d2-supply",
+      "errors": [],
+      "screenCount": 4,
+      "maxOverflow": 0
+    },
+    {
+      "run": "d2-search",
+      "errors": [],
+      "screenCount": 9,
+      "maxOverflow": 0
+    }
+  ],
+  "firstView": {
+    "before": [
+      {
+        "width": 390,
+        "y": 242,
+        "cards": 3,
+        "minAction": 44
+      },
+      {
+        "width": 1440,
+        "y": 266,
+        "cards": 7,
+        "minAction": 44
+      },
+      {
+        "width": 320,
+        "y": 242,
+        "cards": 1,
+        "minAction": 44
+      },
+      {
+        "width": 768,
+        "y": 242,
+        "cards": 6,
+        "minAction": 44
+      }
+    ],
+    "after": [
+      {
+        "width": 390,
+        "y": 176,
+        "cards": 4,
+        "minAction": 44
+      },
+      {
+        "width": 1440,
+        "y": 206,
+        "cards": 8,
+        "minAction": 44
+      },
+      {
+        "width": 320,
+        "y": 176,
+        "cards": 1,
+        "minAction": 44
+      },
+      {
+        "width": 768,
+        "y": 182,
+        "cards": 6,
+        "minAction": 44
+      }
+    ]
+  },
+  "planner": [
+    {
+      "width": 390,
+      "buttons": [
+        {
+          "left": 16,
+          "right": 101.75,
+          "height": 58,
+          "width": 85.75,
+          "label": "Bình chọn"
+        },
+        {
+          "left": 106.75,
+          "right": 192.5,
+          "height": 58,
+          "width": 85.75,
+          "label": "Gợi ý"
+        },
+        {
+          "left": 197.5,
+          "right": 283.25,
+          "height": 58,
+          "width": 85.75,
+          "label": "Việc nhóm"
+        },
+        {
+          "left": 288.25,
+          "right": 374,
+          "height": 58,
+          "width": 85.75,
+          "label": "Chuẩn bị"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "buttons": [
+        {
+          "left": 652.21875,
+          "right": 808.53125,
+          "height": 44,
+          "width": 156.3125,
+          "label": "Bình chọn nhóm"
+        },
+        {
+          "left": 814.53125,
+          "right": 979.421875,
+          "height": 44,
+          "width": 164.890625,
+          "label": "Gợi ý theo dữ liệu"
+        },
+        {
+          "left": 985.421875,
+          "right": 1178.046875,
+          "height": 44,
+          "width": 192.625,
+          "label": "Ý tưởng và việc nhóm"
+        },
+        {
+          "left": 1184.046875,
+          "right": 1354.484375,
+          "height": 44,
+          "width": 170.4375,
+          "label": "Hành lý và đặt chỗ"
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "buttons": [
+        {
+          "left": 16,
+          "right": 84.25,
+          "height": 66.09375,
+          "width": 68.25,
+          "label": "Bình chọn"
+        },
+        {
+          "left": 89.25,
+          "right": 157.5,
+          "height": 66.09375,
+          "width": 68.25,
+          "label": "Gợi ý"
+        },
+        {
+          "left": 162.5,
+          "right": 230.75,
+          "height": 66.09375,
+          "width": 68.25,
+          "label": "Việc nhóm"
+        },
+        {
+          "left": 235.75,
+          "right": 304,
+          "height": 66.09375,
+          "width": 68.25,
+          "label": "Chuẩn bị"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "buttons": [
+        {
+          "left": 16,
+          "right": 172.3125,
+          "height": 44,
+          "width": 156.3125,
+          "label": "Bình chọn nhóm"
+        },
+        {
+          "left": 178.3125,
+          "right": 343.203125,
+          "height": 44,
+          "width": 164.890625,
+          "label": "Gợi ý theo dữ liệu"
+        },
+        {
+          "left": 349.203125,
+          "right": 541.828125,
+          "height": 44,
+          "width": 192.625,
+          "label": "Ý tưởng và việc nhóm"
+        },
+        {
+          "left": 547.828125,
+          "right": 718.265625,
+          "height": 44,
+          "width": 170.4375,
+          "label": "Hành lý và đặt chỗ"
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "updated": true,
+    "invalidSource": 422,
+    "overLimit": 422,
+    "concurrent": [
+      200,
+      409
+    ],
+    "replay": true,
+    "staleEdit": 409,
+    "staleRemove": 409,
+    "otherAccount": 404,
+    "afterRemove": 404,
+    "search": true,
+    "draftKept": true,
+    "sharedScheduleUntouched": true
+  },
+  "quickSave": true,
+  "viewports": [
+    {
+      "width": 320,
+      "colorScheme": "light",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "clippedFilters": 0,
+      "overflow": 0
+    },
+    {
+      "width": 320,
+      "colorScheme": "dark",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "clippedFilters": 0,
+      "overflow": 0
+    },
+    {
+      "width": 360,
+      "colorScheme": "light",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "clippedFilters": 0,
+      "overflow": 0
+    },
+    {
+      "width": 360,
+      "colorScheme": "dark",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "clippedFilters": 0,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "colorScheme": "light",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "clippedFilters": 0,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "colorScheme": "dark",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "clippedFilters": 0,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "colorScheme": "light",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "clippedFilters": 0,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "colorScheme": "dark",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "clippedFilters": 0,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "colorScheme": "light",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "clippedFilters": 0,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "colorScheme": "dark",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "clippedFilters": 0,
+      "overflow": 0
+    },
+    {
+      "width": 1440,
+      "colorScheme": "light",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "clippedFilters": 0,
+      "overflow": 0
+    },
+    {
+      "width": 1440,
+      "colorScheme": "dark",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "clippedFilters": 0,
+      "overflow": 0
+    },
+    {
+      "width": 1528,
+      "colorScheme": "light",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "clippedFilters": 0,
+      "overflow": 0
+    },
+    {
+      "width": 1528,
+      "colorScheme": "dark",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "clippedFilters": 0,
+      "overflow": 0
+    }
+  ],
+  "device": {
+    "release": "15",
+    "size": "Physical size: 1080x2400",
+    "browser": "Chrome/124.0.6367.219",
+    "kayak": {
+      "start": 394.5178527832031,
+      "end": 394.5178527832031,
+      "focus": true
+    }
+  },
+  "album": [
+    {
+      "mode": "Escape",
+      "moved": false,
+      "delta": 0,
+      "focus": true
+    },
+    {
+      "mode": "Escape",
+      "moved": true,
+      "delta": 0,
+      "focus": true
+    },
+    {
+      "mode": "Back",
+      "moved": false,
+      "delta": 0,
+      "focus": true
+    },
+    {
+      "mode": "Back",
+      "moved": true,
+      "delta": 0,
+      "focus": true
+    },
+    {
+      "mode": "button",
+      "moved": false,
+      "delta": 0,
+      "focus": true
+    },
+    {
+      "mode": "button",
+      "moved": true,
+      "delta": 0,
+      "focus": true
+    }
+  ],
+  "saveAndPlan": [
+    {
+      "width": 390,
+      "place": "ha-long",
+      "id": "tren-vinh",
+      "title": "Chèo kayak ở Hạ Long",
+      "time": "09:00",
+      "reloaded": true,
+      "activities": 1,
+      "privateNoteKeptOut": true
+    },
+    {
+      "width": 1440,
+      "place": "hoi-an",
+      "id": "buoi-sang",
+      "title": "Ăn cao lầu ở Hội An",
+      "time": "07:30",
+      "reloaded": true,
+      "activities": 1,
+      "privateNoteKeptOut": true
+    }
+  ],
+  "roleAndReplay": {
+    "viewer": 403,
+    "choices": [
+      [
+        "tung",
+        "Cà phê Tùng",
+        "08:00"
+      ],
+      [
+        "la-viet",
+        "Là Việt",
+        "14:00"
+      ]
+    ],
+    "combined": 2,
+    "afterReplay": 2,
+    "staleDelete": 409,
+    "afterUndo": 1,
+    "privateIdeas": 2
+  },
+  "rollback": {
+    "records": [
+      {
+        "flag": "TRIPMATE_DISC_EDITION",
+        "unchanged": true
+      },
+      {
+        "flag": "TRIPMATE_DISC_RERANK",
+        "unchanged": true
+      },
+      {
+        "flag": "TRIPMATE_DISC",
+        "unchanged": true
+      }
+    ],
+    "restored": true,
+    "activities": 1,
+    "receipts": 7,
+    "ideas": 2
+  },
+  "scenarios": [
+    "private breakfast from search",
+    "pinned idea, three votes, budget and locked ticket",
+    "delay applied, locked ticket kept",
+    "lost check-in response, offline retry, one visit after reconnect",
+    "two-party settlement after leaving, replay unchanged",
+    "revocation blocks stale recap, filtered version shared",
+    "new WebKit 27.2 session, two-stop copy preserved after withdrawal"
+  ],
+  "videos": [
+    {
+      "width": 390,
+      "height": 844,
+      "activity": {
+        "title": "Chèo kayak ở Hạ Long",
+        "time": "09:00"
+      },
+      "steps": [
+        "menu",
+        "detail",
+        "album",
+        "keep",
+        "save",
+        "plan"
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "activity": {
+        "title": "Ăn cao lầu ở Hội An",
+        "time": "07:30"
+      },
+      "steps": [
+        "menu",
+        "detail",
+        "keep",
+        "save",
+        "plan"
+      ]
+    }
+  ],
+  "mapRecovery": true,
+  "search": {
+    "Bài viết": "empty-returned",
+    "Cẩm nang": "empty-returned",
+    "undo": {
+      "identity": "place-da-lat__ben-ho",
+      "isolated": true
+    },
+    "all": [
+      "place-bai-sao",
+      "place-da-lat",
+      "place-dai-noi",
+      "place-dinh-doc-lap",
+      "place-ha-long",
+      "place-hoa-lo",
+      "place-hoi-an",
+      "place-son-tra",
+      "place-thien-mu"
+    ],
+    "nature": [
+      "place-bai-sao",
+      "place-da-lat",
+      "place-ha-long",
+      "place-son-tra"
+    ],
+    "north": [
+      "place-ha-long"
+    ],
+    "individualClear": [
+      4,
+      9
+    ],
+    "map": [
+      "/places/da-lat",
+      "/places/dai-noi"
+    ],
+    "search": [
+      "da-lat?note=an-sang",
+      "da-lat?note=an-sang",
+      "ha-long?note=banh-cuon-cha-muc",
+      "da-lat?note=ca-phe",
+      "hoi-an?note=buoi-sang",
+      "ha-long?note=tren-vinh",
+      "ha-long?note=tren-vinh"
+    ],
+    "backFocus": true,
+    "manual": true,
+    "chapters": [
+      {
+        "id": "experiences",
+        "y": 65.1875,
+        "stickyBottom": 51
+      },
+      {
+        "id": "reviews",
+        "y": 324.84375,
+        "stickyBottom": 51
+      }
+    ],
+    "neutralFeedback": 0
+  },
+  "supply": {
+    "total": 92,
+    "back": {
+      "href": "/places/ha-long?post=demo-trip-13",
+      "shift": 0,
+      "focus": true
+    },
+    "revoked": true,
+    "pages": [
+      {
+        "vsAll": 20,
+        "vsSeen": 20,
+        "vsLast": 20,
+        "maxAuthor": 1,
+        "maxPlace": 3,
+        "topics": 6,
+        "places": 8,
+        "sources": 3,
+        "adjacent": [],
+        "seen": 20,
+        "cards": 20
+      },
+      {
+        "vsAll": 20,
+        "vsSeen": 20,
+        "vsLast": 20,
+        "maxAuthor": 2,
+        "maxPlace": 3,
+        "topics": 6,
+        "places": 9,
+        "sources": 2,
+        "adjacent": [],
+        "seen": 20,
+        "cards": 20
+      },
+      {
+        "vsAll": 20,
+        "vsSeen": 20,
+        "vsLast": 20,
+        "maxAuthor": 2,
+        "maxPlace": 3,
+        "topics": 9,
+        "places": 9,
+        "sources": 2,
+        "adjacent": [],
+        "seen": 20,
+        "cards": 20
+      },
+      {
+        "vsAll": 14,
+        "vsSeen": 14,
+        "vsLast": 20,
+        "maxAuthor": 1,
+        "maxPlace": 3,
+        "topics": 5,
+        "places": 9,
+        "sources": 3,
+        "adjacent": [],
+        "seen": 20,
+        "cards": 20
+      }
+    ]
+  }
+}

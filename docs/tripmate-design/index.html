@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>TripMate · So sánh giao diện</title>
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#142328,#eef5f5);--muted:light-dark(#54646b,#bfcbce);
+--brand:light-dark(#ac3919,#ffa17f);--page:light-dark(#f3f6f6,#101619);--surface:light-dark(white,#1d262a);
+--line:light-dark(#dce4e6,#3c494d);--teal:light-dark(#006664,#7be3d5);--tint:light-dark(#ddf1ee,#193e40)}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--page);font:1rem/1.5 Inter,system-ui,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--line)}
+main,.wrap{margin:auto;width:min(94%,1580px)}.wrap,.group,nav,.tools,.brand,.switch,figcaption{display:flex;align-items:center;gap:8px}
+.wrap,.tools,figcaption{justify-content:space-between;flex-wrap:wrap}.wrap{padding:12px 0}
+.brand{font-size:1.36rem;letter-spacing:-.05em;font-weight:760}.brand i{color:var(--brand);font-style:normal}
+a{color:var(--teal);font-weight:600;text-underline-offset:4px}
+.wrap a{font-size:.9rem;text-decoration:none;padding:10px 8px}.wrap a:hover{text-decoration:underline}
+nav{overflow:auto;padding:16px 0 8px;scrollbar-width:thin}
+button,select{font:inherit;font-weight:600;cursor:pointer;border-radius:14px;border:1px solid var(--line);color:var(--ink);background:var(--surface);min-height:44px;font-size:.91rem;padding:8px 14px;white-space:nowrap}
+button:hover{color:var(--teal);background:var(--tint)}
+button[aria-pressed=true]{color:var(--surface);background:var(--ink);border-color:var(--ink)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--brand);outline-offset:-3px}
+.tools{padding:16px 0 22px;gap:16px}
+h1{font-size:clamp(1.5rem,2.2vw,2.15rem);margin:0;line-height:1.15;letter-spacing:-.04em}
+p{margin:7px 0 0;max-width:68ch;color:var(--muted);font-size:.98rem}
+.group,.switch{flex-wrap:wrap}
+.switch{gap:3px;background:var(--surface);padding:3px;border:1px solid var(--line);border-radius:16px}
+.switch button{border:none;background:none;border-radius:12px;padding:8px 12px}
+.switch button[aria-pressed=true]{background:var(--tint);color:var(--teal)}
+#stage{display:grid;margin:auto;justify-content:center;grid-template-columns:repeat(2,minmax(0,var(--w)));gap:clamp(12px,2.8vw,48px);align-items:start}
+#stage:not([data-mode=both]){grid-template-columns:minmax(0,var(--w))}
+#stage[data-mode=before] #next,#stage[data-mode=after] #prev{display:none}
+figure{margin:0}figcaption{padding:0 6px 10px;color:var(--muted);font-weight:620;font-size:.94rem}
+#next figcaption{color:var(--teal)}
+figcaption a{font-weight:500;font-size:.84rem;color:inherit}
+figure img,video{display:block;width:100%;border-radius:20px;background:var(--surface);box-shadow:0 1px 2px #10202915,0 12px 36px #0a1e2510;outline:1px solid var(--line)}
+#more{padding:26px 0;display:flex;gap:12px 22px;flex-wrap:wrap;align-items:center;justify-content:center}
+#more a{font-size:.92rem}
+footer{border-top:1px solid var(--line);padding:20px 0 36px;color:var(--muted);font-size:.87rem;text-align:center}
+@media(max-width:700px){#stage[data-mode=both]{grid-template-columns:minmax(0,var(--w));gap:28px}.wrap{padding:6px 0}.wrap a{padding:10px 4px}nav{padding-top:10px}.tools{padding:10px 0 18px}.group{width:100%}select{max-width:100%}.switch button{padding:6px 9px}.brand{font-size:1.12rem}}
+</style>
+<header><div class="wrap"><div class="brand">TripMate <i>•</i> Giao diện</div>
+<div><a href="journey-390.webm">Video điện thoại</a><a href="journey-1440.webm">Video máy tính</a></div></div></header>
+<main>
+<nav aria-label="Chọn màn hình" id="pages"></nav>
+<section class="tools">
+<div aria-live="polite"><h1></h1><p id="desc"></p></div>
+<div class="group">
+<select aria-label="Kích thước và giao diện">
+<option value="390">390 · Sáng</option>
+<option value="320">320 · Tối</option>
+<option value="768">768 · Tối</option>
+<option value="1440">1440 · Sáng</option>
+</select>
+<div class="switch" role="group" aria-label="Bản so sánh">
+<button data-mode="both">Cả hai</button><button data-mode="before">Trước</button><button data-mode="after">Sau</button>
+</div>
+</div>
+</section>
+<section id="stage" aria-label="Ảnh chụp trên trình duyệt">
+<figure id="prev"><figcaption>Trước <a>Mở ảnh gốc</a></figcaption><img alt=""></figure>
+<figure id="next"><figcaption>Sau <a>Mở ảnh gốc</a></figcaption><img alt=""></figure>
+</section>
+<div id="more"><a href="after/quick-keep.png">Lưu nhanh</a><a href="after/private-search.png">Tìm ghi chú</a>
+<a href="after/note-conflict.png">Khi hai bản sửa khác nhau</a><a href="after/zoom-dark-320.png">Chữ 125%</a>
+<a href="after/android-note.png">Android giả lập</a></div>
+<footer>Ảnh chụp từ dữ liệu thử cục bộ. Thứ tự gợi ý và giờ hiển thị có thể thay đổi giữa hai lần mở.</footer>
+</main>
+<script>
+const pages=[
+ ['discover','Khám phá','Tìm và lọc ngay phía trên ảnh','Giữ tìm kiếm, bản đồ và đổi gợi ý trong tầm tay. Ở khổ 390 px, ảnh đầu tiên bắt đầu cao hơn 66 px.'],
+ ['place','Địa điểm','Từ gợi ý tới hành động','Tách nút thêm vào chuyến và giữ riêng. Nguồn tham khảo nằm ngay dưới nội dung.'],
+ ['saved','Đã lưu','Mở lại ý tưởng của riêng mình','Tìm theo tên, nơi đến hoặc ghi chú đã tải. Trên màn hình rộng, ý tưởng riêng nằm cạnh bộ sưu tập.'],
+ ['schedule','Thêm vào chuyến','Chọn một giờ còn trống','Tên chuyến, ngày, vai trò và phạm vi chia sẻ cùng nằm trong bảng. Giờ gợi ý cần người dùng chọn.'],
+ ['overlap','Trùng lịch','Biết đang trùng với hoạt động nào','Xem số phút bị trùng và các phương án đổi giờ. Không có thay đổi nào cho đến khi lưu.'],
+ ['plan','Lịch trình','Theo dõi từng mốc giờ','Dãy công cụ của nhóm nằm trên lịch ngày. Các điểm nối với nhau theo thứ tự giờ, kèm cảnh báo khi thiếu thông tin.'],
+ ['trips','Chuyến đi','Nhận ra chuyến đang diễn ra','Ngày đi, số tiền và lối vào lịch hiện cùng nhau. Các chuyến tiếp theo được xếp riêng.'],
+ ['today','Hôm nay','Điểm đến kế tiếp trước mắt','Xem giờ địa phương, hành động tại điểm đến và ý nghĩa của hai nút Đã ghé, Đã đến.'],
+ ['cost','Chi phí','Bắt đầu ghi khoản chi','Phân biệt sổ chung và riêng. Khi chưa có giao dịch, lối ghi chi phí xuất hiện gần phần tổng.'],
+ ['community','Cộng đồng','Đọc trọn câu chuyện','Ưu tiên tác giả, ngữ cảnh địa điểm và phần chữ. Giữ các tác vụ chính ngay sau bài viết.']
+];
+const el=s=>document.querySelector(s), nav=el('nav'), width=el('select'), stage=el('#stage');
+let current=pages.find(p=>p[0]===location.hash.slice(1))||pages[0];
+let mode=matchMedia('(max-width:700px)').matches?'after':'both';
+function render(){
+ const [slug,name,title,desc]=current;
+ el('h1').textContent=title;el('#desc').textContent=desc;
+ stage.style.setProperty('--w',width.value+'px');stage.dataset.mode=mode;
+ for(const b of nav.children)b.setAttribute('aria-pressed',b.dataset.id===slug);
+ for(const b of document.querySelectorAll('button[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===mode);
+ for(const [i,version] of ['before','after'].entries()){
+   const fig=stage.children[i],img=fig.querySelector('img'),src=version+'/'+slug+'-'+width.value+'.png';
+   img.alt=name+' · '+(i?'sau':'trước')+' · '+width.value+' px';
+   if(img.getAttribute('src')!==src)img.src=src;
+   const a=fig.querySelector('a');a.href=src;a.setAttribute('aria-label','Mở ảnh gốc '+img.alt);
+ }
+}
+for(const page of pages){
+ const b=document.createElement('button');b.dataset.id=page[0];b.textContent=page[1];nav.append(b);
+ b.onclick=()=>{current=page;render();b.scrollIntoView({block:'nearest',inline:'nearest'})};
+}
+for(const b of document.querySelectorAll('button[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;render()};
+width.onchange=render;render();
+</script>
+</html>
