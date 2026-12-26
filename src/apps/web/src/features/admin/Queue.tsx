@@ -90,6 +90,12 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
         onClick={()=>change('mine',params.has('mine')?'':'1')}>
         {en?'Assigned to me':'Việc của tôi'}
       </button>
+      {session.modules.includes('AD-02') && <nav className="tm-admin-staff-links">
+        <Link to="/admin?kind=user">{en?'Account support':'Hỗ trợ tài khoản'}</Link>
+      </nav>}
+      {session.modules.includes('AD-07') && <nav className="tm-admin-staff-links">
+        <Link to="/admin?kind=privacy">{en?'Data requests':'Yêu cầu dữ liệu'}</Link>
+      </nav>}
       {session.modules.includes('AD-04') && <nav className="tm-admin-staff-links">
         <Link to="/admin/places">{en?'Places and maps':'Địa điểm và bản đồ'}</Link>
       </nav>}
@@ -172,6 +178,7 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
   const query=useResource<CaseDetail>(path);
   const row=query.data;
   const [outcome,setOutcome]=useState<'hold'|'dismiss'|'restore'|'uphold'>();
+  const [change,setChange]=useState('');
   const [reviewed,allowReview]=useState(0);
   const [choice,choose]=useState<CaseCommand['action']>();
   const [confirmed,setConfirmed]=useState('');
@@ -209,6 +216,18 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
           <p>{en?'Affects one item. A hold expires automatically and can be appealed.':'Ảnh hưởng một nội dung. Lệnh tạm ẩn tự hết hạn và có thể kháng nghị.'}</p>
         </>}
       </article>}
+      {row.support && <article className="tm-admin-change">
+        <strong>{row.support.memberCode} · {row.support.enabled?(en?'Active':'Đang hoạt động'):(en?'Unavailable':'Không khả dụng')}</strong>
+        <p>{row.support.active && row.support.until?(en?'Posting paused until ':'Tạm dừng đăng bài đến ')+time(row.support.until):
+          (en?'No temporary posting restriction.':'Không có hạn chế đăng bài tạm thời.')}</p>
+        {row.support.proposal && <strong>{row.support.proposal.action==='limit'?
+          (row.support.proposal.category==='spam'?(en?'Repeated posts':'Nội dung đăng lặp'):(en?'Abusive content':'Nội dung gây tổn hại'))+
+            ' · '+row.support.proposal.hours+(en?' hours':' giờ'):
+          row.support.proposal.action==='restore'?(en?'Lift restriction':'Gỡ hạn chế'):(en?'No change':'Giữ nguyên quyền')}</strong>}
+        <small>{en?'One account. Only new posts are affected. Access returns at expiry or on reviewed restoration.':
+          'Một tài khoản. Chỉ ảnh hưởng bài đăng mới. Tự gỡ khi hết hạn hoặc sau khi duyệt phục hồi.'}</small>
+        {row.support.notices.map(n=><small key={n.id}>{time(n.at)} · {n.id} · {en?n.action:({limit:'Tạm dừng',restore:'Đã gỡ',keep:'Giữ nguyên'})[n.action]}</small>)}
+      </article>}
       {row.privacy && <article className="tm-admin-change">
         <strong>{en?'Request details':'Thông tin yêu cầu'}</strong>
         <dl className="tm-admin-facts">
@@ -227,7 +246,7 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
       {row.kind==='access' && <AccessDiff id={id} version={row.version} ready={allowReview}/>}
       {((!['access','pin','content','ranking'].includes(row.kind)) || (row.kind==='ranking' && !!row.sourceCode) || reviewed===row.version) && !!row.actions.length && <div className="tm-admin-actions">
         {row.actions.map(action=><button key={action} type="button" disabled={mutation.pending} aria-pressed={choice===action}
-          onClick={()=>{setConfirmed('');setOutcome(undefined);choose(action)}}>{label(action)}</button>)}
+          onClick={()=>{setConfirmed('');setOutcome(undefined);setChange('');choose(action)}}>{label(action)}</button>)}
       </div>}
       {choice==='propose' && row.kind==='pin' && row.actions.includes(choice)?
         <PlaceProposal id={id} busy={mutation.pending} save={(place,reason)=>void mutation.run({
@@ -236,10 +255,29 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
         e.preventDefault();
         const data=new FormData(e.currentTarget);
         void mutation.run({action:choice,reason:String(data.get('reason')).trim(),expectedVersion:row.version,
+          ...(choice==='propose' && row.support && {support:change==='limit'?
+            {action:'limit',revision:row.support.revision,hours:Number(data.get('hours')),category:data.get('category')==='spam'?'spam':'abuse'}:
+            {action:change==='restore'?'restore':'keep',revision:row.support.revision}}),
           ...(choice==='propose' && outcome && {decision:{outcome,...(outcome==='hold' && {hours:Number(data.get('hours'))})}}),
           ...(data.get('assignee') && {assignee:String(data.get('assignee')).trim()}||{}),
           ...(data.get('evidence') && {evidence:[String(data.get('evidence')).trim()]}||{})});
       }}>
+        {choice==='propose' && row.support && <>
+          <label>{en?'Decision':'Quyết định'}<select name="support" required value={change} onChange={e=>setChange(e.target.value)}>
+            <option value="">{en?'Choose an action':'Chọn phương án'}</option>
+            <option value="keep">{en?'No change':'Giữ nguyên quyền'}</option>
+            {row.support.active?<option value="restore">{en?'Lift restriction':'Gỡ hạn chế'}</option>:
+              <option value="limit">{en?'Pause new posts':'Tạm dừng đăng bài mới'}</option>}
+          </select></label>
+          {change==='limit' && <>
+            <label>{en?'Reason shown to account holder':'Lý do gửi đến người dùng'}<select required name="category" defaultValue="">
+              <option value="">{en?'Choose a reason':'Chọn lý do'}</option>
+              <option value="spam">{en?'Repeated posts':'Nội dung đăng lặp'}</option>
+              <option value="abuse">{en?'Abusive content':'Nội dung gây tổn hại'}</option>
+            </select></label>
+            <label>{en?'Hours':'Số giờ'}<input name="hours" type="number" min="1" max="24" required defaultValue={1}/></label>
+          </>}
+        </>}
         {choice==='propose' && row.proof && <>
           <label>{en?'Decision':'Quyết định'}<select name="outcome" required value={outcome??''}
             onChange={e=>setOutcome(e.target.value as typeof outcome)}>

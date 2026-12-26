@@ -1,3 +1,4 @@
+import {applySupport,supportSubject,validateSupport} from './support.ts';
 import {readPrivacy} from './privacy.ts';
 import {applyRanking} from './ranking.ts';
 import {applyContent,returnContent,sourceSnapshot} from './content.ts';
@@ -48,6 +49,7 @@ async function loadCase(db:Firestore,tx:Transaction,staff:StaffIdentity,id:strin
   const ref=db.collection('adminCases').doc(id);
   const item=(await tx.get(ref)).data() as WorkItem | undefined;
   if(!item || item.id!==id || !inScope(staff,item))throw unavailable();
+  if(item.kind==='user' && (await tx.get(db.doc('adminSupportSubjects/'+id))).get('uid')===staff.id)throw unavailable();
   if(['report','appeal'].includes(item.kind)){
     if(item.target===staff.id || (await tx.get(ref.collection('conflicts').doc(staff.id))).exists ||
       (item.priorCase && (await tx.get(db.doc('adminCases/'+item.priorCase+'/conflicts/'+staff.id))).exists))throw unavailable();
@@ -93,14 +95,16 @@ export function registerCases({app,db,member}:ApiScope){
       const authorized=!item.closed && ((item.assignee===staff.id && eligible(staff,item)) || !!actions.approve || !!actions.apply);
       const proof=authorized && ['report','appeal'].includes(item.kind)?await readEvidence(store,tx,item):undefined;
       const history=(await tx.get(ref.collection('history').orderBy('version','desc').limit(25))).docs.map(d=>d.data());
+      const support=item.kind==='user'?(await supportSubject(store,tx,item)).data:undefined;
       const privacy=item.kind==='privacy'?await readPrivacy(store,tx,id):undefined;
+      if(support)audit(c,store,tx,staff,{action:'support-status',target:id,version:item.version,outcome:'allowed',reason:'scoped-request'});
       if(privacy){
         if(!['cancelled','expired','completed'].includes(privacy.state))delete actions.verify;
         audit(c,store,tx,staff,{action:'privacy-status',target:id,version:item.version,outcome:'allowed',reason:'scoped-request'});
       }
       if(authorized && item.evidence.length)audit(c,store,tx,staff,{action:'view-evidence',target:id,
         version:item.version,outcome:'allowed',reason:'assigned-case'});
-      return caseDetail.parse({...caseRow.parse(item),proof,privacy,...((item.kind==='content'||item.sourceAudit) && {sourceCode:item.target}),decision:authorized?item.decision:undefined,evidence:authorized?item.evidence:[],actions:Object.keys(actions),history});
+      return caseDetail.parse({...caseRow.parse(item),proof,privacy,support,...((item.kind==='content'||item.sourceAudit) && {sourceCode:item.target}),decision:authorized?item.decision:undefined,evidence:authorized?item.evidence:[],actions:Object.keys(actions),history});
     });
     return c.json(detail,200);
   });
@@ -153,6 +157,13 @@ export function registerCases({app,db,member}:ApiScope){
       const now=Date.now(),version=item.version+1;
       const next:WorkItem={...item,state:nextState,closed:nextState==='closed',version,updatedAt:now};
       const moderation=item.kind==='report' || item.kind==='appeal';
+      if(input.support && (item.kind!=='user'||input.action!=='propose'))return deny(new ApiError(422,'invalid-decision'));
+      if(item.kind==='user' && input.action==='propose'){
+        if(!input.support || !input.evidence?.length)return deny(new ApiError(422,'evidence-required'));
+        try{await validateSupport(store,tx,item,input.support,staff.id)}
+        catch(error){if(error instanceof ApiError)return deny(error);throw error}
+        next.support=input.support;
+      }
       if(input.place && (item.kind!=='pin' || input.action!=='propose'))return deny(new ApiError(422,'invalid-decision'));
       if(item.kind==='pin' && input.action==='propose'){
         if(!input.place || !input.evidence?.includes(input.place.source.reference))return deny(new ApiError(422,'source-required'));
@@ -205,6 +216,7 @@ export function registerCases({app,db,member}:ApiScope){
       if(input.action==='apply'){
         try{
           if(moderation)await applyModeration(store,tx,item);
+          else if(item.kind==='user')await applySupport(store,tx,item);
           else if(item.kind==='ranking')await applyRanking(store,tx,item);
           else if(item.kind==='content')await applyContent(store,tx,item);
           else if(item.kind==='pin')await applyPlace(store,tx,item);
@@ -213,7 +225,7 @@ export function registerCases({app,db,member}:ApiScope){
         }
         catch(error){
           if(error instanceof ApiError){
-            if((moderation || item.kind==='pin' || item.kind==='content' || item.kind==='ranking') && item.state==='approved' && error.status===409){
+            if((moderation || item.kind==='pin' || item.kind==='content' || item.kind==='ranking' || item.kind==='user') && item.state==='approved' && error.status===409){
               tx.update(ref,{state:'remediation',version,updatedAt:now});
               tx.create(ref.collection('history').doc(String(version)),{version,at:now,action:'remediation'});
             }

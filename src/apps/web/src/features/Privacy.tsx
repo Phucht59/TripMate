@@ -1,3 +1,4 @@
+import {AccountSupport} from './AccountSupport';
 import {reportDestination,ReportStatus,ReportConfirmation,type ReportResult} from './ReportStatus';
 import { HiddenPosts } from './FeedSafety';
 import { updateSocialAccess } from '@/lib/socialAccess';
@@ -69,7 +70,7 @@ export function PrivacyPage() {
   const post=params.get('guide')??params.get('post')??'';
   const en=useLanguage(s=>s.language==='en');
   useEffect(() => {
-    if (hash === '#reports' || hash === '#blocks' || hash==='#hidden-posts') document.getElementById(hash.slice(1))?.scrollIntoView();
+    if (hash==='#posting-status' || hash === '#reports' || hash === '#blocks' || hash==='#hidden-posts') document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [ready, hash, key]);
   const state = useResource<{ status: DeletionState;requestCode?:string }>(ready ? '/v1/account/deletion' : null);
   const [reported, setReported] = useState<ReportResult>();
@@ -201,6 +202,7 @@ export function PrivacyPage() {
         </form>
         </details>
       </section>
+      {ready && dataDesk && <AccountSupport key={user.uid}/> }
       {ready && <section className="tm-card">
         <h2 id="reports">{t("Báo cáo vi phạm")}</h2>
         <form className="tm-form" onChange={()=>{setReported(undefined);setOperationId(operationKey())}} onSubmit={async event => {

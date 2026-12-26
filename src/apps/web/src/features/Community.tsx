@@ -759,7 +759,10 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           {locating && <DestinationMatches query={address.label} pick={location=>{edit({location});setLocating(false);}}/>}
         </div>
       </fieldset>
-      {awaitingReceipt ? <p className="tm-message" role="alert">{t("Chưa rõ bài đã đăng chưa. Thử lại với nội dung cũ để tránh đăng trùng.")}</p> : <Message error={write.error} />}
+      {write.error instanceof TripMateError && write.error.code==='new-posts-paused'?
+        <p className="tm-message" role="alert"><Link to="/settings/privacy#posting-status">
+          {document.documentElement.lang.startsWith('en')?'New posts are paused. View your posting status.':'Đang tạm dừng đăng bài mới. Xem quyền đăng bài.'}
+        </Link></p>:awaitingReceipt ? <p className="tm-message" role="alert">{t("Chưa rõ bài đã đăng chưa. Thử lại với nội dung cũ để tránh đăng trùng.")}</p> : <Message error={write.error} />}
     </form>}
   </Modal>;
 }

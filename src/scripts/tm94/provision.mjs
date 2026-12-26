@@ -34,6 +34,8 @@ export async function provision(f){
     const scope=db.doc('adminSupportScopes/'+uid);
     if(!(await scope.get()).exists)await scope.create({region});
   }
+  const subject=db.doc('adminSupportSubjects/HT-01');
+  if(!(await subject.get()).exists)await subject.create({uid:(await auth.getUserByEmail(f.accounts[0])).uid});
   const sample=db.doc('adminPrivacy/DL-01');
   if(!(await sample.get()).exists)await sample.create({purpose:'export',createdAt:Date.now()-3600000,deadline:Date.now()-2700000,
     verification:'session',uid:'sample-closed'});

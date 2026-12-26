@@ -1,3 +1,4 @@
+import {registerSupport} from './src/admin/support.ts';
 import {registerDataRequests,trackDeletion} from './src/admin/privacy.ts';
 import {registerRanking} from './src/admin/ranking.ts';
 import {registerContent} from './src/admin/content.ts';
@@ -320,6 +321,7 @@ export function createAuthority({
   registerHostedDiscovery(scope);
   registerStaff(scope);
   registerSafety(scope);
+  registerSupport(scope);
   registerDataRequests(scope);
   registerRanking(scope);
   registerContent(scope);

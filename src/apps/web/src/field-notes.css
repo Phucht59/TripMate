@@ -338,7 +338,9 @@
 }
 .tm-withdrawn-post { padding-block:1.25rem; }
 
-.tm-block-list {scroll-margin-block-start:6rem}
+.tm-block-list,#posting-status,#reports {scroll-margin-block-start:calc(6rem + env(safe-area-inset-top,0px))}
+#posting-status {overflow-wrap:anywhere}
+#posting-status>.tm-actions {align-items:center;justify-content:space-between}
 .tm-block-list .tm-block-entry {justify-content:space-between;gap:var(--tm-space-sm);overflow-wrap:anywhere}
 .tm-block-entry .tm-inline-action {min-height:44px;color:var(--tm-accent-ink)}
 /* Keep a post and the person who wrote it together on narrow screens. */

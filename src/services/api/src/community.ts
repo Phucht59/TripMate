@@ -1,3 +1,4 @@
+import {checkPosting} from './admin/support.ts';
 import {adminEnabled} from './admin/access.ts';
 import {readAtlas,currentPlace,catalogView} from './admin/atlas.ts';
 import {isDeepStrictEqual} from 'node:util';
@@ -630,6 +631,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
         if (existing.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
         return String(existing.id);
       }
+      await checkPosting(store,tx,uid);
       if (assets.length) {
         const current = await tx.getAll(...assets.map(asset => asset.ref));
         if (current.some((asset, index) => {

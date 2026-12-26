@@ -1,3 +1,5 @@
+export * from './admin-support.ts';
+import {supportAction,supportDetail} from './admin-support.ts';
 export * from './admin-ranking.ts';
 export * from './admin-content.ts';
 export * from './admin-places.ts';
@@ -36,7 +38,7 @@ export const safetyDecision=z.object({
 export const caseCommand=z.object({
   operationId,expectedVersion:caseVersion,reason,
   action:z.enum(['triage','assign','investigate','propose','submit','return','approve','apply','verify','close','reopen','restore']),
-  place:placeChange.optional(),decision:safetyDecision.optional(),assignee:entityId.optional(),evidence:z.array(entityId).max(10).optional(),
+  support:supportAction.optional(),place:placeChange.optional(),decision:safetyDecision.optional(),assignee:entityId.optional(),evidence:z.array(entityId).max(10).optional(),
 }).strict();
 export type CaseCommand=z.infer<typeof caseCommand>;
 export const caseRow=z.object({
@@ -68,7 +70,7 @@ export const caseDetail=caseRow.extend({
   proof:z.object({type:z.enum(['post','profile','guide','review']),revision:z.number(),mediaCount:z.number(),current:z.boolean(),
     excerpt:z.string().max(280).optional(),statement:z.string().max(280).optional(),
     postId:entityId.optional(),media:z.array(entityId).optional(),source:entityId.optional(),prior:caseId.optional()}).optional(),
-  privacy:privacyRequest.optional(),sourceCode:entityId.optional(),decision:safetyDecision.optional(),actions:z.array(caseCommand.shape.action),evidence:z.array(entityId),
+  support:supportDetail.optional(),privacy:privacyRequest.optional(),sourceCode:entityId.optional(),decision:safetyDecision.optional(),actions:z.array(caseCommand.shape.action),evidence:z.array(entityId),
   history:z.array(z.object({at:z.number(),action:z.string(),version:caseVersion})),
   revision:caseVersion.optional(),
 });
