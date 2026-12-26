@@ -39,8 +39,15 @@ export async function mobile({f,report,baseURL,wait,shot}){
       await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2}]});
       await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     };
-    await tap(tab.locator('.tm-explore-search input'));
-    await cdp.send('Input.insertText',{text:'kayak'});await wait(650);
+    const search=tab.locator('.tm-explore-search input');
+    await tap(search);
+    // Touch dispatch may finish before the Android keyboard connects to the field.
+    await tab.waitForFunction(()=>document.activeElement===document.querySelector('.tm-explore-search input'));
+    await wait(400);
+    await cdp.send('Input.insertText',{text:'kayak'});
+    await tab.waitForFunction(()=>document.querySelector('.tm-explore-search input')?.value==='kayak');
+    await search.press('Enter');await wait(900);
+    await shot('android-search',tab);
     const note=tab.locator('#note-tren-vinh');
     const link=grid.locator('a[href*="tren-vinh"]').first();await link.waitFor();
     await shell('input keyevent 111');await wait(400);await shot('android-query',tab);

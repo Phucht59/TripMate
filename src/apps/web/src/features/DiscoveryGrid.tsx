@@ -97,6 +97,40 @@ function EditorsSelection({places,focus,suggestions,explain}:{explain?:Props['ex
   </section>;
 }
 
+// Keep DOM order for tabbing and Back. Read every inner box before writing
+// any row span. Writing inside a ResizeObserver callback can resize sibling
+// tracks before WebKit has delivered the rest of the batch.
+function useGridLayout(order:string) {
+  const grid=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    if (!grid.current) return;
+    const boxes=Array.from(grid.current.querySelectorAll<HTMLElement>(':scope > .tm-moment > div'));
+    const pending=new Set<HTMLElement>(boxes);
+    let frame=0;
+    const apply=()=>{
+      frame=0;
+      const measurements=Array.from(pending,box=>({
+        tile:box.parentElement, span:'span '+Math.ceil((box.getBoundingClientRect().height+20)/4),
+      }));
+      pending.clear();
+      for(const {tile,span} of measurements){
+        if(tile && tile.style.gridRowEnd!==span)tile.style.gridRowEnd=span;
+      }
+    };
+    apply();
+    const observer=new ResizeObserver(entries=>{
+      for(const entry of entries)pending.add(entry.target as HTMLElement);
+      if(!frame)frame=requestAnimationFrame(apply);
+    });
+    for(const box of boxes)observer.observe(box);
+    return ()=>{
+      observer.disconnect();
+      if(frame)cancelAnimationFrame(frame);
+    };
+  },[order]);
+  return grid;
+}
+
 export function DiscoveryGrid(props:Props) {
   const offer=useSavedPlan(props.places,!props.pin);
   const [compact,setCompact]=useState(()=>matchMedia('(max-width:767px)').matches);
@@ -117,6 +151,7 @@ export function DiscoveryGrid(props:Props) {
   // Claim each cover once in reading order, including shared category illustrations.
   // Appending another page must not remove a guide cover already on screen.
   const covers = new Set([...albumCovers,...feature.map(place=>place.photo)]);
+  const grid=useGridLayout(cards.map(card=>card.kind+':'+(props.suggestions?(card as Suggestion).id:card.value.id)).join('|'));
   if (!cards.length) return null;
   const single=props.places.length===1 && props.searching;
   const destination=single && cards.length===1 && !props.pin && !props.places[0].match?props.places[0]:undefined;
@@ -124,7 +159,7 @@ export function DiscoveryGrid(props:Props) {
   const plan=offer && <SavedPlan group={offer} origin="explore"/>;
   return <>{!!feature.length && <EditorsSelection explain={props.explain} suggestions={props.suggestions} places={feature} focus={props.focusPin}/>}
     {offer && feature[0]?.id===offer.anchor && plan}
-    <div className="tm-moments" data-edition={editionUI} data-lookup={props.searching && !props.suggestions || undefined} data-opening={openingStory && !!props.suggestions} data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
+    <div ref={grid} className="tm-moments" data-edition={editionUI} data-lookup={props.searching && !props.suggestions || undefined} data-opening={openingStory && !!props.suggestions} data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
     {cards.map((card,index)=>{
       const place=card.kind==='place'?card.value:undefined;
       const thumbnail=place?.feature && place.feature.noteId===place.match?.id?place.feature.thumbnail:undefined;
@@ -185,25 +220,13 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
     ? ' · '+t(post.groupId ? 'Nhóm kín' : audiences[post.visibility]) : '';
   const Icon=place ? MapPin : guide ? BookOpen : post?.purpose==='question'?CircleHelp:Camera;
   const link={to:post?storyUrl(post,undefined,slide>0||suggestion?.cover?media:undefined):place?'/places/'+id+(place.match?'?note='+encodeURIComponent(place.match.id):''):'/guides/'+id+(stopDay && guide?'?version='+guide.version+'&day='+(guide.itinerary.indexOf(stopDay)+1):suggestion && guide?'?version='+guide.version:''),state:{fromExplore:true}};
-  const content=useRef<HTMLDivElement>(null);
-  // The grid follows DOM and keyboard order. Measure the inner box only:
-  // changing the outer row span must not retrigger its own observation.
-  useLayoutEffect(()=>{
-    const node=content.current;
-    if (!node) return;
-    const size=()=>node.parentElement?.style.setProperty('grid-row-end','span '+Math.ceil((node.getBoundingClientRect().height+20)/4));
-    size();
-    const observer=new ResizeObserver(size);
-    observer.observe(node);
-    return ()=>observer.disconnect();
-  },[]);
   // Feature the actual first result only. Never move a place ahead of a
   // personal recommendation or change the order of keyboard navigation.
   const drawing=!!photo?.startsWith('/assets/pins/');
   const featured=editionUI && !drawing && !!suggestion && !query && index===0 && !!place && !note && showPhoto && !add;
   return <article className="tm-moment" data-drawing={drawing || undefined} data-featured={featured || undefined} data-display={suggestion?.display} data-result={card.kind+'-'+(suggestion?.id??id)} data-illustrated={showPhoto} data-topic={note?.topic} data-feed-id={post?.id} data-kind={card.kind} data-note={!!place?.match} data-selected={active}
     style={{'--crop':w && h?w/h:[0.83,1.16,0.92,0.78,1.04,1.26,0.85][index%7]} as CSSProperties}>
-    <div ref={content}>
+    <div>
       <Link ref={tile} {...link}>
         <div className="tm-moment-photo" data-text={!media && !showPhoto}>
           {media && post ? visible && <PrivatePhoto tile={!!suggestion} key={media} path={'/v1/posts/'+id+'/media/'+media}
