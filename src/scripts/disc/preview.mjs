@@ -29,6 +29,8 @@ export async function openPreview({db,p,reader,writer,story,model,report,login,s
     if(smoke && !vision)assert.equal(metrics.length,0);
   }
   assert(ready.some(r=>r.result==='ready'));
+  const supply=process.env.TRIPMATE_DISC_SUPPLY==='on';
+  if(supply)await (await import('./supply-v2.mjs')).fixtures(db);
   const pages=[p,writer.tab,operator.tab];
   if(smoke)for(const tab of pages)await tab.setViewportSize({width:1280,height:800});
   for(const tab of pages.slice(1))tab.on('pageerror',e=>report.errors.push(e.name));
@@ -39,7 +41,7 @@ export async function openPreview({db,p,reader,writer,story,model,report,login,s
     await Promise.all(pages.map((tab,i)=>tab.goto(['/explore','/community','/settings/discovery-review'][i])));
     await operator.tab.locator('.tm-disc-review article').first().waitFor();
     await p.bringToFront();
-    await p.locator(examples?'.tm-moment[data-feed-id]':'[data-feed-id="'+story.id+'"]').first().waitFor({state:'attached',timeout:15000});
+    await p.locator(examples||supply?'.tm-moment[data-feed-id]':'[data-feed-id="'+story.id+'"]').first().waitFor({state:'attached',timeout:15000});
     if(smoke){
       await wait(750);
       if(examples && vision){

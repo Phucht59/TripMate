@@ -9,7 +9,7 @@ import {travelText} from '@tripmate/api-contract/search';
 import {enabledAuthor,enabledAuthors} from '../community.ts';
 import {readObject,matchesAsset} from '../media.ts';
 import {digest} from '../accounts.ts';
-import {analyse,canList,conversation,needsParent,sampleIndices,language,languageVersion} from './evidence.ts';
+import {analyse,canList,conversation,needsParent,sampleIndices,needsVision,language,languageVersion} from './evidence.ts';
 import {readControl,reserve,release} from './limits.ts';
 import {cachedFrames,storeFrames} from './crops.ts';
 import {canReuse,preprocess,analysePhotos,type Encoder,type Stored} from './photos.ts';
@@ -137,9 +137,14 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
     const assets=await media(db,id,owner,restricted?[]:selected);
     const cache:Stored[]=prior && prior.owner===owner?
       cachedFrames(prior.photos??[],prior.summary?.cover,prior.image,prior.cropKey):[];
+    const selective=process.env.TRIPMATE_DISC_SELECTIVE==='on' && isolated();
+    const unchanged=assets.length>0 && assets.every(a=>cache.some(p=>p.checksum===a.checksum && p.preprocess===preprocess));
+    const skipped=selective && (unchanged && prior?.selectiveSkip===true ||
+      !needsVision(body,row.placeIds??[],assets.length));
+    const model=skipped?undefined:options.model;
     const fresh=assets.filter((a,i)=>!assets.slice(0,i).some(p=>p.checksum===a.checksum) &&
-      !canReuse(a,assets.slice(0,i),cache,options.model?.version));
-    const quota=await reserve(db,{bytes:fresh.reduce((total,a)=>total+a.bytes,0),images:options.model?fresh.length:0,backfill:job.backfill});
+      !canReuse(a,assets.slice(0,i),cache,model?.version));
+    const quota=await reserve(db,{bytes:fresh.reduce((total,a)=>total+a.bytes,0),owner,images:model?fresh.length:0,backfill:job.backfill});
     if(!quota.admitted){
       return {result:await finish(async tx=>{
         tx.update(ref,{lease:null,attempts:job.attempts-1,status:'pending',due:Date.now()+60000,reason:'quota'});
@@ -154,9 +159,9 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
         return 'deferred';
       }),pressure:quota.pressure};
     }
-    const degraded=(!quota.download || (!!options.model && !!fresh.length && !quota.infer)) || (ids.length>0 && limits.images===0);
+    const degraded=(!quota.download || (!!model && !!fresh.length && !quota.infer)) || (ids.length>0 && limits.images===0);
     const selectedAssets=quota.download?assets:assets.filter(a=>cache.some(p=>p.checksum===a.checksum && p.preprocess===preprocess));
-    const photos=await analysePhotos(selectedAssets,cache,quota.infer?options.model:undefined)
+    const photos=await analysePhotos(selectedAssets,cache,quota.infer?model:undefined)
       .finally(async()=>{if(quota.token)await release(db,quota.token).catch(()=>undefined)});
     const expires=row.experience?.recheckOn?Date.parse(row.experience.recheckOn+'T00:00:00Z'):null;
     const summary=analyse({kind,body,places:row.placeIds??[],location:row.location,locked:row.lockCover!==false,
@@ -199,7 +204,7 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
       }
       const retry=photos.partial && job.attempts<maxAttempts;
       const searchable=canList(summary.state);
-      tx.set(item,{kind,id,revision:job.revision,owner,createdAt,summary,discussion,expires,trialStart,trialViews,fingerprint,
+      tx.set(item,{kind,id,revision:job.revision,owner,createdAt,summary,...(skipped?{selectiveSkip:true}:{}),discussion,expires,trialStart,trialViews,fingerprint,
         ...(sketch?{textSketch:sketch}:{}),
         ...(restriction?.active?{review:{action:'restrict',category:restriction.category},reviewRevision:restriction.revision}:{}),
         ...(searchable?{listed:true}:{}),rank:searchable?summary.q:-1,mode:photos.partial?'partial':degraded?'economy':'ready',

@@ -102,7 +102,10 @@ const photos:(z.infer<typeof galleryImage> & {place:string})[] = [
     }
   }
 ];
-export function placeGallery(id:string) {
-  if(process.env.TRIPMATE_PLACE_GALLERY==='off')return [];
-  return photos.filter(photo=>photo.place===id).map(photo=>galleryImage.parse(photo));
+export function placeGallery(id:string,inventory=false) {
+  if(!inventory && process.env.TRIPMATE_PLACE_GALLERY==='off')return [];
+  return photos.filter(photo=>photo.place===id).map(photo=>{
+    const noteId=inventory?(photo.id==='boat'?'cua-van':photo.id==='thu-bon'?'ben-do':photo.noteId):photo.noteId;
+    return galleryImage.parse(noteId?{...photo,noteId}:photo);
+  });
 }

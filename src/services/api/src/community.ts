@@ -1124,7 +1124,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
         tx.create(doc.ref,{personalNote:input.personalNote,version:input.operationId,source:input.sources[i]});
       });
       tx.create(receipt,{digest:digest(input)});
-      return docs.flatMap((doc,i)=>doc.exists?[]:[{kind:'place' as const,id:input.sources[i].place,action:'idea' as const,stop:doc.id}]);
+      return docs.flatMap((doc,i)=>doc.exists?[]:[{kind:'place' as const,id:input.sources[i].place,note:input.sources[i].note,action:'idea' as const,stop:doc.id}]);
     });
     if(added?.length)await afterPlan(store,uid,{group:'personal',added});
     return c.json({ok:true as const},200);

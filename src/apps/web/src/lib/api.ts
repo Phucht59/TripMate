@@ -501,7 +501,7 @@ export function usePaged<T>(path: string | null, keepOnRefresh: boolean | 'loade
     const next = await readNext(url.pathname + url.search);
     setAdditional({ path, first: first.data, data: { depth: depth + 1, items: [...(loaded?.items ?? []), ...next.items], nextCursor: next.nextCursor } });
   }, loaded ?? first.data);
-  return { ...first, depth, items: [...(first.data?.items ?? []), ...(loaded?.items ?? [])], cursor, more };
+  return { ...first, depth, resetDepth:()=>{visited.current=0}, items: [...(first.data?.items ?? []), ...(loaded?.items ?? [])], cursor, more };
 }
 
 // Limit automatic reads and let the reader continue beyond the fourth page.

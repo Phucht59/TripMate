@@ -32,6 +32,7 @@ try {
   $cert.Dispose()
   $key.Dispose()
   $flags = "--$Case"
+  if ($Case -eq 'preview-smoke' -and $env:TRIPMATE_NEXT -eq 'disc' -and $env:TRIPMATE_DISC_REUSE -eq 'on') { $flags += ' --reuse' }
   if ($RecordJourney) {
     if ($Case -ne 'flow') { throw 'RecordJourney requires -Case flow' }
     $flags += ' --record-journey'

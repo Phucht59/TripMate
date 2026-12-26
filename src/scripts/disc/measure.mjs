@@ -118,9 +118,20 @@ async function scale({db,meter,reader,report,story}){
     await call(reader,'/v1/posts/'+target.id+'/hidden',{operationId:crypto.randomUUID().replaceAll('-','').slice(0,20),hidden:true},'PUT');
     const refreshed=await call(reader,url+'&cursor='+first.nextCursor);
     assert(!JSON.stringify(refreshed).includes(target.id));
-    const source=second.items.find(x=>x.id!==target.id && x.id.startsWith('scale-'));
+    // A diversified page may have just one card from this author. Re-read
+    // the page where the second controlled source was actually offered.
+    const sibling=x=>x.id!==target.id && x.id.startsWith('scale-');
+    let source=second.items.find(sibling);
+    let verify=url+'&cursor='+first.nextCursor;
+    if(!source && second.nextCursor){
+      verify=url+'&cursor='+second.nextCursor;
+      source=(await call(reader,verify)).items.find(sibling);
+    }
+    if(!source){verify=url;source=first.items.find(sibling)}
+    assert(source,'missing controlled revocation candidate');
+    assert((await call(reader,verify)).items.some(x=>x.id===source.id));
     await sourceRef(db,'post',source.id).update({visibility:'private'});
-    assert(!JSON.stringify(await call(reader,url+'&cursor='+first.nextCursor)).includes(source.id));
+    assert(!JSON.stringify(await call(reader,verify)).includes(source.id));
     report.pagination={distinct:40,stable:true,hidden:true,revoked:true};
     for(const cold of [true,false]){
       const samples=[];

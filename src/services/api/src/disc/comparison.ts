@@ -81,7 +81,7 @@ export async function comparePolicies(db:Firestore,uid:string,input:z.infer<type
       const id=key(item);
       if(!permitted.has(id))permitted.set(id,(async()=>{
         if(!scoreCard(item,profile,plan.config.ranking,now))return;
-        if(item.kind==='place')return catalog.get(item.id)?.name;
+        if(item.kind==='place')return catalog.get(item.id)?.match?.idea??catalog.get(item.id)?.name;
         const source=await resolveSource(db,reader,{kind:item.kind,id:item.id,generation:plan.generations.get(id)},uid,
           profile,now,plan.config.ranking);
         if(!source)return;

@@ -1,3 +1,4 @@
+import {call} from '../m6-pilot.mjs';
 import {displayCapacity} from '../../services/api/src/disc/delivery.ts';
 import {supervise} from './share.mjs';
 import assert from 'node:assert/strict';
@@ -57,6 +58,11 @@ export async function parallelTest({db,reader,writer,story,wait,report}){
       const page=result.pages[0];
       assert.equal(page.status,status,r.url.split('?')[0]+' got '+page.status+' '+(page.data.code??''));
       return page.data;
+    }
+    if(process.env.TRIPMATE_DISC_EDITION==='on'){
+      const path='/v1/account/discovery';
+      await call(reader,path,{...await call(reader,path),personalized:true,
+        operationId:crypto.randomUUID().replaceAll('-','').slice(0,20)},'PUT');
     }
     const url='/v1/discovery?session=across';
     if(process.env.TRIPMATE_DISC_AUTHORS!=='off'){

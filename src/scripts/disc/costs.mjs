@@ -22,11 +22,11 @@ const name=z.enum(Object.keys(units));
 const factors=z.object({perPage:qty.default(0),perPost:qty.default(0),perImage:qty.default(0),
   perComment:qty.default(0),perRevocation:qty.default(0),perBackfill:qty.default(0),perDay:qty.default(0)}).strict();
 export const schema=z.object({
-  plan:text,region:text,currency:text,asOf:z.iso.date(),days:qty.int().min(1).max(31),
+  plan:text,region:text,currency:text,vndPerUsd:qty.positive().optional(),asOf:z.iso.date(),days:qty.int().min(1).max(31),
   sharedFixed:qty.nullable(),oneTime:qty.nullable(),rates:z.partialRecord(name,tariff),
   assumptions:z.object({seen:qty.max(20),downloaded:qty,bytesEach:qty,workerBytes:qty,
     poolHit:ratio,eligible:ratio,reuse:ratio,selected:ratio,retry:ratio,uncertain:ratio,
-    success:ratio,cacheHit:ratio.nullable(),dailyCap:qty.int(),kept:ratio.nullable()}).strict(),
+    success:ratio,cacheHit:ratio.nullable(),dailyCap:qty.int().max(240),kept:ratio.nullable()}).strict(),
   overrides:z.partialRecord(name,factors)
 }).strict();
 const unknown='UNKNOWN';
@@ -50,7 +50,15 @@ export function invoice(t,daily){
   return t?.cycle==='day'?sum(daily.map(n=>cost(t,n))):cost(t,sum(daily));
 }
 export const scenarios={beta:[100,3,10,4,50],growth:[1000,4,100,5,500],high:[10000,5,1000,6,5000]};
-export const stresses=['base','double','cold','comments','revoke','backfill','peak'];
+// Retain the original six-image demand as a stress input. The new reference
+// series uses five eligible images for the 150,000-image monthly comparison.
+export function referenceMonth(){
+  return [[9000,1200],[120000,15000],[1500000,150000]].map(([pages,images])=>({
+    pages,images,ceiling:Math.min(images,30*240),coverage:Math.min(1,30*240/images),
+    GB60:pages*10*60000/1e9,GB40:pages*10*40000/1e9,
+  }));
+}
+export const stresses=['base','double','cold','comments','revoke','backfill','peak','retry','doubleTransfer'];
 export function evaluate(config,scenario,mode,stress='base',bench){
   const a=config.assumptions;
   const [users,pages,posts,photos,comments]=scenarios[scenario];
@@ -63,10 +71,10 @@ export function evaluate(config,scenario,mode,stress='base',bench){
     const backlog=stress==='backfill' && !i?posts*30:0;
     const original=photos*(stress==='double'?2:1);
     const changed=(added+backlog)*Math.min(5,original)*a.eligible*(1-a.reuse)*a.selected;
-    const attempts=changed*(1+a.retry);
+    const attempts=changed*(stress==='retry'?2:1+a.retry);
     const local=mode==='A'?0:Math.min(a.dailyCap,attempts);
     const optional=mode==='C'?local*a.uncertain:0;
-    const gb=returned*a.downloaded*a.bytesEach/1e9;
+    const gb=returned*a.downloaded*a.bytesEach*(stress==='doubleTransfer'?2:1)/1e9;
     const hit=stress==='cold'?0:a.cacheHit;
     const quantities=Object.fromEntries(Object.keys(units).map(k=>[k,unknown]));
     Object.assign(quantities,{transfer:gb,cached:hit===null?unknown:gb*hit,
@@ -80,7 +88,9 @@ export function evaluate(config,scenario,mode,stress='base',bench){
       quantities[k]=v.perDay+returned*v.perPage+added*v.perPost+attempts*v.perImage+notes*v.perComment+
         revoked*v.perRevocation+backlog*v.perBackfill;
     }
-    return {quantities,returned,seen:returned*a.seen,added,photos:original*added,comments:notes,backlog,revoked,attempts,
+    return {quantities,returned,eligible:(added+backlog)*Math.min(5,original)*a.eligible,
+      reused:(added+backlog)*Math.min(5,original)*a.eligible*a.reuse,
+      selected:changed,unserved:attempts-local,seen:returned*a.seen,added,photos:original*added,comments:notes,backlog,revoked,attempts,
       kept:a.kept===null?unknown:returned*a.kept};
   });
   const quantities={},increment={};
@@ -90,12 +100,15 @@ export function evaluate(config,scenario,mode,stress='base',bench){
     increment[k]=round(invoice(config.rates[k],series));
   }
   const total=k=>round(sum(days.map(x=>x[k])));
-  const activity=Object.fromEntries(['returned','seen','added','photos','comments','revoked','backlog','attempts','kept'].map(k=>[k,total(k)]));
+  const activity=Object.fromEntries(['returned','seen','added','photos','comments','revoked','backlog','eligible','reused','selected','attempts','unserved','kept'].map(k=>[k,total(k)]));
   const recurring=sum(Object.entries(increment).filter(([k])=>!['keys','queries','results','transfer','index'].includes(k)).map(([,v])=>v));
   const per=(value,n,by)=>n===unknown||!n||value===unknown?unknown:round(value*by/n);
   const normalize=value=>({per1000Seen:per(value,activity.seen,1000),per1000Pages:per(value,activity.returned,1000),
-    per100Posts:per(value,activity.added,100),perKept:per(value,activity.kept,1)});
-  return {scenario,mode,stress,activity,quantities,increment,recurring:round(recurring),money:normalize(recurring),
+    per1000Images:per(value,activity.photos,1000),per100Posts:per(value,activity.added,100),perKept:per(value,activity.kept,1)});
+  const rate=config.vndPerUsd;
+  const usd=recurring===unknown?unknown:config.currency==='USD'?recurring:config.currency==='VND' && rate?recurring/rate:unknown;
+  const vnd=recurring===unknown?unknown:config.currency==='VND'?recurring:config.currency==='USD' && rate?recurring*rate:unknown;
+  return {scenario,mode,stress,activity,quantities,commercialRequests:0,usd:normalize(usd),vnd:normalize(vnd),increment,recurring:round(recurring),money:normalize(recurring),
     transferGB:normalize(quantities.transfer),inferences:normalize(quantities.localModel)};
 }
 function benchmark(mode){
@@ -112,5 +125,5 @@ if(process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url){
     const bench=benchmark(mode);
     for(const scenario of Object.keys(scenarios))for(const stress of stresses)results.push(evaluate(config,scenario,mode,stress,bench));
   }
-  console.log(JSON.stringify({units,config,results},null,2));
+  console.log(JSON.stringify({units,config,reference:referenceMonth(),results},null,2));
 }

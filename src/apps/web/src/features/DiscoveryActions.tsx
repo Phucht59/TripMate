@@ -45,7 +45,11 @@ export function DiscoveryActions({item,choices,close,changed}:{item:Suggestion;c
       {profile && !post && dismissed.length<80 && <button type="button" className="tm-button" disabled={choices.busy} onClick={async()=>{
         if(await choices.save.run({...profile,dismissed:[...dismissed,item.kind+':'+item.id]}))
           changed(()=>choices.save.run({...profile,dismissed,version:profile.version+1}));
-      }}>{t(item.kind==='place'?'Ẩn địa điểm này':'Ẩn cẩm nang này')}</button>}
+      }}>{t(item.kind==='place'?item.value.match?'Ẩn ý tưởng này':'Ẩn địa điểm này':'Ẩn cẩm nang này')}</button>}
+      {profile && item.kind==='place' && item.value.match && dismissed.length<80 && <button type="button" className="tm-button" disabled={choices.busy} onClick={async()=>{
+        if(await choices.save.run({...profile,dismissed:[...dismissed,'place:'+item.value.id]}))
+          changed(()=>choices.save.run({...profile,dismissed,version:profile.version+1}));
+      }}>Ẩn {item.value.name} và mọi gợi ý biên tập tại đây</button>}
       {profile && post && !owner && <button type="button" className="tm-button" disabled={hide.pending} onClick={async()=>{
         const result=await hide.run(undefined);
         if(result)changed(result==='refresh'?undefined:()=>setFeedVisibility({id:item.id,operationId:operationKey(),previous:result}));

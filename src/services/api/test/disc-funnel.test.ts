@@ -52,3 +52,16 @@ it('does not erase a concurrent commit when a transaction retries with an older 
   expect(activeVisits(future,t)).toEqual(future);
   expect(sessionFunnel([{rows:[],visits:future}],t).eligible).toBe(0);
 });
+
+it('keeps the old series and credits an eligible saved post or plan only once after undo',()=>{
+  const visits:Visit[]=[];
+  const a=place(),b=place('second');a.kind='post';
+  trackVisit(visits,a,t,true);trackVisit(visits,b,t+1,false);
+  const sample=()=>sessionFunnel([{visits,rows:[a,b]}],t+10*minute);
+  a.saved=true;a.saveVisit=t;a.savedAt=t+2500;
+  expect(sample()).toMatchObject({converted:0,useful:1,savePost:1,usefulRate:1,firstActionMs:2500});
+  b.plans=['a.idea','b.schedule'];b.planVisits=[t,t];b.planTimes=[t+1300,t+1800];
+  expect(sample()).toMatchObject({useful:1,idea:1,schedule:1,actionSamples:1,firstActionMs:1300});
+  a.saved=false;b.plans=[];
+  expect(sample()).toMatchObject({useful:0,firstActionMs:null});
+});

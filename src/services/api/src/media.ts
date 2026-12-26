@@ -216,8 +216,8 @@ function fitFeed(image: Sharp) {
   return image.resize({ width: 960, height: 1280, fit: 'inside', withoutEnlargement: true });
 }
 
-async function encodeFeed(image: Sharp, originalSize: number) {
-  const small = await image.webp({ quality: 82, effort: 2 }).toBuffer();
+async function encodeFeed(image: Sharp, originalSize: number, quality=82) {
+  const small = await image.webp({ quality, effort: 2 }).toBuffer();
   return small.length <= originalSize * .75 ? small : undefined;
 }
 
@@ -252,8 +252,10 @@ export async function readAttachedMedia(db: Firestore, mediaId: string, postId: 
     // Same digest, TTL, authorization and encoder semaphore as the larger feed preview.
     if (!entry.tile && bytes.length>=32*1024 && encoding<2) {
       encoding++;
-      entry.tile=trackPreview(encodeFeed(imageDecoder(bytes).resize({width:480,height:640,fit:'inside',
-        withoutEnlargement:true}),bytes.length));
+      const compactGrid=process.env.TRIPMATE_DISC_RERANK==='on';
+      const width=compactGrid?360:480;
+      entry.tile=trackPreview(encodeFeed(imageDecoder(bytes).resize({width,height:width*4/3,fit:'inside',
+        withoutEnlargement:true}),bytes.length,compactGrid?74:82));
     }
     const variant=entry.tile;
     const recheck=waited || Boolean(variant && !variant.ready);

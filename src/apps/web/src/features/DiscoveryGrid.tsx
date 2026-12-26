@@ -1,7 +1,11 @@
 import {SavedPlan,useSavedPlan} from './SavedPlan';
 import catalogImages from './catalog-images.json';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { Ellipsis, ArrowRight, BookOpen, Camera, MapPin, CircleHelp } from 'lucide-react';
+import { NoteActions } from './PersonalIdeas';
+import { Modal } from '@/components/tripmate/Controls';
+import { discoveryLab } from './Distribution';
+import { useSession } from '@/lib/session';
+import { Bookmark, Ellipsis, ArrowRight, BookOpen, Camera, MapPin, CircleHelp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { z } from 'zod';
 import type { guideDetail } from '@tripmate/api-contract/social';
@@ -18,6 +22,8 @@ import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
+export const editionUI=discoveryLab && import.meta.env.VITE_TRIPMATE_DISC_UI==='on';
+const openingStory=editionUI && import.meta.env.VITE_TRIPMATE_DISC_OPENING==='story';
 type Guide = z.infer<typeof guideDetail>;
 type Item = {kind:'place'; value:CatalogPlace} | {kind:'post'; value:Post} | {kind:'guide'; value:Guide};
 export type Suggestion=Item & {id:string;reason:string;topic?:string;display:string;version:number;cover?:string;catalogPhoto?:string;save:boolean};
@@ -36,6 +42,8 @@ function arrange({places,guides,posts,searching}:Props) {
     if (!searching && g<guides.length && p<places.length) cards.push({kind:'place',value:places[p++]});
     if (g<guides.length) cards.push({kind:'guide',value:guides[g++]});
   }
+  // An incidental reference in a longer note follows direct matches from every source.
+  if(searching && editionUI)cards.sort((a,b)=>Number(a.kind==='place' && !!a.value.match?.mention)-Number(b.kind==='place' && !!b.value.match?.mention));
   return cards;
 }
 
@@ -65,8 +73,8 @@ function EditorsSelection({places,focus,suggestions,explain}:{explain?:Props['ex
   if(!main.feature)return null;
   return <section className="tm-discovery-lead" aria-label={t('Gợi ý của TripMate')}>
     <div className="tm-discovery-main" data-display={display(main.id)}>
-      <Link to={'/places/'+main.id} state={{fromExplore:true}}>
-        {main.photo && failed!==main.photo && <CatalogCover key={main.photo} src={main.photo} large priority failed={()=>setFailed(main.photo)}/>}
+      <Link to={'/places/'+main.id+'?note='+main.feature.noteId} state={{fromExplore:true}}>
+        {main.feature.thumbnail && failed!==main.feature.thumbnail && <CatalogCover key={main.feature.thumbnail} src={main.feature.thumbnail.replace('-thumb.webp','.webp')} large priority failed={()=>setFailed(main.feature!.thumbnail!)}/>}
         <div>
           <small>{t(main.feature.topic)}</small>
           <h2>{main.feature.title}</h2>
@@ -82,7 +90,7 @@ function EditorsSelection({places,focus,suggestions,explain}:{explain?:Props['ex
     <div className="tm-next-reads">
       <h2>{t('Đọc trước khi đi')}</h2>
       {rest.map(place=>place.feature && <div key={place.id} className="tm-disc-reading" data-display={display(place.id)}><Link to={'/places/'+place.id+'?note='+place.feature.noteId} state={{fromExplore:true}}>
-        <img src={place.feature.thumbnail??place.photo} alt="" onError={e=>{if(e.currentTarget.getAttribute('src')!==place.photo)e.currentTarget.src=place.photo;else e.currentTarget.hidden=true}}/>
+        {place.feature.thumbnail && <img src={place.feature.thumbnail} alt="" onError={e=>{e.currentTarget.hidden=true}}/>}
         <div><small>{t(place.feature.topic)}</small><strong>{place.feature.title.replace(place.destination,place.destination.replaceAll(' ','\u00a0'))}</strong></div>
         {!suggestions && <ArrowRight size={18}/>}
       </Link>{options(place)}</div>)}
@@ -101,7 +109,7 @@ export function DiscoveryGrid(props:Props) {
   },[]);
   // Compare only authorized, rendered post covers to known public assets.
   const albumCovers=new Set(props.suggestions?.flatMap(s=>s.kind==='post' && s.catalogPhoto?[s.catalogPhoto]:[]));
-  const feature=props.searching || props.pin || props.places.length<6?[]:props.places.filter(item=>item.feature && item.photo && !albumCovers.has(item.photo) &&
+  const feature=editionUI || props.searching || props.pin || props.places.length<6?[]:props.places.filter(item=>item.feature && item.photo && !albumCovers.has(item.photo) &&
       !albumCovers.has(item.feature.thumbnail?.replace('-thumb.webp','.webp')??''))
     .sort((a,b)=>props.suggestions?0:a.feature!.order-b.feature!.order).slice(0,compact?2:4);
   if(feature.length<2)feature.length=0;
@@ -115,13 +123,13 @@ export function DiscoveryGrid(props:Props) {
   const plan=offer && <SavedPlan group={offer} origin="explore"/>;
   return <>{!!feature.length && <EditorsSelection explain={props.explain} suggestions={props.suggestions} places={feature} focus={props.focusPin}/>}
     {offer && feature[0]?.id===offer.anchor && plan}
-    <div className="tm-moments" data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
+    <div className="tm-moments" data-edition={editionUI} data-opening={openingStory && !!props.suggestions} data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
     {cards.map((card,index)=>{
       const cover = card.kind==='guide' ? card.value.cover : null;
       const unique = cover && !covers.has(cover) ? cover : undefined;
       if (unique) covers.add(unique);
-      return <Moment suggestion={props.suggestions?card as Suggestion:undefined} explain={props.explain} reason={props.reasons?.get(card.kind+'-'+card.value.id)} key={card.kind+':'+card.value.id} card={card} query={props.query} cover={unique} index={index}
-        plan={offer?.anchor===card.value.id && card.kind==='place'?plan:null}
+      return <Moment suggestion={props.suggestions?card as Suggestion:undefined} explain={props.explain} reason={props.reasons?.get(card.kind+'-'+card.value.id)} key={card.kind+':'+(props.suggestions?(card as Suggestion).id:card.value.id)} card={card} query={props.query} cover={unique} index={index}
+        plan={offer?.anchor===card.value.id && card.kind==='place' && !card.value.match?plan:null}
         albumCovers={albumCovers}
         active={props.pin===card.value.id} add={single ? props.add : undefined} focus={props.focusPin} denied={props.reloadPosts}/>;
     })}
@@ -158,11 +166,14 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
   const {tile,visible}=useNearTile(!!media);
   const [failed,setFailed]=useState('');
   const thumbnail=place?.feature && place.feature.noteId===place.match?.id?place.feature.thumbnail:undefined;
-  const photo=place?.match ? thumbnail?.replace('-thumb.webp','.webp') : place?.photo || cover;
+  const [saving,showSave]=useState(false);
+  const signedIn=useSession(session=>session.verified && !!session.user);
+  const note=place?.match;
+  const photo=place?.match ? place.match.photoSrc??thumbnail?.replace('-thumb.webp','.webp') : place?.photo || cover;
   const [w,h]=dimensions[photo??'']??[];
   const showPhoto=!!photo && failed!==photo && !albumCovers.has(photo);
   const by=guide?.author ?? post?.author;
-  const label=place?.match?.subject || place?.name || guide?.title || (post && photoCaption(post).text) || post?.location || post?.placeHints?.[0]?.name || t('Xem ảnh');
+  const label=(!query && note?.idea) || place?.match?.subject || place?.name || guide?.title || (post && photoCaption(post).text) || post?.location || post?.placeHints?.[0]?.name || t('Xem ảnh');
   const scope=post && (post.groupId || post.visibility!=='public')
     ? ' · '+t(post.groupId ? 'Nhóm kín' : audiences[post.visibility]) : '';
   const Icon=place ? MapPin : guide ? BookOpen : post?.purpose==='question'?CircleHelp:Camera;
@@ -179,7 +190,7 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
     observer.observe(node);
     return ()=>observer.disconnect();
   },[]);
-  return <article className="tm-moment" data-display={suggestion?.display} data-result={card.kind+'-'+id} data-feed-id={post?.id} data-kind={card.kind} data-note={!!place?.match} data-selected={active}
+  return <article className="tm-moment" data-display={suggestion?.display} data-result={card.kind+'-'+(suggestion?.id??id)} data-illustrated={showPhoto} data-topic={note?.topic} data-feed-id={post?.id} data-kind={card.kind} data-note={!!place?.match} data-selected={active}
     style={{'--crop':w && h?w/h:[0.83,1.16,0.92,0.78,1.04,1.26,0.85][index%7]} as CSSProperties}>
     <div ref={content}>
       <Link ref={tile} {...link}>
@@ -187,17 +198,18 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
           {media && post ? visible && <PrivatePhoto tile={!!suggestion} key={media} path={'/v1/posts/'+id+'/media/'+media}
             onDenied={denied} publicPost={post.visibility==='public' && !post.groupId} alt={post.photoDescriptions?.[slide] ?? ''}/> :
             showPhoto ? <CatalogCover key={photo} src={photo} large={!!add} priority={index<5} failed={()=>setFailed(photo)}/> :
-              <><Icon size={22}/><strong>{label}</strong></>}
+              <>{note?.topic?<small>{note.topic}</small>:<Icon size={22}/>}<strong>{label}</strong></>}
           {guide && showPhoto && <span><BookOpen size={14}/>{t('Cẩm nang')}</span>}
         </div>
         {(media || showPhoto) && <strong>{label}</strong>}
         {reason && <small className="tm-discovery-reason">{t('Bạn ưu tiên')} · {t(reason)}</small>}
         {place?.lead && !place.match && <span className={query?'tm-match-quote':'tm-place-hook'}>{place.lead.split(/(?<=\.) /)[0]}</span>}
-        {place?.match && <span className="tm-match-quote">{place.match.text}</span>}
-        {place?.match && <small>{t('Gợi ý theo nội dung')} · {new URL(place.match.source).hostname}</small>}
+        {note?.mention && <strong className="tm-mention">Có nhắc đến {note.mention}</strong>}
+        {note && <span className="tm-match-quote">{note.mention?note.text.split(/(?<=[.!?]) /).find(sentence=>sentence.includes(note.mention!))??note.text:query?note.text:note.text.split(/(?<=[.!?]) /)[0]}</span>}
+        {place?.match && query && <small>{t('Gợi ý theo nội dung')} · {new URL(place.match.source).hostname}</small>}
         {guide?.costRange && <GuideFacts costRange={guide.costRange} compact />}
         {excerpt && !label.includes(excerpt) && <span className="tm-match-quote">{excerpt}</span>}
-        {place && (place.match || !hasCoordinates(place.coordinates)) && <small><Icon size={14}/>{place.match ? place.destination+' · '+t('Chưa có ghim riêng') : place.destination}</small>}
+        {place && (place.match || !hasCoordinates(place.coordinates)) && <small><Icon size={14}/>{place.match ? place.match.scope==='here'?place.name:place.destination+' · '+t('Chưa có ghim riêng') : place.destination}</small>}
         {post?.purpose==='question' && <small><CircleHelp size={16}/>{t('Hỏi đáp')}</small>}
       </Link>
       {post && post.mediaIds.length>1 && <button type="button" className="tm-next-frame"
@@ -213,12 +225,17 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
       <div className="tm-moment-actions">
         {suggestion && explain && <button type="button" className="tm-disc-options" aria-haspopup="dialog"
           aria-label={t('Vì sao thấy gợi ý này?')+' · '+label} onClick={()=>explain(suggestion)}><Ellipsis aria-hidden="true"/></button>}
+        {signedIn && note?.idea && <button type="button" className="tm-save-action" aria-haspopup="dialog" aria-label={'Lưu ý tưởng · '+note.idea}
+          onClick={()=>showSave(true)}><Bookmark/></button>}
         {!place?.match && <SaveButton compact kind={card.kind} id={id}/>}
       </div>
       {place && !place.match && hasCoordinates(place.coordinates) && <button className="tm-location-link" type="button" onClick={()=>focus(id)}
         aria-label={t('Xem trên bản đồ')+' · '+label+(label===place.destination?'':' · '+place.destination)} aria-pressed={active}>
         <MapPin size={15}/>{place.destination}
       </button>}
+      {saving && place && note && <Modal sheet title={note.idea??note.subject} close={()=>showSave(false)}>
+        <div className="tm-stack"><p>{note.text}</p><NoteActions note={note} place={place.id} destination={place.destination}/></div>
+      </Modal>}
       {plan}
     </div>
   </article>;

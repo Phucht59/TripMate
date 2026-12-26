@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {z} from '@hono/zod-openapi';
 import type {Firestore} from 'firebase-admin/firestore';
 import {enabled,live} from './outbox.ts';
@@ -32,11 +32,11 @@ export function stage(used:number,ceiling:number){
   return used>=.7*ceiling?'warn':'normal';
 }
 type Lease={token:string;until:number};
-type Usage={minute:number;day:number;bytes:number;jobs:number;images:number;leases:Lease[]};
+type Usage={contributors?:Record<string,number>;minute:number;day:number;bytes:number;jobs:number;images:number;leases:Lease[]};
 const meter=(db:Firestore)=>db.doc('discControl/load');
 // Reserve before any transfer or CPU inference. Unknown outcomes consume the
 // reservation through the window. Monetary calls are not implemented.
-export async function reserve(db:Firestore,request:{bytes:number;images:number;backfill?:boolean},now=Date.now()){
+export async function reserve(db:Firestore,request:{bytes:number;images:number;backfill?:boolean;owner?:string},now=Date.now()){
   if(!enabled())throw new Error('emulator only');
   if(!Number.isSafeInteger(request.bytes) || !Number.isSafeInteger(request.images) ||
     request.bytes<0 || request.images<0 || request.images>6)throw new Error('invalid reservation');
@@ -47,24 +47,32 @@ export async function reserve(db:Firestore,request:{bytes:number;images:number;b
     const config=live()?{...limits,inferencesPerDay:Math.min(240,limits.inferencesPerDay),
       bytesPerMinute:Math.min(12000000,limits.bytesPerMinute),images:Math.min(5,limits.images),
       parallel:Math.min(1,limits.parallel),perMinute:Math.min(12,limits.perMinute)}:limits;
+    const fair=process.env.TRIPMATE_DISC_FAIR==='on' && !live();
+    const ceiling=fair?Math.min(240,config.inferencesPerDay):config.inferencesPerDay;
     const minute=Math.floor(now/60000),day=Math.floor(now/86400000);
     const prior=usage.data() as Usage|undefined;
     const bytes=prior?.minute===minute?prior.bytes:0;
     const jobs=prior?.minute===minute?prior.jobs:0;
     const images=prior?.day===day?prior.images:0;
     const leases=(prior?.leases??[]).filter(l=>l.until>now);
-    const pressure=stage(images,config.inferencesPerDay);
+    const contributors=prior?.day===day?prior.contributors??{}:{};
+    const key=fair && request.owner?createHash('sha256').update(day+'|'+request.owner).digest('hex').slice(0,24):undefined;
+    const personalLimit=Math.max(1,Math.ceil(ceiling/10));
+    const fairShare=!key || (contributors[key]??0)+request.images<=personalLimit;
+    const pressure=stage(images,ceiling);
     if(jobs>=config.perMinute || (request.backfill && (!config.backfill || pressure==='stop' || pressure==='reduce')))
       return {admitted:false as const,pressure};
     const download=bytes+request.bytes<=config.bytesPerMinute;
     const cost=request.images;
-    const infer=download && cost>0 && cost<=config.images && leases.length<config.parallel &&
-      pressure!=='stop' && images+cost<=config.inferencesPerDay && (pressure!=='reduce' || cost===1);
+    const infer=download && fairShare && cost>0 && cost<=config.images && leases.length<config.parallel &&
+      pressure!=='stop' && images+cost<=ceiling && (pressure!=='reduce' || cost===1);
     const token=infer?randomUUID():null;
     if(token)leases.push({token,until:now+120000});
     const next:Usage={day,minute,bytes:bytes+(download?request.bytes:0),jobs:jobs+1,leases,images:images+(infer?cost:0)};
+    if(infer && key)contributors[key]=(contributors[key]??0)+cost;
+    if(Object.keys(contributors).length)next.contributors=contributors;
     tx.set(meter(db),next);
-    return {admitted:true as const,download,infer,token,pressure:stage(next.images,config.inferencesPerDay)};
+    return {admitted:true as const,download,infer,token,pressure:stage(next.images,ceiling)};
   });
 }
 export async function release(db:Firestore,token:string){

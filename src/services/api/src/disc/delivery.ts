@@ -7,7 +7,7 @@ export const token=()=>randomBytes(18).toString('hex');
 // A small ordinal links a dominant author's pointers within one order.
 // It carries no identity or permission and is stripped before display attribution.
 type OrderedPointer=Pointer & {authorSlot?:number};
-type Order={scope:string;stamp:string;expires:number;ordered:OrderedPointer[];fallback:boolean};
+type Order={served?:number[];scope:string;stamp:string;expires:number;ordered:OrderedPointer[];fallback:boolean};
 type Cursor={scope:string;stamp:string;index:number};
 type Boundary={scope:string;after:string;expires:number};
 type Surface='search'|'admin';
@@ -71,7 +71,11 @@ export function deliveryCache(clock=()=>Date.now(),capacity=16384){
       put(orders,scope,packed?{...order,ordered:JSON.stringify(ordered)}:order,orderLimit);
       return order;
     },
-    deliver(rows:[string,Display][],next:Cursor|null){
+    deliver(rows:[string,Display][],next:Cursor|null,exposure?:{scope:string;stamp:string;slots:number[]}){
+      if(exposure){
+        const o=orders.get(exposure.scope);
+        if(o && o.stamp===exposure.stamp)o.served=[...new Set([...(o.served??[]),...exposure.slots])];
+      }
       for(const [key,value] of rows)put(displays,key,packed?{at:value.at,data:JSON.stringify(value)}:value,capacity);
       if(!next)return null;
       const key=token();

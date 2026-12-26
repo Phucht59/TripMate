@@ -24,6 +24,7 @@ const sortMotion=process.argv.includes('--sort-motion');
 const composeCase=process.argv.includes('--compose');
 const searchMotion=process.argv.includes('--search-motion');
 const motionCase=process.argv.includes('--motion');
+if(process.env.TRIPMATE_NEXT==='disc' && process.env.TRIPMATE_STAGE==='d2-story')process.env.VITE_TRIPMATE_DISC_OPENING='story';
 const pixelCase=process.argv.includes('--pixel');
 const previewCase=process.argv.includes('--preview') || process.argv.includes('--preview-smoke');
 if (!previewCase && !process.argv.includes('--a11y') && !process.argv.includes('--usage') && !process.argv.includes('--handoff') && !process.argv.includes('--phases') && !process.argv.includes('--together') && !process.argv.includes('--offline') && !process.argv.includes('--prep') && !process.argv.includes('--near') && !process.argv.includes('--maplink') && !process.argv.includes('--ideas')) process.env.TRIPMATE_TEAM_IDEAS='off';

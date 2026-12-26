@@ -73,6 +73,18 @@ export function language(body:string){
   return {topics,activity,warning,tip,prices,times,personal,commerce,spam,stuffing,mentioned,travel,practical};
 }
 
+// A cheap preflight for one already useful, anchored story. Never use
+// matching prose to resolve a suspected geographic contradiction.
+export function needsVision(body:string,places:string[],count:number){
+  if(!count)return false;
+  const text=language(body);
+  if(text.commerce || text.spam>=.5)return false;
+  if(count>1 || places.length!==1 || text.warning || text.personal || text.mentioned.length!==1)return true;
+  const place=catalog.get(places[0]);
+  if(!place || !text.mentioned.includes(place.destination))return true;
+  if(text.topics.includes('Biển đảo') || text.travel<.9 || text.practical<.9)return true;
+  return analyse({kind:'post',body,places,photos:[]}).q<62;
+}
 const address=/\b(duong|ngo|pho|quan|hem|phuong|cach)\b/;
 export function needsParent(value:string){
   return address.test(normalized(value)) && commentIntent(value)==='unclear';

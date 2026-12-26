@@ -10,7 +10,7 @@ export type Display={uid:string;entry:Pointer;version:number;profileVersion:numb
 export type Counts={views:number;opens:number;kept:number;planned:number;converted:number};
 export type Receipt={kind:Kind;id:string;generation:string;version:number;surface:string;rank:number;slot:string;
   experiment:string;issued:number;seen:number;delivery:string;open:number;bookmark:number;map:boolean;saved:boolean;
-  lastVisit?:number;openVisit?:number;openProfileVersion?:number;savedAt?:number;saveVisit?:number;planVisits?:number[];
+  lastVisit?:number;openVisit?:number;openProfileVersion?:number;savedAt?:number;saveVisit?:number;planVisits?:number[];planTimes?:number[];
   plans?:string[];convertedMinute?:number;sent?:Counts};
 export type Interest={key:string;topics:string[];recent:number;kept:number};
 export function activeInterests(input:Interest[]|undefined,now:number):Interest[]{

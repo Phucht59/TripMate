@@ -15,13 +15,13 @@ export type Policy=z.infer<typeof policy>;
 export const standard=policy.parse({weights:[.30,.25,.15,.10,.10,.05,.05],pageSize:20,pool:48,
   posts:true,guides:true,fresh:true,trialDays:7,trialViews:40,cacheMs:10000,diversity:.18});
 export type Profile=z.infer<typeof discoveryPreferences> & {recent?:Record<string,number>;learned?:Record<string,number>};
-export type Candidate={kind:Kind;id:string;type:string;topics:string[];area?:string;areas?:string[];author?:string;quality:number;
+export type Candidate={description?:string;kind:Kind;id:string;type:string;topics:string[];area?:string;areas?:string[];author?:string;quality:number;
   createdAt:number;hash?:string|null;cropKey?:string;image?:string;place?:string;newcomer?:boolean;
   context?:number;seasonal?:boolean;combined?:number;useful?:number;conversion?:number;featured?:boolean;scene?:string;fingerprint?:string;textSketch?:string|null};
 const cap=(x:number)=>Math.max(0,Math.min(1,x));
 const targets:Record<string,number>={place:7,story:4,blog:3,guide:3,food:2,collection:1};
 export function scoreCard(item:Candidate,profile:Profile,config:Policy,now:number){
-  if(profile.dismissed?.includes(item.kind+':'+item.id))return null;
+  if(profile.dismissed?.includes(item.kind+':'+item.id) || (item.kind==='place' && item.place && profile.dismissed?.includes('place:'+item.place)))return null;
   if((item.author && profile.authors.includes(item.author)) || item.topics.some(t=>profile.hidden.some(v=>v===t)))return null;
   const prefer=profile.personalized && profile.prefer.find(v=>item.topics.includes(v));
   const less=profile.personalized && profile.less.some(t=>item.topics.includes(t));
@@ -41,7 +41,7 @@ export function scoreCard(item:Candidate,profile:Profile,config:Policy,now:numbe
   const base=values.reduce((sum,x,i)=>sum+cap(x)*weights[i],0)/(weights.reduce((s,n)=>s+n,0)||1);
   const score=base-(less?.28:0)+(item.featured?.15:0)+(item.seasonal?.04:0);
   const reason=less?'Cùng chủ đề bạn muốn xem ít hơn':prefer?'Bạn ưu tiên '+prefer:recent>.25?'Liên quan đến nội dung vừa xem':
-    learned>.25?'Gần với chủ đề bạn đã lưu':item.kind==='place'?'Địa điểm trong danh mục TripMate':
+    learned>.25?'Gần với chủ đề bạn đã lưu':item.kind==='place'?'Gợi ý chung · '+(item.description??item.topics[0]??'Khám phá địa điểm'):
     item.kind==='guide'?'Cẩm nang có lịch trình để tham khảo':item.newcomer?'Trải nghiệm mới được chia sẻ':'Có thông tin về trải nghiệm';
   return {item,reason,score,values,affinity:!!prefer || recent>.25 || learned>.25};
 }
@@ -50,7 +50,8 @@ function tie(seed:string,id:string){
   for(const char of seed+'|'+id)n=(Math.imul(n,31)+char.charCodeAt(0))>>>0;
   return n;
 }
-export function diversify(items:Candidate[],profile:Profile,seed:string,now:number,config=standard,areaIntent=false){
+export function diversify(items:Candidate[],profile:Profile,seed:string,now:number,config=standard,areaIntent=false,recent:ReadonlySet<string>=new Set()){
+  const rerank=process.env.TRIPMATE_DISC_RERANK==='on';
   const remaining=items.flatMap(c=>scoreCard(c,profile,config,now)??[]);
   const output:(typeof remaining[number]&{adjusted:number})[]=[];
   const seen=new Set<string>(),counts=new Map<string,number>();
@@ -110,7 +111,13 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
       const crowded=!areaIntent && a.area && a.area===last?.area && a.area===prior?.area;
       const n=output.length%20;
       const bonus=(n===5||n===15)?a.newcomer:(n%5===3)?!row.affinity:row.affinity;
-      const adjusted=row.score-config.diversity*penalty-(overflow?.14:0)-(adjacent?.55:0)-(crowded?.5:0)+
+      const repeats=recent.has(a.kind+'_'+a.id);
+      const repeatedOrigin=!!a.place && a.place===last?.place;
+      const authorFull=a.author && (counts.get('author:'+a.author)??0)>=2;
+      const placeFull=!areaIntent && a.place && (counts.get('place:'+a.place)??0)>=3;
+      const spread=rerank?((authorFull?2.8:0)+(placeFull?2.7:0)+(repeatedOrigin?.8:0)+
+        (repeats?2:0)-(n<10 && !counts.has('kind:'+a.kind)?.14:0)-(n<10 && a.topics[0] && !counts.has('topic:'+a.topics[0])?.10:0)):0;
+      const adjusted=row.score-spread-config.diversity*penalty-(overflow?.14:0)-(adjacent?.55:0)-(crowded?.5:0)+
         (bonus?.08:0)+(tie(seed,a.kind+a.id)%1024)*1e-8;
       if(adjusted>best){best=adjusted;index=i}
     }
@@ -123,6 +130,8 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
     if(fingerprint)seen.add('f'+fingerprint);
     const role=type in targets?type:'story';
     counts.set(role,(counts.get(role)??0)+1);
+    if(rerank)for(const key of ['author:'+row.item.author,'place:'+row.item.place,'kind:'+kind,'topic:'+row.item.topics[0]])
+      counts.set(key,(counts.get(key)??0)+1);
     if(output.length%20===0)counts.clear();
   }
   return output;

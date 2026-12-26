@@ -1,0 +1,131 @@
+import {afterEach,expect,it,vi} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {discoverySchema,discoverPlaces,placeDetail,resolveEditorial} from '../src/place-detail.ts';
+import {catalog} from '../src/catalog.ts';
+import {activeStory,ideaKey,validateEdition} from '../src/disc/edition.ts';
+import {editorial,venue} from '../src/disc/feed.ts';
+import {diversify} from '../src/disc/rank.ts';
+import {deliveryCache} from '../src/disc/delivery.ts';
+import {needsVision} from '../src/disc/evidence.ts';
+import {discoveryState} from '../src/accounts.ts';
+
+const src=fileURLToPath(new URL('../../../',import.meta.url));
+const now=Date.parse('2026-12-26T06:00:00Z');
+const raw=()=>JSON.parse(readFileSync(src+'data/discovery-v2/edition.json','utf8'));
+vi.mock('../src/disc/outbox.ts',async original=>({
+  ...await original<typeof import('../src/disc/outbox.ts')>(),isolated:()=>true,
+}));
+function enable(){
+  vi.spyOn(process,'cwd').mockReturnValue(src);
+  vi.spyOn(Date,'now').mockReturnValue(now);
+  vi.stubEnv('TRIPMATE_DISC_EDITION','on');
+  vi.stubEnv('TRIPMATE_DISC','on');
+  vi.stubEnv('TRIPMATE_DISC_RERANK','on');
+  vi.stubEnv('TRIPMATE_PILOT_PLACES','off');
+}
+afterEach(()=>{vi.restoreAllMocks();vi.unstubAllEnvs()});
+
+it('serves each reviewed idea once and resolves its exact underlying note, option, attribution and destination',()=>{
+  enable();
+  const rows=editorial({session:'nine'});
+  const pack=validateEdition(raw(),now);
+  expect(pack.notes.length).toBeGreaterThanOrEqual(27);
+  expect(new Set(pack.notes.map(n=>n.topic)).size).toBeGreaterThanOrEqual(6);
+  expect(rows.size).toBe(9+pack.notes.length);
+  const spread=new Map<string,number>();
+  for(const item of pack.notes){
+    const row=discoverySchema.parse(rows.get(ideaKey(item.place,item.id)));
+    const detail=placeDetail(catalog.get(item.place)!);
+    expect(detail.notes).toContainEqual(row.match);
+    expect(row.coordinates).toBeNull();
+    expect(row.id).toBe(item.place);
+    expect(row.match?.id).toBe(item.id);
+    expect(activeStory(item,Date.parse(item.expires))).toBe(false);
+    for(const choice of [{id:'general',name:item.idea},...item.options??[]])
+      expect(resolveEditorial({place:item.place,note:item.id,choice:choice.id})).toEqual({title:choice.name,destination:row.destination});
+    if(item.photo){
+      const pic=detail.gallery!.find(pic=>pic.id===item.photo);
+      expect(pic?.noteId).toBe(item.id);
+      expect(pic?.src).toBe(row.match?.photoSrc);
+      expect(pic?.credit.author).toBeTruthy();
+    }else expect(row.photo).toBe('');
+    spread.set(item.place,1+(spread.get(item.place)??0));
+  }
+  expect(spread.size).toBe(9);
+  expect(Math.min(...spread.values())).toBeGreaterThanOrEqual(2);
+  expect(rows.get('hoi-an__buoi-sang')?.photo).toContain('cao-lau');
+  expect(rows.get('hoi-an__buoi-sang')?.photo).not.toBe(rows.get('hoi-an')?.photo);
+  const candidates=[...rows].map(([key,row])=>venue(row,key));
+  const hidden=diversify(candidates,{...discoveryState(),dismissed:['place:hoi-an']},'d2',now);
+  expect(hidden.some(r=>r.item.place==='hoi-an')).toBe(false);
+  const skipped=diversify(candidates,{...discoveryState(),dismissed:['place:hoi-an__buoi-sang']},'d2',now);
+  expect(skipped.some(r=>r.item.id==='hoi-an')).toBe(true);
+  expect(skipped.some(r=>r.item.id==='hoi-an__buoi-sang')).toBe(false);
+  vi.stubEnv('TRIPMATE_DISC_EDITION','off');
+  expect(editorial({session:'rollback'}).size).toBe(9);
+});
+
+it('fails closed for a wrong source, duplicate, orphan or photo borrowed from another note',()=>{
+  for(const change of [{place:'orphan'},{id:'other'},{photo:'cao-lau'},{source:'https://example.org/blog'},{checkedAt:'2027-01-01'}]){
+    const draft=raw();
+    Object.assign(draft.notes[0],change);
+    expect(()=>validateEdition(draft,now)).toThrow();
+  }
+  const draft=raw();draft.notes.push(draft.notes[0]);
+  expect(()=>validateEdition(draft,now)).toThrow(/duplicate/);
+});
+it('ranks main subjects before side mentions with and without Vietnamese marks',()=>{
+  enable();
+  for(const [term,id,mention] of [
+    ['banh mi hoi an','buoi-sang','bánh mì'],['bánh mì Hội An','buoi-sang','bánh mì'],
+    ['cao lau hoi an','buoi-sang'],['ca phe tung da lat','ca-phe'],['la viet da lat','ca-phe'],
+    ['cheo kayak ha long','tren-vinh'],['bánh căn Đà Lạt','an-sang'],
+  ]){
+    const hit=discoverPlaces(term,undefined,true)[0];
+    expect(hit?.match?.id,term).toBe(id);
+    expect(hit?.match?.mention,term).toBe(mention);
+  }
+});
+
+it('keeps only returned positions, including the last page, within one five-minute order',()=>{
+  let clock=now;
+  const d=deliveryCache(()=>clock,32000);
+  const pointers=Array.from({length:37},(_,i)=>({kind:'place' as const,id:'test-'+i}));
+  const {stamp}=d.publish('reader-a',pointers,false);
+  const cursor=d.deliver([],{scope:'reader-a',stamp,index:20},{scope:'reader-a',stamp,slots:[0,1,19]});
+  expect(d.resume('reader-b',cursor!)).toBeNull();
+  expect(d.resume('reader-a',cursor!)?.index).toBe(20);
+  d.deliver([],null,{scope:'reader-a',stamp,slots:[20,36]});
+  d.deliver([],null,{scope:'reader-a',stamp,slots:[20,36]});
+  expect(d.resume('reader-a')?.order.served).toEqual([0,1,19,20,36]);
+  clock+=300001;
+  const updated=d.publish('reader-a',pointers,false);
+  d.deliver([],null,{scope:'reader-a',stamp,slots:[3]});
+  expect(d.resume('reader-a')?.order.served).toBeUndefined();
+  expect(updated.stamp).not.toBe(stamp);
+});
+
+it('reserves semantic analysis for ambiguous scenes, geography, albums and short captions',()=>{
+  const anchored='Sáng sớm ở Đà Lạt, săn mây, nên đi bộ lúc 5h, mang theo nước.';
+  expect(needsVision(anchored,['da-lat'],1)).toBe(false);
+  expect(needsVision(anchored,['da-lat'],3)).toBe(true);
+  expect(needsVision(anchored,['hoi-an'],1)).toBe(true);
+  expect(needsVision('🌊',['da-lat'],1)).toBe(true);
+  expect(needsVision('Inbox đặt tour ngay',['hoi-an'],1)).toBe(false);
+});
+
+it('keeps a dominant cafe out of adjacent positions when an alternative exists',()=>{
+  enable();
+  const rows=Array.from({length:40},(_,i)=>({kind:'post' as const,id:'coffee-'+i,place:'cafe',author:'same',quality:99,
+    topics:['Cà phê'],type:'story',createdAt:now}));
+  const catalog=[...editorial({session:'skew'})].map(([id,row])=>venue(row,id));
+  const profile=discoveryState();
+  for(const seed of ['green','blue','orange']){
+    const ranked=diversify([...rows,...catalog],profile,seed,now).map(r=>r.item);
+    const first=ranked.slice(0,20);
+    expect(first.filter(c=>c.author==='same').length).toBeLessThanOrEqual(2);
+    expect(first.every((row,i)=>!i||row.place!==first[i-1].place)).toBe(true);
+    expect(new Set(ranked.slice(0,40).map(c=>c.id)).size).toBe(40);
+  }
+});

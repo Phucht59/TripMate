@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {randomBytes} from 'node:crypto';
+import {desk} from './editor.mjs';
+import {call} from '../m6-pilot.mjs';
+const key=()=>randomBytes(10).toString('hex');
+export async function testEditor({p,login,report,shot,wait}){
+  assert.equal(process.env.TRIPMATE_DISC_DRAFT,'test');
+  assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
+  const dir='.local/disc-editor-qa/';
+  mkdirSync(dir,{recursive:true});
+  writeFileSync(dir+'live.json',JSON.stringify(JSON.parse((await import('node:fs')).readFileSync('data/discovery-v2/edition.json','utf8'))));
+  const actor=await login(1);
+  await p.bringToFront();
+  const page=async()=>{
+    const path='/v1/discovery?session=desk';
+    const first=await call(actor,path);
+    const second=first.nextCursor?await call(actor,path+'&cursor='+first.nextCursor):{items:[]};
+    return [...first.items,...second.items];
+  };
+  const get=async()=> (await page()).find(x=>x.id==='hoi-an__buoi-sang');
+  const before=await get();
+  assert(before);
+  const write={operationId:key(),sources:[{place:'hoi-an',note:'buoi-sang',choice:'general'}],personalNote:'Gặp nhau ở bến'};
+  await call(actor,'/v1/saved-ideas',write);
+  const draft=desk('export');
+  const note=draft.notes.find(n=>n.id==='buoi-sang');
+  draft.edition++;note.version++;note.idea='Một bát cao lầu trước khi đi bộ';
+  const filename=dir+'revision.json';
+  writeFileSync(filename,JSON.stringify(draft));
+  const preview=desk('preview',filename);
+  assert.throws(()=>desk('approve',filename,'stale'));
+  for(let i=0;i<2;i++)desk('approve',filename,preview.digest);
+  const after=await get();assert.equal(after.value.match.idea,note.idea);assert.equal(after.version,2);
+  await p.goto('/explore');await p.getByText(note.idea,{exact:true}).first().waitFor();
+  await p.getByText(note.idea,{exact:true}).first().click();await p.locator('#note-buoi-sang[data-match=true]').waitFor();
+  await wait(500);await shot('amended');
+  const search=async()=>call(actor,'/v1/places?discovery=1&query=caO%20laU%20hoi%20an');
+  assert.equal((await search()).items[0].match.idea,note.idea);
+  const target='hoi-an__buoi-sang';
+  desk('withdraw',target);desk('withdraw',target);
+  assert.equal(await get(),undefined);
+  const detail=await call(actor,'/v1/places/hoi-an');
+  assert(!JSON.stringify(detail).includes('cao-lau'));
+  assert.equal((await search()).items.length,0);
+  await call(actor,'/v1/saved-ideas',{...write,operationId:key()},'POST',404);
+  const saved=async()=>(await call(actor,'/v1/saved-ideas')).items;
+  const hidden=await saved();
+  assert.equal(hidden.length,1);assert(!hidden[0].source && !hidden[0].title);
+  assert.equal(hidden[0].personalNote,write.personalNote);
+  await p.reload();await p.locator('.tm-missing-chapter').waitFor();await shot('withdrawn');
+  assert.equal(await p.locator('#note-buoi-sang').count(),0);
+  desk('restore',target);
+  assert.equal((await get()).version,4);
+  assert.deepEqual((await saved())[0].source,write.sources[0]);
+  report.review={before:before.version,after:after.version,restored:4,duplicateImportIgnored:true,staleDigestRejected:true,
+    withdrawal:{search:true,detail:true,discovery:true,saved:true,newSaveDenied:true,privateNoteRetained:true}};
+}

@@ -1,6 +1,6 @@
 // Fixed local contrast cases. Outcomes measure sensitivity, not human relevance.
 import {readFile} from 'node:fs/promises';
-import {analyse,conversation} from '../../services/api/src/disc/evidence.ts';
+import {analyse,conversation,needsVision} from '../../services/api/src/disc/evidence.ts';
 import {fromRow,available} from '../../services/api/src/disc/feed.ts';
 import {diversify,standard} from '../../services/api/src/disc/rank.ts';
 import {inspect} from '../../services/api/src/disc/photos.ts';
@@ -32,18 +32,22 @@ for(let i=0;i<names.length;i+=5){
 const now=50*86400000;
 const profile={version:0,personalized:true,prefer:['Biển đảo'],less:[],hidden:[],authors:[]};
 const seed='ablation-041';
-function scenario(disabled){
+function scenario(disabled,preferences=profile,session=seed){
+  const selected=new Set();
+  let uses=0;
   const outcomes=[],items=[];
   for(const [i,[id,place,body,assets]] of cases.entries()){
-    const input={kind:'post',body:disabled==='caption'?'':body,places:[place],
+    const input={kind:'post',body:disabled==='caption'?'':body,places:disabled==='place'?[]:[place],
       photos:disabled==='photo'?[]:assets.map(name=>{
         const {semantic,...rest}=photos.get(name);
-        return disabled==='encoder'?rest:{...rest,semantic};
+        if(disabled==='encoder'||(disabled==='selective'&&!needsVision(body,[place],assets.length)))return rest;
+        uses++;selected.add(name);
+        return {...rest,semantic};
       })};
     const summary=analyse(input);
     const owner='demo'+(i%3);
     const positions={views:60,opens:18,kept:i,converted:i,planned:Math.floor(i/3)};
-    const r={summary,id,owner,kind:'post',createdAt:now-1000*i,trialStart:now,rank:summary.q,place,
+    const r={summary,id,owner,kind:'post',createdAt:now-1000*i,trialStart:now,rank:summary.q,place:input.places[0],
       buckets:disabled==='actions'?undefined:{'49_rest':positions},
       discussion:disabled==='comments'?null:conversation([{actor:'reader',body:i%2?'Em đẹp':'Xin info quán'}],owner)};
     const history=disabled==='author'?[]:[{id:'earlier',owner,kind:'post',createdAt:now-86400000,
@@ -51,14 +55,22 @@ function scenario(disabled){
     if(available(r,now,standard))items.push(fromRow(r,now,history));
     outcomes.push({id,state:summary.state,q:summary.q,cover:summary.cover,model:summary.model});
   }
-  const page=diversify(items,profile,seed,now);
+  const page=disabled==='spread'?items.map(i=>diversify([i],preferences,session,now)[0]).sort((a,b)=>b.score-a.score):
+    diversify(items,preferences,session,now);
   const controlsShown=page.filter(x=>['sale','wrong'].includes(x.item.id)).map(x=>x.item.id);
-  return {disabled,controlsShown,outcomes,qualified:outcomes.filter(r=>['testing','recommended'].includes(r.state)).length,withinTrialLimits:items.length,page:page.map(row=>({id:row.item.id,score:+row.score.toFixed(5),final:+row.adjusted.toFixed(5)}))};
+  return {disabled,uses,uniqueAssets:selected.size,controlsShown,outcomes,qualified:outcomes.filter(r=>['testing','recommended'].includes(r.state)).length,withinTrialLimits:items.length,page:page.map(row=>({id:row.item.id,score:+row.score.toFixed(5),final:+row.adjusted.toFixed(5)}))};
 }
-const variants=['none','encoder','photo','caption','comments','author','actions'].map(scenario);
+const variants=['none','encoder','photo','caption','comments','author','actions','place','selective','spread'].map(v=>scenario(v));
+const profiles=[];
+for(const session of [seed,'ablation-042','ablation-043'])for(const [name,personalized,prefer] of [
+  ['off',false,['Ẩm thực']],['neutral',true,[]],['food',true,['Ẩm thực']],['nature',true,['Thiên nhiên']],
+]){
+  const r=scenario('none',{...profile,personalized,prefer},session);
+  profiles.push({session,name,page:r.page,controlsShown:r.controlsShown});
+}
 assert.deepEqual(variants[0].controlsShown,[]);
 assert.deepEqual(variants[1].controlsShown,[]);
 assert(variants[0].page.some(x=>x.id==='beach'));
 assert(!variants[1].page.some(x=>x.id==='beach'));
 await model.close();
-console.log(JSON.stringify({seed,model:model.version,metrics,independentLabels:0,syntheticResponses:true,variants},null,2));
+console.log(JSON.stringify({seed,model:model.version,metrics,independentLabels:0,syntheticResponses:true,profiles,variants},null,2));

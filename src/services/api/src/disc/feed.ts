@@ -15,7 +15,8 @@ import {blocked} from '../trip-access.ts';
 import {readGuide} from '../guides.ts';
 import {catalogCover} from './catalog-covers.ts';
 import {catalog} from '../catalog.ts';
-import {discoverySchema,discoverPlaces} from '../place-detail.ts';
+import {edition,editionEnabled,ideaKey} from './edition.ts';
+import {discoverySchema,discoverPlaces,notesFor} from '../place-detail.ts';
 import {attachedPhoto,currentPhotos,enabled,hosted,live,itemRef,permitted,revision,sourceRef} from './outbox.ts';
 import {active,current,readControl,type Control} from './limits.ts';
 import {type Display,profileWithHistory,totals,type Pointer} from './learning.ts';
@@ -25,7 +26,7 @@ import {textSketch} from './text.ts';
 import {analyse,canList,themes,languageVersion,preprocess} from './evidence.ts';
 import {diversify,standard,type Profile,type Candidate,type Policy} from './rank.ts';
 
-const query=z.object({leading:z.enum(['2','4']).optional(),cursor:entityId.optional(),session:entityId,limit:z.coerce.number().int().min(1).max(20).optional(),
+const query=z.object({round:z.coerce.number().int().min(0).max(10000).optional(),leading:z.enum(['2','4']).optional(),cursor:entityId.optional(),session:entityId,limit:z.coerce.number().int().min(1).max(20).optional(),
   surface:z.enum(['home','related','before']).optional(),placeId:entityId.optional(),
   topic:z.string().max(60).optional(),destination:z.string().max(80).optional(),query:z.string().max(100).optional()}).strict();
 type Input=z.infer<typeof query>;
@@ -145,17 +146,34 @@ export function fromRow(r:DocumentData,now=Date.now(),history:DocumentData[]=[])
 }
 export function editorial(input:Input){
   const places=discoverPlaces(input.query,input.destination,true);
-  return new Map(places.map(p=>[p.id,p]));
+  const rows=new Map(places.map(p=>[p.id,p]));
+  if(editionEnabled() && !input.query && !input.surface){
+    for(const place of places)for(const match of notesFor(place.id)){
+      if(!match.revision || !match.idea)continue;
+      const {id,name,destination,region,category,checkedAt,photoCredit}=place;
+      // Keep the parent identity in the payload. Notes never inherit its pin,
+      // hero photo, opening hours, admission, or a claim of a verified visit.
+      rows.set(ideaKey(id,match.id),{id,name,destination,region,category,checkedAt,match,
+        photo:match.photoSrc??'',photoCredit,coordinates:null,hours:null,admission:null});
+    }
+  }
+  return rows;
 }
-export function venue(p:z.infer<typeof discoverySchema>):Candidate{
+export function venue(p:z.infer<typeof discoverySchema>,key=p.id):Candidate{
+  if(p.match?.topic && p.match.revision && key===ideaKey(p.id,p.match.id)){
+    const n=p.match;
+    return {kind:'place',id:ideaKey(p.id,n.id),type:n.topic==='Ẩm thực'?'food':'blog',area:p.destination,
+      topics:[p.match.topic],quality:60+(n.photoSrc?22:0)+(n.idea?8:0)+(n.options?5:0),
+      createdAt:0,image:n.photoSrc,place:p.id,description:n.subject};
+  }
   const topics=themes([p.name,p.category,p.feature?.topic,p.feature?.subject,p.lead].join(' '));
   return {kind:'place',id:p.id,type:p.match?'blog':p.category==='Ẩm thực'?'food':'place',area:p.destination,
     topics,quality:35+(p.photo?20:0)+(p.lead?15:0)+(p.feature?15:0)+(p.checkedAt?10:0)+(p.coordinates?5:0),
-    createdAt:0,image:p.photo??undefined,place:p.id};
+    createdAt:0,image:p.photo??undefined,place:p.id,description:p.category+' ở '+p.destination};
 }
 export function venueTopics(id:string){
   const row=editorial({session:''}).get(id);
-  return row?venue(row).topics:undefined;
+  return row?venue(row,id).topics:undefined;
 }
 function inArea(item:Candidate,destination:string){
   return item.area===destination || !!item.areas?.includes(destination);
@@ -262,7 +280,7 @@ export async function gather(input:Input,profile:Profile,runtime:Control,now:num
   const cards=new Map([...additional.candidates,...main.candidates].map(c=>[c.kind+'_'+c.id,c]));
   const publicCards=[...cards.values()].slice(0,config.pool);
   const stats=new Map<string,number>(main.places);
-  const candidates:Candidate[]=[...catalogRows.values()].map(row=>({...venue(row),conversion:stats.get(row.id)??.42}));
+  const candidates:Candidate[]=[...catalogRows].map(([key,row])=>({...venue(row,key),conversion:stats.get(key)??.42}));
   const generations=new Map<string,string>();
   for(const {generation,...item} of publicCards){
     candidates.push(item);
@@ -293,7 +311,9 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   const profile=profileWithHistory(discoveryState(raw),live() && !raw?.adaptive?undefined:raw,now);
   const scoped=process.env.TRIPMATE_DISC_PARTITIONS!=='off';
   const rotate=scoped && process.env.TRIPMATE_DISC_AUTHORS!=='off';
-  const scope=digest([scoped,rotate,input.surface==='related' && visualVersion(),rotate && legacyLookup(),uid??'',profile.version,input.session,input.surface,input.leading,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
+  const issue=edition();
+  const forRound=(round?:number)=>digest([issue?.edition,round,scoped,rotate,input.surface==='related' && visualVersion(),rotate && legacyLookup(),uid??'',profile.version,input.session,input.surface,input.leading,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
+  const scope=forRound(input.round);
   const cloud=live();
   const page=cloud?null:await delivery.resume(scope,input.cursor);
   if(!cloud && input.cursor && !page)throw new ApiError(409,'refresh-discovery');
@@ -302,7 +322,19 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   if(!order){
     const {matching,generations,dominant,fallback}=await gather(input,profile,runtime,now,catalogRows,
       (policy,group,exclude)=>publicPool(db,policy,group,exclude).catch(()=>({candidates:[],places:[],fallback:true})));
-    const ordered=diversify(matching,profile,input.session,now,config,!!input.destination)
+    // Never re-use a grant. Prior orders contribute ids only, inside this
+    // account, revision, filter and tab. No persistent read history is needed.
+    const recent=new Set<string>();
+    if(!cloud && input.round && process.env.TRIPMATE_DISC_RERANK==='on'){
+      for(let n=input.round-1;n>=Math.max(0,input.round-4);n--){
+        const previous=await delivery.resume(forRound(n));
+        if(previous)for(const slot of previous.order.served??[]){
+          const ptr=previous.order.ordered[slot];
+          if(ptr)recent.add(ptr.kind+'_'+ptr.id);
+        }
+      }
+    }
+    const ordered=diversify(matching,profile,input.session+(input.round??''),now,config,!!input.destination,recent)
       .map(({item:{kind,id,author}})=>{
         const slot=author && dominant?dominant.indexOf(author):-1;
         return {kind,id,generation:generations.get(kind+'_'+id),...(slot>=0?{authorSlot:slot}:{})};
@@ -339,12 +371,12 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
         if(kind==='place'){
           const value=catalogRows.get(id);
           if(!value)return;
-          const item=venue(value);
+          const item=venue(value,id);
           const match=contextMatch(item,input);
           if(!match || !permittedTopic(profile,item.topics))return;
           const reason=diversify([item],profile,input.session,now,config)[0]?.reason;
           if(!reason)return;
-          return {ptr,card:feedEntry.parse({...attributes,kind,value,reason:match.reason??reason,version:0,topic:item.topics[0]})};
+          return {ptr,card:feedEntry.parse({...attributes,kind,value,reason:match.reason??reason,version:value.match?.revision??0,topic:item.topics[0]})};
         }
         // Reuse the reader's block snapshots already loaded by the author check.
         const onDenied=uid && authorSlot!==undefined && attempt===0?async (owner:string)=>{
@@ -369,7 +401,8 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
     return {items,index};
   },{readOnly:true});
   // Attribute position to the actual opening group, not its old grid slot.
-  if(!start && input.leading && !input.query && !input.destination && !input.topic && !input.surface){
+  if(issue && edition()?.edition!==issue.edition)throw new ApiError(409,'refresh-discovery');
+  if(!issue && !start && input.leading && !input.query && !input.destination && !input.topic && !input.surface){
     const places=items.filter(({card})=>card.kind==='place');
     const albumCovers=new Set(items.flatMap(({card})=>card.kind==='post' && card.catalogPhoto?[card.catalogPhoto]:[]));
     const lead=places.filter(({card})=>card.kind==='place' && card.value.feature && card.value.photo &&
@@ -384,7 +417,9 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
     if(profile.personalized && profile.adaptive)issued.forEach(([,receipt],i)=>{items[i].card.display=issueDisplay(receipt)});
     return {items:items.map(i=>i.card),nextCursor:index<selected.ordered.length?selected.stamp+'_'+index:null,fallback:selected.fallback};
   }
-  const nextCursor=await delivery.deliver(issued,index<selected.ordered.length?{scope,stamp:selected.stamp,index}:null);
+  const exposure=process.env.TRIPMATE_DISC_RERANK==='on' && input.round!==undefined?
+    {scope,stamp:selected.stamp,slots:items.map(({ptr})=>selected.ordered.findIndex(p=>p.id===ptr.id && p.kind===ptr.kind))}:undefined;
+  const nextCursor=await delivery.deliver(issued,index<selected.ordered.length?{scope,stamp:selected.stamp,index}:null,exposure);
   return {items:items.map(i=>i.card),nextCursor,fallback:selected.fallback};
 }
 export function registerDiscovery({app,db,browse}:ApiScope){

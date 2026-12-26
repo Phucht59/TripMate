@@ -1,3 +1,4 @@
+import {currentIdeas,edition,editionEnabled,storyPhoto} from './disc/edition.ts';
 import {galleryImage,placeGallery} from './place-gallery.ts';
 import { matchesSearch, searchText, matchesTravelSubject, tripIntent, travelText } from '@tripmate/api-contract/search';
 import { z } from '@hono/zod-openapi';
@@ -7,7 +8,9 @@ const sourceNote = z.object({
   options:z.array(z.object({id:z.string(),name:z.string()})).optional(),
   idea:z.string().max(100).optional(), subject: z.string(), text: z.string(), source: z.url(), checkedAt: z.iso.date(),
 });
-const note = sourceNote.extend({id:z.string()});
+const note = sourceNote.extend({id:z.string(),topic:z.string().optional(),scope:z.enum(['area','here']).optional(),
+  photoSrc:z.string().optional(),revision:z.number().int().optional(),mention:z.string().optional()});
+export type VisitorNote=z.infer<typeof note>;
 export const discoverySchema = placeSchema.extend({
   lead:z.string().optional(), match:note.optional(),
   feature:z.object({title:z.string(),topic:z.string(),subject:z.string(),excerpt:z.string(),thumbnail:z.string().optional(),noteId:z.string(),order:z.number().int()}).optional(),
@@ -130,7 +133,7 @@ export function pinMeters(from:Place,to:Place){
 // Editorial copy describes the view, not a visit by a member. Keys survive reordering.
 const leads = new Map([
   ['ha-long','Từ boong tàu, những lớp đảo đá nhạt dần về phía chân trời. Xuống sát mặt nước, thử nhìn qua khe hẹp giữa hai đảo.'],
-  ['hoi-an','Bắt đầu từ bờ sông khi hàng quán vừa dọn ra. Rẽ một con phố, bạn đã có thể đổi tiếng mái chèo lấy tiếng bát đũa của một quán ăn sáng.'],
+  ['hoi-an','Khi đèn lồng sáng lên, thử rẽ từ bờ sông vào phố nhỏ. Quay lại vào buổi sớm để nghe mái chèo khua bên những dãy nhà còn im cửa.'],
   ['da-lat','Một bên là mặt hồ, một bên là những con dốc. Đi một đoạn ven nước rồi chọn một góc ngồi nhìn thành phố thức dậy.'],
 ]);
 // Editorial selections target a note, never a purported visit, venue or trending count.
@@ -146,8 +149,13 @@ function selection(id:string) {
   if(!source || !picked)return;
   return {...picked,subject:source.subject,excerpt:source.text,thumbnail:placeGallery(id).find(photo=>photo.noteId===picked.noteId)?.thumb};
 }
-function notesFor(id:string) {
+export function notesFor(id:string):VisitorNote[] {
   if(process.env.TRIPMATE_VISITOR_NOTES==='off')return [];
+  const rows=currentIdeas(id);
+  if(rows && edition()?.notes.some(row=>row.place===id))return rows.map(row=>{
+    const {id,idea,options,subject,text,source,checkedAt,topic,scope,version}=row;
+    return {id,idea,options,subject,text,source,checkedAt,topic,scope,revision:version,photoSrc:storyPhoto(row)?.src};
+  });
   return visitorNotes.get(id)??[];
 }
 
@@ -174,15 +182,25 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
       (intent && !!intent.subject && [place.name,...place.aliases??[]].some(name=>travelText(name)===intent.subject)) ||
       matchesSearch(query!,...names,place.name+' '+place.destination,place.category+' '+place.destination,
       place.destination+' '+place.category,...includeNotes?[place.category,place.region]:[]);
-    const match=!direct && intent?notesFor(place.id).filter(n=>
-      matchesSearch(input,n.subject,n.text) || matchesTravelSubject(intent.subject,n.subject,n.text,n.idea??''))
-      .sort((a,b)=>Number(travelText(b.subject)===intent.subject)-Number(travelText(a.subject)===intent.subject) || a.id.localeCompare(b.id))[0]:undefined;
+    const candidates=!direct && intent?notesFor(place.id).flatMap(n=>{
+      const subject=intent.subject;
+      const main=[n.subject,n.idea??'',...n.options?.map(o=>o.name)??[]];
+      const exact=!!subject && main.some(s=>travelText(s)===subject);
+      const primary=exact || matchesTravelSubject(subject,...main);
+      if(!primary && !matchesSearch(input,n.subject,n.text) && !matchesTravelSubject(subject,n.text,...main))return [];
+      const words=n.text.match(/[\p{L}\p{N}]+/gu)??[];
+      const length=subject.split(' ').length;
+      const index=words.findIndex((_,i)=>travelText(words.slice(i,i+length).join(' '))===subject);
+      const mention=!primary && index>=0?words.slice(index,index+length).join(' '):undefined;
+      return [{note:mention?{...n,mention}:n,priority:exact?0:primary?1:2}];
+    }).sort((a,b)=>a.priority-b.priority || a.note.id.localeCompare(b.note.id)):[];
+    const match=candidates[0]?.note;
     if(!direct && !match)continue;
     const equals=(value:string)=>!!includeNotes && !!key && searchText(value).replaceAll(' ','')===key;
     const exact=[place.name,...place.aliases??[]].some(equals);
     // On a city query prefer the editorial introduction, never a venue sorted first by ID.
     const overview=equals(place.destination) && leads.has(place.id);
-    hits.push({priority:match?(travelText(match.subject)===intent?.subject?1:3):exact?0:overview?1:2,value:includeNotes?{...place,lead:process.env.TRIPMATE_VISITOR_NOTES!=='off'?leads.get(place.id)??notesFor(place.id)[0]?.text:undefined,feature:selection(place.id),match}:place});
+    hits.push({priority:match?(match.mention?5:candidates[0].priority+1):exact?0:overview?1:2,value:includeNotes?{...place,lead:process.env.TRIPMATE_VISITOR_NOTES!=='off'?leads.get(place.id)??notesFor(place.id)[0]?.text:undefined,feature:selection(place.id),match}:place});
   }
   return hits.sort((a,b)=>a.priority-b.priority || a.value.id.localeCompare(b.value.id)).map(hit=>hit.value);
 }
@@ -193,5 +211,8 @@ export function placeDetail(place: Place): z.infer<typeof detailSchema> {
     other.destination === place.destination && other.region === place.region)
     .sort((a,b) => proximity(place,a) - proximity(place,b) || a.id.localeCompare(b.id))
     .slice(0,3).map(({id, name}) => ({id, name}));
-  return { ...place, gallery:placeGallery(place.id), lead:leads.get(place.id), notes:notesFor(place.id), sameArea };
+  const notes=notesFor(place.id);
+  const gallery=process.env.TRIPMATE_PLACE_GALLERY==='off'?[]:placeGallery(place.id,editionEnabled()).filter(image=>!editionEnabled() || !image.noteId ||
+    notes.some(n=>n.id===image.noteId && n.photoSrc===image.src));
+  return { ...place,gallery,lead:leads.get(place.id),notes,sameArea };
 }

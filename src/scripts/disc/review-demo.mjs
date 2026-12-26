@@ -36,6 +36,16 @@ const cases=[
   ['ambiguous','Góc quen','','','hoi-an'],
   ['place','Nên ghé chợ Hội An lúc 6h rồi đi bộ dọc sông.','Hội An','hoi-an-cho','hoi-an-cho m6-thu-bon'],
 ];
+// Append-only text cases. Keep the original 25, media and opaque split unchanged.
+const extended=process.env.TRIPMATE_DISC_SELECTIVE==='on';
+if(extended)cases.push(
+  ['food','Banh mi chay Hoi An luc 6h. Nen hoi nuoc sot truoc khi mua.','Hội An','hoi-an',''],
+  ['spam','Nên đặt tour ngay, inbox nhận mã giảm giá phố cổ.','Hội An','hoi-an',''],
+  ['ambiguous','Đà Lạt, biển ngay tại Đà Lạt, bãi biển ở Đà Lạt.','Đà Lạt','da-lat',''],
+  ['emotion','Tôi trở lại để nghe tiếng mái chèo. Bình minh trên vịnh vắng hơn mình nhớ.','Hạ Long','ha-long',''],
+  ['notice','Cầu đang sửa, không rõ khi nào mở lại.','Huế','dai-noi',''],
+  ['place','Không nên mua tour ngay ở bến tàu. Hạ Long lúc 7h, nên hỏi giờ tàu về.','Hạ Long','ha-long',''],
+);
 const split=s=>s?s.split(' '):[];
 const samples=cases.map(([primary,body,place,places,files],i)=>({
   id:'demo'+i,author:'owner'+i,cluster:'group'+i,primary,body,place,date:'2026-03-01',hard:[0,1,4,6].includes(i),
@@ -62,7 +72,7 @@ const status=evaluate(kept,[],lists,verifyKey(key));
 assert.equal(status.resolved,0);
 assert.equal(status.pending.length,samples.length);
 assert.equal(stats.testSamples,samples.length);
-assert.equal(lists.length,5);
+assert.equal(lists.length,extended?6:5);
 for(const list of lists)assert.deepEqual(list.eligible,lists[0].eligible);
 const compare=Object.fromEntries(lists.map(l=>[l.mode,l.items.map(x=>({index:kept.findIndex(k=>k.id===x.id),cover:x.cover}))]));
 const report={synthetic:true,independentLabels:0,reviewSamples:preparation.kept,uniqueFiles:preparation.photos,

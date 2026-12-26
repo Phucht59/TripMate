@@ -18,6 +18,18 @@ async function execute(context,metrics,model){
   const {db,projectId}=getFirebaseAdmin();
   assert.equal(projectId,'demo-tripmate-foundation');
   const {report,wait,stage}=context;
+  if(stage.startsWith('d2-'))return (await import('./journey-v2.mjs')).journey({...context,db,model,metrics});
+  if(stage==='preview' && process.env.TRIPMATE_DISC_NINE==='on'){
+    const {p,shot}=context;
+    await p.goto('/explore');await p.locator('.tm-moment').first().waitFor({timeout:15000});
+    if(process.argv.includes('--preview-smoke')){
+      const ids=await p.locator('.tm-moment').evaluateAll(nodes=>nodes.map(el=>el.dataset.result));
+      report.nine={ids,postCount:await p.locator('[data-kind=post]').count()};
+      assert.equal(ids.length,process.env.TRIPMATE_DISC_EDITION==='on'?20:9);
+      assert.equal(report.nine.postCount,0);await shot('nine');
+    }else await p.waitForEvent('close',{timeout:0});
+    return;
+  }
   const {reader,writer,story,secret}=await pilot(context);
   const session=key(),url='/v1/discovery?session=';
   const load=(who=reader,s=key())=>call(who,url+s);

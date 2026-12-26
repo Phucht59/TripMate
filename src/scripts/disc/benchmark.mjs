@@ -6,7 +6,7 @@ import {assessGuide} from '@tripmate/api-contract/social';
 import {travelText} from '@tripmate/api-contract/search';
 import {discoverPosts} from '../../services/api/src/discovery.ts';
 import {catalog} from '../../services/api/src/catalog.ts';
-import {analyse,language,languageVersion} from '../../services/api/src/disc/evidence.ts';
+import {analyse,needsVision,language,languageVersion} from '../../services/api/src/disc/evidence.ts';
 import {analysePhotos,preprocess} from '../../services/api/src/disc/photos.ts';
 import {fromRow,available} from '../../services/api/src/disc/feed.ts';
 import {diversify,standard} from '../../services/api/src/disc/rank.ts';
@@ -34,7 +34,8 @@ function inputs(key){
 }
 function classify(row,mode,now){
   const body=mode==='B_noCaption'?'':row.body;
-  const photos=mode==='B_noImages'?[]:mode==='A'?row.frames.map(({semantic,...frame})=>frame):row.frames;
+  const cheap=mode==='A'||(mode==='B_selective'&&!needsVision(body,row.places,row.frames.length));
+  const photos=mode==='B_noImages'?[]:cheap?row.frames.map(({semantic,...frame})=>frame):row.frames;
   const guideReady=row.guide?assessGuide(row.guide,catalog).criteria.every(c=>c.met):false;
   const summary=analyse({kind:row.kind,places:row.places,location:row.location,locked:row.locked,review:row.review,body,photos,guideReady});
   const cover=photos.find(p=>p.id===summary.cover);
@@ -85,7 +86,7 @@ export async function benchmark(key,folder,{economy=false}={}){
   }finally{if(model)await model.close()}
   for(const kind of ['post','guide']){
     const pool=samples.filter(r=>r.kind===kind);
-    const modes=[...(kind==='post'?['M12']:[]),'A',...economy?[]:['B','B_noCaption','B_noImages']];
+    const modes=[...(kind==='post'?['M12']:[]),'A',...economy?[]:['B','B_noCaption','B_noImages',...(process.env.TRIPMATE_DISC_SELECTIVE==='on'?['B_selective']:[])]];
     for(let i=0;i<pool.length;i+=standard.pool){
       const rows=pool.slice(i,i+standard.pool),now=rows.at(-1).createdAt;
       const ids=new Map(rows.map(x=>[x.id,x.anonymous]));

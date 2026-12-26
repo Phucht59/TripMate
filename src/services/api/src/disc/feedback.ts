@@ -15,6 +15,7 @@ import {algorithm} from './evidence.ts';
 import {readDisplay} from './tickets.ts';
 import {enabled,live,isolated,itemRef} from './outbox.ts';
 import {interestKey,activeInterests,cleanupAt,day,lifetime,learn,dirty,counts,updateBuckets,type Display,type Receipt,type Interest,type Pointer} from './learning.ts';
+import {editionEnabled,ideaKey} from './edition.ts';
 import {resolveSource,venueTopics,invalidate} from './feed.ts';
 import {delivery} from './delivery.ts';
 import type {Profile} from './rank.ts';
@@ -50,6 +51,7 @@ function storeLearning(tx:Transaction,ref:DocumentReference,raw:DocumentData|und
 async function check(db:Firestore,reader:PageReader,ptr:Pointer,uid:string,state:Profile,now:number){
   if(state.dismissed?.includes(ptr.kind+':'+ptr.id))return;
   if(ptr.kind==='place'){
+    if(state.dismissed?.includes('place:'+ptr.id.split('__')[0]))return;
     const topics=venueTopics(ptr.id);
     if(!topics || state.hidden.some(t=>topics.includes(t)))return;
     return topics;
@@ -84,7 +86,7 @@ async function record(db:Firestore,uid:string,events:Event[],confirmed=false){
       const member=await reader.get(db.doc('members/'+uid));
       if(member.get('enabled')!==true || member.get('status')==='disabling')return;
     }
-    if(live() && !(raw?.personalized && raw.adaptive))return;
+    if((live() && !(raw?.personalized && raw.adaptive)) || (editionEnabled() && !raw?.personalized))return;
     const rows=validRows(prior,now),state=discoveryState(raw);
     let history:Interest[]=state.personalized?raw?.learning??[]:[];
     const visits=activeVisits(prior?.visits,now);
@@ -158,7 +160,7 @@ export async function reconcileBookmark(db:Firestore,uid:string,ptr:Pointer,disp
     // current bookmark even if only its 30-day interest remains.
     const [saved,settingsDoc]=await reader.getAll(saveRef(db,uid,ptr.kind,ptr.id),pref);
     const raw=settingsDoc.data(),state=discoveryState(raw);
-    if(live() && !(state.personalized && state.adaptive))return;
+    if((live() && !(state.personalized && state.adaptive)) || (editionEnabled() && !state.personalized))return;
     let history:Interest[]=state.personalized?raw?.learning??[]:[];
     if(!saved.exists){
       for(const r of related){r.saved=false;delete r.savedAt;delete r.saveVisit}
@@ -319,7 +321,7 @@ export async function sweep(db:Firestore,now=Date.now(),maxBatches=32){
   return {expired,profiles,skipped,batches,more:receiptsDue || profilesDue || profiles>=cleanupBatch};
 }
 
-type Action=Pointer & {stop:string;version?:number;action:'idea'|'schedule'|'copy'};
+type Action=Pointer & {note?:string;stop:string;version?:number;action:'idea'|'schedule'|'copy'};
 type Changes={group:string;moved?:{stop:string;action:'schedule'|'idea'}[];added?:Action[];removed?:string[];drop?:boolean};
 type Stop={id:string;placeId?:string|null;editorial?:{place:string;note?:string;choice?:string};dayIndex?:number|null;date?:string|null};
 const destination=(s:Stop)=>s.editorial?['note',s.editorial.place,s.editorial.note,s.editorial.choice].join('/'):s.placeId;
@@ -339,7 +341,7 @@ export function planChanges(group:string,before:Stop[],after:Stop[],postId?:stri
       continue;
     }
     if(wasPresent.has(destination(stop)))continue;
-    added.push({stop:stop.id,kind:postId?'post':'place',id:postId??id,action:phase(stop)});
+    added.push({stop:stop.id,...(stop.editorial?.note && !postId?{note:stop.editorial.note}:{}),kind:postId?'post':'place',id:postId??id,action:phase(stop)});
   }
   return {group,added,removed,moved};
 }
@@ -358,24 +360,29 @@ export async function afterPlan(db:Firestore,uid:string,changes:Changes){
     if(!prior)return;
     const rows=validRows(prior,now);
     for(const row of rows)if(row.plans){
-      const retained:string[]=[],origins:number[]=[];
+      const retained:string[]=[],origins:number[]=[],times:number[]=[];
       row.plans.forEach((plan,index)=>{
         const key=plan.slice(0,49);
         if(removed.has(key) || (changes.drop && plan.startsWith(prefix)))return;
         retained.push(moved.has(key)?key+'.'+moved.get(key):plan);
         origins.push(row.planVisits?.[index]??0);
+        times.push(row.planTimes?.[index]??0);
       });
       row.plans=retained;row.planVisits=origins;
+      if(row.planTimes)row.planTimes=times;
     }
     const pending=(changes.added??[]).slice(0,20);
     if(pending.length){
       const state=discoveryState((await reader.get(pref)).data());
-      for(const action of pending){
+      for(const action of editionEnabled() && !state.personalized?[]:pending){
         const token=identity(action.stop)+'.'+action.action;
         if(rows.some(row=>row.plans?.includes(token)))continue;
-        const entry=rows.filter(r=>matches(r,action) && r.open && r.open>now-lifetime &&
+        const exact=action.note && editionEnabled()?ideaKey(action.id,action.note):null;
+        const candidates=exact?rows.filter(r=>r.kind==='place' && r.id===exact):[];
+        const entry=(candidates.length?candidates:rows.filter(r=>matches(r,action))).filter(r=>!!r && r.open && r.open>now-lifetime &&
           (action.version===undefined || action.version===r.version)).sort((a,b)=>b.open-a.open)[0];
         if(!entry || (entry.plans?.length??0)>=20 || !await check(db,reader,entry,uid,state,now))continue;
+        if(editionEnabled())entry.planTimes=[...(entry.planTimes??(entry.plans??[]).map(()=>0)),now];
         entry.plans=[...(entry.plans??[]),token];
         entry.planVisits=[...(entry.planVisits??[]),entry.openVisit??0];
       }

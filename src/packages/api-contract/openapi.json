@@ -2847,6 +2847,25 @@
                               },
                               "id": {
                                 "type": "string"
+                              },
+                              "topic": {
+                                "type": "string"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "area",
+                                  "here"
+                                ]
+                              },
+                              "photoSrc": {
+                                "type": "string"
+                              },
+                              "revision": {
+                                "type": "integer"
+                              },
+                              "mention": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -3130,6 +3149,25 @@
                         },
                         "id": {
                           "type": "string"
+                        },
+                        "topic": {
+                          "type": "string"
+                        },
+                        "scope": {
+                          "type": "string",
+                          "enum": [
+                            "area",
+                            "here"
+                          ]
+                        },
+                        "photoSrc": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "mention": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -3289,6 +3327,25 @@
                             "format": "date"
                           },
                           "id": {
+                            "type": "string"
+                          },
+                          "topic": {
+                            "type": "string"
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "area",
+                              "here"
+                            ]
+                          },
+                          "photoSrc": {
+                            "type": "string"
+                          },
+                          "revision": {
+                            "type": "integer"
+                          },
+                          "mention": {
                             "type": "string"
                           }
                         },
@@ -10327,6 +10384,19 @@
         "parameters": [
           {
             "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "required": false,
+            "name": "round",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string",
               "enum": [
                 "2",
@@ -10618,6 +10688,25 @@
                                         "format": "date"
                                       },
                                       "id": {
+                                        "type": "string"
+                                      },
+                                      "topic": {
+                                        "type": "string"
+                                      },
+                                      "scope": {
+                                        "type": "string",
+                                        "enum": [
+                                          "area",
+                                          "here"
+                                        ]
+                                      },
+                                      "photoSrc": {
+                                        "type": "string"
+                                      },
+                                      "revision": {
+                                        "type": "integer"
+                                      },
+                                      "mention": {
                                         "type": "string"
                                       }
                                     },

@@ -92,6 +92,7 @@ const drafts = () => ({
   pausedPosts: [] as string[],
   withdrawnPosts: [] as string[],
   placeView: {key:''},
+  discoveryRounds:new Map<string,{index:number;shown:string[]}>(),
   readingReturns:new Map<string,{href:string;ordinal:number;top:number;panel?:boolean}>(),
   placeHistory: new Map<string,{key:string;scrollTop:number;guideDepth:number;postDepth:number;reviewDepth:number;
     reviewTopic?:string;questionTopic?:string;expandedReviews?:boolean;expandedQuestions?:boolean;questionDepth?:number;
