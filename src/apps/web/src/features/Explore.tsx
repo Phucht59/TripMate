@@ -5,6 +5,7 @@ import { discoveryEnabled,discoveryLab,discoveryCloud } from './Distribution';
 import { useDiscoveryFeedback } from './discoveryFeedback';
 import { DataSuggestions } from './DataSuggestions';
 import { DiscoveryChoices,useDiscoveryChoices } from './DiscoveryChoices';
+import { saveExploreReload } from '@/state/exploreRecovery';
 import { discoveryVisitId } from '@/lib/discoveryStart';
 import { useSelectionMotion } from './useSelectionMotion';
 import { useReadingReturn } from './useReadingReturn';
@@ -17,7 +18,7 @@ import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import { useTranslate } from '@/lib/language';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
-import { useEffect,useLayoutEffect,useRef,useState } from 'react';
+import { useEffect,useEffectEvent,useLayoutEffect,useRef,useState } from 'react';
 import { RefreshCw,Map as MapIcon,SlidersHorizontal,MapPin,Plus,Search } from 'lucide-react';
 import { Link,useLocation,useNavigate } from 'react-router-dom';
 import type { z } from 'zod';
@@ -86,6 +87,15 @@ export function ExplorePage() {
   const interest = interests[draft.interest];
   const budget = filter==='Cẩm nang' ? draft.guideBudget : 0;
   const entry = useLocation().key;
+  useEffect(()=>{
+    const save=(event:PageTransitionEvent)=>{
+      if(event.persisted)return;
+      const {actor,explore,explorePin}=useWorkspace.getState();
+      saveExploreReload(actor,entry,explore,explorePin?.entry===entry?explorePin:null);
+    };
+    window.addEventListener('pagehide',save);
+    return ()=>window.removeEventListener('pagehide',save);
+  },[entry]);
   const position = useWorkspace.getState().explorePin;
   const [bounds,setBounds]=useState<MapArea|undefined>(position?.entry===entry?position.area:undefined);
   const area=filter==='Tất cả'||filter==='Địa điểm'?bounds:undefined;
@@ -147,6 +157,34 @@ export function ExplorePage() {
   const exhausted=editionUI && !feedTopic && epoch>0 && !!stream.data && stream.items.length>0 &&
     stream.items.every(item=>shown.has(item.kind+'_'+item.id));
   useFeedVisibilitySignal(!hidden && showPosts,()=>{posts.discard();posts.refresh();});
+  // In split view the other window can withdraw a post while this document
+  // stays visible. Ordinary tab switches already reload via usePageVisibility.
+  const recheckWindow=useEffectEvent(()=>{
+    if(hidden || document.hidden)return;
+    if(dynamic){
+      if(!stream.loading && stream.items.some(entry=>entry.kind!=='place')){
+        stream.discard();stream.refresh();
+      }
+      return;
+    }
+    for(const list of [legacyPosts,guides]){
+      if(!list.loading && list.items.length){list.discard();list.refresh()}
+    }
+  });
+  useEffect(()=>{
+    let away=false;
+    function blur(){away=!document.hidden}
+    function reset(){away=false}
+    function focus(){if(away)recheckWindow();reset()}
+    window.addEventListener('blur',blur);
+    window.addEventListener('focus',focus);
+    document.addEventListener('visibilitychange',reset);
+    return ()=>{
+      window.removeEventListener('blur',blur);
+      window.removeEventListener('focus',focus);
+      document.removeEventListener('visibilitychange',reset);
+    };
+  },[]);
   usePageVisibility(background => {
     setHidden(background);
     if (!background) return;
@@ -497,7 +535,7 @@ export function ExplorePage() {
             <option value="0">{t("Không giới hạn")}</option>
             {[1000000,2000000,5000000,10000000].map(limit=><option key={limit} value={limit}>{limit.toLocaleString('vi-VN')} ₫</option>)}
           </select>
-          {!!budget && <small>{t('Chỉ hiện cẩm nang có khoảng chi nằm trong ngân sách.')}</small>}
+          {!!budget && <small>{t('Chỉ hiện cẩm nang có mức chi cao nhất bằng hoặc dưới trần. Cẩm nang chưa ghi chi phí được ẩn.')}</small>}
         </label>}
         {filterCount>0 && <button className="tm-inline-action tm-reset-discovery" type="button"
           onClick={()=>{setBounds(undefined);changeFilter({filter:'Tất cả',destination:'',interest:'',guideBudget:0});setExpanded(false)}}>
@@ -605,7 +643,7 @@ export function ExplorePage() {
       {showGuides && <section className="tm-stack">
         <Message error={allFailed?undefined:guides.error} retry={guides.refresh} />
         {filter === 'Cẩm nang' && guides.data && !matchingGuides.length && !guides.cursor && !guides.error && !guides.loading && !settling && <Empty>
-          {t(filterCount?'Chưa có cẩm nang thỏa các điều kiện này.':query?'Chưa có cẩm nang phù hợp.':'Chưa có cẩm nang để bạn đọc tại đây.')}{refine}
+          {t(filterCount?'Chưa có cẩm nang thỏa các điều kiện này.':query?'Chưa có cẩm nang phù hợp.':'Chưa có cẩm nang để bạn đọc tại đây.')}{!searching && <small className="tm-catalog-rule">{t('Cẩm nang cần có lịch trình, được chia sẻ công khai và đủ điều kiện vào Khám phá.')}</small>}{refine}
         </Empty>}
         <MoreResults page={guides} label={t("Tìm thêm cẩm nang")} />
       </section>}
@@ -619,6 +657,7 @@ export function ExplorePage() {
           retry={places.error ? places.refresh : posts.refresh} />
         {scanning && <p role="status" className="tm-muted">{t("Đang tìm trong các bài viết cũ hơn…")}</p>}
         {(filter === "Bài viết" || (posts.cursor && !matches.length && !matchingGuides.length)) && posts.data && !settling && !scanning && !places.loading && !places.error && !posts.error && !posts.loading && !posts.more.error && !matchingPosts.length && <Empty>{posts.cursor ? t("Chưa có kết quả trong các bài đã tải.") : t(filterCount?'Chưa có bài viết thỏa các điều kiện này.':query?'Chưa tìm thấy bài viết phù hợp.':'Chưa có bài viết để bạn đọc tại đây.')}
+          {!searching && !posts.cursor && <small className="tm-catalog-rule">{t('Khám phá chỉ hiện bài công khai đủ thông tin và được phép đề xuất.')}</small>}
           {!posts.cursor && refine}
           {!posts.cursor && searching && <button className="tm-button" onClick={() => changeFilter({ query: '', destination: '', filter: 'Bài viết',interest:'',guideBudget:0 })}>{t("Xem mọi bài viết")}</button>}
         </Empty>}

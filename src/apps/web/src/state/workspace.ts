@@ -1,3 +1,4 @@
+import {takeExploreReload} from './exploreRecovery';
 import {experienceDraft,sequenceDraft} from '@tripmate/api-contract/social';
 import {restoreCost,type CostDraft} from '@/lib/postEstimate';
 import { restoreReviews, saveReviews, type ReviewDraft } from './reviewRecovery';
@@ -181,7 +182,7 @@ export const useWorkspace = create<Workspace>(set => ({
       void clearDrafts(state.actor).catch(()=>{});
       try { localStorage.removeItem(draftKey(state.actor)); } catch { /* storage disabled */ }
     }
-    return { ...drafts(), todayTrip: restoreToday(actor), reviewDrafts: restoreReviews(actor), ...restoreGuide(actor), publications: restorePublications(actor), ...restoreChat(actor), comments: restoreComments(actor), actor, creatingTrip: restoreCreation(actor), pendingStops: restoreStops(actor), pendingExpenses: restoreExpenses(actor), forwards: restoreForwards(actor), restoringPosts: Boolean(actor && typeof indexedDB !== 'undefined'), composer: restore(actor) };
+    return { ...drafts(), ...takeExploreReload(actor), todayTrip: restoreToday(actor), reviewDrafts: restoreReviews(actor), ...restoreGuide(actor), publications: restorePublications(actor), ...restoreChat(actor), comments: restoreComments(actor), actor, creatingTrip: restoreCreation(actor), pendingStops: restoreStops(actor), pendingExpenses: restoreExpenses(actor), forwards: restoreForwards(actor), restoringPosts: Boolean(actor && typeof indexedDB !== 'undefined'), composer: restore(actor) };
   }),
   setPublication: (id,draft) => set(state => {
     if (!draft && !state.publications.has(id)) return state;

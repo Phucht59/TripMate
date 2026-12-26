@@ -30,6 +30,8 @@ export function ComparePlaces({places,focus,add}:{
     <button type="button" aria-haspopup="dialog" onClick={()=>show(true)}><Scale size={17}/>{t('So sánh')}</button>
     {open && <Modal sheet title={t('So sánh địa điểm')} close={()=>show(false)} className="tm-compare-sheet">
       <p role="status"><Route size={20} aria-hidden="true"/>{t('Cách nhau khoảng')} {distance(metres(a.coordinates,b.coordinates),document.documentElement.lang)} {t('theo đường thẳng')}</p>
+      {[a,b].some(pin=>(pin.destination==='Hạ Long' && pin.category==='Thiên nhiên') || /(?:vịnh|đảo|làng chài|bến tàu|du thuyền|kayak)/iu.test([pin.name,...pin.aliases??[]].join(' '))) &&
+        <small className="tm-over-water">{t('Nếu đi đường thủy, hãy kiểm tra bến, tuyến và giờ tàu trước khi xếp lịch.')}</small>}
       {[a,b].map((p,i)=><section key={i}>
         <label>{t('Địa điểm')} {i+1}
           <select value={p.id} onChange={e=>choose(i?[a.id,e.target.value]:[e.target.value,b.id])}>

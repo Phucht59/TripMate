@@ -24,6 +24,7 @@ const words:Record<Topic,RegExp>={
   'Đi tự túc':/tự túc|tự lái/iu,
 };
 const endpoint='/v1/account/discovery';
+const channelName='tripmate.discovery.preferences.v1';
 const reset={personalized:false,adaptive:undefined,prefer:[],less:[],hidden:[],authors:[]};
 
 async function readPreferences(path:string, signal:AbortSignal) {
@@ -34,6 +35,17 @@ async function readPreferences(path:string, signal:AbortSignal) {
 
 export function useDiscoveryChoices(enabled:boolean){
   const query=useResource<Preferences>(enabled?endpoint:null,readPreferences,true);
+  // Only send an invalidation. Each tab must load its own authorized profile.
+  const channel=useRef<BroadcastChannel|null>(null);
+  const {refresh}=query;
+  useEffect(()=>{
+    if(!enabled || typeof BroadcastChannel==='undefined')return;
+    let listener:BroadcastChannel;
+    try{listener=new BroadcastChannel(channelName)}catch{return}
+    channel.current=listener;
+    listener.onmessage=event=>{if(event.data==='refresh')refresh()};
+    return ()=>{channel.current=null;listener.close()};
+  },[enabled,refresh]);
   // One retry per failed read, shared by the page, filters and reconnect event.
   // Each request already has the API deadline. Never loop on a server denial.
   const retried=useRef<Error | undefined>(undefined);
@@ -57,6 +69,7 @@ export function useDiscoveryChoices(enabled:boolean){
     try{
       await api(endpoint,{method:'PUT',body:{...value,operationId:attempt.current.operationId}});
       query.refresh();
+      channel.current?.postMessage('refresh');
       return true;
     }catch(error){
       if(error instanceof TripMateError && error.status===409)query.refresh();
