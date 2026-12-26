@@ -7,7 +7,7 @@ export async function run(env){
  assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
  const suite=process.env.TRIPMATE_TM94, dir='.local/tm94/'+suite;
  await mkdir(dir,{recursive:true});
- const report={suite,base:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),date:new Date().toISOString(),engine:p.context().browser().version(),observations:[]};
+ const report={suite,base:process.env.TRIPMATE_TM94_REFERENCE || execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),date:new Date().toISOString(),engine:p.context().browser().version(),observations:[]};
  const record=async row=>{
    report.observations.push(row);
    await writeFile(dir+'/results.json',JSON.stringify(report,null,2));

@@ -9,7 +9,7 @@ import {metrics as visits} from './metrics.mjs';
 
 const describe=values=>{
   const n=values.length,x=[...values].sort((a,b)=>a-b);
-  return {n,min:x[0],median:(x[Math.floor(n/2)]+x[Math.floor((n-1)/2)])/2,max:x.at(-1),
+  return {n,min:x[0],p75:x[Math.ceil(n*.75)-1],median:(x[Math.floor(n/2)]+x[Math.floor((n-1)/2)])/2,max:x.at(-1),
     ...(n>=30?{p95:x[Math.ceil(n*.95)-1]}:{})};
 };
 export async function operations({p,report,db,wait,metrics,login}){
@@ -17,7 +17,7 @@ export async function operations({p,report,db,wait,metrics,login}){
   await p.goto('/trips');
   const reader={tab:p,headers:{authorization:(await auth).headers().authorization}};
   const rows=await fixtures(db);
-  const meter=installMeter(),ops=report.ops={},phases=report.phases={};
+  const meter=installMeter({trackRepeated:true}),ops=report.ops={},phases=report.phases={};
   report.sources={posts:rows.length,authors:new Set(rows.map(r=>r.owner)).size};
   const record=async(name,fn)=>{
     const sdk=meter.start(),start=performance.now();
@@ -58,10 +58,14 @@ export async function operations({p,report,db,wait,metrics,login}){
     const verify=async()=>{
       let cursor;
       const session=randomBytes(7).toString('hex'),ids=[];
-      for(let n=0;n<6;n++){
+      // The full directory plus editorial and community fixtures now exceeds 120 cards.
+      const cursors=new Set();
+      for(let n=0;n<32;n++){
         const result=await call(writer,'/v1/discovery?session='+session+(cursor?'&cursor='+cursor:''));
         ids.push(...result.items.filter(c=>c.kind==='place').map(c=>c.id));
         if(!result.nextCursor)return ids;
+        assert(!cursors.has(result.nextCursor),'Repeated discovery cursor');
+        cursors.add(result.nextCursor);
         cursor=result.nextCursor;
       }
       throw Error('Incomplete list');

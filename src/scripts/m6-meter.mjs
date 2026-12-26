@@ -7,17 +7,23 @@ function excludesAuthor(filter){
   return (clause?.field?.fieldPath==='owner' && ['NOT_EQUAL','NOT_IN','GREATER_THAN','LESS_THAN'].includes(clause.op)) ||
     !!filter?.compositeFilter?.filters?.some(excludesAuthor);
 }
-export function installMeter({trackAuthors=false}={}){
+export function installMeter({trackAuthors=false,trackRepeated=false}={}){
   assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
   assert(usesFirebaseEmulators());
   const {db}=getFirebaseAdmin();
   const {request,requestStream}=db;
   let row;
+  const lookups=new Set();
   db.requestStream=async function(method,duplex,input,...args){
     const current=row,stream=await requestStream.call(this,method,duplex,input,...args);
     if(!current)return stream;
     current.keys+=input.documents?.length??0;
+    // Compare operation counts only. Keep lookup keys in memory for this sample.
+    if(trackRepeated)for(const key of input.documents??[]){
+      if(lookups.has(key))current.repeatedKeys++;
+      lookups.add(key);
+    }
     const alternate=trackAuthors && method==='runQuery' && excludesAuthor(input.structuredQuery?.where);
     if(method==='runQuery')current.queries++;
     if(alternate)current.otherAuthors.queries++;
@@ -39,8 +45,8 @@ export function installMeter({trackAuthors=false}={}){
     return response;
   };
   return {
-    start(){row={keys:0,queries:0,results:0,found:0,missing:0,writes:0,...(trackAuthors?{otherAuthors:{queries:0,results:0}}:{})};return row},
-    end(){row=undefined},
+    start(){lookups.clear();row={...(trackRepeated?{repeatedKeys:0}:{}),keys:0,queries:0,results:0,found:0,missing:0,writes:0,...(trackAuthors?{otherAuthors:{queries:0,results:0}}:{})};return row},
+    end(){row=undefined;lookups.clear()},
     close(){db.requestStream=requestStream;db.request=request}
   };
 }

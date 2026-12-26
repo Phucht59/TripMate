@@ -135,12 +135,15 @@ if(previewCase && process.env.TRIPMATE_TM94==='today'){
 }
 if(!process.argv.includes('--reuse'))await build(config);
 // Match build-cloud-web.mjs for generated, content-addressed static assets only.
-if(filmCase)config.plugins=[{name:'load-film-cache',configurePreviewServer(server){
+if(filmCase || process.env.TRIPMATE_TM94==='timings')config.plugins=[{name:'load-film-cache',configurePreviewServer(server){
   server.middlewares.use((req,res,next)=>{
-    if(/^\/assets\/[^/]+-[\w-]{8,16}\.(js|css|woff2|ttf|wasm)$/.test(req.url)){
+    const immutable=/^\/assets\/[^/]+-[\w-]{8,16}\.(js|css|woff2|ttf|wasm)$/.test(req.url);
+    // Match the one-hour Hosting rule on public assets for both comparison builds.
+    if(immutable || (process.env.TRIPMATE_TM94==='timings' && req.url.startsWith('/assets/'))){
+      const cache=immutable?'public, max-age=31536000, immutable':'public, max-age=3600';
       const original=res.setHeader.bind(res);
-      res.setHeader=(key,value)=>original(key,key.toLowerCase()==='cache-control'?'public, max-age=31536000, immutable':value);
-      res.setHeader('Cache-Control','public, max-age=31536000, immutable');
+      res.setHeader=(key,value)=>original(key,key.toLowerCase()==='cache-control'?cache:value);
+      res.setHeader('Cache-Control',cache);
     }
     next();
   });
