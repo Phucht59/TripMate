@@ -1,3 +1,4 @@
+import {MemoryPlacePicker} from './MemoryPlacePicker';
 import {CommunityTrips} from './CommunityTrips';
 import {Distribution,discoveryEnabled} from './Distribution';
 import {alignSequence,SequenceFields,SequenceSummary} from './PostSequence';
@@ -635,6 +636,12 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           placeholder={experience?.kind==='tip'?t('Nên thử điều gì, vào lúc nào?'):experience?.kind==='caution'?
             t('Bạn gặp điều gì và cần lưu ý gì trước khi đi?'):purpose==='question' ? t("Bạn cần gợi ý gì cho chuyến đi?") : purpose==='review' ?
             t("Bạn đã trải nghiệm điều gì ở đây?") : prompt || t("Bạn muốn kể gì về chuyến đi này?")} maxLength={4000} /></label>
+        {prompt && !preview && !groupId && draft.kind==='status' && !draft.location && !draft.placeIds.length &&
+          <MemoryPlacePicker choose={id=>{
+            edit({placeIds:[id]});
+            setLocating(false);
+            writer.current?.focus();
+          }}/>}
         {!groupId && !albumId && draft.kind!=='trip' && draft.visibility==='public' &&
           <Distribution draft={draft} edit={edit} count={draft.files.length}/>}
         {groupId && !group && thread.error && (thread.error instanceof TripMateError && [403,404,410].includes(thread.error.status)

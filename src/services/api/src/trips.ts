@@ -13,7 +13,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { inProgress, routeIssue, inspectSlot, maxTripDays, tripSpan, fitsVisit, minuteOfDay, bearer, entityId, operationId, operationReceipt, pageQuery, pageSize, tripReadResult, tripStop, tripSummary } from '@tripmate/api-contract';
 import { memory, mutation, privateTrip, suggestion, tripCreate, tripListEntry, tripParams } from '@tripmate/api-contract/journey';
-import { created, pageOf } from '@tripmate/api-contract/social';
+import { created, pageOf, placeHint } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
 import { catalog, discoverable, verifyPlaces } from './catalog.ts';
 import { enabledAuthor, postVisible, readPage } from './community.ts';
@@ -951,6 +951,29 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       })), nextCursor: page.nextCursor };
     }, { readOnly: true });
     return c.json(result, 200);
+  });
+  // The daily prompt can offer public places, never an album or a note.
+  // Keep the actor's trip membership check in the same private read.
+  const memoryPlace=placeHint.pick({id:true,name:true,destination:true});
+  app.openapi(createRoute({
+    method:'get',path:'/v1/account/memory-places',middleware:[member] as const,security:bearer,
+    request:{query:pageQuery},responses:responses(pageOf(memoryPlace),'Public place labels from my accessible memories'),
+  }),async c=>{
+    const uid=c.get('actor').uid,store=db(),{cursor}=c.req.valid('query');
+    const result=await store.runTransaction(async tx=>{
+      const reader=pageReader(tx);
+      const query=store.collection('beta2Accounts/'+uid+'/memories').select('tripId','placeId');
+      const page=await readPage(query,cursor,undefined,tx);
+      const choices=await Promise.all(page.rows.map(async row=>{
+        const place=catalog.get(row.get('placeId'));
+        if(!place || !discoverable(place))return null;
+        const access=await resolveTripAccess(store,reader,uid,row.get('tripId'));
+        return access && tripPermissions.contribute(access.role) ? memoryPlace.parse(place) : null;
+      }));
+      const unique=new Map(choices.flatMap(place=>place?[[place.id,place] as const]:[]));
+      return {items:[...unique.values()],nextCursor:page.nextCursor};
+    },{readOnly:true});
+    return c.json(result,200);
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/memories', middleware: [member] as const, security: bearer,

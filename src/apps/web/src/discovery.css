@@ -299,6 +299,13 @@
 
 .tm-story-compose .tm-story-audience {margin:0;font-size:.92rem;font-weight:var(--tm-weight-semibold);color:var(--tm-ink-primary)}
 
+.tm-memory-places {display:grid;gap:4px;min-width:0}
+.tm-memory-places button {display:flex;align-items:center;gap:8px;min-height:44px;text-align:start;
+  color:var(--tm-accent-ink);font-weight:550;overflow-wrap:anywhere}
+.tm-memory-places svg:last-child {margin-left:auto}
+.tm-memory-places button[aria-expanded=true] svg:last-child {rotate:180deg}
+.tm-memory-places p {font-size:.875rem;line-height:1.45;color:var(--tm-ink-secondary)}
+.tm-memory-places button+button {border-top:1px solid var(--tm-hairline)}
 .tm-dialog-composer .tm-composer-form fieldset[hidden] {display:none}
 .tm-dialog-composer .tm-draft-preview {overflow-wrap:anywhere;min-width:0}
 .tm-dialog-composer .tm-draft-preview p {white-space:pre-wrap}
