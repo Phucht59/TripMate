@@ -1852,13 +1852,14 @@
   "api": "trips, trips/{tripId}/private, trips/{tripId}/preparation",
   "data": "Lịch, thay đổi, lượt ghé, nhắc việc",
   "roles": "Chủ, đồng hành, chỉ xem theo quyền",
-  "status": "IN PROGRESS",
-  "observed": "107 điểm kiểm mỗi vai trò. Một nút DOM, một nút trong cây trợ năng, một hộp thoại. Không ghi nhầm sau phản hồi trễ.",
+  "status": "PASS",
+  "observed": "Tái hiện 2 → 35 nút. Sau sửa, 107 điểm đo mỗi vai trò, mỗi điểm có một nút và một tên trong cây trợ năng, mỗi lần mở chỉ có một hộp thoại. Trong 10 vòng mỗi vai trò, 146 đăng ký hoạt động, 1 bộ đếm giờ, cột 823 hoặc 763 px, 273–275 listener. Kiểm phút tự chuyển bằng timeout với đồng hồ giả lập, đổi ngày, đổi thẻ và giữ phản hồi cũ khi đổi chuyến.",
   "repro": "Chạy kịch bản bắt buộc ở mục 3. Đúng một nút trong giao diện và cây trợ năng ngay cả khi nhiều phản hồi về trái thứ tự. Một lần nhấn mở đúng một hộp thoại.",
   "cause": "Hai phần tử cùng cấp dùng cùng khóa chuyến. Khi không có tải ngoại tuyến, React không đối chiếu đúng nhánh cũ.",
   "changes": [
-    "Trips.tsx",
-    "khóa theo chuyến tại aside"
+    "Trips.tsx · sửa khóa cấp cột ở 7a90ff6e",
+    "scripts/check-m1.mjs · đo đăng ký trong bản thử",
+    "scripts/tm94/today.mjs"
   ],
   "test": "today",
   "command": "pwsh -File scripts/tm94/check.ps1 -Suite today",
@@ -1870,8 +1871,8 @@
     "today/companion.json",
     "today/owner-1440.png"
   ],
-  "risk": "Có số listener và timer toàn trang, chưa tách riêng từng đăng ký của thư viện.",
-  "commit": "7a90ff6e"
+  "risk": "Đã thử Edge trên máy và khung nhìn hẹp. Chưa đo Safari trên máy thật. Đếm đăng ký Zustand bằng bản dựng có bộ đo, không ghi trạng thái người dùng.",
+  "commit": "910e2970"
 },{
   "id": "TM-077",
   "name": "Cột phụ",
