@@ -7,11 +7,11 @@ import {api,operationKey,useMutation,useResource,TripMateError} from '@/lib/api'
 import {useLanguage} from '@/lib/language';
 
 const vi:Record<string,string>={
-  missing:'Thiếu ghim',incorrect:'Kiểm tra vị trí',outdated:'Thiếu ngày hoặc quá hạn',duplicate:'Có thể trùng',
+  missing:'Thiếu ghim',incorrect:'Kiểm tra vị trí',outdated:'Quá hạn kiểm tra',duplicate:'Có thể trùng',
   name:'Tên',coordinates:'Ghim tham quan',entrance:'Lối vào',pier:'Bến vào',attraction:'Điểm tham quan',
   pin:'Tọa độ',admission:'Giá',hours:'Giờ mở cửa',region:'Vùng',merge:'Gộp địa điểm',undo:'Quay lui',
 };
-const english:Record<string,string>={missing:'Missing pin',incorrect:'Verify position',outdated:'Missing or expired date',
+const english:Record<string,string>={missing:'Missing pin',incorrect:'Verify position',outdated:'Verification overdue',
   duplicate:'Possible duplicate',pier:'Landing',undo:'Roll back',merge:'Merge places'};
 function useWords(){
   const en=useLanguage(s=>s.language==='en');

@@ -60,8 +60,24 @@ export async function verifyAtlas({login,f,verify,db,shot,record,staff,reader}){
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await shot(page,'place-issues-390');
     const old=await detail('da-lat');
+    const overdue=await get(editor,'/admin/places?search=da-lat&issue=outdated');
+    assert.equal(overdue.status(),200);
+    assert.ok(!(await overdue.json()).items.some(row=>row.id==='da-lat'),'undated place shown as overdue');
+    const ticket=await get(editor,'/admin/places?search=hoi-an');
+    assert.equal(ticket.status(),200);
+    const town=(await ticket.json()).items.find(row=>row.id==='hoi-an');
+    assert.deepEqual(town.facts.find(f=>f.field==='hours'),{field:'hours',source:null,checkedAt:null});
+    assert.ok(town.facts.find(f=>f.field==='admission').source);
     await page.goto('/admin/cases/DD-42');
     await act('Phân loại');await act('Giao việc');await act('Bắt đầu xác minh');
+    const expired=await send(editor,'/admin/places/cases/DD-42/preview',{
+      expectedRevision:0,fact:{field:'hours',value:'09:00 – 17:00'},source:{...source,checkedAt:'2020-01-01'}});
+    assert.equal(expired.status(),200);
+    const preview=await expired.json();
+    assert.ok(!preview.before.issues.includes('outdated'));
+    assert.ok(preview.after.issues.includes('outdated'));
+    assert.deepEqual(preview.after.facts.find(f=>f.field==='hours'),{field:'hours',source:source.reference,checkedAt:'2020-01-01'});
+    assert.deepEqual(preview.after.facts.find(f=>f.field==='coordinates'),preview.before.facts.find(f=>f.field==='coordinates'));
     assert.equal((await action(editor,'DD-42','propose',4,{evidence:['QA-42']})).status(),422);
     assert.equal((await detail('da-lat')).entrance,undefined);
     await button(page,'Đề xuất').click();
@@ -106,7 +122,8 @@ export async function verifyAtlas({login,f,verify,db,shot,record,staff,reader}){
     await shot(page,'place-entrance-390');
     await proposal(await issue('da-lat'),1,{field:'undo',revision:1});
     assert.equal((await detail('da-lat')).entrance,undefined);
-    await record({id:'AD-04',case:'DD-42',saves:proposed.saves,plans:proposed.plans,missingSource:422,selfApproval:403,originalPin:true,entrance:true,rollback:true});
+    await record({id:'AD-04',case:'DD-42',saves:proposed.saves,plans:proposed.plans,missingSource:422,selfApproval:403,
+      originalPin:true,entrance:true,rollback:true,fieldSources:true,undatedExcluded:true,expiredPreview:true});
     await verifyMerge({user,editor,reviewer,issue,proposal,detail,source,db,f,record});
     return editor;
   }catch(error){await shot(page,'places-failure');throw error}

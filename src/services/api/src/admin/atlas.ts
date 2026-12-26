@@ -59,19 +59,24 @@ export function currentPlace(atlas:Atlas,id:string):Place & {canonical?:string;e
   }
   return {...place,...(update?.entrance && {entrance:update.entrance})};
 }
-// Do not publish staff case codes, free text or the identity of the verifier.
 // An edit to a single field must not upgrade or erase any other field's source.
+function fieldEvidence(base:Place,change:Patch|undefined,field:string){
+  const ref=change?.facts[field];
+  const visitor=field==='hours'||field==='admission';
+  const hasValue=visitor && !!base[field];
+  const link=hasValue?base.visitorSource:field==='coordinates'?base.coordinatesSource:undefined;
+  return {ref,link,checkedAt:ref?.checkedAt??(hasValue?base.checkedAt:null),visitor};
+}
+// Do not publish staff case codes, free text or the identity of the verifier.
 export function publicEvidence(atlas:Atlas,id:string){
   const canonical=canonicalId(atlas,id);
   const base=catalog.get(canonical)!;
   const change=atlas.get(canonical);
   const fact=(field:'hours'|'admission'|'coordinates'|'entrance')=>{
-    const ref=change?.facts[field];
-    const visitor=field==='hours'||field==='admission';
-    const link=visitor?(base[field]?base.visitorSource:undefined):field==='coordinates'?base.coordinatesSource:undefined;
+    const {ref,link,checkedAt,visitor}=fieldEvidence(base,change,field);
     return {
       ...(ref?{editorial:true as const}:link?{link}:{}),
-      checkedAt:ref?.checkedAt??(visitor && base[field]?base.checkedAt:null),
+      checkedAt,
       ...(!visitor && change?.needsCheck && {disputed:true as const}),
     };
   };
@@ -94,22 +99,22 @@ export function placeRegion(id:string){
   if(!place)throw new ApiError(404,'place-unavailable');
   return ({'Miền Bắc':'north','Miền Trung':'central','Miền Nam':'south','Quốc tế':'VN'} as const)[place.region];
 }
-export function statusOf(atlas:Atlas,id:string):PlaceStatus{
+export function statusOf(atlas:Atlas,id:string,now=Date.now()):PlaceStatus{
   const place=currentPlace(atlas,id);
-  const info=atlas.get(place.canonical??id);
+  const canonical=place.canonical??id;
+  const base=catalog.get(canonical)!;
+  const info=atlas.get(canonical);
   const facts=['name','region','coordinates','entrance','hours','admission'].map(field=>{
-    const ref=info?.facts[field];
-    const visitor=field==='hours' || field==='admission';
-    const link=visitor?place.visitorSource:field==='coordinates'?place.coordinatesSource:undefined;
-    return {field,source:ref?.reference??(link?new URL(link).hostname:null),
-      checkedAt:ref?.checkedAt??(visitor?place.checkedAt:null)};
+    const {ref,link,checkedAt}=fieldEvidence(base,info,field);
+    return {field,source:ref?.reference??(link?new URL(link).hostname:null),checkedAt};
   });
   const issues:PlaceStatus['issues']=[];
   if(!place.coordinates)issues.push('missing');
   if(info?.needsCheck)issues.push('incorrect');
   if(!place.canonical && [...catalog.values()].some(other=>other.id!==id && !atlas.get(other.id)?.canonical &&
-      other.destination===place.destination && other.name.toLowerCase()===place.name.toLowerCase()))issues.push('duplicate');
-  if(facts.some(f=>!f.checkedAt || Date.parse(f.checkedAt)<Date.now()-180*86400000))issues.push('outdated');
+      other.destination===place.destination && (atlas.get(other.id)?.name??other.name).toLowerCase()===place.name.toLowerCase()))issues.push('duplicate');
+  // Match the visitor's 180-day window in Vietnam. Undated fields have no expiry date.
+  if(facts.some(f=>f.checkedAt && now-Date.parse(f.checkedAt+'T00:00:00+07:00')>180*86400000))issues.push('outdated');
   return placeStatus.parse({...place,revision:atlas.get(id)?.revision??0,issues,facts});
 }
 
