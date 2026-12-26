@@ -1,0 +1,298 @@
+{
+  "suite": "throughput",
+  "base": "bfd5007c8fcf9153d1909b65d4e7a0f3571e8a46",
+  "date": "2026-12-26T18:58:07.830Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "DISC-2 costs",
+      "phases": {
+        "cold": {
+          "repeatedKeys": {
+            "n": 12,
+            "min": 2,
+            "p75": 2,
+            "median": 2,
+            "max": 2
+          },
+          "keys": {
+            "n": 12,
+            "min": 52,
+            "p75": 56,
+            "median": 56,
+            "max": 56
+          },
+          "queries": {
+            "n": 12,
+            "min": 3,
+            "p75": 3,
+            "median": 3,
+            "max": 3
+          },
+          "results": {
+            "n": 12,
+            "min": 48,
+            "p75": 48,
+            "median": 48,
+            "max": 48
+          },
+          "found": {
+            "n": 12,
+            "min": 28,
+            "p75": 30,
+            "median": 30,
+            "max": 30
+          },
+          "missing": {
+            "n": 12,
+            "min": 24,
+            "p75": 26,
+            "median": 26,
+            "max": 26
+          },
+          "writes": {
+            "n": 12,
+            "min": 0,
+            "p75": 0,
+            "median": 0,
+            "max": 0
+          },
+          "ms": {
+            "n": 12,
+            "min": 64.12450000000172,
+            "p75": 94.87299999999959,
+            "median": 94.05899999999929,
+            "max": 160.32990000000063
+          },
+          "posts": {
+            "n": 12,
+            "min": 8,
+            "p75": 8,
+            "median": 8,
+            "max": 8
+          },
+          "authors": {
+            "n": 12,
+            "min": 6,
+            "p75": 7,
+            "median": 7,
+            "max": 7
+          },
+          "hits": 0
+        },
+        "warm": {
+          "repeatedKeys": {
+            "n": 60,
+            "min": 2,
+            "p75": 2,
+            "median": 2,
+            "max": 2,
+            "p95": 2
+          },
+          "keys": {
+            "n": 60,
+            "min": 49,
+            "p75": 56,
+            "median": 56,
+            "max": 60,
+            "p95": 56
+          },
+          "queries": {
+            "n": 60,
+            "min": 0,
+            "p75": 0,
+            "median": 0,
+            "max": 0,
+            "p95": 0
+          },
+          "results": {
+            "n": 60,
+            "min": 0,
+            "p75": 0,
+            "median": 0,
+            "max": 0,
+            "p95": 0
+          },
+          "found": {
+            "n": 60,
+            "min": 26,
+            "p75": 30,
+            "median": 30,
+            "max": 32,
+            "p95": 30
+          },
+          "missing": {
+            "n": 60,
+            "min": 23,
+            "p75": 26,
+            "median": 26,
+            "max": 28,
+            "p95": 26
+          },
+          "writes": {
+            "n": 60,
+            "min": 0,
+            "p75": 0,
+            "median": 0,
+            "max": 0,
+            "p95": 0
+          },
+          "ms": {
+            "n": 60,
+            "min": 35.64610000000175,
+            "p75": 77.90290000000095,
+            "median": 70.04359999999724,
+            "max": 82.50930000000153,
+            "p95": 80.59150000000227
+          },
+          "posts": {
+            "n": 60,
+            "min": 7,
+            "p75": 8,
+            "median": 8,
+            "max": 8,
+            "p95": 8
+          },
+          "authors": {
+            "n": 60,
+            "min": 6,
+            "p75": 7,
+            "median": 7,
+            "max": 8,
+            "p95": 7
+          },
+          "hits": 60
+        }
+      },
+      "ops": {
+        "enable": {
+          "ms": 70.57819999999992,
+          "repeatedKeys": 0,
+          "keys": 2,
+          "queries": 0,
+          "results": 0,
+          "found": 1,
+          "missing": 1,
+          "writes": 1
+        },
+        "page": {
+          "ms": 68.5544000000009,
+          "repeatedKeys": 2,
+          "keys": 57,
+          "queries": 0,
+          "results": 0,
+          "found": 33,
+          "missing": 24,
+          "writes": 0
+        },
+        "feedback": {
+          "ms": 98.05590000000302,
+          "repeatedKeys": 1,
+          "keys": 11,
+          "queries": 0,
+          "results": 0,
+          "found": 7,
+          "missing": 4,
+          "writes": 2
+        },
+        "replay": {
+          "ms": 70.59720000000016,
+          "repeatedKeys": 0,
+          "keys": 10,
+          "queries": 0,
+          "results": 0,
+          "found": 7,
+          "missing": 3,
+          "writes": 0
+        },
+        "save": {
+          "ms": 159.53559999999925,
+          "repeatedKeys": 6,
+          "keys": 17,
+          "queries": 0,
+          "results": 0,
+          "found": 11,
+          "missing": 6,
+          "writes": 3
+        },
+        "compact": {
+          "ms": 46.36709999999948,
+          "repeatedKeys": 0,
+          "keys": 1,
+          "queries": 1,
+          "results": 1,
+          "found": 1,
+          "missing": 0,
+          "writes": 4
+        },
+        "undo": {
+          "ms": 91.03710000000137,
+          "repeatedKeys": 1,
+          "keys": 5,
+          "queries": 0,
+          "results": 0,
+          "found": 4,
+          "missing": 1,
+          "writes": 3
+        },
+        "afterUndo": {
+          "ms": 38.908800000001065,
+          "repeatedKeys": 0,
+          "keys": 1,
+          "queries": 1,
+          "results": 1,
+          "found": 1,
+          "missing": 0,
+          "writes": 2
+        },
+        "disableAndPurge": {
+          "ms": 50.81590000000142,
+          "repeatedKeys": 0,
+          "keys": 2,
+          "queries": 0,
+          "results": 0,
+          "found": 2,
+          "missing": 0,
+          "writes": 3
+        },
+        "staleAfterOptOut": {
+          "ms": 63.13929999999891,
+          "repeatedKeys": 1,
+          "keys": 4,
+          "queries": 0,
+          "results": 0,
+          "found": 3,
+          "missing": 1,
+          "writes": 0
+        },
+        "optedOut": {
+          "ms": 70.65990000000238,
+          "repeatedKeys": 1,
+          "keys": 4,
+          "queries": 0,
+          "results": 0,
+          "found": 3,
+          "missing": 1,
+          "writes": 0
+        },
+        "sweep": {
+          "ms": 39.10360000000219,
+          "repeatedKeys": 0,
+          "keys": 0,
+          "queries": 2,
+          "results": 1,
+          "found": 0,
+          "missing": 0,
+          "writes": 1
+        }
+      },
+      "modelCalls": 0,
+      "privacy": {
+        "erased": true,
+        "staleReplayRejected": true,
+        "renewed": true
+      },
+      "bytes": 569
+    }
+  ]
+}

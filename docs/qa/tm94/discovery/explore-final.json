@@ -1,0 +1,54 @@
+{
+  "suite": "explore",
+  "base": "28b695ed493fd97cd61033ec0a9a0ddfb6146f34",
+  "date": "2026-12-26T18:43:26.081Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-035/036",
+      "pins": [
+        "ha-long",
+        "vn-bao-tang-quang-ninh",
+        "vn-cua-hang-luon",
+        "vn-hang-sung-sot",
+        "vn-lang-chai-cua-van",
+        "vn-lang-chai-vung-vieng"
+      ],
+      "queries": [
+        "ASCII",
+        "NFC",
+        "upper",
+        "spaces",
+        "NFD"
+      ],
+      "empty": true,
+      "first": "Cách nhau khoảng 11,9 km theo đường thẳng",
+      "second": "Cách nhau khoảng 11,7 km theo đường thẳng",
+      "duplicateDisabled": true
+    },
+    {
+      "id": "TM-031",
+      "scoped": [
+        "place-ha-long",
+        "place-vn-cua-hang-luon",
+        "place-vn-hang-sung-sot"
+      ],
+      "pin": "/places/ha-long",
+      "back": true,
+      "reload": true,
+      "cleared": 6
+    },
+    {
+      "id": "TM-030",
+      "place": "hoi-an",
+      "topic": "Ẩm thực",
+      "general": "Gợi ý chung · Văn hóa ở Hội An",
+      "personal": "Bạn ưu tiên Ẩm thực",
+      "preferredDelta": 0.145,
+      "sharedAcrossTabs": true,
+      "otherAccountUnchanged": true,
+      "undo": true,
+      "afterReload": true
+    }
+  ]
+}

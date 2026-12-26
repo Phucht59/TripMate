@@ -32,11 +32,21 @@ for(const [group,count,width] of [['TM',94,3],['AD',10,2]]){
      const suite=r.command.match(/-Suite ([a-z]+)/)?.[1];
      assert.ok(suite && existsSync(resolve(scripts,suite+'.mjs')),r.id+' test suite');
      assert.ok(r.evidence.some(file=>file.endsWith('.json')),r.id+' missing report');
+     let observed=false;
      for(const name of r.evidence){
        const file=resolve(root,name);
        assert.ok(statSync(file).size>0,r.id+' empty evidence');
-       if(name.endsWith('.json'))JSON.parse(readFileSync(file,'utf8'));
+       if(!name.endsWith('.json'))continue;
+       const report=JSON.parse(readFileSync(file,'utf8'));
+       // Some joint checks use a compact identifier such as TM-023/024/025.
+       // A screenshot or an unrelated JSON file alone does not prove a pass.
+       observed ||= !!report.observations?.some(item=>{
+         if(typeof item.id!=='string')return false;
+         const [first,...rest]=item.id.split('/');
+         return first===r.id || (first.startsWith(group+'-') && rest.includes(r.id.slice(3)));
+       });
      }
+     assert.ok(observed,r.id+' has no matching observation');
      commits.add(r.commit);
      assert.match(r.commit,/^[0-9a-f]{8,40}$/);
    }

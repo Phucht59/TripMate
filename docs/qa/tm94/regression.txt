@@ -1,0 +1,81 @@
+TripMate · QA cục bộ · 27/12/2026 · mã ứng dụng bfd5007c
+Windows · dự án demo-tripmate-foundation · Auth và Firestore Emulator
+Trích dòng kết quả từ từng lượt chạy. Chỉ giữ tên bộ, thống kê và trạng thái.
+
+npm.cmd run typecheck  ·  exit 0
+> tripmate@2.0.0-beta.2 typecheck
+> npm run typecheck --workspaces --if-present
+> typecheck
+> tsc --noEmit
+> @tripmate/api@1.0.0 typecheck
+> node stage-vercel-workers.mjs && tsc --noEmit
+
+npm.cmd run lint  ·  exit 0
+> tripmate@2.0.0-beta.2 lint
+> eslint apps/web/src services/api packages/api-contract
+
+npm.cmd run build  ·  exit 0
+> tripmate@2.0.0-beta.2 build
+> npm run build --workspaces --if-present
+> build
+> tsc --noEmit && vite build
+✓ built in 2.16s
+> @tripmate/api@1.0.0 build
+> node stage-vercel-workers.mjs && tsc
+
+npm.cmd run openapi -w @tripmate/api  ·  exit 0
+> @tripmate/api@1.0.0 openapi
+> node stage-vercel-workers.mjs && node --experimental-strip-types export-openapi.ts
+
+pwsh -NoProfile -File scripts/tm94/regression.ps1  ·  exit 0
+> tripmate@2.0.0-beta.2 test
+> npm run test --workspaces --if-present
+> test
+> vitest run
+Test Files  54 passed (54)
+Tests  228 passed (228)
+> @tripmate/api@1.0.0 test
+> node stage-vercel-workers.mjs && node --test test/*.test.mjs && vitest run
+✔ Facebook OTP reaches the provider email and verifies through Firebase once (20.981ms)
+✔ a Facebook session cannot send a code to an email missing from its linked profile (0.3622ms)
+✔ a challenge cannot verify a different current email after an account change (0.933ms)
+✔ Facebook-only accounts are not offered password reset OTPs (0.526ms)
+✔ password account verification still works (1.3486ms)
+✔ public data deletion queues one request only after verifying the account inbox (4.873ms)
+✔ Firestore transport retains authentication after spreading request headers (13.459ms)
+✔ cloud runtime rejects cross-environment credentials, buckets and emulator flags (0.3869ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1066.8766
+Test Files  49 passed (49)
+Tests  269 passed (269)
+> test
+> node sync.mjs --check
++  Script exited successfully (code 0)
+
+node --experimental-strip-types --test scripts/tm94/admin-preview.test.mjs  ·  exit 0
+✔ only the explicit local Admin preview can launch the manual session picker (1.0912ms)
+✔ isolated launcher opens separate accounts, reuses live windows and exits cleanly (3249.3507ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3694.8095
+
+startup  ·  2026-12-26T18:42:07.439Z  ·  5 ghi nhận  ·  +  Script exited successfully (code 0)
+discovery  ·  2026-12-26T18:42:40.190Z  ·  7 ghi nhận  ·  +  Script exited successfully (code 0)
+explore  ·  2026-12-26T18:43:26.081Z  ·  3 ghi nhận  ·  +  Script exited successfully (code 0)
+shell  ·  2026-12-26T18:44:13.126Z  ·  33 ghi nhận  ·  +  Script exited successfully (code 0)
+matrix  ·  2026-12-26T18:45:32.853Z  ·  13 ghi nhận  ·  +  Script exited successfully (code 0)
+social  ·  2026-12-26T18:47:31.642Z  ·  11 ghi nhận  ·  +  Script exited successfully (code 0)
+community  ·  2026-12-26T18:48:15.986Z  ·  10 ghi nhận  ·  +  Script exited successfully (code 0)
+preferences  ·  2026-12-26T18:48:54.167Z  ·  14 ghi nhận  ·  +  Script exited successfully (code 0)
+admin  ·  2026-12-26T18:49:38.687Z  ·  29 ghi nhận  ·  +  Script exited successfully (code 0)

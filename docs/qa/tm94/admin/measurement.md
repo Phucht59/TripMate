@@ -24,3 +24,5 @@ Vào `/admin/insights` với phân tích hoặc vận hành toàn quốc. Nguồ
 | 1.500.000 | 150.000 | 112.500 | 7.200 |
 
 Đối chiếu bằng `npx --no-install vitest run test/admin.test.ts test/insights.test.ts` từ `src/services/api`. Cần dữ liệu đo có sự cho phép và bảng giá thực tế để lập ngân sách phát hành.
+
+Để tách ảnh không cần mô hình khỏi ảnh bị hoãn, [ca AD-09](final.json) kiểm thêm nhóm QA riêng. Trong bốn ảnh mẫu có ba ảnh riêng biệt, một ảnh đã chạy, một ảnh phải hoãn và một ảnh không cần nhận dạng. Nhóm 1.200 ảnh mới dự kiến có 900 ảnh riêng biệt, 600 lượt cần xử lý và không có lượt nào phải hoãn ở hạn mức hiện tại. Nhóm 15.000 và 150.000 ảnh mới cần 7.500 và 75.000 lượt tương ứng. Mỗi nhóm thực hiện tối đa 7.200 lượt, còn lại 300 và 67.800 lượt. Dự toán theo nhóm QA không cộng vào mẫu v1.

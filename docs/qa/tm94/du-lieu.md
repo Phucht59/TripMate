@@ -35,3 +35,9 @@
 - [Xuất và theo dõi yêu cầu](../../../src/services/api/src/admin/privacy.ts) kiểm chủ dữ liệu và phiên xác thực. Phiếu tải tồn tại 15 phút. Không lưu tệp xuất vào hồ sơ, không ghi mã tra cứu hoặc mã xác minh vào nhật ký. Bộ thử dùng hộp thư trong bộ nhớ. Đã thử hủy trước xử lý và bị chặn hủy khi đang xử lý.
 - Phiên nhân viên giả lập có tuổi tối đa 30 phút và yêu cầu xác thực gần đây cho thao tác nhạy cảm. Không tái dùng phiên sau khi đổi vai trò. Cờ quản trị mặc định đóng ngoài trình giả lập. Không cấp quyền thật trong lần thử.
 - Trước phát hành, chủ dự án cần quyết định thời hạn giữ bằng chứng, nhật ký, bản sao lưu và ngoại lệ khóa lưu giữ, cách xóa hoàn tất cùng nhà cung cấp, đầu mối cấp quyền nhân viên đầu tiên và phạm vi số liệu được phép thu. Đề xuất chỉ giữ bằng chứng tối thiểu trong thời gian xử lý và kháng nghị, hết hạn thì xóa phần riêng và giữ số liệu tổng hợp theo chính sách đã duyệt. Đây là đề xuất vận hành, chưa xác nhận tuân thủ hoặc xóa dữ liệu ngoài môi trường thử.
+
+### Nhật ký truy cập trong QA
+
+Bản chạy cục bộ dùng thời hạn thử 30 ngày cho tám hành động đọc nhạy cảm, gồm xem ảnh, chứng cứ và tra cứu hồ sơ. [Chính sách ghi và dọn](../../../src/services/api/src/admin/access.ts) chỉ bật khi dự án demo, máy giả lập và cờ Admin đều phù hợp. [Đường tra cứu](../../../src/services/api/src/admin/permissions.ts) lọc cả bản ghi cũ chưa có mốc hết hạn, từ chối con trỏ hết hạn. Không có thao tác sửa hoặc xóa nhật ký trên API.
+
+[Bài thử AD-10](../../../src/scripts/tm94/admin-roles.mjs) tạo dữ liệu riêng để thử mốc hết hạn và gọi hàm dọn giới hạn 25 bản mỗi lần. Phiên QA thông thường tự bỏ kho thử khi kết thúc. Không dùng mốc này làm chính sách lưu chính thức. Chưa đặt lịch dọn cho hạ tầng thật. Trước khi vận hành cần duyệt thời hạn lưu, đối tượng áp dụng, ngoại lệ, chỉ mục truy vấn và lịch chạy nền.

@@ -1,7 +1,7 @@
 {
   "suite": "admin",
-  "base": "80feae4d174d5dafae5d1ac74052082c607a430c",
-  "date": "2026-12-26T18:17:09.650Z",
+  "base": "bfd5007c8fcf9153d1909b65d4e7a0f3571e8a46",
+  "date": "2026-12-26T18:49:38.687Z",
   "engine": "159.0.4402.78",
   "observations": [
     {
@@ -32,7 +32,10 @@
     {
       "id": "AD-01",
       "scope": "support-north",
-      "rows": 2
+      "rows": 2,
+      "conflictDetail": 404,
+      "conflictCursor": 200,
+      "outsideCursor": 404
     },
     {
       "id": "AD-10",
@@ -110,6 +113,20 @@
     {
       "id": "AD-10",
       "multiRoleSelfApproval": 403,
+      "retention": {
+        "days": 30,
+        "expiredCursor": 404,
+        "pages": [
+          25,
+          2
+        ],
+        "purged": [
+          25,
+          1,
+          0
+        ],
+        "decisionsRetained": 26
+      },
       "ui": {
         "submit": true,
         "returned": true,
@@ -183,7 +200,10 @@
       "selfApproval": 403,
       "originalPin": true,
       "entrance": true,
-      "rollback": true
+      "rollback": true,
+      "fieldSources": true,
+      "undatedExcluded": true,
+      "expiredPreview": true
     },
     {
       "id": "AD-04",
@@ -335,6 +355,20 @@
       "zeroSample": null,
       "unknownPrice": null,
       "exampleOnly": true,
+      "mixedDemand": [
+        [
+          900,
+          600
+        ],
+        [
+          11250,
+          7200
+        ],
+        [
+          112500,
+          7200
+        ]
+      ],
       "v1": {
         "pages": 5,
         "impressions": 2,

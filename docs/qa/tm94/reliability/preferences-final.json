@@ -1,0 +1,51 @@
+{
+  "suite": "discovery",
+  "base": "9ce077aaeb08ed03d60380c27d738651ec7b98f3",
+  "date": "2026-12-26T18:42:40.190Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-034",
+      "kind": "fail",
+      "reads": 1,
+      "cards": 0
+    },
+    {
+      "id": "TM-034",
+      "kind": "retry",
+      "reads": 3,
+      "peak": 1,
+      "query": "Đà Lạt",
+      "excluded": true
+    },
+    {
+      "id": "TM-034",
+      "kind": "offline",
+      "reads": 4,
+      "cards": 0
+    },
+    {
+      "id": "TM-034",
+      "kind": "expired",
+      "reads": 6,
+      "cards": 0
+    },
+    {
+      "id": "TM-034",
+      "kind": "invalid",
+      "reads": 7,
+      "cards": 0
+    },
+    {
+      "id": "TM-034",
+      "kind": "timeout",
+      "reads": 8,
+      "cards": 0
+    },
+    {
+      "id": "TM-034",
+      "kind": "restored",
+      "cards": 20
+    }
+  ]
+}

@@ -12,7 +12,16 @@ Mục 5 của Master Goal quy định nội dung Khám phá và Cộng đồng. 
 | Hàng đợi quản trị | Màn rộng dành thanh bên cho phạm vi công việc, bảng giữa cho mã, ưu tiên, trạng thái và hạn. Màn hẹp tách bước chọn việc và xem chi tiết. | [1440](admin/queue-1440.png) · [390](admin/queue-390.png) · [Lọc](admin/queue-filter-390.png) · [Quay lại](admin/returned.png). Trên ảnh 390, điều hướng và bộ lọc chiếm phần lớn chiều cao, hàng đầu chỉ bắt đầu gần đáy. Nên ưu tiên thu gọn bộ lọc sau khi chọn nếu số phân hệ tiếp tục tăng. |
 | Cộng đồng → Đang theo dõi | Khi đã đăng nhập mà chưa có bài từ người đang theo dõi, hiển thị lý do và lối tìm người, xem nhóm, khám phá địa điểm. Khi có bài, tác giả, địa điểm và phạm vi nằm trước nội dung. | [Trạng thái trước](before/following-1440.png) · [Trống có hướng đi](community/empty-desktop-dark.png) · [Đã theo dõi](community/following-phone-dark.png). [TM-012](community/results.json) thử theo dõi, tải lại, chuyển tab ba lượt, bỏ theo dõi và về trạng thái trống. Đây là ca cục bộ, chưa xác định được dữ liệu của tài khoản trong ảnh báo lỗi. |
 
-Hai cặp ảnh Lịch trình cùng kích thước và dữ liệu thử cho phép so trực tiếp. Với các màn khác, dùng ảnh để kiểm trạng thái hiển thị. Chưa có đủ bốn cặp trước và sau cùng dữ liệu ở cả 390 và 1440. Chưa đo thời gian hoàn thành tác vụ của người dùng mới.
+### Ảnh đối chiếu theo cùng kích thước
+
+Bản đầu là `b86dbe94`. Ba màn thành viên dùng cùng kịch bản tạo dữ liệu, cùng vai trò, cùng máy Edge và khung hình, trong hai lượt riêng nên giờ hiển thị có thể khác. Khám phá giữ giá trị khởi tạo thứ tự gợi ý. Admin là tuyến mới. Hình đầu ghi trạng thái không tìm thấy trang từ phiên đăng nhập thử trên bản gốc. Hình sau dùng nhân viên đã xác thực. Trưởng chuyến không có quyền nhân viên vẫn bị chặn. Các hình này phục vụ đối chiếu công việc, chưa đo thời gian hoàn thành của người mới.
+
+| Màn | 390 × 844 | 1440 × 900 | Việc dễ thực hiện hơn |
+|---|---|---|---|
+| Khám phá | [Trước](doi-chieu/warm-before-390.png) · [Sau](doi-chieu/warm-after-390.png) | [Trước](doi-chieu/warm-before-1440.png) · [Sau](doi-chieu/warm-after-1440.png) | Giữ điểm đến đầu lưới, giảm chữ lặp trên thanh dưới và tránh thẻ đè nhau khi đổi khổ. |
+| Lịch trình | [Trước](doi-chieu/planner-before-390.png) · [Sau](doi-chieu/planner-after-390.png) | [Trước](doi-chieu/planner-before-1440.png) · [Sau](doi-chieu/planner-after-1440.png) | Xem được hoạt động tiếp theo ngay dưới ngày và biết chỗ còn thiếu ghim. |
+| Hôm nay | [Trước](doi-chieu/today-before-390.png) · [Sau](doi-chieu/today-after-390.png) | [Trước](doi-chieu/today-before-1440.png) · [Sau](doi-chieu/today-after-1440.png) | Phân biệt hành động ghi riêng và sửa lịch nhóm. [Đối chứng 10 lần tải lại](before/today-refresh.png) cho thấy tác động của hàng trùng rõ hơn ảnh lúc vừa mở. |
+| Hàng đợi | [Trước](doi-chieu/admin-before-390.png) · [Sau](doi-chieu/admin-after-390.png) | [Trước](doi-chieu/admin-before-1440.png) · [Sau](doi-chieu/admin-after-1440.png) | Tìm được vụ quá hạn, lọc phạm vi và quay về danh sách đang xử lý. |
 
 ## Nội dung và điều hướng trong Khám phá
 

@@ -88,7 +88,8 @@
   "evidence": [
     "shell/results.json",
     "shell/create-390.png",
-    "shell/README.md"
+    "shell/README.md",
+    "shell/final.json"
   ],
   "risk": "Đã thử trên Edge với tài khoản giả lập.",
   "commit": "8cdaf23a"
@@ -366,16 +367,25 @@
   "data": "Bài, câu hỏi, liên hệ, bài đã ẩn",
   "roles": "Khách, tác giả, người theo dõi",
   "status": "PASS",
-  "observed": "Trên nền tối, trống có gợi ý, theo dõi rồi tải lại có 3 bài, đổi tab 3 lần, bỏ theo dõi về gợi ý.",
+  "observed": "Cột bên 4.900 px, bảng tin từ y = 2.358 về 152 px. Gợi ý thấy ngay ở 30 tổ hợp. Theo dõi, tải lại, đổi tab ba lần có 3 bài. Bỏ theo dõi và tải lại về gợi ý. Trang đầu toàn bài của mình vẫn tìm được 2 tác giả trang sau.",
   "repro": "Khi không theo dõi ai, gợi ý tác giả có bài hợp lệ. Theo dõi bằng tài khoản thử, tải lại thấy nội dung. Bỏ theo dõi cập nhật nguồn và quyền tương ứng.",
-  "cause": "Mốc b86dbe94 đã giữ nội dung ở đầu cột. Chưa tái hiện lại trang trắng ở bản này.",
+  "cause": "Căn giữa dọc với cột bên cao đẩy bảng tin ra khỏi khung. Mốc b86dbe94 đã sửa. Thử lại cùng dữ liệu bằng cách bật và tắt quy tắc căn cũ. Còn trường hợp không có gợi ý khi trang đầu toàn bài của mình.",
   "changes": [
     "Community.tsx",
-    "kiểm hồi quy mới ở scripts/tm94/community.mjs"
+    "kiểm hồi quy mới ở scripts/tm94/community.mjs",
+    "QuestionWatch.tsx",
+    "scripts/tm94/social.mjs",
+    "scripts/tm94/matrix.mjs"
   ],
   "test": "scripts/tm94/community.mjs",
-  "command": "pwsh -File scripts/tm94/check.ps1 -Suite community",
+  "command": "pwsh -File scripts/tm94/check.ps1 -Suite community và chạy riêng -Suite social, -Suite matrix",
   "evidence": [
+    "community/final.json",
+    "community/tall-rail-dark.png",
+    "community/simulated-centering-dark.png",
+    "community/social-retest.json",
+    "community/following-next-page.png",
+    "matrix/final.json",
     "community/results.json",
     "community/empty-desktop-dark.png",
     "community/following-phone-dark.png",
@@ -383,7 +393,7 @@
     "community/following-desktop-dark.png"
   ],
   "risk": "Chưa kiểm tài khoản hay máy thật.",
-  "commit": "bbfee774"
+  "commit": "1bf767ef"
 },{
   "id": "TM-013",
   "name": "Câu hỏi đang theo dõi",
@@ -399,16 +409,19 @@
   "data": "beta2Posts, beta2Accounts, hiddenPosts, comments",
   "roles": "Khách, tác giả, người theo dõi",
   "status": "PASS",
-  "observed": "Trước sửa vẫn trả câu và phản hồi sau ẩn. Sau sửa chỉ còn id và version. Thử theo dõi, phản hồi, mở, bỏ ẩn, bỏ theo dõi và gỡ bài.",
+  "observed": "Trước sửa vẫn trả câu và phản hồi sau ẩn. Sau sửa chỉ còn id và version. Thử theo dõi, phản hồi, mở, bỏ ẩn, bỏ theo dõi và gỡ bài. Gợi ý trang 2 dùng chung kết quả với tác giả, không gọi lại bảng tin khi mở câu hỏi.",
   "repro": "Theo dõi câu hỏi, nhận phản hồi thử, mở đúng luồng và ngừng theo dõi. Câu bị ẩn hay gỡ quyền không còn tiết lộ nội dung trong danh sách.",
   "cause": "Kiểm quyền bài gốc chưa tính tùy chọn ẩn của người xem đối với danh sách theo dõi.",
   "changes": [
     "Đọc tùy chọn trong cùng giao dịch với danh sách, loại câu hỏi bị ẩn trước khi lấy phản hồi.",
-    "Đưa câu hỏi công khai mới lên khi danh sách trống, đồng bộ thay đổi."
+    "Đưa câu hỏi công khai mới lên khi danh sách trống, đồng bộ thay đổi.",
+    "1bf767ef dùng chung các trang từ Community.tsx"
   ],
   "test": "scripts/tm94/social.mjs · TM-013",
   "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite social",
   "evidence": [
+    "community/social-retest.json",
+    "community/questions-next-page.png",
     "community/social.json",
     "community/before-social.json",
     "community/before-hidden.png",
@@ -883,7 +896,8 @@
     "discovery/supply-bread.png",
     "discovery/routes.json",
     "discovery/routes-390-open.png",
-    "discovery/../before/supply.json"
+    "discovery/../before/supply.json",
+    "discovery/explore-final.json"
   ],
   "risk": "Kho đủ dùng 54 bài thử và 1 cẩm nang. Chưa phải tỷ lệ ở người dùng thật.",
   "commit": "c1445157"
@@ -1075,7 +1089,8 @@
     "before/choices.png",
     "reliability/choices-error.png",
     "reliability/choices-pending.png",
-    "reliability/choices-restored.png"
+    "reliability/choices-restored.png",
+    "reliability/preferences-final.json"
   ],
   "risk": "Không tái sử dụng tùy chọn cũ khi không kiểm tra được phiên hiện tại. Bộ giả lập chặn mạng theo yêu cầu.",
   "commit": "cff04bee"
@@ -1812,7 +1827,8 @@
     "trips/activities.json",
     "trips/activities-invalid.png",
     "trips/activities-overnight.png",
-    "trips/activities-ticket.png"
+    "trips/activities-ticket.png",
+    "trips/planner.json"
   ],
   "risk": "Đã thử trên Edge với tài khoản giả lập.",
   "commit": "d17fdc20"
@@ -2688,7 +2704,7 @@
   "data": "Thông báo, nhắc việc cá nhân",
   "roles": "Chủ tài khoản",
   "status": "PASS",
-  "observed": "33 mục, trang đầu 20, đủ sáu loại. Mở đích từng nhóm, lịch sớm trong ngày đứng trước. Hai tab thấy số chưa đọc 33 → 32, gửi lặp chỉ một thay đổi.",
+  "observed": "33 mục, trang đầu 20, đủ sáu loại. Mở đích từng nhóm, lịch sớm trong ngày đứng trước. Hai tab thấy số chưa đọc 33 → 32, gửi lặp chỉ một thay đổi. Lần chạy lại trên bộ dữ liệu mới ghi 32 mục duy nhất và 32 → 31 chưa đọc.",
   "repro": "Tạo đủ sáu nhóm sự kiện ở staging, lọc, phân trang, đọc và mở đích. Số chưa đọc chính xác qua hai tab. Lịch đổi sát giờ được ưu tiên, không phát lại sau retry.",
   "cause": "Thứ tự thời gian không phân biệt thay đổi sát lịch.",
   "changes": [
@@ -2886,15 +2902,19 @@
   "data": "Hồ sơ, quyền riêng tư, báo cáo",
   "roles": "Khách, chủ, người báo",
   "status": "PASS",
-  "observed": "Đổi Việt → Anh → Việt, 3 chế độ màu và 10 màn hình chính. Kiểm thử lỗi 503 hai ngôn ngữ. Đăng xuất xóa nháp và Back trở lại đăng nhập.",
+  "observed": "Đổi Việt → Anh → Việt, 3 chế độ màu và 10 màn hình chính. Kiểm thử lỗi 503 hai ngôn ngữ. Đăng xuất xóa nháp và Back trở lại đăng nhập. Kiểm thêm tìm cẩm nang rỗng và từ chối dán quá 12 điểm hoặc quá 120 ký tự bằng tiếng Anh.",
   "repro": "Chuyển Việt ↔ Anh ở các luồng chính và khi có lỗi, không lẫn khóa dịch. Đăng xuất tài khoản thử xóa dữ liệu phiên theo cam kết, Back không khôi phục trang riêng.",
-  "cause": "Gu du lịch trong gợi ý tác giả từng giữ nhãn tiếng Việt khi giao diện là tiếng Anh.",
+  "cause": "Gu du lịch trong gợi ý tác giả từng giữ nhãn tiếng Việt khi giao diện là tiếng Anh. Rà soát lời gọi dịch phát hiện thiếu khóa cho một số nhánh lỗi, trạng thái và nhãn dùng chung.",
   "changes": [
-    "Dịch gu dùng chung và kiểm lại nhãn, thông báo lỗi, lưu cài đặt và hết phiên."
+    "Dịch gu dùng chung và kiểm lại nhãn, thông báo lỗi, lưu cài đặt và hết phiên.",
+    "535b1db3 và 9e741c3a bổ sung từ điển, kiểm tra khóa ở english.test.ts, dịch lỗi dán trong GuideEditor.tsx"
   ],
   "test": "scripts/tm94/preferences.mjs · TM-091",
   "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite preferences",
   "evidence": [
+    "account/preferences-final.json",
+    "account/paste-error-en.png",
+    "account/empty-guides-en.png",
     "account/preferences.json",
     "account/preferences-english.png",
     "account/preferences-vietnamese.png",
@@ -2902,8 +2922,8 @@
     "account/preferences-error-vi.png",
     "account/preferences-logged-out.png"
   ],
-  "risk": "Kiểm nhãn và nhóm khóa ở 10 màn hình. Nội dung người dùng và tên điểm giữ nguyên ngôn ngữ gốc.",
-  "commit": "3e40c544"
+  "risk": "Kiểm nhãn và nhóm khóa ở 10 màn hình. Nội dung người dùng và tên điểm giữ nguyên ngôn ngữ gốc. Tên riêng và nội dung mẫu tìm kiếm có thể vẫn bằng tiếng Việt.",
+  "commit": "9e741c3a"
 },{
   "id": "TM-092",
   "name": "Quyền riêng tư",
@@ -3036,7 +3056,7 @@
   "data": "adminCases, adminStaff",
   "roles": "Vận hành toàn quốc, hỗ trợ miền Bắc",
   "status": "PASS",
-  "observed": "Đối chiếu 7 vụ chia trang 3+4, 1 quá hạn, 3 theo miền Bắc P1, 1 đúng ngày và người nhận. Trạng thái đóng ban đầu trống, cuối ca 6 mở + 1 đóng. Quay lại giữ bộ lọc. Sai ngày 422. Khác vùng 404.",
+  "observed": "Đối chiếu 7 vụ chia trang 3+4, 1 quá hạn, 3 theo miền Bắc P1, 1 đúng ngày và người nhận. Trạng thái đóng ban đầu trống, cuối ca 6 mở + 1 đóng. Quay lại giữ bộ lọc. Sai ngày 422. Khác vùng 404. Vụ xung đột ở cuối trang cho phân trang 200, đọc chi tiết 404. Ngoài phạm vi 404.",
   "repro": "Nhấn một chỉ số mở đúng danh sách đã lọc. Số đếm khớp dữ liệu. Khi chưa có dữ liệu hiển thị chưa có, không bịa kết quả.",
   "cause": "Thiếu tổng hợp theo hạn, lọc và điều hướng theo phạm vi nhân viên.",
   "changes": [
@@ -3044,7 +3064,8 @@
     "admin/OperationsPanel.tsx",
     "admin/operations.ts",
     "admin/cases.ts",
-    "scripts/tm94/ops-fixtures.mjs"
+    "scripts/tm94/ops-fixtures.mjs",
+    "28b695ed cases.ts và admin.mjs"
   ],
   "test": "scripts/tm94/admin.mjs · verifyOperations, admin.test.ts",
   "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite admin",
@@ -3154,7 +3175,7 @@
   "data": "adminAtlas, adminPlaceChanges, adminPlaceHistory, beta2Trips/plans, saved",
   "roles": "Biên tập địa điểm, người duyệt độc lập và thành viên",
   "status": "PASS",
-  "observed": "DD-42 không có nguồn bị trả 422. Xem trước 2 lịch, 1 lượt lưu. Bổ sung bến thử giữ ghim gốc, kiểm trang chi tiết và quay lui. Gộp hai mã Ga Đà Lạt, tìm thấy một điểm, chống tạo chu trình, giữ mã cũ, lịch và mục lưu xuyên suốt phục hồi. Bổ sung chỉ mục lịch cũ lần lượt cập nhật 1, 0 bản ghi. Đối chiếu nhãn bến, ngày kiểm và tọa độ liên kết chỉ đường sau khi duyệt.",
+  "observed": "DD-42 không có nguồn bị trả 422. Xem trước 2 lịch, 1 lượt lưu. Bổ sung bến thử giữ ghim gốc, kiểm trang chi tiết và quay lui. Gộp hai mã Ga Đà Lạt, tìm thấy một điểm, chống tạo chu trình, giữ mã cũ, lịch và mục lưu xuyên suốt phục hồi. Bổ sung chỉ mục lịch cũ lần lượt cập nhật 1, 0 bản ghi. Đối chiếu nhãn bến, ngày kiểm và tọa độ liên kết chỉ đường sau khi duyệt. Giờ và giá giữ nguồn riêng. Không coi ngày trống là quá hạn. Xem trước ngày cũ cho thấy cảnh báo.",
   "repro": "Gộp hai điểm thử giữ ID cũ qua ánh xạ, không mất lịch sử, lưu và lịch. Quay lui được, không tạo chu trình bí danh.",
   "cause": "Danh mục tĩnh không có nguồn từng trường, đề xuất qua hai người và lịch sử phục hồi.",
   "changes": [
@@ -3164,7 +3185,8 @@
     "PlaceDetail.tsx",
     "community.ts",
     "trip-write.ts",
-    "scripts/tm94/migrate.mjs"
+    "scripts/tm94/migrate.mjs",
+    "9ce077aa atlas.ts, PlacesPanel.tsx, atlas.test.ts và atlas.mjs"
   ],
   "test": "scripts/tm94/admin.mjs · verifyAtlas, verifyMerge",
   "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite admin",
@@ -3344,12 +3366,13 @@
   "data": "adminStudies/current, discControl/current",
   "roles": "Phân tích và vận hành toàn quốc",
   "status": "PASS",
-  "observed": "26 sự kiện mô phỏng, 1/2 phiên có lưu, chuyển vào lịch đúng 7 ngày 1/1, muộn 1 ms còn 0/1. Ba kịch bản trong 30 ngày. Bộ lọc không khớp trả trạng thái trống.",
+  "observed": "26 sự kiện mô phỏng, 1/2 phiên có lưu, chuyển vào lịch đúng 7 ngày 1/1, muộn 1 ms còn 0/1. Ba kịch bản trong 30 ngày. Bộ lọc không khớp trả trạng thái trống. Nhóm QA có 900 ảnh duy nhất trên 1.200 ảnh, 600 lượt cần nhận dạng. Tải lớn bị giới hạn ở 7.200 lượt.",
   "repro": "Tái tính từ bộ sự kiện nhỏ có đáp án, xử lý mẫu số 0, tiền tệ và dữ liệu chưa có giá. Không hiển thị chi phí 0 khi chưa biết.",
   "cause": "Chưa có công cụ nối kết quả hành trình với tài nguyên, đơn giá và độ đầy đủ của dữ liệu.",
   "changes": [
     "Tính chỉ số theo mẫu đủ thời gian quan sát, phân biệt số 0 và thiếu dữ liệu.",
-    "Bộ lọc, bảng giá thử và mô phỏng hạn mức."
+    "Bộ lọc, bảng giá thử và mô phỏng hạn mức.",
+    "28b695ed insights.ts, insights.test.ts và insights.mjs"
   ],
   "test": "scripts/tm94/admin.mjs · verifyInsights, insights.test.ts",
   "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite admin",
@@ -3378,7 +3401,7 @@
   "data": "adminStaff, adminKeys, adminSessions, adminCases, adminAudit, adminReceipts",
   "roles": "Nhân viên cấp quyền, người duyệt độc lập, điều phối, hỗ trợ và người dùng không có quyền",
   "status": "PASS",
-  "observed": "Xác thực bằng khóa ảo. Chặn tự duyệt, xóa quản trị viên cuối, xung đột phiên bản, phiên hết xác nhận và phiên cũ bị thu quyền. Giao diện trả lại đề xuất giữ nguyên quyền. Phê duyệt phục hồi ở phiên bản 3, bắt đăng nhập lại. Chỉ quản trị quyền tra cứu được, không có API sửa hay xóa nhật ký. Hai đề xuất đã duyệt cùng phiên bản chỉ một đề xuất thi hành, đề xuất cũ trả về khắc phục. Quyền tạm được cấp và gỡ qua duyệt độc lập.",
+  "observed": "Xác thực bằng khóa ảo. Chặn tự duyệt, xóa quản trị viên cuối, xung đột phiên bản, phiên hết xác nhận và phiên cũ bị thu quyền. Giao diện trả lại đề xuất giữ nguyên quyền. Phê duyệt phục hồi ở phiên bản 3, bắt đăng nhập lại. Chỉ quản trị quyền tra cứu được, không có API sửa hay xóa nhật ký. Hai đề xuất đã duyệt cùng phiên bản chỉ một đề xuất thi hành, đề xuất cũ trả về khắc phục. Quyền tạm được cấp và gỡ qua duyệt độc lập. Xác nhận hạn đọc 30 ngày trên giả lập. Hai trang 25 + 2, con trỏ hết hạn trả 404, dọn 25 + 1 + 0, giữ đủ 26 quyết định.",
   "repro": "Quyền bị thu hồi chặn cả phiên cũ, không sửa/xóa lịch sử qua UI ứng dụng. Có kiểm tra xung đột, tự duyệt, từ chối và phục hồi.",
   "cause": "Chưa có quy trình quản trị riêng ở mốc gốc.",
   "changes": [
@@ -3387,7 +3410,8 @@
     "admin-roles.mjs",
     "AdminPage.tsx",
     "AccessPanel.tsx",
-    "Cho trả lại phiếu cũ đang chờ khắc phục, giữ quyền từ thay đổi đã thành công."
+    "Cho trả lại phiếu cũ đang chờ khắc phục, giữ quyền từ thay đổi đã thành công.",
+    "bfd5007c access.ts, permissions.ts và admin-roles.mjs"
   ],
   "test": "scripts/tm94/admin.mjs · verifyRoles",
   "command": "pwsh -File scripts/tm94/check.ps1 -Suite admin",
@@ -3399,6 +3423,6 @@
     "admin/revoked-390.png",
     "admin/final.json"
   ],
-  "risk": "WebAuthn dùng khóa giả lập. Chưa xác minh với thiết bị thật hoặc tổ chức bên ngoài. Chưa cho phép xuất nhật ký.",
+  "risk": "WebAuthn dùng khóa giả lập. Chưa xác minh với thiết bị thật hoặc tổ chức bên ngoài. Chưa cho phép xuất nhật ký. Mốc 30 ngày là giả định QA. Thời hạn chính thức cần phê duyệt.",
   "commit": "e230497c"
 }]
