@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import {call,makePhotoPost} from '../m6-pilot.mjs';
+import {ownerOf} from './trip-fixture.mjs';
+
+export async function run({p,login,record,shot,wait}){
+ const owner=await ownerOf(p),guest=await login(7),other=guest.tab;
+ p.setDefaultTimeout(8500);other.setDefaultTimeout(8500);
+ const profile='.tm-profile-content',tabs='.tm-profile-tabs button';
+ const btn=name=>p.getByRole('button',{name,exact:true}).first();
+ const privatePost=await makePhotoPost(owner,{body:'Ảnh riêng kiểm tra hồ sơ',visibility:'private',placeIds:['da-lat'],files:[['da-lat','Bên hồ']]});
+ const hasMap=(await call(owner,'/v1/account')).profileMap;
+ const scenarios=[
+   ['',/\/v1\/community\?handle=demo-owner/ ,'.tm-profile-story',/Nơi nào khiến bạn muốn quay lại/],
+   ['guides',/\/v1\/guides\?handle=demo-owner/,'.tm-authored-guide',/Nếu chỉ có một ngày/],
+   ['memories',/\/v1\/memories(?:\?|$)/,'.tm-footprint-summary',/để tạo album/],
+   ['map',hasMap?/\/v1\/footprints$/:/\/v1\/memories(?:\?|$)/,hasMap?'.tm-atlas-entry':'.tm-footprint-map',/Chưa có dấu ghé hiển thị|để xem các điểm dừng trên bản đồ/],
+   ['private',/\/v1\/community\?mode=private/,'.tm-profile-story[data-feed-id="'+privatePost.id+'"]',/Chưa có bài riêng tư/]
+ ];
+ try{
+  await p.bringToFront();await p.setViewportSize({width:390,height:844});
+  const edit=async()=>{await btn('Chỉnh sửa hồ sơ').click();await p.locator('.tm-cover-picker button').first().waitFor()};
+  await p.goto('/profile?tab=private');await p.locator('.tm-profile-tabs').waitFor();
+  await p.route('**/assets/catalog/da-lat.webp',r=>r.abort('failed'),{times:1});
+  await edit();
+  const choices=p.locator('.tm-cover-picker button');
+  const entirelyVisible=choice=>choice.evaluate(button=>{
+   const strip=button.parentElement.getBoundingClientRect(),tile=button.getBoundingClientRect();
+   return tile.left>=strip.left+5 && tile.right<=strip.right-5 && tile.right<=innerWidth;
+  });
+  const broken=choices.filter({hasText:'Tải lại'}).first();await broken.waitFor();
+  await wait(400);await shot(p,'cover-retry');await broken.focus();await p.keyboard.press('Enter');
+  const lake=p.getByRole('button',{name:'Đà Lạt · Hồ Xuân Hương',exact:true});await lake.waitFor();
+  await p.waitForFunction(()=>document.querySelector('.tm-cover-picker [aria-label="Đà Lạt · Hồ Xuân Hương"] img')?.naturalWidth>0);
+  const labels=await choices.evaluateAll(items=>items.map(x=>x.getAttribute('aria-label')));
+  assert.ok(labels.every(Boolean));assert.equal(new Set(labels).size,labels.length);
+  assert.ok(labels.filter(label=>label.startsWith('Đà Lạt · ')).length>=2);
+  const original=(await call(owner,'/v1/account')).profile.coverId;
+  await lake.focus();await wait(220);assert.ok(await entirelyVisible(lake),'focused cover is clipped');
+  await p.keyboard.press('Space');assert.equal(await lake.getAttribute('aria-pressed'),String(original!=='da-lat'));
+  await wait(360);
+  const width=await p.locator('.tm-edit-travel').evaluate(el=>({
+   overflow:el.scrollWidth-el.clientWidth,
+   chipsVisible:[...el.querySelectorAll('.tm-chip')].every(b=>b.getBoundingClientRect().right<=innerWidth)
+  }));
+  await shot(p,'cover-choice');assert.ok(width.overflow<=1&&width.chipsVisible);
+  assert.ok(await entirelyVisible(lake),'chosen tile is clipped');
+  await p.setViewportSize({width:320,height:700});await wait(220);
+  assert.ok(await entirelyVisible(lake),'resized tile is clipped');
+  await p.keyboard.press('Tab');await wait(220);assert.ok(await entirelyVisible(choices.nth(3)),'next tile is clipped');
+  await p.setViewportSize({width:390,height:844});await p.keyboard.press('Escape');await choices.first().waitFor({state:'hidden'});
+  assert.equal((await call(owner,'/v1/account')).profile.coverId,original);
+  await edit();const selected=original==='da-lat'?p.getByRole('button',{name:'Hội An · Phố cổ Hội An',exact:true}):lake;
+  await selected.focus();await p.keyboard.press('Enter');assert.equal(await selected.getAttribute('aria-pressed'),'true');
+  const request=p.waitForResponse(r=>r.url().endsWith('/v1/account/onboarding')&&r.request().method()==='POST');
+  await btn('Lưu hồ sơ').click();assert.equal((await request).status(),200);
+  await choices.first().waitFor({state:'hidden'});await p.reload();
+  await p.locator('.tm-profile-landscape').waitFor();await edit();assert.equal(await selected.getAttribute('aria-pressed'),'true');await wait(260);
+  assert.ok(await entirelyVisible(selected),'restored tile is clipped');
+  await p.keyboard.press('Escape');
+  await record({id:'TM-090',focusedTileFullyVisible:true,narrowWidth:320,...width,uniqueLabels:labels.length,sameCity:labels.filter(x=>x.startsWith('Đà Lạt · ')).length,failedThenRetried:true,keyboard:true,cancelled:true,saved:true,reloaded:true});
+  await other.bringToFront();await other.setViewportSize({width:390,height:844});
+  for(const [key,,,empty] of scenarios){
+   await other.goto('/profile?tab='+key);await other.locator(profile).getByText(empty).first().waitFor();
+   await shot(other,'empty-'+(key||'posts'));
+  }
+  await p.bringToFront();await p.setViewportSize({width:1440,height:900});
+  for(const [index,[key,re,content]] of scenarios.entries()){
+   let release;
+   const gate=new Promise(resolve=>{release=resolve});
+   await p.route(re,async r=>{await gate;await r.fulfill({status:503,json:{code:'unavailable'}})},{times:1});
+   try{
+    await p.goto('/profile?tab='+key);await p.locator(tabs).nth(4).waitFor();
+    await p.locator(profile+' .tm-loading').first().waitFor();assert.equal(await p.locator(tabs).nth(index).getAttribute('aria-pressed'),'true');
+    if(key==='private')await shot(p,'loading');
+   }finally{release()}
+   const alert=p.locator(profile+' .tm-message[role=alert]').first();await alert.waitFor();
+   if(key==='private')await shot(p,'error');
+   await alert.locator('button').first().click();
+   await p.locator(content).first().waitFor();await wait(300);
+   await shot(p,'self-'+(key||'posts'));
+   await record({id:'TM-089',tab:key||'posts',empty:true,loading:true,error:503,retry:true,data:true});
+  }
+  await other.bringToFront();
+  let privateReads=0;
+  other.on('request',r=>{if(/\/v1\/(memories|footprints|community\?mode=private)/.test(r.url()))privateReads++});
+  const feed=await call(guest,'/v1/community?handle=demo-owner');
+  assert.ok(!feed.items.some(x=>x.id===privatePost.id));
+  const source='/v1/posts/'+privatePost.id;
+  await call(guest,source,undefined,'GET',404);
+  const res=await other.request.get(source+'/media/'+privatePost.mediaIds[0],{headers:guest.headers});assert.equal(res.status(),404);
+  for(const key of ['map','private','memories']){
+   await other.goto('/u/demo-owner?tab='+key);await other.locator('.tm-profile-story').first().waitFor();
+   assert.equal(await other.locator(tabs).count(),2);
+   assert.equal(await other.locator('.tm-profile-grid [data-feed-id]').count(),feed.items.length);
+   assert.equal(Number(await other.locator(tabs).first().locator('small').innerText()),feed.items.length);
+   assert.equal(await other.locator('.tm-footprint-summary,.tm-atlas-profile,.tm-footprint-map,[data-feed-id="'+privatePost.id+'"]').count(),0);
+  }
+  assert.equal(privateReads,0);await shot(other,'visitor');
+  await record({id:'TM-089',visitorTabs:2,privateReads,privateMedia:404,privatePost:404,countMatches:true});
+ }catch(e){await shot(p,'failure');await shot(other,'other-failure');throw e}finally{await other.context().close()}
+}

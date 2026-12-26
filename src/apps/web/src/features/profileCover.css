@@ -1,0 +1,15 @@
+.tm-shell .tm-cover-picker button{flex-basis:7.5rem;background:var(--tm-mist)}
+.tm-shell .tm-cover-picker button:focus-visible{outline:2px solid var(--tm-ink-primary);outline-offset:4px}
+.tm-shell .tm-cover-picker button span{background:linear-gradient(transparent,#000b 30%,#000d);padding:30px 8px 9px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.tm-shell .tm-cover-picker button small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:inherit;font-weight:400;font-size:.8125rem;line-height:1.38;margin-top:3px}
+.tm-cover-tick{position:absolute;top:7px;right:7px;padding:3px;background:#fff;color:#171717;border-radius:50%}
+.tm-cover-summary{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.tm-cover-summary small{overflow-wrap:anywhere}
+.tm-cover-summary button{min-height:44px;flex:none}
+.tm-profile-landscape[hidden]{display:none}
+.tm-dialog .tm-edit-travel{grid-template-columns:minmax(0,1fr);width:100%}
+.tm-dialog .tm-edit-travel fieldset,.tm-dialog .tm-edit-travel label{min-width:0;max-width:100%}
+.tm-dialog .tm-edit-travel fieldset .tm-actions{flex-wrap:wrap}
+.tm-dialog .tm-edit-travel .tm-cover-picker{margin-inline:0;scroll-padding-inline:8px}
+.tm-dialog .tm-edit-travel .tm-cover-picker button{scroll-snap-align:center}
+.tm-dialog .tm-edit-travel .tm-primary{min-height:44px;justify-self:stretch;width:100%}

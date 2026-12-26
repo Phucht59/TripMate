@@ -1,3 +1,4 @@
+import './profileCover.css';
 import {SavedPlan} from './SavedPlan';
 import {savedGroups} from '@/lib/savedRoute';
 import {discoveryEnabled} from './Distribution';
@@ -699,7 +700,7 @@ export function ProfilePage() {
         ready={Boolean(current && selected.data) && !pages.searching && !pages.denied} depth={selected.depth} atEnd={!selected.cursor} />}
       {current && <>
         {current.coverId && places.data?.items.some(place => place.id === current.coverId) &&
-          <img className="tm-profile-landscape" src={places.data.items.find(place => place.id === current.coverId)?.photo} alt=""/>}
+          <img className="tm-profile-landscape" key={current.coverId} onError={event=>{event.currentTarget.hidden=true}} src={places.data.items.find(place => place.id === current.coverId)?.photo} alt=""/>}
         <header className="tm-profile-heading">
           <Avatar handle={current.handle} name={current.displayName} className="tm-profile-avatar" />
           <div className="tm-profile-identity">
@@ -724,6 +725,7 @@ export function ProfilePage() {
             {inviteTarget === current.handle && !other.data?.groupId && <ChooseInviteTrip handle={current.handle} close={() => setInviteTarget('')} />}
             <ActionMenu label={t("Tùy chọn hồ sơ")} trigger={<Ellipsis size={20} />}>
               {!other.data?.groupId && <button type="button" onClick={() => setInviteTarget(current.handle)}>{t("Mời vào chuyến đi")}</button>}
+              {!other.data?.groupId && <Link to={'/settings/privacy?profile='+encodeURIComponent(current.handle)+'#reports'}>{t("Báo cáo tài khoản")}</Link>}
               <button className="tm-danger-action" type="button" onClick={() => setBlockTarget(current.handle)}>{t("Chặn")}</button>
             </ActionMenu>
             {blockTarget === current.handle && <ConfirmRemoval title={t("Chặn người dùng?")} label={t("Chặn")} keep={t("Hủy")} progress={t("Đang chặn…")}
@@ -805,23 +807,75 @@ export function ProfilePage() {
   </section>;
 }
 
+function revealCover(button:HTMLElement){
+  const list=button.parentElement;
+  if(!list)return;
+  const frame=list.getBoundingClientRect(),tile=button.getBoundingClientRect();
+  // Keep the focus ring and selection tick visible, without moving the
+  // enclosing sheet or disturbing a pointer press before its click.
+  if(tile.left<frame.left+6 || tile.right>frame.right-6){
+    list.scrollTo({left:list.scrollLeft+tile.left-frame.left+(tile.width-frame.width)/2,behavior:'instant'});
+  }
+}
+
+function ProfileCoverChoice({place, label, selected, choose}:{
+  place:CatalogPlace;label:string;selected:boolean;choose:()=>void;
+}){
+  const t=useTranslate();
+  const [failure,failed]=useState(false);
+  const [attempt,retry]=useState(0);
+  return <button type="button" aria-label={(failure?t('Tải lại')+' · ':'')+label} aria-pressed={selected}
+    onFocus={event=>{if(event.currentTarget.matches(':focus-visible'))revealCover(event.currentTarget)}}
+    onClick={event=>{
+      revealCover(event.currentTarget);
+      if(!failure){choose();return;}
+      retry(attempt+1);failed(false);
+    }}>
+    {!failure && <img key={attempt} src={place.photo} loading="lazy" onError={()=>failed(true)} alt=""/>}
+    {selected && <Check className="tm-cover-tick" size={21} aria-hidden="true"/>}
+    <span>{failure ? t('Tải lại') : place.destination}<small>{place.name}</small></span>
+  </button>;
+}
+
 function EditTravelProfile({ profile, canChooseHandle, close, saved }: { profile: Profile; canChooseHandle: boolean; close: () => void; saved: (handle: string) => void }) {
   const t = useTranslate();
   const covers = useCatalog<CatalogPlace>();
   const [coverId,setCover] = useState(profile.coverId ?? '');
+  const labels=new Map<string,number>();
+  const selectedCover=covers.data?.items.find(place=>place.id===coverId);
+  const coverList=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    const list=coverList.current;
+    if(!list || !covers.data)return;
+    const observer=new ResizeObserver(()=>{
+      const active=list.querySelector<HTMLElement>('button:focus-visible') ?? list.querySelector<HTMLElement>('button[aria-pressed=true]');
+      if(active)revealCover(active);
+    });
+    observer.observe(list);
+    return ()=>observer.disconnect();
+  },[covers.data]);
   const [tastes, setTastes] = useState(profile.tastes);
   const write = useMutation(async (form: FormData) => api<Profile>('/v1/account/onboarding', {
     method: 'POST', body: { handle: form.get('handle') ?? profile.handle, displayName: form.get('displayName'), bio: form.get('bio'), coverId: coverId || null, tastes },
   }));
   return <Modal title={t("Chỉnh sửa hồ sơ du lịch")} close={close} sheet>
-    <form className="tm-form" onSubmit={async event => { event.preventDefault(); const result = await write.run(new FormData(event.currentTarget)); if (result) saved(result.handle); }}>
+    <form className="tm-form tm-edit-travel" onSubmit={async event => { event.preventDefault(); const result = await write.run(new FormData(event.currentTarget)); if (result) saved(result.handle); }}>
       <fieldset><legend>{t("Ảnh bìa")}</legend>
-        <div className="tm-cover-picker">
-          {covers.data?.items.map(place => <button type="button" key={place.id} aria-pressed={coverId === place.id}
-            onClick={() => setCover(coverId === place.id ? '' : place.id)}>
-            <img src={place.photo} alt=""/><span>{place.destination}</span>
-          </button>)}
+        <Message error={covers.error} loading={covers.loading} retry={covers.refresh}/>
+        <div ref={coverList} className="tm-cover-picker">
+          {covers.data?.items.map(place=>{
+            const name=place.destination+' · '+place.name;
+            const index=(labels.get(name)??0)+1;
+            labels.set(name,index);
+            return <ProfileCoverChoice key={place.id} place={place}
+              label={index===1?name:name+' · '+index} selected={coverId===place.id}
+              choose={()=>setCover(coverId===place.id?'':place.id)}/>;
+          })}
         </div>
+        {selectedCover && <div className="tm-cover-summary">
+          <small role="status">{t('Đã chọn')} · {selectedCover.name}</small>
+          <button type="button" className="tm-inline-action" onClick={()=>setCover('')}>{t('Bỏ chọn')}</button>
+        </div>}
       </fieldset>
       <label>{t("Tên hiển thị")}<input name="displayName" defaultValue={profile.displayName} required maxLength={80} /></label>
       <label>{t("Giới thiệu")}<textarea rows={2} maxLength={160} name="bio" defaultValue={profile.bio} placeholder={t("Mê đi tàu, thích ngắm biển lúc bình minh…")}/></label>

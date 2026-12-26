@@ -67,7 +67,8 @@ export function PrivacyPage() {
   const article = useLanguage(state => state.language === 'en' ? '#english' : '#tieng-viet');
   const { hash, key, search } = useLocation();
   const params=new URLSearchParams(search);
-  const post=params.get('guide')??params.get('post')??'';
+  const reportType=params.has('guide')?'guide':params.has('profile')?'profile':'post';
+  const reportTarget=params.get(reportType)??'';
   const en=useLanguage(s=>s.language==='en');
   useEffect(() => {
     if (hash==='#posting-status' || hash === '#reports' || hash === '#blocks' || hash==='#hidden-posts') document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -130,12 +131,14 @@ export function PrivacyPage() {
       <p className="tm-muted">{t("Xem quy tắc hiển thị, quản lý giao diện và dữ liệu cá nhân của bạn.")}</p>
       <section className="tm-stack">
         <h2>{t("Hiển thị mặc định")}</h2>
+        <small className="tm-muted">{t('Các quy tắc dưới đây chỉ để tham khảo. Bạn có thể chỉnh gu du lịch trong hồ sơ.')}</small>
         <div className="tm-card tm-privacy-defaults">
           <div><LockKeyhole size={19} /><p><strong>{t("Kỷ niệm chuyến đi riêng tư mặc định")}</strong><small>{t("Kỷ niệm cá nhân nằm trong album riêng tư của bạn.")}</small></p></div>
           <div><MessageCircle size={19} /><p><strong>{t("Tin nhắn chờ từ người bạn chưa theo dõi")}</strong><small>{t("Tin nhắn đầu tiên từ người bạn chưa theo dõi cần được chấp nhận.")}</small></p></div>
           <div><Globe2 size={19} /><p><strong>{t("Hiển thị gu du lịch trên hồ sơ")}</strong><small>{t("Các sở thích bạn chọn xuất hiện trên hồ sơ du lịch.")}</small></p></div>
         </div>
       </section>
+      {user && <h2>{t('Quản lý bài ẩn và tài khoản đã chặn')}</h2>}
       {user && <HiddenPosts key={'hidden:'+user.uid+hash} expanded={hash==='#hidden-posts'}/>}
       {user && <BlockList key={user.uid+hash} expanded={hash === '#blocks'}/>}
       <section className="tm-stack">
@@ -211,9 +214,9 @@ export function PrivacyPage() {
           const result=await report.run(new FormData(form));
           if(result){setReported(result);form.reset();setOperationId(operationKey())}
         }}>
-          <label>{t("Loại nội dung")}<select key={key} defaultValue={params.has("guide")?"guide":"post"} name="type"><option value="post">{t("Bài viết")}</option>
+          <label>{t("Loại nội dung")}<select key={key} defaultValue={reportType} name="type"><option value="post">{t("Bài viết")}</option>
             <option value="profile">{t("Hồ sơ")}</option><option value="guide">{t("Cẩm nang")}</option></select></label>
-          <label>{t("Mã nội dung")}<input name="targetId" key={key} defaultValue={post}
+          <label>{t("Mã nội dung")}<input name="targetId" key={key} defaultValue={reportTarget}
             placeholder={en?'ID or TripMate link':'Mã hoặc đường dẫn TripMate'} maxLength={2048} required
             onChange={e=>{
               const input=e.currentTarget;
