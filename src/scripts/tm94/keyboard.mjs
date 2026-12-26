@@ -56,6 +56,7 @@ export async function run({p,cdp,record,shot,wait}){
       await shot(p,'choose-'+width);
       await key('Escape');await sheet.waitFor({state:'hidden',timeout:2000});await wait(320);
       assert.ok(await focused(add));
+      assert.equal(await p.locator('.tm-saved-notice a').count(),0);
       assert.equal(await p.locator('dialog[open]').count(),0);
       assert.equal(await bookmark.getAttribute('aria-pressed'),'true');
       await record({id:'TM-004',width,steps,announcements,dialog:titles,focusRestored:true});

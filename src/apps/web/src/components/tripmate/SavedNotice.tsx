@@ -25,6 +25,17 @@ export function SavedNotice({ generation }: { generation: number }) {
       setNotice({path:change.path});
     }
   }), [generation]);
+  // A modal removes the background status from the accessibility tree.
+  // Retire the completed message so Escape cannot announce it a second time.
+  useEffect(() => {
+    if (!notice) return;
+    const dismiss = (event: FocusEvent) => {
+      if (event.target instanceof Element && event.target.closest('dialog[open]')) setNotice(undefined);
+    };
+    if (document.querySelector('dialog[open]')) setNotice(undefined);
+    document.addEventListener('focusin', dismiss, true);
+    return () => document.removeEventListener('focusin', dismiss, true);
+  }, [notice]);
   useEffect(() => {
     if (!notice || held || focused) return;
     const timer = window.setTimeout(()=>setNotice(undefined), 4500);
