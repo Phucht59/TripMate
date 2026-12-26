@@ -1,4 +1,5 @@
 import {live} from './disc/outbox.ts';
+import {requiresPersonalization} from './disc/edition.ts';
 import {feedbackKey} from './disc/exchange.ts';
 import {digest} from './digest.ts';
 import {activeInterests,cleanupAt} from './disc/learning.ts';
@@ -231,7 +232,8 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
       const next={...(current.dismissed?{dismissed:current.dismissed}:{}),...input,version:current.version+1,digest:digest(input),
         ...(learning.length?{learning,discExpiry:cleanupAt(learning,now)}:{})};
       tx.set(ref,next);
-      if(live() && (!input.personalized || !input.adaptive)){
+      const optedOut=requiresPersonalization() && current.personalized && !input.personalized;
+      if(optedOut || (live() && (!input.personalized || !input.adaptive))){
         const key=feedbackKey(c.get('actor').uid);
         tx.delete(store.doc('discFeedback/'+key));
         tx.delete(store.doc('discCheckpoints/interest_'+key));

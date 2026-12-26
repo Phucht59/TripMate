@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {discoverySchema,discoverPlaces,placeDetail,resolveEditorial} from '../src/place-detail.ts';
 import {catalog} from '../src/catalog.ts';
-import {activeStory,ideaKey,validateEdition} from '../src/disc/edition.ts';
+import {activeStory,ideaKey,requiresPersonalization,validateEdition} from '../src/disc/edition.ts';
 import {editorial,venue} from '../src/disc/feed.ts';
 import {diversify} from '../src/disc/rank.ts';
 import {deliveryCache} from '../src/disc/delivery.ts';
@@ -25,6 +25,17 @@ function enable(){
   vi.stubEnv('TRIPMATE_PILOT_PLACES','off');
 }
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllEnvs()});
+
+it('keeps consent mandatory when individual discovery features are rolled back',()=>{
+  enable();
+  vi.stubEnv('TRIPMATE_DISC_CONSENT','on');
+  for(const name of ['TRIPMATE_DISC_EDITION','TRIPMATE_DISC_RERANK','TRIPMATE_VISITOR_NOTES']){
+    vi.stubEnv(name,'off');
+    expect(requiresPersonalization()).toBe(true);
+  }
+  vi.stubEnv('TRIPMATE_DISC_CONSENT','off');
+  expect(requiresPersonalization()).toBe(false);
+});
 
 it('serves each reviewed idea once and resolves its exact underlying note, option, attribution and destination',()=>{
   enable();
@@ -49,6 +60,9 @@ it('serves each reviewed idea once and resolves its exact underlying note, optio
       expect(pic?.noteId).toBe(item.id);
       expect(pic?.src).toBe(row.match?.photoSrc);
       expect(pic?.credit.author).toBeTruthy();
+      expect(row.photoCredit.author).toBe(pic?.credit.author);
+      expect(row.photoCredit.url).toBe(pic?.credit.url);
+      expect(row.checkedAt).toBe(item.checkedAt);
     }else expect(row.photo).toBe('');
     spread.set(item.place,1+(spread.get(item.place)??0));
   }

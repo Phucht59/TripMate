@@ -15,6 +15,7 @@ import {blocked} from '../trip-access.ts';
 import {readGuide} from '../guides.ts';
 import {catalogCover} from './catalog-covers.ts';
 import {catalog} from '../catalog.ts';
+import {placeGallery} from '../place-gallery.ts';
 import {edition,editionEnabled,ideaKey} from './edition.ts';
 import {discoverySchema,discoverPlaces,notesFor} from '../place-detail.ts';
 import {attachedPhoto,currentPhotos,enabled,hosted,live,itemRef,permitted,revision,sourceRef} from './outbox.ts';
@@ -150,11 +151,12 @@ export function editorial(input:Input){
   if(editionEnabled() && !input.query && !input.surface){
     for(const place of places)for(const match of notesFor(place.id)){
       if(!match.revision || !match.idea)continue;
-      const {id,name,destination,region,category,checkedAt,photoCredit}=place;
+      const {id,name,destination,region,category}=place;
+      const credit=match.photoSrc?placeGallery(id,true).find(photo=>photo.src===match.photoSrc && photo.noteId===match.id)?.credit:undefined;
       // Keep the parent identity in the payload. Notes never inherit its pin,
       // hero photo, opening hours, admission, or a claim of a verified visit.
-      rows.set(ideaKey(id,match.id),{id,name,destination,region,category,checkedAt,match,
-        photo:match.photoSrc??'',photoCredit,coordinates:null,hours:null,admission:null});
+      rows.set(ideaKey(id,match.id),{id,name,destination,region,category,checkedAt:match.checkedAt,match,
+        photo:match.photoSrc??'',photoCredit:credit??place.photoCredit,coordinates:null,hours:null,admission:null});
     }
   }
   return rows;

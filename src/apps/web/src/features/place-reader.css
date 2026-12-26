@@ -431,3 +431,13 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
   .tm-main .tm-moment-actions .tm-save-action,.tm-main .tm-refresh-order{transition:transform .15s ease-out}
   .tm-main .tm-moment-actions .tm-save-action:active{transform:scale(.88)}
 }
+
+.tm-private-idea-note {
+  display:grid;gap:8px;min-width:0;font-size:1rem;font-weight:600
+}
+.tm-private-idea-note textarea {
+  width:100%;min-width:0;min-height:92px;max-height:32svh;resize:vertical;box-sizing:border-box;
+  background:var(--tm-mist);color:var(--tm-ink);border:1px solid var(--tm-edge);border-radius:12px;
+  padding:10px 12px;font:inherit;font-weight:400;line-height:1.5
+}
+.tm-private-idea-note textarea:focus-visible {outline:2px solid var(--tm-accent);outline-offset:2px}

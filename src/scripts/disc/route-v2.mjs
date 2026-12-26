@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {call} from '../m6-pilot.mjs';
 const key=()=>randomBytes(10).toString('hex');
-export async function route({p,report,shot,wait}){
+export async function route({p,report,shot,wait,db,login}){
   const auth=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
   await p.goto('/trips');
   const reader={tab:p,headers:{authorization:(await auth).headers().authorization}};
@@ -64,5 +64,116 @@ export async function route({p,report,shot,wait}){
     assert.equal(row.placeId,null);assert.equal(row.time,time);
     assert.equal(row.date,'2030-12-26');assert(!JSON.stringify(plan).includes('Hỏi trước khi chốt lịch'));
     log.reloaded=true;log.activities=plan.activities.length;log.privateNoteKeptOut=true;
+    if(width===1440)await rollback({db,reader,report,path});
   }
+  await coffee({reader,p,report,shot,login,db});
+}
+
+async function coffee({reader,p,report,shot,login,db}){
+  const trip=await call(reader,'/v1/trips',{operationId:key(),title:'Hai góc cà phê',destination:'Đà Lạt',
+    timezone:'Asia/Ho_Chi_Minh',startDate:'2030-12-26',endDate:'2030-12-27',savedPlaceIds:[]});
+  const path='/v1/trips/'+trip.id;
+  const saved='/v1/saved-ideas';
+  const note=p.locator('#note-ca-phe');
+  const options=[['tung','Cà phê Tùng','08:00'],['la-viet','Là Việt','14:00']];
+  const ideas=async()=> (await call(reader,saved)).items.filter(i=>i.source?.note==='ca-phe');
+  await p.setViewportSize({width:390,height:844});
+  for(const id of ['tung','la-viet','both']){
+    await p.goto('/places/da-lat?note=ca-phe');
+    await note.locator('input[value="'+id+'"]').check();
+    await note.getByRole('button',{name:id==='both'?'Giữ riêng cả hai':'Giữ riêng',exact:true}).click();
+    const dialog=p.locator('dialog[open]').last();
+    const expected=options.filter(([choice])=>id==='both'||id===choice).map(([,name])=>name);
+    for(const name of expected)assert((await dialog.innerText()).includes(name));
+    await shot('coffee-'+id);
+    const [response]=await Promise.all([p.waitForResponse(r=>r.url().endsWith(saved)&&r.request().method()==='POST'),
+      dialog.getByRole('button',{name:'Lưu riêng',exact:true}).click()]);
+    assert.equal(response.status(),200);
+    const payload=response.request().postDataJSON();
+    await call(reader,saved,payload);
+    assert.equal((await ideas()).length,id==='tung'?1:2);
+    if(id==='both')await p.getByRole('link',{name:'Xem ý tưởng của tôi'}).click();
+  }
+  const second=await p.context().newPage();
+  try{
+    await second.goto('/saved?ideas=1');await second.locator('.tm-personal-ideas article').first().waitFor();
+    await p.bringToFront();
+    for(const [choice,title,time] of options){
+      // A successful add opens the trip. Return to the private shortlist
+      // before choosing a different idea.
+      await p.goto('/saved?ideas=1');
+      const item=p.locator('.tm-personal-ideas article').filter({hasText:title}).first();
+      await item.getByRole('button',{name:'Thêm vào chuyến đi'}).click();
+      const form=p.locator('dialog').last();
+      await form.locator('select').first().selectOption(trip.id);
+      await form.locator('[type=date]').fill('2030-12-26');
+      await form.locator('[type=time]').fill(time);
+      const [write]=await Promise.all([p.waitForResponse(r=>r.url().endsWith(path+'/apply')),form.locator('button[type=submit]').click()]);
+      assert.equal(write.status(),200);
+      await call(reader,path+'/apply',write.request().postDataJSON());
+      await p.waitForURL('**/trips/'+trip.id+'**');
+      await p.getByText(title,{exact:true}).first().waitFor();
+      await shot('calendar-'+choice);
+      assert((await call(reader,path)).activities.some(a=>a.title===title && a.time===time && a.editorial?.choice===choice && !a.placeId));
+    }
+    await p.reload();
+    const plan=await call(reader,path);assert.equal(plan.activities.length,2);
+    const rows=await ideas();assert.equal(rows.length,2);
+    const entry=rows[0];
+    await call(reader,saved+'/'+entry.id,{version:entry.version},'DELETE');
+    await call(reader,saved,{operationId:key(),sources:[entry.source],personalNote:'Lần sau thử loại khác'});
+    await call({tab:second,headers:reader.headers},saved+'/'+entry.id,{version:entry.version},'DELETE',409);
+    assert((await ideas()).some(i=>i.personalNote==='Lần sau thử loại khác'));
+    const remove={action:'remove-stop',stopId:plan.activities[0].id,operationId:key(),baseRevision:plan.trip.revision};
+    await call(reader,path+'/apply',remove);await call(reader,path+'/apply',remove);
+    assert.equal((await call(reader,path)).activities.length,1);
+    assert.equal((await ideas()).length,2);
+    const viewer=await login(2),uid='beta2-demo-viewer';
+    await db.doc('beta2Trips/'+trip.id+'/grants/'+uid).set({state:'ACTIVE',role:'VIEWER',expiresAt:null});
+    await db.doc('beta2Accounts/'+uid+'/trips/'+trip.id).set({id:trip.id});
+    const remaining=await call(reader,path);
+    const denied={...remove,operationId:key(),baseRevision:remaining.trip.revision,stopId:remaining.activities[0].id};
+    await call(viewer,path+'/apply',denied,'POST',403);
+    assert.equal((await call(reader,path)).activities.length,1);
+    assert.equal((await call(viewer,saved)).items.length,0);
+    report.coffee={viewer:403,choices:options,combined:2,afterReplay:2,staleDelete:409,afterUndo:1,privateIdeas:2};
+  }finally{await second.close()}
+}
+
+async function rollback({db,reader,report,path}){
+  const {serve}=await import('../../services/api/src/disc/feed.ts');
+  const {enabled,isolated}=await import('../../services/api/src/disc/outbox.ts');
+  const {resolveEditorial}=await import('../../services/api/src/place-detail.ts');
+  assert(isolated());
+  const uid='beta2-demo-owner';
+  const snapshot=async()=>{
+    const account=db.doc('beta2Accounts/'+uid);
+    const count=async collection=>(await account.collection(collection).limit(100).select().get()).size;
+    const trip=await call(reader,path);
+    return {receipts:await count('receipts'),ideas:await count('ideas'),revision:trip.trip.revision,
+      activities:trip.activities.map(a=>[a.id,a.time,a.title]),kept:(await call(reader,'/v1/saved-ideas')).items.map(a=>[a.id,a.version])};
+  };
+  const baseline=await snapshot();
+  assert.equal(baseline.ideas,2);assert(baseline.receipts>=2);
+  const sample={place:'hoi-an',note:'buoi-sang',choice:'general'};
+  const original=resolveEditorial(sample);
+  const flags=['TRIPMATE_DISC_EDITION','TRIPMATE_DISC_RERANK','TRIPMATE_DISC'];
+  const records=[];
+  for(const flag of flags){
+    const old=process.env[flag];
+    try{
+      process.env[flag]='off';
+      if(flag==='TRIPMATE_DISC')assert(!enabled());
+      else{
+        const {items}=await serve(db,uid,{session:'roll-'+flag.replaceAll('_','-')});
+        assert.equal(items.length,flag===flags[0]?9:20);
+      }
+      assert(resolveEditorial(sample));
+      assert.deepEqual(await snapshot(),baseline);
+      records.push({flag,unchanged:true});
+    }finally{if(old===undefined)delete process.env[flag];else process.env[flag]=old}
+  }
+  assert.deepEqual(resolveEditorial(sample),original);
+  assert.deepEqual(await snapshot(),baseline);
+  report.rollback={records,restored:true,activities:baseline.activities.length,receipts:baseline.receipts,ideas:baseline.ideas};
 }

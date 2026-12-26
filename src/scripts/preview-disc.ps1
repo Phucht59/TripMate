@@ -3,7 +3,9 @@
 param([switch]$Smoke,[switch]$Economy,[switch]$Examples,[switch]$Parallel,[switch]$Nine,[switch]$Legacy,[switch]$Draft,[switch]$GridOnly,[switch]$Selective,[switch]$StandardRank,[switch]$ClassicUI,[switch]$Supply)
 $ErrorActionPreference='Stop'
 $flags=@{TRIPMATE_NEXT='disc';TRIPMATE_STAGE='preview';TRIPMATE_DISC='on';VITE_TRIPMATE_DISC='on';
-  TRIPMATE_DISC_OPERATOR='beta2-demo-ux4';TRIPMATE_DISC_POLICY='on';TRIPMATE_DISC_VISION='off'}
+  TRIPMATE_DISC_EDITION='off';TRIPMATE_DISC_RERANK='off';VITE_TRIPMATE_DISC_UI='off';TRIPMATE_DISC_DRAFT='off';
+  TRIPMATE_DISC_CONSENT='off';VITE_TRIPMATE_DISC_CONSENT='off';TRIPMATE_DISC_FAIR='off';TRIPMATE_DISC_SELECTIVE='off';TRIPMATE_DISC_NINE='off';TRIPMATE_DISC_SUPPLY='off';
+  TRIPMATE_DISC_REUSE='off';VITE_TRIPMATE_DISC_OPENING='grid';TRIPMATE_DISC_OPERATOR='beta2-demo-ux4';TRIPMATE_DISC_POLICY='on';TRIPMATE_DISC_VISION='off'}
 if(!$Economy -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot '../.local/disc-env/Scripts/python.exe'))){
   $flags.TRIPMATE_DISC_VISION='on'
 }
@@ -17,6 +19,8 @@ if(!$Legacy){
   $flags.TRIPMATE_DISC_EDITION=if($GridOnly){'off'}else{'on'}
   $flags.TRIPMATE_DISC_RERANK=if($StandardRank){'off'}else{'on'}
   $flags.VITE_TRIPMATE_DISC_UI=if($ClassicUI){'off'}else{'on'}
+  $flags.TRIPMATE_DISC_CONSENT='on'
+  $flags.VITE_TRIPMATE_DISC_CONSENT='on'
   $flags.TRIPMATE_DISC_FAIR='on'
   $flags.TRIPMATE_DISC_SELECTIVE=if($Selective){'on'}else{'off'}
   if($Draft){

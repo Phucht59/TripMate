@@ -57,6 +57,9 @@ export const activeStory=(row:Story,now:number)=>row.status==='approved' &&
   Date.parse(row.checkedAt)<=now && now<Date.parse(row.expires);
 export const editionEnabled=()=>process.env.TRIPMATE_DISC_EDITION==='on' && isolated() &&
   process.env.TRIPMATE_DISC==='on' && process.env.TRIPMATE_VISITOR_NOTES!=='off';
+// Consent survives independent rollback of the editorial pack or layout.
+export const requiresPersonalization=()=>isolated() && (process.env.TRIPMATE_DISC_CONSENT==='on' ||
+  process.env.TRIPMATE_DISC_EDITION==='on' || process.env.TRIPMATE_DISC_RERANK==='on');
 export const editionPath=()=>resolve(process.cwd(),process.env.TRIPMATE_DISC_DRAFT==='test'?'.local/disc-editor-qa/live.json':process.env.TRIPMATE_DISC_DRAFT==='on'?
   '.local/disc-editor/live.json':'data/discovery-v2/edition.json');
 let cached:{stamp:string;pack:Edition}|undefined;

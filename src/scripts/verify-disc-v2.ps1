@@ -1,10 +1,10 @@
 # Run the same web build against fresh, isolated emulators for every case.
 [CmdletBinding()]
-param([string[]]$Stages=@('d2-viewport','d2-extended','d2-album','d2-budget','d2-editor','d2-route','d2-supply','scale','parallel'),
+param([string[]]$Stages=@('d2-viewport','d2-extended','d2-album','d2-budget','d2-editor','d2-search','d2-operations','d2-route','d2-supply','scale','parallel'),
   [switch]$Legacy,[switch]$Pixel)
 $ErrorActionPreference='Stop'
 if ($Stages.Where({$_ -notmatch '^[a-z0-9-]+$' -or $_ -in 'preview','d2-story'}).Count) { throw 'Use an isolated DISC smoke stage with the same grid build.' }
-$flags=@{TRIPMATE_DISC='on';VITE_TRIPMATE_DISC='on';TRIPMATE_NEXT='disc';TRIPMATE_DISC_OPERATOR='beta2-demo-ux4';
+$flags=@{TRIPMATE_DISC='on';VITE_TRIPMATE_DISC='on';TRIPMATE_NEXT='disc';TRIPMATE_DISC_OPERATOR='';TRIPMATE_DISC_POLICY='on';
  TRIPMATE_DISC_REUSE='off';TRIPMATE_STAGE='';TRIPMATE_DISC_DRAFT='off';TRIPMATE_DISC_SELECTIVE='off';VITE_TRIPMATE_DISC_OPENING='grid'}
 if($Legacy){
   $flags.TRIPMATE_PILOT_PLACES='on'
@@ -19,6 +19,8 @@ if($Legacy){
   $flags.TRIPMATE_DISC_FAIR='on'
   $flags.VITE_TRIPMATE_DISC_UI='on'
 }
+$flags.TRIPMATE_DISC_CONSENT=if($Legacy){'off'}else{'on'}
+$flags.VITE_TRIPMATE_DISC_CONSENT=$flags.TRIPMATE_DISC_CONSENT
 $prior=@{}
 $failed=@()
 Push-Location (Join-Path $PSScriptRoot '..')

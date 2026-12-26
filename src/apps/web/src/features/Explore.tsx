@@ -222,7 +222,8 @@ export function ExplorePage() {
   const [why,explain]=useState<string>();
   const [undo,setUndo]=useState<{run:()=>Promise<unknown>}>();
   const restoreChoice=useMutation(async()=>undo?.run(),undo);
-  useDiscoveryFeedback(((discoveryLab && (!editionUI || !!choices.value?.personalized)) || (discoveryCloud && !!choices.value?.adaptive)) && dynamic && signedIn && !hidden && !!choices.value);
+  const needConsent=editionUI || import.meta.env.VITE_TRIPMATE_DISC_CONSENT==='on';
+  useDiscoveryFeedback(((discoveryLab && (!needConsent || !!choices.value?.personalized)) || (discoveryCloud && !!choices.value?.adaptive)) && dynamic && signedIn && !hidden && !!choices.value);
   const stream=usePaged<Suggestion>(dynamic && !hidden && (!signedIn || !!choices.value)?endpoint('/v1/discovery',
     {...editionUI?{round:epoch}:{leading:matchMedia('(max-width:767px)').matches?'2':'4'},
       session:discoveryVisit+'_'+entry+'_'+(editionUI?'v2':epoch)+'_'+(choices.value?.version??0)}):null,'checked',depth?.posts);
@@ -420,7 +421,11 @@ export function ExplorePage() {
     if(personalized)visible.sort((a,b)=>b.score-a.score);
     return visible.map(row=>row.item);
   }
-  const ordered=arrange(matches,'place',place=>[[place.name,place.category,place.feature?.topic,place.match?.subject].join(' ')]);
+  // Search results use their parent place ID. Respect the same note-level
+  // dismissal as the feed without hiding the other notes or the parent.
+  const visibleMatches=matches.filter(place=>!place.match ||
+    !choices.value?.dismissed?.includes('place:'+place.id+'__'+place.match.id));
+  const ordered=arrange(visibleMatches,'place',place=>[[place.name,place.category,place.feature?.topic,place.match?.subject].join(' ')]);
   if(term)ordered.sort((a,b)=>Number(searchText(b.name)===term)-Number(searchText(a.name)===term));
   const readablePosts=arrange(matchingPosts,'post',post=>[post.body,post.author.handle]);
   const readableGuides=arrange(matchingGuides,'guide',guide=>[[guide.title,guide.summary].join(' '),guide.author.handle]);

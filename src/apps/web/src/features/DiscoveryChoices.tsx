@@ -100,7 +100,7 @@ function ChoiceEditor({choices,value,authors}:{choices:Choices;value:Preferences
       </label>;
     })}
     {!!draft.dismissed?.length && <button type="button" className="tm-inline-action" onClick={()=>edit({...draft,dismissed:[]})}>
-      {t('Hiện lại địa điểm và cẩm nang đã ẩn')} · {draft.dismissed.length}
+      {t('Hiện lại ý tưởng, địa điểm và cẩm nang đã ẩn')} · {draft.dismissed.length}
     </button>}
     {!!handles.length && <details>
       <summary>{t('Ẩn tác giả khỏi Khám phá')} · {draft.authors.length}</summary>

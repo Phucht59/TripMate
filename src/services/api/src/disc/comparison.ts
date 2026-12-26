@@ -116,8 +116,15 @@ export async function comparePolicies(db:Firestore,uid:string,input:z.infer<type
       const excluded=other.filter(c=>!shown.has(c.kind+'_'+c.id) && !pool.has(c.kind+'_'+c.id)).map(c=>({
         kind:c.kind,id:c.id,title:c.title,why:c.kind==='post' && !ranking.posts || c.kind==='guide' && !ranking.guides?'disabled':'window'
       }));
-      const samples=plan.matching.filter(c=>!shown.has(key(c)) && scoreCard(c,profile,ranking,now))
-        .sort((a,b)=>Number(ordered.has(key(a)))-Number(ordered.has(key(b)))).slice(0,8);
+      // The catalog precedes community candidates in gather(). Its growing
+      // size must not crowd all recent and high-ranked posts out of the audit.
+      // Include one example per reason, then fill the same bounded sample.
+      const eligible=plan.matching.filter(c=>!shown.has(key(c)) && scoreCard(c,profile,ranking,now));
+      const community=eligible.filter(c=>c.kind!=='place');
+      const recent=[...community].sort((a,b)=>b.createdAt-a.createdAt);
+      const best=[...community].sort((a,b)=>b.quality-a.quality);
+      const duplicates=eligible.filter(c=>!ordered.has(key(c)));
+      const samples=[...new Set([...duplicates.slice(0,2),...best.slice(0,2),...recent.slice(0,2),...eligible])].slice(0,8);
       const titles=await Promise.all(samples.map(item=>check(item,plan)));
       for(const [i,c] of samples.entries()){
         const title=titles[i];

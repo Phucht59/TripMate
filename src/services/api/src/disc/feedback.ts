@@ -15,7 +15,7 @@ import {algorithm} from './evidence.ts';
 import {readDisplay} from './tickets.ts';
 import {enabled,live,isolated,itemRef} from './outbox.ts';
 import {interestKey,activeInterests,cleanupAt,day,lifetime,learn,dirty,counts,updateBuckets,type Display,type Receipt,type Interest,type Pointer} from './learning.ts';
-import {editionEnabled,ideaKey} from './edition.ts';
+import {editionEnabled,ideaKey,requiresPersonalization} from './edition.ts';
 import {resolveSource,venueTopics,invalidate} from './feed.ts';
 import {delivery} from './delivery.ts';
 import type {Profile} from './rank.ts';
@@ -86,7 +86,7 @@ async function record(db:Firestore,uid:string,events:Event[],confirmed=false){
       const member=await reader.get(db.doc('members/'+uid));
       if(member.get('enabled')!==true || member.get('status')==='disabling')return;
     }
-    if((live() && !(raw?.personalized && raw.adaptive)) || (editionEnabled() && !raw?.personalized))return;
+    if((live() && !(raw?.personalized && raw.adaptive)) || (requiresPersonalization() && !raw?.personalized))return;
     const rows=validRows(prior,now),state=discoveryState(raw);
     let history:Interest[]=state.personalized?raw?.learning??[]:[];
     const visits=activeVisits(prior?.visits,now);
@@ -160,7 +160,7 @@ export async function reconcileBookmark(db:Firestore,uid:string,ptr:Pointer,disp
     // current bookmark even if only its 30-day interest remains.
     const [saved,settingsDoc]=await reader.getAll(saveRef(db,uid,ptr.kind,ptr.id),pref);
     const raw=settingsDoc.data(),state=discoveryState(raw);
-    if((live() && !(state.personalized && state.adaptive)) || (editionEnabled() && !state.personalized))return;
+    if((live() && !(state.personalized && state.adaptive)) || (requiresPersonalization() && !state.personalized))return;
     let history:Interest[]=state.personalized?raw?.learning??[]:[];
     if(!saved.exists){
       for(const r of related){r.saved=false;delete r.savedAt;delete r.saveVisit}
@@ -318,7 +318,9 @@ export async function sweep(db:Firestore,now=Date.now(),maxBatches=32){
       return settingsDocs.length;
     });
   }
-  return {expired,profiles,skipped,batches,more:receiptsDue || profilesDue || profiles>=cleanupBatch};
+  // In the emulator profiles is cumulative across batches. Only the single
+  // hosted queue pass uses a full batch as a signal to continue.
+  return {expired,profiles,skipped,batches,more:receiptsDue || profilesDue || (live() && profiles>=cleanupBatch)};
 }
 
 type Action=Pointer & {note?:string;stop:string;version?:number;action:'idea'|'schedule'|'copy'};
@@ -374,7 +376,7 @@ export async function afterPlan(db:Firestore,uid:string,changes:Changes){
     const pending=(changes.added??[]).slice(0,20);
     if(pending.length){
       const state=discoveryState((await reader.get(pref)).data());
-      for(const action of editionEnabled() && !state.personalized?[]:pending){
+      for(const action of requiresPersonalization() && !state.personalized?[]:pending){
         const token=identity(action.stop)+'.'+action.action;
         if(rows.some(row=>row.plans?.includes(token)))continue;
         const exact=action.note && editionEnabled()?ideaKey(action.id,action.note):null;

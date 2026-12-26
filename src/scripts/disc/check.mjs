@@ -32,11 +32,38 @@ async function execute(context,metrics,model){
   }
   const {reader,writer,story,secret}=await pilot(context);
   const session=key(),url='/v1/discovery?session=';
-  const load=(who=reader,s=key())=>call(who,url+s);
+  // These checks audit eligibility, not first-page rank. With the additional
+  // 28 notes a hidden item on page two would otherwise pass undetected.
+  const audit=process.env.TRIPMATE_DISC_EDITION==='on' && ['trial','privacy','consent','admin'].includes(stage);
+  const load=async(who=reader,s=key())=>{
+    const first=await call(who,url+s);
+    if(!audit)return first;
+    const items=[...first.items];
+    let cursor=first.nextCursor,pages=1;
+    while(cursor){
+      assert(pages<5,'Incomplete discovery audit');
+      const next=await call(who,url+s+'&cursor='+encodeURIComponent(cursor));
+      items.push(...next.items);
+      cursor=next.nextCursor;
+      pages++;
+    }
+    assert.equal(new Set(items.map(x=>x.kind+'_'+x.id)).size,items.length);
+    (report.audit??=[]).push({pages,items:items.length});
+    return {...first,items,nextCursor:null};
+  };
   const includes=(page,id)=>page.items.some(c=>c.id===id);
   const ref=id=>itemRef(db,'post',id);
   const job=id=>jobRef(db,'post',id);
   const post='/v1/posts/'+story.id;
+  // These two cases measure credited actions. DISC-2 requires consent before
+  // the first impression. The neutral-account path is exercised by d2-search.
+  if(process.env.TRIPMATE_DISC_EDITION==='on' && ['consent','trial'].includes(stage)){
+    const account='/v1/account/discovery';
+    assert.equal((await call(reader,account)).personalized,false);
+    await call(reader,account,{...await call(reader,account),personalized:true,operationId:key()},'PUT');
+    assert.equal((await call(reader,account)).personalized,true);
+    report.readerOptIn=true;
+  }
   if(stage==='market')return (await import('./market.mjs')).marketTest({...context,db,reader,writer,model,metrics});
   if(stage==='policy')return (await import('./policy.mjs')).policyTest({...context,db,reader,writer,story});
   if(stage==='wake')return (await import('./wake.mjs')).wakeTest({...context,db,reader,story,load});

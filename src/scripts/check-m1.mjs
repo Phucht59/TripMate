@@ -167,7 +167,8 @@ if(accountCase){
   const {serve}=createRequire(new URL('../services/api/server.ts',import.meta.url))('@hono/node-server');
   const {createAuthority}=await import('../services/api/index.ts');
   if(previewCase)for(const flag of ['MEMBER_PRECONDITIONS','MANUAL_AGENDA','OFFLINE','RANKED_FEED','PLACE_OFFERS','QUESTION_PLACES','PROFILE_MAP'])process.env['TRIPMATE_'+flag]='on';
-  const app=previewCase && process.env.TRIPMATE_NEXT==='overnight'?createAuthority({visitClock:()=>Date.parse('2026-12-26T00:15:00+07:00')}):previewCase && !['delay','alternative','journey','solo'].includes(process.env.TRIPMATE_NEXT)?createAuthority():createAuthority({visitClock:()=>Date.parse('2026-12-26T07:40:00+07:00')});
+  const app=previewCase && process.env.TRIPMATE_NEXT==='overnight'?createAuthority({visitClock:()=>Date.parse('2026-12-26T00:15:00+07:00')}):previewCase && !['delay','alternative','journey','solo'].includes(process.env.TRIPMATE_NEXT) &&
+    !(process.env.TRIPMATE_NEXT==='disc' && process.env.TRIPMATE_STAGE==='d2-m12')?createAuthority():createAuthority({visitClock:()=>Date.parse('2026-12-26T07:40:00+07:00')});
   const parallel=previewCase && process.env.TRIPMATE_NEXT==='disc' && process.env.TRIPMATE_STAGE==='preview' &&
     process.env.TRIPMATE_DISC_PARALLEL==='on';
   const fetch=parallel?await (await import('./disc/dispatch.mjs')).parallelReads(app.fetch):app.fetch;

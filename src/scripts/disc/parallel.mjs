@@ -86,7 +86,7 @@ export async function parallelTest({db,reader,writer,story,wait,report}){
     }
     const first=await one(a,request(url));
     assert.equal(first.items.length,20);
-    const card=first.items.find(x=>x.id.startsWith('scale-'));
+    const card=first.items.find(x=>x.id.startsWith('scale-'))??first.items.find(x=>x.kind==='post' && x.id===story.id);
     assert(card && first.nextCursor);
     const follow=url+'&cursor='+first.nextCursor;
     const second=await one(b,request(follow));
@@ -96,9 +96,16 @@ export async function parallelTest({db,reader,writer,story,wait,report}){
     await one(b,request(follow,undefined,writer),409);
     await one(b,request(follow+'&topic=test'),409);
     const selected=second.items.find(x=>x.id.startsWith('scale-'));
+    assert(selected && selected.id!==card.id);
     await sourceRef(db,'post',selected.id).update({visibility:'private'});
     for(const p of peers)assert(!JSON.stringify(await one(p,request(follow))).includes(selected.id));
     report.pagination={distinct:40,repeated:true,wrongOwnerBlocked:true,wrongFilterBlocked:true,revoked:true};
+    // The two-author-slot limit can leave just one generated post beside
+    // the original story. Hold a genuinely issued receipt across the burst.
+    const reservePost=first.items.find(x=>x.id.startsWith('scale-') && x.id!==card.id)??
+      second.items.find(x=>x.id.startsWith('scale-') && x.id!==selected.id)??
+      (second.nextCursor && (await one(a,request(url+'&cursor='+second.nextCursor))).items.find(x=>x.id.startsWith('scale-')));
+    assert(reservePost);
     const click=(target,actor=reader,n=2)=>request('/v1/discovery/feedback',{events:Array.from({length:n},(_,i)=>({
       action:i?'open':'seen',display:target.display}))},actor);
     const stats=async target=>totals((await itemRef(db,'post',target.id).get()).get('buckets'),Date.now());
@@ -166,7 +173,7 @@ export async function parallelTest({db,reader,writer,story,wait,report}){
       }
     }
     // The initial display still fits within its attribution window after the burst.
-    const earlier=first.items.find(x=>x.id.startsWith('scale-') && x.id!==card.id);
+    const earlier=reservePost;
     assert(earlier);
     await one(b,click(earlier));
     await compact(db);

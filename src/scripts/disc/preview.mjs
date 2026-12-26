@@ -30,7 +30,13 @@ export async function openPreview({db,p,reader,writer,story,model,report,login,s
   }
   assert(ready.some(r=>r.result==='ready'));
   const supply=process.env.TRIPMATE_DISC_SUPPLY==='on';
-  if(supply)await (await import('./supply-v2.mjs')).fixtures(db);
+  if(supply){
+    const {fixtures,simulatedGuide}=await import('./supply-v2.mjs');
+    const {id}=await call(writer,'/v1/guides',{...simulatedGuide,operationId:crypto.randomUUID().replaceAll('-','').slice(0,20),distribute:true});
+    await fixtures(db);await wait(600);await work();
+    assert((await itemRef(db,'guide',id).get()).get('listed'));
+    report.supply={prompts:54,guide:true};
+  }
   const pages=[p,writer.tab,operator.tab];
   if(smoke)for(const tab of pages)await tab.setViewportSize({width:1280,height:800});
   for(const tab of pages.slice(1))tab.on('pageerror',e=>report.errors.push(e.name));

@@ -104,13 +104,13 @@ export async function fixtures(db){
 
 const maxFor=(cards,k)=>Math.max(0,...cards.filter(c=>c[k]).map(c=>cards.filter(v=>v[k]===c[k]).length));
 const unique=(cards,k)=>new Set(cards.map(c=>c[k]).filter(Boolean)).size;
-export async function supply({p,report,login,db,shot,wait}){
-  p.setDefaultTimeout(12000);
-  const writer=await login(1);
-  const guide={title:'[Mô phỏng] Từ Huế đến Hội An',destination:'Miền Trung',
+export const simulatedGuide={title:'[Mô phỏng] Từ Huế đến Hội An',destination:'Miền Trung',
     summary:'Sáng đi bộ trong Đại Nội Huế lúc 8h, ghé chùa Thiên Mụ rồi dành hôm sau cho phố cổ Hội An.',
     tips:'Nên nghỉ trưa giữa hai điểm và hỏi giá xe trước khi đi, dự trù 40k ăn sáng.',visibility:'public',
     itinerary:[{label:'Ngày 1',placeIds:['dai-noi','thien-mu']},{label:'Ngày 2',placeIds:['hoi-an']}]};
+export async function supply({p,report,login,db,shot,wait}){
+  p.setDefaultTimeout(12000);
+  const writer=await login(1);
   const create=async (kind,payload)=>{
     const {id}=await call(writer,kind==='post'?'/v1/community':'/v1/guides',{...payload,operationId:key(),distribute:true});
     await wait(580);
@@ -118,7 +118,7 @@ export async function supply({p,report,login,db,shot,wait}){
     assert.equal(job.result,'ready',JSON.stringify({job,kind}));
     return id;
   };
-  const guideId=await create('guide',guide);
+  const guideId=await create('guide',simulatedGuide);
   const rows=await fixtures(db);
   const meta=new Map(rows.map(r=>[r.id,r]));
   const pendingHeader=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);

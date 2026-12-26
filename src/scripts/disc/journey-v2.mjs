@@ -12,8 +12,11 @@ export async function journey(ctx){
   report.baseCommit=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
   report.runLabel=stage;
   report.localChanges=!!execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim();
+  if(stage==='d2-search')return (await import('./search-v2.mjs')).search(ctx);
+  if(stage==='d2-m12')return (await import('../m12-journey.mjs')).check(ctx);
   if(stage==='d2-viewport')return (await import('./viewport-v2.mjs')).viewport(ctx);
   if(stage==='d2-extended')return (await import('./viewport-v2.mjs')).extended(ctx);
+  if(stage==='d2-operations')return (await import('./operations-v2.mjs')).operations(ctx);
   if(stage==='d2-budget')return (await import('./budget-v2.mjs')).budget(ctx);
   if(stage==='d2-mobile')return (await import('./viewport-v2.mjs')).mobile(ctx);
   if(stage==='d2-supply')return (await import('./supply-v2.mjs')).supply(ctx);

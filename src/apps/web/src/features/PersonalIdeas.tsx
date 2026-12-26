@@ -63,7 +63,7 @@ export function NoteActions({note,place,destination}:{note:PlaceNote;place:strin
       <div className="tm-stack">
         <strong>{selection.map(item=>item.name).join(' · ')}</strong>
         {done?<><p role="status">{t('Đã giữ riêng trong Đã lưu.')}</p><Link to="/saved?ideas=1" className="tm-button tm-primary">{t('Xem ý tưởng của tôi')}</Link></>:<>
-          <label>{t('Ghi chú riêng')}<textarea value={personalNote} maxLength={500} disabled={save.pending}
+          <label className="tm-private-idea-note">{t('Ghi chú riêng')}<textarea rows={3} value={personalNote} maxLength={500} disabled={save.pending}
             onChange={e=>{write(e.target.value);changeId(operationKey())}}/></label>
           <small>{t('Chỉ bạn đọc được. Khi thêm vào chuyến, nhóm chỉ nhận tên đã chọn và nguồn biên tập.')}</small>
           {save.error instanceof TripMateError && save.error.status===409 ?
