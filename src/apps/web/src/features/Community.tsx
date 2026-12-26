@@ -1648,6 +1648,21 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
   const t = useTranslate();
   const location = useLocation();
   const thread = useThreadPosition(reading, Boolean(replies.data), replies.depth, visible, !replies.cursor);
+  const [tools,setTools]=useState<HTMLElement|null>(null);
+  const [pastHeader,setPastHeader]=useState(false);
+  // Keep a single post menu reachable without scrolling a reader away from a comment.
+  useLayoutEffect(()=>{
+    const panel=thread.current;
+    const heading=panel?.querySelector('.tm-post-heading');
+    if(!visible || !panel || !heading)return;
+    const observer=new IntersectionObserver(entries=>{
+      const last=entries.at(-1);
+      if(last && !panel.closest('.tm-detail-discussion')?.querySelector('.tm-post-menu[open]'))
+        setPastHeader(!last.isIntersecting && last.boundingClientRect.bottom<=panel.getBoundingClientRect().top+1);
+    },{root:panel});
+    observer.observe(heading);
+    return ()=>observer.disconnect();
+  },[thread,visible,postId]);
   const sent = useRef<string | null>(null);
   // Keep a just-sent reply in view through reflow until the reader takes over.
   useLayoutEffect(() => {
@@ -1774,7 +1789,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
   }
   return <section className="tm-detail-discussion">
     <div ref={thread} className="tm-discussion-scroll" role="region" aria-label={t("Nội dung và bình luận")} tabIndex={0} data-scroll-region>
-    <PostCard item={post} places={places.data?.items ?? []} detail hideMedia={Boolean(post.mediaIds.length)} />
+    <PostCard item={post} menuTarget={pastHeader?tools:null} places={places.data?.items ?? []} detail hideMedia={Boolean(post.mediaIds.length)} />
     {user && post.recommendations && visible && <QuestionPlaces key={postId} postId={postId} refresh={replies.refresh}/>}
     <div className="tm-detail-thread-list" role="group" aria-label={t("Danh sách bình luận")}>
     <h3 className="sr-only">{t("Thảo luận")}</h3>
@@ -1817,7 +1832,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
     <More cursor={replies.cursor} pending={replies.more.pending} onMore={() => void replies.more.run(undefined)} />
     </div>
     </div>
-    <PostActions item={post} detail />
+    <PostActions item={post} detail tools={setTools} />
     {user ? <form aria-busy={send.pending} className="tm-form tm-discussion-compose" onSubmit={submit}>
       {parentId && <div className="tm-reply-target">
         <span role="status">{target?t('Đang trả lời')+' @'+target.author.handle:

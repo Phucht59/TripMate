@@ -132,7 +132,7 @@ function PostByline({ item, place }: { item: Post; place?: Pick<CatalogPlace, 'i
   </>;
 }
 
-export function PostActions({ item, detail }: { item: Post; detail: boolean }) {
+export function PostActions({ item, detail, tools }: { item: Post; detail: boolean; tools?:(node:HTMLElement|null)=>void }) {
   const t = useTranslate();
   const [shareResult, setShareResult] = useState<'copied' | 'failed'>();
   const location = useLocation();
@@ -161,7 +161,7 @@ export function PostActions({ item, detail }: { item: Post; detail: boolean }) {
   </>;
   const navigate = useNavigate();
   return (
-    <footer className="tm-actions tm-post-actions" aria-label={t("Tương tác bài viết")}>
+    <footer ref={tools} className="tm-actions tm-post-actions" aria-label={t("Tương tác bài viết")}>
       <Interaction key={item.id} item={item} shareOptions={groupShare?share:undefined}>
       {!detail && <Link className="tm-icon-button tm-post-action-icon" {...postLink(navigate, location, item.id)} aria-label={t("Thảo luận")} title={t("Thảo luận")}>
         <MessageCircle size={20} /><span>{t("Thảo luận")}</span>
@@ -201,7 +201,7 @@ export function ReopenPost({ id, className, missing }: { id: string; className: 
   </Link>;
 }
 
-type CardProps = { feedRefresh?:()=>void; leadAlbum?: boolean; viewingPhoto?: boolean; item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean };
+type CardProps = { menuTarget?:HTMLElement|null; feedRefresh?:()=>void; leadAlbum?: boolean; viewingPhoto?: boolean; item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean };
 
 export function PostCard(props: CardProps) {
   const generation = useSession(state => state.generation);
@@ -256,7 +256,7 @@ function Caption({text, full, author}:{text:string;full:boolean;author?:Post["au
   </>;
 }
 
-function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = false, hideMedia = false, hideFromFeed, hiding }: CardProps & {hideFromFeed?:()=>void;hiding?:boolean}) {
+function SessionCard({ menuTarget, leadAlbum, viewingPhoto, item: initial, places, detail = false, hideMedia = false, hideFromFeed, hiding }: CardProps & {hideFromFeed?:()=>void;hiding?:boolean}) {
   const [editing,setEditing]=useState(false);
   const [explain,setExplain]=useState(false);
   const [report,setReport]=useState(false);
@@ -427,6 +427,18 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
       else navigate(location.state?.from ?? '/community', { replace: true });
     }
   }
+  const menu=<ActionMenu className="tm-post-menu" label={t("Tùy chọn bài viết")} trigger={<Ellipsis size={19} />}>
+    {!detail && <Link {...postLink(navigate, location, item.id)}>{t("Mở bài viết")}</Link>}
+    <Link to={`/u/${item.author.handle}`}>{t("Xem hồ sơ")}</Link>
+    {!detail && initial.feedHint && <button type="button" onClick={()=>setExplain(true)}>{t('Vì sao có bài này?')}</button>}
+    {hideFromFeed && <button type="button" disabled={hiding} onClick={hideFromFeed}>{initial.feedHint?<span>{t('Không quan tâm')}<small className="tm-feed-hide-copy">{t('Ẩn khỏi bảng tin của tôi')}</small></span>:t('Ẩn khỏi bảng tin của tôi')}</button>}
+    {user && !item.canDelete?<button type="button" onClick={()=>setReport(true)}>{t('Báo cáo bài viết')}</button>:
+      !user && <Link to={'/settings/privacy?post=' + encodeURIComponent(item.id) + '#reports'}>{t("Báo cáo bài viết")}</Link>}
+    {user && item.canDelete && <button type="button" onClick={()=>setEditing(true)}>{t('Chỉnh sửa bài viết')}</button>}
+    {user && item.canDelete && <button type="button" className="tm-danger-action" onClick={() => setConfirmDelete(true)}>
+      <Trash2 size={17} aria-hidden="true" />{t("Xóa bài viết")}
+    </button>}
+  </ActionMenu>;
   return <article style={!detail && item.mediaIds.length===1 && photoSize ? {
       '--tm-single-scale':photoSize.width/photoSize.height,
     } as CSSProperties : undefined}
@@ -440,18 +452,7 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
         onClick={() => void follow.run(undefined)}>
         {person.data.following ? <UserCheck size={19} /> : t("Theo dõi")}
       </button>}
-      <ActionMenu className="tm-post-menu" label={t("Tùy chọn bài viết")} trigger={<Ellipsis size={19} />}>
-        {!detail && <Link {...postLink(navigate, location, item.id)}>{t("Mở bài viết")}</Link>}
-        <Link to={`/u/${item.author.handle}`}>{t("Xem hồ sơ")}</Link>
-        {!detail && initial.feedHint && <button type="button" onClick={()=>setExplain(true)}>{t('Vì sao có bài này?')}</button>}
-        {hideFromFeed && <button type="button" disabled={hiding} onClick={hideFromFeed}>{initial.feedHint?<span>{t('Không quan tâm')}<small className="tm-feed-hide-copy">{t('Ẩn khỏi bảng tin của tôi')}</small></span>:t('Ẩn khỏi bảng tin của tôi')}</button>}
-        {user && !item.canDelete?<button type="button" onClick={()=>setReport(true)}>{t('Báo cáo bài viết')}</button>:
-          !user && <Link to={'/settings/privacy?post=' + encodeURIComponent(item.id) + '#reports'}>{t("Báo cáo bài viết")}</Link>}
-        {user && item.canDelete && <button type="button" onClick={()=>setEditing(true)}>{t('Chỉnh sửa bài viết')}</button>}
-        {user && item.canDelete && <button type="button" className="tm-danger-action" onClick={() => setConfirmDelete(true)}>
-          <Trash2 size={17} aria-hidden="true" />{t("Xóa bài viết")}
-        </button>}
-      </ActionMenu>
+      {menuTarget?createPortal(menu,menuTarget):menu}
       {editing && user && item.canDelete && <EditPost names={item.placeIds.map(id=>tagged.find(place=>place.id===id)?.name)} item={item} labels={audiences} close={()=>setEditing(false)}/>}
       {explain && initial.feedHint && <Modal title={t('Vì sao có bài này?')} close={()=>setExplain(false)}>
         <div className="tm-stack">

@@ -334,12 +334,14 @@ export function registerInbox({ app, db, member }: ApiScope) {
   }), 'Actor-scoped conversations or message requests. Exact inbox-preview Accept returns only main shortcut avatars and an optional navigation hint.');
   app.openapi(createRoute({
     method: 'get', path: '/v1/inbox', middleware: [member] as const, security: bearer,
-    request: { query: pageQuery.extend({ box: z.enum(['main', 'waiting']).optional(), openFirst: z.literal('1').optional(), openThread: entityId.optional(), unread: z.literal('1').optional() }) },
+    request: { query: pageQuery.extend({ box: z.enum(['main', 'waiting']).optional(), forGroupPost:entityId.optional(), openFirst: z.literal('1').optional(), openThread: entityId.optional(), unread: z.literal('1').optional() }) },
     responses: { ...directory, 200: { ...directory[200], content: {
       ...directory[200].content, [shortcutRepresentation]: { schema: inboxShortcut },
     } } },
   }), async c => {
-    const { cursor, box = 'main', openFirst, openThread, unread } = c.req.valid('query');
+    const { cursor, box = 'main', openFirst, openThread, unread, forGroupPost } = c.req.valid('query');
+    if(forGroupPost && (openFirst || openThread || unread || box!=='main' || c.req.header('accept')===shortcutRepresentation))
+      throw new ApiError(422,'invalid-forward-query');
     const uid = c.get('actor').uid;
     const store = db();
     c.header('Vary', 'Origin, Accept');
@@ -358,9 +360,19 @@ export function registerInbox({ app, db, member }: ApiScope) {
         readPage(directoryQuery, cursor, pageSize, transaction),
         openThread && box === 'main' && !cursor ? tx.get(store.doc('beta2Threads/' + openThread)) : undefined,
       ]);
+      // A participant in this room may be blocked by the post author, even if
+      // they have an active conversation with the sender. Reuse this page's
+      // transaction for the post and candidate checks. Sending revalidates both.
+      const source=forGroupPost?await readAttachedPost(store,forGroupPost,uid,tx,'reference'):null;
+      if(forGroupPost && !source?.groupId)throw new ApiError(404,'post-unavailable');
       const listed = performance.now();
       const rows = await Promise.all(page.rows.map(async doc => {
         try {
+          if(source && source.groupId!==doc.id){
+            const {row,others}=await chatMembers(store,tx,doc.id,uid);
+            if(row.tripId || row.pendingRecipient || others.length!==1 ||
+              !await readAttachedPost(store,source.id,others[0],tx,'reference'))return null;
+          }
           return await threadView(store, tx, doc.id, uid, unread);
         } catch (error) {
           if (error instanceof ApiError && error.status === 404) return null;

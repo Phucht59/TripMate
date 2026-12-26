@@ -1,3 +1,4 @@
+import {useGroupSignal} from '@/lib/chatSignal';
 import { forwardSlot } from '@/state/forwardRecovery';
 import { useWorkspace } from '@/state/workspace';
 import { useReaction } from '@/lib/useSharedAction';
@@ -50,7 +51,9 @@ export function groupHints(available: Contact[]) {
 
 function Forward({item,close,options}:{item:Post;close:()=>void;options?:ReactNode}) {
   const t = useTranslate();
-  const chats=usePaged<Contact>('/v1/inbox?box=main');
+  const chats=usePaged<Contact>('/v1/inbox?box=main'+(item.groupId?'&forGroupPost='+encodeURIComponent(item.id):''));
+  const uid=useSession(state=>state.user?.uid);
+  useGroupSignal(uid,item.groupId,chats.refresh);
   const navigate=useNavigate();
   const forwards = useWorkspace(state => state.forwards);
   const intent = (room: string) => forwardSlot(room, item.id);
