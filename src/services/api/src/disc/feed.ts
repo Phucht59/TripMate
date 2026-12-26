@@ -3,6 +3,7 @@ import {crowdedAuthors,focus,legacyLookup,otherAuthors,partition,primaryLimit,qu
 import {relation,visibleAnchor,visualVersion} from './related.ts';
 import {delivery,token} from './delivery.ts';
 import {createRoute,z} from '@hono/zod-openapi';
+import {compress} from 'hono/compress';
 import type {DocumentData,Firestore,Transaction,QueryDocumentSnapshot} from 'firebase-admin/firestore';
 import {bearer,entityId} from '@tripmate/api-contract';
 import {issueDisplay} from './tickets.ts';
@@ -459,7 +460,7 @@ async function servePage(db:Firestore,uid:string|undefined,input:Input,timing:Ti
   return {items:items.map(i=>i.card),nextCursor,fallback:selected.fallback};
 }
 export function registerDiscovery({app,db,browse}:ApiScope){
-  app.openapi(createRoute({method:'get',path:'/v1/discovery',middleware:[browse] as const,security:[...bearer,{}],
+  app.openapi(createRoute({method:'get',path:'/v1/discovery',middleware:[browse,compress({encoding:'gzip'})] as const,security:[...bearer,{}],
     request:{query},responses:responses(response,'Current permitted travel suggestions')}),async c=>{
       c.header('Cache-Control','private, no-store');
       const user=c.get('actor')?.uid,input=c.req.valid('query');

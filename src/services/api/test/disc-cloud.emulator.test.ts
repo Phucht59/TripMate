@@ -4,7 +4,8 @@ import {OpenAPIHono} from '@hono/zod-openapi';
 import type {DecodedIdToken} from 'firebase-admin/auth';
 import {getFirebaseAdmin,usesFirebaseEmulators} from '../lib/firebase-admin.mjs';
 import type {ApiScope,ApiEnv} from '../src/http.ts';
-import {serve} from '../src/disc/feed.ts';
+import {registerDiscovery,serve} from '../src/disc/feed.ts';
+import {gunzipSync} from 'node:zlib';
 import {feedbackKey} from '../src/disc/exchange.ts';
 import {registerFeedback,sweep} from '../src/disc/feedback.ts';
 import {registerAccounts} from '../src/accounts.ts';
@@ -18,7 +19,7 @@ it.skipIf(!usesFirebaseEmulators())('online opt-in learns only from issued cards
   const member:ApiScope['member']=async(c,next)=>{c.set('actor',{uid} as DecodedIdToken);await next()};
   const app=new OpenAPIHono<ApiEnv>();
   const scope={app,db:()=>db,member,browse:member,activeIdentity:member,verified:member};
-  registerAccounts(scope);registerFeedback(scope);
+  registerAccounts(scope);registerFeedback(scope);registerDiscovery(scope);
   const account=db.doc('members/'+uid),pref=db.doc('beta2Accounts/'+uid+'/settings/discovery');
   const ref=db.doc('discFeedback/'+feedbackKey(uid)),expiry=db.doc('discCheckpoints/interest_'+feedbackKey(uid));
   vi.stubEnv('TRIPMATE_DISC_TICKETS',randomBytes(32).toString('hex'));
@@ -40,6 +41,20 @@ it.skipIf(!usesFirebaseEmulators())('online opt-in learns only from issued cards
     const feed=()=>serve(db,uid,{session:'review'});
     const prior=await feed();
     expect(prior.items.every(c=>c.display.length===36)).toBe(true);
+    // A client that refuses gzip must still receive the same authorized cards.
+    const load=(encoding:string)=>app.request('/v1/discovery?session=review',{headers:{'Accept-Encoding':encoding}});
+    for(const accepts of ['gzip;q=0, identity','gzip']){
+      const result=await load(accepts);
+      expect(result.status).toBe(200);
+      expect(result.headers.get('cache-control')).toContain('no-store');
+      expect(result.headers.get('vary')).toContain('Accept-Encoding');
+      const compressed=accepts==='gzip';
+      expect(result.headers.get('content-encoding')).toBe(compressed?'gzip':null);
+      const bytes=Buffer.from(await result.arrayBuffer());
+      const decoded=compressed?gunzipSync(bytes):bytes;
+      if(compressed)expect(bytes.length).toBeLessThan(decoded.length);
+      expect(JSON.parse(decoded.toString()).items.map((p:{id:string})=>p.id)).toEqual(prior.items.map(p=>p.id));
+    }
     await preferences(1,true);
     const page=await feed();
     const entry=page.items.find(c=>c.kind==='place' && !!c.topic)!;
