@@ -2311,6 +2311,100 @@
         }
       }
     },
+    "/v1/account/discovery/interests": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active topic signals for this account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recent": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "Ẩm thực",
+                          "Cà phê",
+                          "Văn hóa",
+                          "Thiên nhiên",
+                          "Đi bộ",
+                          "Biển đảo",
+                          "Lưu trú",
+                          "Đi tự túc",
+                          "Nhiếp ảnh",
+                          "Đi nhóm"
+                        ]
+                      }
+                    },
+                    "saved": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "Ẩm thực",
+                          "Cà phê",
+                          "Văn hóa",
+                          "Thiên nhiên",
+                          "Đi bộ",
+                          "Biển đảo",
+                          "Lưu trú",
+                          "Đi tự túc",
+                          "Nhiếp ảnh",
+                          "Đi nhóm"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "recent",
+                    "saved"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/account/export": {
       "get": {
         "security": [
@@ -12217,6 +12311,45 @@
                       ],
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
                     },
+                    "meters": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "enum": [
+                              "images",
+                              "jobs",
+                              "bytes"
+                            ]
+                          },
+                          "used": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "limit": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "pressure": {
+                            "type": "string",
+                            "enum": [
+                              "normal",
+                              "warn",
+                              "reduce",
+                              "stop"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "used",
+                          "limit",
+                          "pressure"
+                        ]
+                      }
+                    },
                     "usage": {
                       "type": "object",
                       "properties": {
@@ -12246,6 +12379,7 @@
                     "history",
                     "items",
                     "nextCursor",
+                    "meters",
                     "usage"
                   ]
                 }
