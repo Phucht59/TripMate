@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assignSlots, fastestOrder, type TimedVisit } from './optimize';
+import { assignSlots, fastestOrder, routeWindows, type TimedVisit } from './optimize';
 import { fromPixel, mercator } from './streetTiles';
 
 describe('Itinerary optimization',()=>{
@@ -33,4 +33,15 @@ describe('Itinerary optimization',()=>{
     expect(fromPixel([0,179],2,0,1)[1]).toBe(-179);
     expect(fromPixel([84,0],0,-10000,1)[0]).toBe(85);
   });
+});
+
+it('considers moves across the old matrix boundaries and covers the final slots',()=>{
+  expect(routeWindows(2)).toEqual([]);
+  expect(routeWindows(12)).toEqual([0]);
+  expect(routeWindows(13)).toEqual([0,1]);
+  for(let count=13;count<=60;count++){
+    const starts=routeWindows(count);
+    expect(starts.at(-1)).toBe(count-12);
+    for(let i=1;i<count-1;i++)expect(starts.some(s=>s<i && s+12>i+1)).toBe(true);
+  }
 });

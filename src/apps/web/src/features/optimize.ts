@@ -125,6 +125,16 @@ async function evaluate(rows:TimedVisit[],count:number,active:()=>boolean,locked
   return {stops,legs:roads,drive,wait,travelMinutes,issue,...schedule};
 }
 
+// Keep the matrix within 12 stops. Overlap the movable slots across
+// boundaries, including a full window for the tail of a long itinerary.
+export function routeWindows(length:number){
+  const starts:number[]=[];
+  for(let start=0;length>=3;start=Math.min(start+6,length-12)){
+    starts.push(start);
+    if(start+12>=length)break;
+  }
+  return starts;
+}
 export async function optimizeDay(day:TimedVisit[],next:TimedVisit|undefined,active:()=>boolean,
   locked:ReadonlySet<string>=new Set(),manual:ReadonlyMap<number,number>=new Map(),prior:TimedVisit[]=[]) {
   if(day.some(row=>row.timeLocked))locked=new Set([...locked,...day.filter(row=>row.timeLocked).map(row=>row.stopId)]);
@@ -135,7 +145,7 @@ export async function optimizeDay(day:TimedVisit[],next:TimedVisit|undefined,act
   // A manually entered duration belongs only to its original ordered pair.
   // Never project it onto a different route or use it as a matrix cost.
   if(!manual.size)try{
-    for(let start=0;start+2<day.length;start+=11){
+    for(const start of routeWindows(day.length)){
       if(!active())throw Error('Cancelled');
       const end=Math.min(day.length,start+12);
       const current=assignSlots(rows,order);

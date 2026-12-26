@@ -20,6 +20,12 @@ type Comparison={actual:Variant;proposed:Variant;revision:number};
 const url='/v1/discovery/admin';
 const reasons:Record<string,string>={quality:'Chất lượng',rights:'Quyền sử dụng',misleading:'Thông tin chưa chính xác',
   promotion:'Quảng bá',timing:'Tính cập nhật',duplicate:'Trùng lặp',recheck:'Kiểm tra lại'};
+const signals:Record<string,string>={
+  'uncertain-scene':'Ảnh khó phân loại, đã bỏ qua nhãn cảnh',
+  'place-conflict':'Cần kiểm tra địa điểm','commercial-review':'Có dấu hiệu quảng bá',
+  'repetition':'Lặp từ khóa','expired':'Hết hạn','notice':'Thông báo cần kiểm tra',
+  'insufficient-evidence':'Thiếu thông tin để gợi ý',
+};
 const labels:Record<string,string>={restrict:'Hạn chế',restore:'Khôi phục',approve:'Duyệt',feature:'Đặt nổi bật',
   verify:'Xác minh lưu ý',rollback:'Hoàn tác',restricted:'Đang hạn chế',limited:'Cần xem xét',testing:'Đang thử',
   recommended:'Có thể đề xuất',community_only:'Chỉ ở Cộng đồng',excluded:'Chưa đủ điều kiện',verified:'Đã xác minh'};
@@ -153,7 +159,7 @@ function Panel({board,reload}:{board:Summary;reload:()=>void}){
         {item.appeal && <strong>Tác giả đề nghị xét lại</strong>}
         {item.original && <div className="tm-review-compare">{[item.original,item.cover===item.original?null:item.cover].map((id,i)=>id &&
           <figure key={i}><PrivatePhoto alt="" path={'/v1/posts/'+item.id+'/media/'+id} onDenied={reload}/><figcaption>{i?'Ảnh đề xuất':item.cover===item.original?'Giữ ảnh đầu':'Ảnh đầu'}</figcaption></figure>)}</div>}
-        <p>{item.topics.join(' · ')} · Điểm rủi ro {Math.round(item.risk*100)}/100 · {item.reasons.join(', ') || reasons[item.category]}</p>
+        <p>{item.topics.join(' · ')} · Điểm rủi ro {Math.round(item.risk*100)}/100 · {item.reasons.map(key=>signals[key]??key).join(' · ') || reasons[item.category]}</p>
         <ActivityCheck key={item.revision} item={item} reload={reload}/>
         {item.featureUntil && <small>Hết can thiệp {dates(item.featureUntil)}</small>}
         {item.expires && <small>Hết hạn nguồn {dates(item.expires)}</small>}

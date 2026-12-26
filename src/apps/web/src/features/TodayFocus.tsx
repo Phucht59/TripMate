@@ -53,10 +53,19 @@ export function TodayFocus({plan,stage,clock,stop,budget,missing,destination}:{d
     }
   }
   const tasks=plan.teamIdeas && open && <Link to={planner+'?tasks=1'}>{t('Việc của nhóm')}</Link>;
-  if(stage==='later')return <section className="tm-day-focus">
-    <h2>{t('Nhớ chuyến đi này?')}</h2>
-    <p>{t('Mở album để xem lại những khoảnh khắc nhóm còn chia sẻ.')}</p>
-  </section>;
+  if(stage==='later'){
+    const route=plan.activities.filter(s=>s.date).sort((a,b)=>(a.date!+(a.time??'')).localeCompare(b.date!+(b.time??'')));
+    const places=[...new Map(route.filter(s=>s.placeId).map(s=>[s.placeId,s])).values()].slice(0,3);
+    return <section className="tm-day-focus">
+      <h2>{t('Nhớ chuyến đi này?')}</h2>
+      <p>{trip.destination} · {new Set(route.map(s=>s.date)).size} {t('ngày có lịch')} · {route.length} {t('hoạt động')}</p>
+      {!!places.length && <div>{places.map(s=><Link key={s.id} to={'/places/'+s.placeId}>{s.title}</Link>)}</div>}
+      <div><Link to={root+'/memories'}>{t(plan.recap?'Album và tổng kết':'Album chuyến đi')}</Link>
+        <Link to={root+'/expenses'}>{t('Kiểm tra số dư')}</Link>
+        <Link to={'/trips/new?destination='+encodeURIComponent(trip.destination)}>{t('Lên lịch chuyến mới')}</Link>
+      </div>
+    </section>;
+  }
   if(stage==='returned')return <section className="tm-day-focus">
     <h2>{t('Khép lại chuyến đi')}</h2>
     <div><Link to={root+'/expenses'}>{t('Kiểm tra số dư')}</Link>

@@ -9,7 +9,7 @@ import {travelText} from '@tripmate/api-contract/search';
 import {enabledAuthor,enabledAuthors} from '../community.ts';
 import {readObject,matchesAsset} from '../media.ts';
 import {digest} from '../accounts.ts';
-import {analyse,canList,conversation,needsParent,sampleIndices,needsVision,language,languageVersion} from './evidence.ts';
+import {reliableScene,analyse,canList,conversation,needsParent,sampleIndices,needsVision,language,languageVersion} from './evidence.ts';
 import {readControl,reserve,release} from './limits.ts';
 import {cachedFrames,storeFrames} from './crops.ts';
 import {canReuse,preprocess,analysePhotos,type Encoder,type Stored} from './photos.ts';
@@ -209,7 +209,7 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
         ...(restriction?.active?{review:{action:'restrict',category:restriction.category},reviewRevision:restriction.revision}:{}),
         ...(searchable?{listed:true}:{}),rank:searchable?summary.q:-1,mode:photos.partial?'partial':degraded?'economy':'ready',
         ...storeFrames(photos.results,cover),
-        place:row.placeIds?.[0]??null,scene:cover?.semantic?.scene??null,
+        place:row.placeIds?.[0]??null,scene:reliableScene(cover)?.scene??null,
         image:cover?.checksum??null,sourceKey:identity(row),processedAt:Date.now(),generation:job.generation});
       if(photos.partial)tx.update(ref,{status:retry?'pending':'failed',reason:'encoder',lease:null,
         due:retry?Date.now()+backoff(job.attempts):null});

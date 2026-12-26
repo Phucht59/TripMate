@@ -516,7 +516,10 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const items = discoverPlaces(query,destination,!!discovery).filter(item=>discovery!=='places'||!item.match);
     const index = cursor ? items.findIndex(item => item.id===cursor) : -1;
     const remaining = cursor && index<0 ? [] : items.slice(index+1);
-    return c.json({ items: remaining.slice(0, pageSize), nextCursor: remaining.length > pageSize ? remaining[pageSize - 1].id : null }, 200);
+    // Pickers collect public facts for the full map. Bound their round trips
+    // independently of Explore, where we page by what is visible on screen.
+    const size=!discovery && !query && !destination ? 64 : pageSize;
+    return c.json({items:remaining.slice(0,size), nextCursor:remaining.length>size?remaining[size-1].id:null},200);
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/places/{placeId}',

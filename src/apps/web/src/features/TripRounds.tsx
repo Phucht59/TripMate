@@ -95,6 +95,8 @@ function RoundDialog({close}:{close:()=>void}){
     if(await mutation.run(parsed.data)){
       setEdit(undefined);
       setReceipt(parsed.data.action==='answer'?t('Đã lưu phiếu của bạn.'):t('Đã cập nhật bình chọn.'));
+      // Do not render the previous ballot as if it were the saved result.
+      query.discard();
       updating();
       if(parsed.data.action==='finalize')refresh();
     }

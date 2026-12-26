@@ -1,3 +1,4 @@
+import {analyse,reliableScene} from '../src/disc/evidence.ts';
 import {expect,it} from 'vitest';
 import {attachedPhoto,currentPhotos,attachmentIds,permitted} from '../src/disc/outbox.ts';
 import sharp from 'sharp';
@@ -82,4 +83,17 @@ it('K18 rejects malformed public sources before worker and reader attachment loo
   expect(permitted('post',{...post,mediaIds:['a','a']})).toBe(false);
   expect(permitted('post',{...post,mediaIds:['a'],albumKey:'trip'})).toBe(false);
   expect(permitted('post',{...post,visibility:'private'})).toBe(false);
+});
+
+it('abstains on uncertain scenes without suppressing commercial review',()=>{
+  const photo={id:'image',hash:'1',clarity:1,shape:1,light:1,
+    semantic:{scene:'sea',confidence:.18,travel:.91,commercial:.75,personal:.1,model:'cpu'}};
+  expect(reliableScene(photo)).toBeUndefined();
+  const result=analyse({body:'Đà Lạt',kind:'post',places:['da-lat'],photos:[photo]});
+  expect(result.reasons).toContain('uncertain-scene');
+  expect(result.reasons).toContain('commercial-review');
+  expect(result.reasons).not.toContain('place-conflict');
+  expect(result.state).toBe('limited');
+  expect(reliableScene({...photo,semantic:{...photo.semantic,confidence:.9}})?.scene).toBe('sea');
+  expect(reliableScene({...photo,semantic:{...photo.semantic,scene:'other',confidence:.9}})).toBeUndefined();
 });

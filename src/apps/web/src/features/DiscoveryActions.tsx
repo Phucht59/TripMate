@@ -37,6 +37,14 @@ export function DiscoveryActions({item,choices,close,changed}:{item:Suggestion;c
   return <Modal sheet title={t('Vì sao thấy gợi ý này?')} close={close} busy={hide.pending || choices.busy}>
     <div className="tm-stack tm-disc-actions">
       <p>{discoveryReason(item.reason,t)}</p>
+      {profile && <small>{t(!profile.personalized?'Đang xem gợi ý chung. Các mục bạn ẩn vẫn được loại bỏ.':
+        profile.adaptive?'Tự học đang bật. Lượt xem ảnh hưởng trong 6 giờ, chủ đề đã lưu trong 30 ngày.':
+        'Đang dùng sở thích bạn chọn. Tự học đang tắt.')}</small>}
+      {profile && topic && profile.personalized && !profile.prefer.includes(topic) &&
+        <button type="button" className="tm-button" disabled={choices.busy} onClick={async()=>{
+          if(await choices.save.run({...profile,prefer:[...profile.prefer,topic],less:profile.less.filter(v=>v!==topic),hidden:profile.hidden.filter(v=>v!==topic)}))
+            changed(()=>choices.save.run({...profile,version:profile.version+1}));
+        }}>{t('Ưu tiên chủ đề')} · {t(topic)}</button>}
       {profile && topic && profile.personalized && !profile.less.includes(topic) &&
         <button type="button" className="tm-button" onClick={async()=>{
           if(await choices.save.run({...profile,prefer:profile.prefer.filter(v=>v!==topic),less:[...profile.less,topic]}))

@@ -275,15 +275,18 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       delete pending[key];
       state.update('pendingExpenses', pending);
     };
+    const confirmed=async()=>{
+      const receipt=await api<Receipt>('/v1/operations/'+body.operationId,{generation});
+      if(receipt.operationId!==body.operationId || receipt.status!=='confirmed'){
+        throw new TripMateError(503,'authority-unavailable');
+      }
+      clear();
+      return true;
+    };
     async function send() {
       if (retry) {
         try {
-          const receipt = await api<Receipt>('/v1/operations/' + body.operationId, { generation });
-          if (receipt.operationId !== body.operationId || receipt.status !== 'confirmed') {
-            throw new TripMateError(503, 'authority-unavailable');
-          }
-          clear();
-          return true;
+          return await confirmed();
         } catch (error) {
           if (!(error instanceof TripMateError && error.status === 404)) throw error;
         }
@@ -297,7 +300,11 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         return true;
       } catch (error) {
         // An interrupted response may hide a committed write.
-        if (error instanceof TripMateError && error.status < 500 && error.status !== 408) clear();
+        if (error instanceof TripMateError && error.status >= 400 && error.status < 500 && error.status !== 408) clear();
+        else if(navigator.onLine){
+          // Read the server receipt once. Never replay a financial write in the background.
+          try{return await confirmed()}catch{/* keep the operation for an explicit retry */}
+        }
         throw error;
       }
     }

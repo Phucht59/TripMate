@@ -21,7 +21,24 @@ export const travelText=(value:string)=>searchText(value)
   .replace(/\b(?:bua sang|diem tam)\b/g,'an sang')
   .replace(/\b(?:sai gon|saigon|tphcm|tp hcm|hcm)\b/g,'tp ho chi minh')
   .replace(/\bquanh ho\b/g,'ven ho')
-  .replace(/\b(?:hn)\b/g,'ha noi');
+  .replace(/\bhn\b/g,'ha noi')
+  .replace(/\b(?:tp )?(?:ho chi minh|hcmc)\b/g,'tp ho chi minh')
+  .replace(/\bsapa\b/g,'sa pa')
+  .replace(/\b(?:view|nhin ra|sat|gan bo|canh) ho\b/g,'ven ho')
+  .replace(/\b(?:tre nho|tre em|em be|con nho|tre con|kids)\b/g,'gia dinh')
+  .replace(/\b(?:khong mat phi|khong mat tien|free|khong ton tien)\b/g,'mien phi')
+  .replace(/\b(?:noi an|quan an|mon ngon|an uong|do an|food)\b/g,'am thuc');
+
+export function travelSubject(words:string){
+  return travelText(words)
+    .replace(/\ban gi\b/g,'am thuc')
+    .replace(/^(?:(?:goi y|cho minh|minh muon|thich|tim|muon|thu|dia diem|diem den|diem tham quan|lich trinh|du lich)\b *)+/,'')
+    .replace(/\b(?:di cung|danh cho|phu hop voi|phu hop cho|cho)(?= gia dinh\b)/g,'')
+    .replace(/\bco (?=ven ho|view |gia dinh)/g,'')
+    .replace(/^(?:o|tai) | (?:o|tai)$/g,'')
+    .replace(/\bquan (?=cafe\b|bun\b|pho\b|banh\b)/g,'')
+    .replace(/\s+/g,' ').trim();
+}
 
 export function tripIntent(input:string,areas:Iterable<string>=[]){
   const words=input.normalize('NFC').trim().split(/\s+/).filter(Boolean);
@@ -54,14 +71,14 @@ export function tripIntent(input:string,areas:Iterable<string>=[]){
         if(searchText(words[i])==='duoi')max--;
         perPerson=!!money[3]?.endsWith('nguoi');take('cost',i,n);break;
       }
-      if(/^(?:di dau )?(?:khi )?(?:troi )?mua(?: o)?$/.test(phrase) && !words.slice(i,i+n).some(word=>/^mua$/i.test(word) && n===1)){
+      if(/^(?:di dau )?(?:khi )?(?:troi )?mua(?: o)?$/.test(phrase) && (n>1 || /^mưa[?,.]?$/iu.test(words[i]))){
         take('weather',i,n);break;
       }
       if(phrase==='gan' && n===1){take('near',i,n);break}
     }
   }
   const subjectWords=words.filter((_,index)=>free[index]);
-  const subject=travelText(subjectWords.join(' ')).replace(/^(?:thich|o|tim|muon|thu) /,'').replace(/ o$/,'');
+  const subject=travelSubject(subjectWords.join(' '));
   if(subject && parts.length)parts.push({kind:'subject',label:subjectWords.join(' '),remove:words.filter((_,i)=>!free[i]).join(' ')});
   return {parts,subject,locations:[...locations],days,nights,max,perPerson,
     rain:parts.some(p=>p.kind==='weather'),near:parts.some(p=>p.kind==='near')};

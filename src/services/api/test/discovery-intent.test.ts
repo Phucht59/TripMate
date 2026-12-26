@@ -20,7 +20,7 @@ it.each([
   expect(discoverPlaces(query,'Quốc tế',true)).toEqual([]);
   expect(discoverPlaces(query)).toEqual([]);
 });
-it.each(['kayak Đà Lạt','cao lầu Hạ Long','Đà Lạt ăn sáng Hội An','cafe view biển Đà Nẵng','quán ăn gần Hồ Xuân Hương'])(
+it.each(['kayak Đà Lạt','cao lầu Hạ Long','Đà Lạt ăn sáng Hội An','cafe view biển Đà Nẵng','quán ăn gần địa chỉ chưa xác định'])(
   'does not use another city or infer unknown facts for %s',query=>{
     expect(discoverPlaces(query,undefined,true)).toEqual([]);
   });
@@ -47,4 +47,10 @@ it('matches duration or known whole-trip VND bounds only with the right scope',(
   expect(guideMeetsIntent(intent('Hội An dưới 2 triệu'),{...fixture,costRange:{max:2_000_000,currency:'VND'}})).toBe(false);
   expect(guideMeetsIntent(intent('Hội An dưới 2 triệu mỗi người'),fixture)).toBe(false);
   expect(guideMeetsIntent(intent('Hội An dưới 2 triệu'),{...fixture,costRange:{max:100,currency:'THB'}})).toBe(false);
+});
+
+it('returns measured dining venues near the lake without substituting the lake or a market',()=>{
+  const result=discoverPlaces('quán ăn gần Hồ Xuân Hương',undefined,true);
+  expect(result.map(p=>p.id).sort()).toEqual(['vn-banh-can-nha-chung','vn-banh-can-tang-bat-ho']);
+  expect(result.every(p=>p.lead?.includes('theo đường thẳng'))).toBe(true);
 });

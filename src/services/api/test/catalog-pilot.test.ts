@@ -14,7 +14,9 @@ it('keeps the base catalog outside the local pilot, including nearby suggestions
   expect(catalog.has('dalat-palace')).toBe(false);
   expect(catalog.has('ga-da-lat')).toBe(false);
   expect(visitorNotes.has('hoi-an-chua-cau')).toBe(false);
-  expect(placeDetail(catalog.get('da-lat')!).sameArea).toEqual([]);
+  const nearby=placeDetail(catalog.get('da-lat')!).sameArea!;
+  expect(nearby).toHaveLength(3);
+  expect(nearby.every(p=>p.id.startsWith('vn-'))).toBe(true);
 });
 
 it('keeps references valid after a restart with pilot discovery off', async()=>{
@@ -27,11 +29,15 @@ it('keeps references valid after a restart with pilot discovery off', async()=>{
     const p=catalog.get(id)!;
     expect(discoverable(p)).toBe(false);
     expect(()=>verifyPlaces([id])).not.toThrow();
-    expect(placeDetail(catalog.get(source)!).sameArea).toEqual([]);
+    expect(placeDetail(catalog.get(source)!).sameArea?.every(q=>q.id.startsWith('vn-'))).toBe(true);
     expect(placeDetail(p).coordinates).toEqual(p.coordinates);
     vi.stubEnv('TRIPMATE_PILOT_PLACES','on');
     expect(discoverable(p)).toBe(true);
-    expect(placeDetail(catalog.get(source)!).sameArea).toContainEqual({id,name:p.name});
+    const nearby=placeDetail(catalog.get(source)!).sameArea!;
+    expect(nearby).toHaveLength(3);
+    expect(nearby.every(q=>discoverable(catalog.get(q.id)!))).toBe(true);
+    const {discoverPlaces}=await import('../src/place-detail.ts');
+    expect(discoverPlaces(p.name).some(q=>q.id===id)).toBe(true);
     vi.stubEnv('TRIPMATE_PILOT_PLACES','off');
   }
 });

@@ -104,6 +104,7 @@ await writeFile(join(base,'firebase.json'),JSON.stringify({hosting},null,2));
 await writeFile(join(out,'robots.txt'),staging ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nDisallow: /auth\nDisallow: /inbox\nDisallow: /settings\nDisallow: /trips/\n');
 await writeFile(join(out,'release.json'),JSON.stringify({release,tier,project}));
 await access(join(out,'assets/brand/approved-app-icon.png'));
+for(const name of ['coast','coffee','heritage','meal','ridge','walk'])await access(join(out,'assets/pins',name+'.svg'));
 let compiled = '';
 for (const file of await readdir(out,{recursive:true})) {
   assert(!/(^|[\\/])(demo|fixtures?|\.env)([.\\/]|$)/i.test(file));

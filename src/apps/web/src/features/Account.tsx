@@ -1,4 +1,4 @@
-import {SampleCard,sampleByKey} from './TripSamples';
+import {SampleCollection,sampleByKey} from './TripSamples';
 import { LanguagePicker } from '@/components/tripmate/LanguagePicker';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -31,6 +31,7 @@ function AuthFrame({ title, children, verification }: { title: string; children:
   return <main ref={frame} className="tm-auth">
     <div className="tm-auth-image">
       <Link to="/community" aria-label={"TripMate · "+t("Về Cộng đồng")}><Brand /></Link>
+      <p className="tm-auth-intro">{t("Lên lịch cùng bạn bè, chia tiền từng chặng.")}</p>
       <div className="tm-auth-caption">{t("Tối nay, phố cổ lên đèn.")}<small>{t("Lưu nơi bạn muốn ghé, rủ bạn đồng hành và cùng lên lịch.")}</small></div>
       <Link className="tm-photo-origin" to="/places/hoi-an"><MapPin size={16}/> {t("Phố cổ Hội An")} <ChevronRight size={16}/></Link>
     </div>
@@ -103,7 +104,7 @@ export function AuthPage() {
       {saving?t('Đăng nhập để quay lại lưu địa điểm'):t('Đăng nhập để dùng lịch mẫu')} <strong>{saving || sample?.name}</strong>
     </p>:!creating && <div className="tm-guest-start">
       <Link to="/explore" className="tm-inline-action">{t('Khám phá không cần đăng nhập')} <ChevronRight size={18}/></Link>
-      <SampleCard compact/>
+      <SampleCollection/>
     </div>}
     <button type="button" className="tm-button tm-google" disabled={google.pending || action.pending} onClick={() => void google.run(undefined)}>
       <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">

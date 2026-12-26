@@ -45,7 +45,7 @@ export default defineConfig(({mode})=>({
       for (const entry of assets) {
         if (!entry.isFile()) continue;
         const fileName = relative(fileURLToPath(base), join(entry.parentPath, entry.name)).split(sep).join('/');
-        if (!/^(?:assets\/(?:brand|catalog|fonts|routes)\/|(?:data-deletion|privacy)\.(?:html|css|js)$)/.test(fileName)) continue;
+        if (!/^(?:assets\/(?:brand|catalog|fonts|pins|routes)\/|(?:data-deletion|privacy)\.(?:html|css|js)$)/.test(fileName)) continue;
         this.emitFile({ type: 'asset', fileName, source: await readFile(new URL(fileName, base)) });
       }
     },

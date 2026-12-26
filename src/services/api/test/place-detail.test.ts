@@ -16,7 +16,12 @@ it('links editorial suggestions without manufacturing a place, price, duration o
       }
       expect(new Set(notes?.map(n=>n.id)).size).toBe(notes?.length);
       if(lead)expect(notes?.some(n=>n.text===lead)).toBe(false);
-      expect(notes?.[0]?.text.length).toBeGreaterThan(20);
+      if(id.startsWith('vn-')){
+        expect(notes).toEqual([]);
+        expect(core.coordinatesSource).toMatch(/^https:/);
+        expect(core.photoCredit.title).toBe('Minh họa chủ đề');
+        expect(core.hours).toBeNull();
+      }else expect(notes?.[0]?.text.length).toBeGreaterThan(20);
       expect(new Set(notes?.map(n=>n.subject)).size).toBe(notes?.length);
       for (const item of notes ?? []) {
         expect(item.id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
@@ -34,7 +39,7 @@ it('links editorial suggestions without manufacturing a place, price, duration o
       }
     }
     expect([...catalog]).toEqual(before);
-    expect([...visitorNotes.keys()].sort()).toEqual([...catalog.keys()].sort());
+    expect([...visitorNotes.keys()].sort()).toEqual([...catalog.keys()].filter(id=>!id.startsWith('vn-')).sort());
   } finally { vi.unstubAllEnvs(); }
 });
 
@@ -58,18 +63,20 @@ it.each([
 });
 
 it.each([
-  ['kayak','ha-long'],['cao   lau','hoi-an'],['Cà phê Tùng','da-lat'],['ca phe tung','da-lat'],
-])('links %s to the source note without turning it into a plannable venue',(query,id)=>{
-  expect(discoverPlaces(query)).toEqual([]);
+  ['kayak','ha-long','vn-cua-hang-luon'],['cao   lau','hoi-an','vn-cao-lau-khong-gian-xanh'],
+  ['Cà phê Tùng','da-lat','vn-ca-phe-tung'],['ca phe tung','da-lat','vn-ca-phe-tung'],
+])('keeps the source note separate from an independently mapped venue for %s',(query,id,pin)=>{
+  expect(discoverPlaces(query).map(row=>row.id)).toEqual(query==='kayak'?[]:[pin]);
   const items=discoverPlaces(query,undefined,true);
-  expect(items).toHaveLength(1);
-  const item=discoverySchema.parse(items[0]);
+  expect(items).toHaveLength(2);
+  const item=discoverySchema.parse(items.find(row=>row.match));
+  expect(items.find(row=>!row.match)?.id).toBe(pin);
   expect(item.id).toBe(id);
   expect(item.match).toBeDefined();
   expect(placeDetail(catalog.get(id)!).notes).toContainEqual(item.match);
   expect(discoverPlaces(query,'Quốc tế',true)).toEqual([]);
   vi.stubEnv('TRIPMATE_VISITOR_NOTES','off');
-  try { expect(discoverPlaces(query,undefined,true)).toEqual([]) } finally {vi.unstubAllEnvs()}
+  try { expect(discoverPlaces(query,undefined,true).map(row=>row.id)).toEqual([pin]) } finally {vi.unstubAllEnvs()}
 });
 
 it('only features published notes reachable from their place',()=>{

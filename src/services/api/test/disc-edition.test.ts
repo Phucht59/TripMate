@@ -43,7 +43,13 @@ it('serves each reviewed idea once and resolves its exact underlying note, optio
   const pack=validateEdition(raw(),now);
   expect(pack.notes.length).toBeGreaterThanOrEqual(27);
   expect(new Set(pack.notes.map(n=>n.topic)).size).toBeGreaterThanOrEqual(6);
-  expect(rows.size).toBe(9+pack.notes.length);
+  expect([...rows.keys()].filter(id=>!id.startsWith('vn-'))).toHaveLength(9+pack.notes.length);
+  const pins=[...rows].filter(([id])=>id.startsWith('vn-'));
+  expect(pins.length).toBeGreaterThanOrEqual(120);
+  for(const [id,pin] of pins){
+    expect(pin.coordinates,id).toHaveLength(2);
+    expect(venue(pin,id).image,id).toBeUndefined();
+  }
   const spread=new Map<string,number>();
   for(const item of pack.notes){
     const row=discoverySchema.parse(rows.get(ideaKey(item.place,item.id)));
@@ -77,7 +83,7 @@ it('serves each reviewed idea once and resolves its exact underlying note, optio
   expect(skipped.some(r=>r.item.id==='hoi-an')).toBe(true);
   expect(skipped.some(r=>r.item.id==='hoi-an__buoi-sang')).toBe(false);
   vi.stubEnv('TRIPMATE_DISC_EDITION','off');
-  expect(editorial({session:'rollback'}).size).toBe(9);
+  expect(editorial({session:'rollback'}).size).toBe(9+pins.length);
 });
 
 it('paces authentic images across three refreshes without duplicating or borrowing a cover',()=>{
@@ -114,7 +120,10 @@ it('ranks main subjects before side mentions with and without Vietnamese marks',
     ['chợ Hội An','cho-hoi-an'],['chỗ ở Hội An','cho-o'],['cho o hoi an','cho-o'],['đi bộ quanh hồ Xuân Hương','ben-ho'],
     ['cheo kayak ha long','tren-vinh'],['bánh căn Đà Lạt','an-sang'],
   ]){
-    const hit=discoverPlaces(term,undefined,true)[0];
+    const hits=discoverPlaces(term,undefined,true);
+    if(term==='ca phe tung da lat')expect(hits[0]?.id).toBe('vn-ca-phe-tung');
+    // Verified pins may precede the article, but never a side mention.
+    const hit=hits.find(row=>row.match);
     expect(hit?.match?.id,term).toBe(id);
     expect(hit?.match?.mention,term).toBe(mention);
   }

@@ -1,3 +1,5 @@
+import {pinLeads} from './landmarks.ts';
+import {matchesVenueName,venueScore} from './venue-search.ts';
 import {currentIdeas,edition,editionEnabled,storyPhoto} from './disc/edition.ts';
 import {galleryImage,placeGallery} from './place-gallery.ts';
 import { matchesSearch, searchText, matchesTravelSubject, tripIntent, travelText } from '@tripmate/api-contract/search';
@@ -177,12 +179,48 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
   // before matching against accent-folded travel subjects.
   const market=/(?:^|\s)chợ(?:\s|$)/iu.test(input.normalize('NFC'));
   const lodging=!market && intent?.subject==='cho' && /\bcho o\b/.test(travelText(input));
-  if(intent && (intent.locations.length>1 || intent.days!==undefined || intent.max!==undefined || intent.near || intent.rain))return [];
+  if(intent && (intent.locations.length>1 || intent.days!==undefined || intent.max!==undefined))return [];
+  if(intent?.near){
+    // A relative request needs one exact public anchor. A city, an
+    // approximate mention, or the user's device location cannot stand in.
+    const near=intent.parts.filter(p=>p.kind==='near');
+    if(near.length!==1)return [];
+    const scope=intent.locations[0];
+    const rows=[...catalog.values()].filter(p=>discoverable(p) && (!scope || p.destination===scope) &&
+      (!destination || destination===p.destination || destination===p.region));
+    const anchors=rows.filter(p=>{
+      const name=travelText(p.name);
+      return intent.subject===name || intent.subject.endsWith(' '+name);
+    }).sort((a,b)=>b.name.length-a.name.length);
+    if(!anchors.length || anchors.length>1 && travelText(anchors[0].name)===travelText(anchors[1].name))return [];
+    const anchor=anchors[0];
+    const subject=intent.subject.slice(0,-travelText(anchor.name).length).trim();
+    const local={...intent,near:false,subject,locations:[anchor.destination]};
+    for(const place of rows){
+      if(place.id===anchor.id || place.destination!==anchor.destination || venueScore(place,local,subject)===undefined)continue;
+      if(/\bquan an\b/.test(searchText(input)) && travelText(place.name).startsWith('cho '))continue;
+      const meters=pinMeters(place,anchor);
+      if(meters===undefined || meters>2000)continue;
+      const lead='Cách ghim '+anchor.name+' khoảng '+Math.round(meters).toLocaleString('vi-VN')+' m theo đường thẳng.';
+      hits.push({priority:meters,value:{...place,lead}});
+    }
+    return hits.sort((a,b)=>a.priority-b.priority).map(hit=>hit.value);
+  }
   for(const place of catalog.values()){
     if(intent?.locations.length && !intent.locations.includes(place.destination))continue;
     if(!discoverable(place) || (destination && place.destination!==destination && place.region!==destination))continue;
+    const pin=place.id.startsWith('vn-');
+    const score=intent?venueScore(place,intent,input):undefined;
+    if(intent?.rain && score===undefined)continue;
+    if(pin){
+      if(intent?score===undefined:!matchesVenueName(place,input))continue;
+      // Exact venue names lead. Area tags follow focused editorial answers.
+      const priority=score===undefined?2:score===0?-1:score+2;
+      hits.push({priority,value:includeNotes?{...place,lead:pinLeads.get(place.id)}:place});
+      continue;
+    }
     const names=[place.name,place.destination,...place.aliases??[]];
-    const direct=!key || (intent && !intent.subject && intent.locations.length===1) ||
+    const direct=!key || (score!==undefined && (!intent?.subject || intent.rain || travelText(place.name).startsWith(intent.subject+' ') || place.aliases?.some(a=>travelText(a)===intent.subject))) || (intent && !intent.subject && intent.locations.length===1) ||
       (intent && !!intent.subject && [place.name,...place.aliases??[]].some(name=>travelText(name)===intent.subject)) ||
       matchesSearch(query!,...names,place.name+' '+place.destination,place.category+' '+place.destination,
       place.destination+' '+place.category,...includeNotes?[place.category,place.region]:[]);
@@ -226,5 +264,5 @@ export function placeDetail(place: Place): z.infer<typeof detailSchema> {
   const notes=notesFor(place.id);
   const gallery=process.env.TRIPMATE_PLACE_GALLERY==='off'?[]:placeGallery(place.id,editionEnabled()).filter(image=>!editionEnabled() || !image.noteId ||
     notes.some(n=>n.id===image.noteId && n.photoSrc===image.src));
-  return { ...place,gallery,lead:leads.get(place.id),notes,sameArea };
+  return { ...place,gallery,lead:leads.get(place.id)??pinLeads.get(place.id),notes,sameArea };
 }

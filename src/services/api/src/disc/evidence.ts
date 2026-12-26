@@ -133,12 +133,18 @@ const subjectWords:Record<string,RegExp>={
   food:/\b(mon an|dac san|bua trua|cao lau|banh can|am thuc)\b/,
   cafe:/\b(cafe|ca phe)\b/,transport:/\b(tau|thuyen|xe lua|ga tau)\b/,
 };
+// Abstain on an ambiguous scene. A frame may still have usable text
+// or a commercial risk signal, neither of which requires a scene label.
+export function reliableScene(photo?:Photo){
+  const s=photo?.semantic;
+  return s && s.confidence>=.25 && s.scene!=='other'?s:undefined;
+}
 export function pictures(photos:Photo[],locked=false,caption=''){
   const unique:Photo[]=[];
   for(const photo of photos)if(!unique.some(p=>distance(p.hash,photo.hash)<=4))unique.push(photo);
   const rows=unique.map(p=>{
     const frame=clamp(.45*p.clarity+.35*p.light+.20*p.shape);
-    const subject=p.semantic?.travel;
+    const subject=reliableScene(p)?.travel;
     return {p,frame,score:subject===undefined?frame*.45:subject*(.7+frame*.3)};
   });
   const best=[...rows].sort((a,b)=>b.score-a.score);
@@ -149,7 +155,7 @@ export function pictures(photos:Photo[],locked=false,caption=''){
     return !!scene && scene.confidence>=.35 && scene.travel>=.65 && scene.commercial<.5 &&
       row.score>=best[0].score-.08 && subjectWords[scene.scene]?.test(words);
   })??best[0];
-  const known=rows.filter(r=>r.p.semantic);
+  const known=rows.filter(r=>reliableScene(r.p));
   const scenes=new Set(known.filter(r=>r.score>=.45).map(r=>r.p.semantic!.scene));
   const score=top.length?(.4*top[0].score+.25*top.reduce((s,r)=>s+r.score,0)/top.length+
     .20*rows.filter(r=>r.score>=.45).length/rows.length+(rows.length>1?.15*scenes.size/rows.length:0))/
@@ -161,7 +167,8 @@ export function analyse(input:Input){
   const text=language(input.body);
   const album=pictures(input.photos,input.locked,input.body);
   const focus=album.selected;
-  const scene=focus?.p.semantic;
+  const raw=focus?.p.semantic;
+  const scene=reliableScene(focus?.p);
   const resolved=input.places.flatMap(id=>catalog.get(id)??[]);
   const areas=[...new Set(resolved.map(p=>p.destination))];
   const locality=!!resolved.length;
@@ -185,7 +192,7 @@ export function analyse(input:Input){
   const inspiration=Math.max(usable?focus!.score:0,text.activity?.8:text.topics.length?.55:0);
   const source=input.sourceVerified?1:locality?.65:.25;
   const frame=focus?.frame??0;
-  const risk=Math.max(text.spam,scene?.commercial??0);
+  const risk=Math.max(text.spam,raw?.commercial??0);
   const caution=input.caution||text.warning;
   const type=input.kind==='guide'?'guide':input.kind==='place'?'place':caution?'notice':input.sequence?'collection':
     input.review?'review':input.photos.length && text.travel<.55?'photo':'story';
@@ -201,6 +208,7 @@ export function analyse(input:Input){
   const q=Math.round(Object.values(quality).reduce((a,b)=>a+b,0));
   const expired=input.expires!==undefined && input.expires<=(input.now??Date.now());
   const reasons:string[]=[];
+  if(raw && !scene)reasons.push('uncertain-scene');
   if(conflict)reasons.push('place-conflict');
   if(text.commerce||risk>=.5)reasons.push('commercial-review');
   if(text.stuffing)reasons.push('repetition');
@@ -221,11 +229,11 @@ export function analyse(input:Input){
     practicalValue:label(practical,'text'),visualAppeal:label(visual,'scene+frame'),inspiration:label(inspiration,'text+scene'),
     personalFocus:label(scene?.personal??(text.personal?.8:null),'expression'),
     originality:label(null,'unknown'),sourceConfidence:label(source,'catalog'),
-    commercialIntent:label(text.commerce?1:scene?.commercial??null,'text+scene'),spamRisk:label(risk,'patterns'),
+    commercialIntent:label(text.commerce?1:raw?.commercial??null,'text+scene'),spamRisk:label(risk,'patterns'),
     placeConsistency:label(conflict?0:locality?place:null,'catalog+scene'),confidence:label(confidence,'coverage'),
   };
   return {version:algorithm,languageVersion,state,q,featured:state==='featured',quality,labels,confidence,consistency,type,reasons,
     topics:themes([input.body,...resolved.map(p=>p.category),...album.scenes.map(s=>s==='scenic-person'?'nature':s)].join(' ')),areas,
     evidence:{times:text.times,prices:text.prices,mentioned:text.mentioned},
-    cover:focus?.p.id??null,hash:focus?.p.hash??null,model:scene?.model??null,unique:album.count};
+    cover:focus?.p.id??null,hash:focus?.p.hash??null,model:raw?.model??null,unique:album.count};
 }

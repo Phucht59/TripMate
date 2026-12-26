@@ -14,6 +14,8 @@ import {type EditorialPhoto,PlaceShortcuts,PlaceChapters, PlacePhoto, revealChap
 import {StoryReader, StoryLink, useStory} from './PlaceStory';
 export {StandaloneStory} from './PlaceStory';
 import './place-reader.css';
+import './travel-search.css';
+import {ComparePlaces,MapCredits} from './ComparePlaces';
 import {ReportPost} from './FeedSafety';
 import {OfferPlace} from './PlaceOffers';
 import { useFeedVisibilitySignal } from '@/lib/feedVisibility';
@@ -201,7 +203,7 @@ export function ExplorePage() {
   const area=filter==='Tất cả'||filter==='Địa điểm'?bounds:undefined;
   const filterCount = [draft.destination, interest, budget,area].filter(Boolean).length;
   useEffect(() => {
-    const timer = window.setTimeout(() => setQuery(draft.query.trim()), 240);
+    const timer = window.setTimeout(() => setQuery(draft.query.trim()), draft.query.trim().length>=4?155:240);
     return () => window.clearTimeout(timer);
   }, [draft.query]);
   const depthKey = JSON.stringify([filter, draft.interest, budget, query, draft.destination]);
@@ -270,6 +272,7 @@ export function ExplorePage() {
     if (hidden || result.loading || guides.loading || posts.loading || result.error || guides.error || posts.error) return;
     set('exploreDepth', { key: depthKey, places: result.depth, guides: guides.depth, posts: posts.depth });
   }, [hidden, depthKey, result.depth, guides.depth, posts.depth, result.loading, guides.loading, posts.loading, result.error, guides.error, posts.error, set]);
+  const [typing,setTyping]=useState(false);
   const searching = Boolean(query || draft.destination || interest || budget);
   const settling = draft.query.trim() !== query;
   const matchingGuides = (dynamic?stream.items.flatMap(c=>c.kind==='guide'?[c.value]:[]):guides.items).filter(guide => {
@@ -503,6 +506,12 @@ export function ExplorePage() {
       <div className="tm-explore-search">
         <label className="tm-search-field"><Search size={20} aria-hidden="true" />
           <input type="search" spellCheck={false} aria-label={t("Tìm kiếm trên TripMate")} placeholder={filter === 'Bài viết' ? t("Tìm trong bài viết…") : filter === 'Cẩm nang' ? t("Tìm cẩm nang…") : filter === 'Tất cả' ? t(wide && !mapOpen?'Tìm điểm đến, món ăn, trải nghiệm':'Tìm nơi, món ăn…') : t("Tìm địa điểm…")} maxLength={100}
+            enterKeyHint="search" autoComplete="off" onFocus={()=>setTyping(true)}
+            onBlur={event=>{if(!event.relatedTarget?.closest('.tm-search-ideas'))setTyping(false)}}
+            onKeyDown={event=>{
+              if(event.key==='Enter' && !event.nativeEvent.isComposing)event.currentTarget.blur();
+              if(event.key==='Escape' && !event.currentTarget.value)event.currentTarget.blur();
+            }}
             value={draft.query} onPaste={event=>{if(interceptLink(event.clipboardData.getData('text/plain')))event.preventDefault();}}
             onChange={event=>{if(!interceptLink(event.target.value)){previewPin(undefined);changeFilter({query:event.target.value});}}} />
         </label>
@@ -597,6 +606,13 @@ export function ExplorePage() {
           {t('Xóa mọi bộ lọc')}
         </button>}
       </div>
+      {typing && !draft.query && filter==='Tất cả' && !interest && !mapOpen && !draft.destination && !choicesBlocked && !hidden &&
+        <div className="tm-search-ideas" role="group" aria-label={t('Thử tìm')}
+          onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setTyping(false)}}>
+          {['Cà phê ven hồ Đà Lạt','Đà Nẵng 2 ngày','Bún bò Huế','Mưa ở Hội An'].map(q=>
+            <button key={q} type="button" onMouseDown={e=>e.preventDefault()}
+              onClick={()=>{setTyping(false);changeFilter({query:q})}}><Search size={15} aria-hidden="true"/>{q}</button>)}
+        </div>}
       {!mapOpen && !choicesBlocked && (filter==='Tất cả' || filter==='Địa điểm') && !dynamic && <DataSuggestions query={draft.query}/>}
       {preferencesFailed && <section className="tm-choice-outage">
         <p role="alert">{t(catalogOnly?'Đang xem địa điểm, kể cả chủ đề đã ẩn.':'Chưa tải được tùy chọn Khám phá. Danh sách tạm có thể hiện chủ đề bạn đã ẩn.')}</p>
@@ -622,14 +638,14 @@ export function ExplorePage() {
           aria-label={t('Bỏ điều kiện')+' · '+label}
           onClick={()=>changeFilter({query:remove})}>{kind==='area' && <MapPin size={15}/>}{label} ×</button>)}
         {intent.locations.length>1 ? <p>{t('Chọn một khu vực để tìm đúng trải nghiệm.')}</p> :
-        intent.near ? <p>{t('Chưa có khoảng cách đường đi từ điểm này. Bỏ điều kiện gần để xem thêm gợi ý.')}</p> :
-        intent.rain ? <p>{t(showSample?'Đây là gợi ý trong nhà. Hãy kiểm tra thời tiết trước khi đi.':'Chưa có thông tin xác nhận nơi phù hợp khi mưa. Bạn có thể bỏ điều kiện thời tiết.')}</p> :
+        intent.near ? <p>{t(ranked.length?'Trong 2 km tính từ ghim, theo đường thẳng.':'Chưa có khoảng cách đường đi từ điểm này. Bỏ điều kiện gần để xem thêm gợi ý.')}</p> :
+        intent.rain ? <p>{t(showSample || ranked.length?'Đây là gợi ý trong nhà. Hãy kiểm tra thời tiết trước khi đi.':'Chưa có thông tin xác nhận nơi phù hợp khi mưa. Bạn có thể bỏ điều kiện thời tiết.')}</p> :
         intent.perPerson ? <p>{t('Cẩm nang ghi chi phí cả chuyến. Chưa đủ dữ liệu để tính cho mỗi người.')}</p> :
         intent.max!==undefined ? <p>{t('Chỉ xét cẩm nang có mức chi cả chuyến được khai báo bằng VND.')}</p> :
         intent.days!==undefined && <p>{t('Đối chiếu số ngày trong lịch mẫu. Số đêm và chỗ ở cần kiểm tra riêng.')}</p>}
       </div>}
       {showSample && !choicesBlocked && !choices.query.loading &&
-        <SampleCard sample={sample} budget={intent.max!==undefined}/>}
+        <SampleCard sample={sample} budget={intent.max}/>}
       {dynamic && !hidden && !choicesBlocked && <>
         {undo && <div className="tm-actions tm-disc-refresh" role="status">
           <span>{t('Đã cập nhật gợi ý')}</span>
@@ -648,12 +664,15 @@ export function ExplorePage() {
         (scoped.length>0 || localGuides.length>0 || localPosts.length>0) &&
         (result.loading || guides.loading || posts.loading || (searching && places.loading)) &&
         <small role="status" className="tm-muted">{t('Đang tìm thêm kết quả…')}</small>}
+      {searching && !dynamic && !settling && !hidden && !choicesBlocked && !choices.query.loading &&
+        <ComparePlaces key={query} places={scoped} focus={focusPlace} add={signedIn?planPin:undefined}/>}
       {hidden || choicesBlocked ? null : settling || choices.query.loading || ((result.loading || guides.loading || posts.loading || (searching && places.loading)) &&
           (dynamic || (!scoped.length && !localGuides.length && !localPosts.length)))
         ? <div className="tm-discovery-wait" aria-label={t("Đang tải…")} role="status">{Array.from({length:10},(_,i)=><span key={i}/>)}</div>
         : <DiscoveryGrid suggestions={dynamic?stream.items.filter(c=>c.kind==='post'?localPosts.includes(c.value):
             c.kind==='guide'?localGuides.includes(c.value):scoped.includes(c.value)):undefined} explain={c=>explain(c.display)} reasons={reasons} places={scoped} guides={localGuides} posts={localPosts} pin={mapOpen ? selectedPin : undefined}
             focusPin={focusPlace} add={signedIn ? planPin : undefined} searching={!!area || searching || mapOpen || filter!=='Tất cả'} query={query} reloadPosts={posts.refresh}/>}
+      {!hidden && !choicesBlocked && !settling && ranked.some(p=>p.id.startsWith("vn-")) && <MapCredits/>}
       {filter !== 'Cẩm nang' && filter !== 'Bài viết' && <section className="tm-stack">
         <Message error={result.error} retry={result.refresh} />
         {!area && result.data && !settling && !matches.length && !result.cursor && <DestinationMatches query={interest || intentSearch ? '' : query} area={draft.destination} fallback={
@@ -909,7 +928,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const names=useCatalog<CatalogPlace>(editions.some(guide=>guide.itinerary.some(day=>day.placeIds.includes(placeId) && !day.stops?.length)));
   const dayNames=new Map(names.data?.items.map(item=>[item.id,item.name]));
   const related=!state?.nearbyId && !!place.data?.sameArea?.length;
-  const photo=place.data?.photo!==failedPhoto?place.data?.photo:undefined;
+  const drawing=place.data?.photo?.startsWith('/assets/pins/');
+  const photo=!drawing && place.data?.photo!==failedPhoto?place.data?.photo:undefined;
   const photos:EditorialPhoto[]=place.data?[
     ...photo?[{id:'main',src:photo,thumb:photo.replace('.webp','-thumb.webp'),caption:place.data.name,credit:place.data.photoCredit,scope:'here' as const}]:[],
     ...(place.data.gallery??[]),
@@ -995,6 +1015,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
         <div id="intro" tabIndex={-1}>
           {storyId ? <StoryReader source={story} album={photos.length?openAlbum:undefined} key={storyId} postId={storyId} photoId={params.get('photo')??undefined} place={place.data}/> :
           <div className="tm-place-intro">
+            {drawing && <figure className="tm-pin-banner"><img src={place.data.photo} alt=""/>
+              <figcaption>{t('Minh họa')} · {t(place.data.category)}</figcaption></figure>}
             {current && <figure className="tm-place-hero">
               <button className="tm-photo-launch" aria-label={albumAction+' · '+place.data.name} type="button" onClick={()=>{choose(current.id);openAlbum()}}>
                 <img src={current.src} alt={current.caption} fetchPriority="high" onLoad={event=>enterCover(event.currentTarget)} onError={()=>current.id==='main'?setFailedPhoto(current.src):setCoverId('main')}/>
@@ -1226,6 +1248,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
             {place.data.visitorSource && <a className="tm-inline-action" href={place.data.visitorSource} target="_blank" rel="noopener noreferrer">
               {t('Nguồn thông tin tham quan')}{place.data.checkedAt && ' · '+place.data.checkedAt.split('-').reverse().join('/')} ↗</a>}
             {hasMap && coords && <div className="tm-actions">
+              {drawing && <MapCredits/>}
               {place.data.coordinatesSource && <a href={place.data.coordinatesSource} target="_blank" rel="noopener noreferrer">
                 {t('Nguồn tọa độ')} · {coords.join(', ')} ↗</a>}
               <a className="tm-inline-action" target="_blank" rel="noopener noreferrer" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(place.data.name+' '+place.data.destination)}>

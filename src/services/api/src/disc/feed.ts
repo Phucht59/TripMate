@@ -152,7 +152,7 @@ export function editorial(input:Input){
   const places=discoverPlaces(input.query,input.destination,true);
   const rows=new Map(places.map(p=>[p.id,p]));
   if(editionEnabled() && !input.query && !input.surface){
-    for(const place of places)for(const match of notesFor(place.id)){
+    for(const place of places)if(!place.id.startsWith('vn-'))for(const match of notesFor(place.id)){
       if(!match.revision || !match.idea)continue;
       const {id,name,destination,region,category}=place;
       const credit=match.photoSrc?placeGallery(id,true).find(photo=>photo.src===match.photoSrc && photo.noteId===match.id)?.credit:undefined;
@@ -171,10 +171,11 @@ export function venue(p:z.infer<typeof discoverySchema>,key=p.id):Candidate{
       topics:[p.match.topic],quality:60+(n.photoSrc?22:0)+(n.idea?8:0)+(n.options?5:0),
       createdAt:0,image:n.photoSrc,place:p.id,description:n.subject};
   }
+  const photo=p.photo?.startsWith('/assets/pins/')?undefined:p.photo;
   const topics=themes([p.name,p.category,p.feature?.topic,p.feature?.subject,p.lead].join(' '));
   return {kind:'place',id:p.id,type:p.match?'blog':p.category==='Ẩm thực'?'food':'place',area:p.destination,
-    topics,quality:35+(p.photo?20:0)+(p.lead?15:0)+(p.feature?15:0)+(p.checkedAt?10:0)+(p.coordinates?5:0),
-    createdAt:0,image:p.photo??undefined,place:p.id,description:p.category+' ở '+p.destination};
+    topics,quality:35+(photo?20:0)+(p.lead?15:0)+(p.feature?15:0)+(p.checkedAt?10:0)+(p.coordinates?5:0),
+    createdAt:0,image:photo,place:p.id,description:p.category+' ở '+p.destination};
 }
 export function venueTopics(id:string){
   const row=editorial({session:''}).get(id);

@@ -71,7 +71,10 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
   // existing covers only, without borrowing images or reordering after scoring.
   const pace=rerank && !areaIntent && remaining.length>=2*width &&
     remaining.some(e=>e.item.kind==='place' && e.item.id.includes('__'));
-  const photoShare=pace?new Set(remaining.flatMap(e=>e.item.image?[e.item.image]:[])).size/remaining.length:0;
+  // Distribute real photos across the first four pages even when many
+  // map-only pins are available. A topic illustration isn't a venue photo.
+  const photoCount=pace?new Set(remaining.flatMap(e=>e.item.image?[e.item.image]:[])).size:0;
+  const photoShare=photoCount?Math.min(1,photoCount/Math.min(remaining.length,4*width)):0;
   let photosShown=0;
   const output:(typeof eligible[number]&{adjusted:number})[]=[];
   const seen=new Set<string>(),counts=new Map<string,number>();
@@ -92,9 +95,9 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
     const key=last && keys.get(last);
     const n=output.length%width;
     const cursor=output.length%5;
-    const preferenceGap=preferred && (counts.get('preferred')??0)<Math.ceil((n+1)*.55);
+    const preferenceGap=preferred && (counts.get('preferred')??0)<Math.ceil((n+1)*.60);
     const ahead=photosShown>Math.ceil(output.length*photoShare);
-    const behind=photosShown<Math.ceil(output.length*photoShare);
+    const behind=photosShown<Math.ceil((output.length+1)*photoShare);
     let best=-Infinity,index=-1;
     for(let i=0;i<remaining.length;i++){
       const entry=remaining[i];
@@ -128,10 +131,14 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
       const reserve=wanted && preferenceGap && !adjacent && !crowded && !repeatedOrigin &&
         (!entry.author || (counts.get(entry.author)??0)<Math.max(2,Math.ceil(width*.2))) &&
         (!entry.place || (counts.get(entry.place)??0)<Math.max(3,Math.ceil(width*.2)));
+      // When a preference has few authors, allow strong matches from
+      // underrepresented venues without relaxing the page cap for one creator.
+      const fit=wanted && !adjacent && !repeatedOrigin && !crowded;
+      const qualityLift=preferred && a.quality>60 && !adjacent ? .003*(a.quality-60):0;
       const spread=rerank?((authorFull && !reserve?2.8:0)+(placeFull && !reserve?2.7:0)+(repeatedOrigin?.8:0)+
-        (repeats?2:0)-(reserve?.22:0)-(n<10 && !counts.has(entry.kind)?.14:0)-(n<10 && entry.topic && !counts.has(entry.topic)?.10:0)
+        (repeats?2:0)-(reserve?.29:fit?.065:0)-qualityLift-(n<10 && !counts.has(entry.kind)?.14:0)-(n<10 && entry.topic && !counts.has(entry.topic)?.10:0)
         -(!areaIntent && entry.place && !counts.has(entry.place) && n>0?.065:0)):0;
-      const pacing=photoShare && a.image?(ahead && !row.affinity?-.23:behind?.09:0):0;
+      const pacing=photoShare && a.image?(ahead && !row.affinity?-.25:behind?.23:0):0;
       const adjusted=row.score+pacing-spread-config.diversity*penalty-(overflow?.14:0)-(adjacent?.55:0)-(crowded?.5:0)+
         (bonus?.08:0)+entry.jitter;
       if(adjusted>best){best=adjusted;index=i}

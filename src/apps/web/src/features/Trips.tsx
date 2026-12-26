@@ -387,7 +387,7 @@ function TripForm({ source }: { source?: RouteSource }) {
       if(error)throw new Error(t(error));
     }
     const parsed = tripCreate.safeParse({
-      agenda:selectedSample?selectedSample.stops.map(([day,time,minutes,title],i)=>({day,time,minutes,...(i?{title}:{})})):activeAgenda?.slots,
+      agenda:selectedSample?selectedSample.stops.map(([day,time,minutes,title,placeId],i)=>({day,time,minutes,...(i?{title,placeId}:{})})):activeAgenda?.slots,
       title: title?.trim() || city.trim(), destination: form.get('destination'), timezone: form.get('timezone'),
       startDate: undated ? null : form.get('startDate') || null, endDate: undated ? null : form.get('endDate') || form.get('startDate'),
       placeOrigin: includeFirst && mode==='blank' && firstStop ? state?.placeOrigin : undefined,
@@ -485,7 +485,7 @@ function TripForm({ source }: { source?: RouteSource }) {
           {sample && <section className="tm-sample-create">
             <label className="tm-check-row"><input type="checkbox" checked={!!selectedSample} disabled={undated || city.trim()!==sample.city} onChange={e=>applySample(e.target.checked)}/>
               {t('Dùng lịch mẫu')} · {sample.name}</label>
-            {selectedSample?<><SampleTimeline sample={sample}/><small>{t('Các điểm chưa có ghim cần chọn vị trí trước khi dẫn đường.')}</small></>:
+            {selectedSample?<><SampleTimeline sample={sample}/><small>{t(sample.stops.some(s=>!s[4])?'Các điểm chưa có ghim cần chọn vị trí trước khi dẫn đường.':'Mỗi điểm đã có ghim. Kiểm tra đường đi trước khi khởi hành.')}</small></>:
               <small>{t('Lịch mẫu chỉ áp dụng khi có ngày và đúng điểm đến.')}</small>}
           </section>}
           {tooShort && <small role="alert">{t('Chọn đủ số ngày cho lịch mẫu')} · {sampleDays} {t('ngày')}</small>}
@@ -1108,6 +1108,25 @@ export function TodayPage() {
 
       {plan && focus && <div className="tm-today-layout" data-phase={focus}>
         <div className="tm-stack">
+          {checked && <>
+            <div role="status" className="tm-checkin-receipt">
+              <strong>{t('Vừa đánh dấu đã ghé')} · {receipt.title}</strong>
+              <button type="button" className="tm-inline-action" disabled={undo.pending || check.pending}
+                onClick={async event=>{
+                  const button = event.currentTarget;
+                  const keyboard = event.detail === 0 && button === document.activeElement;
+                  if (!await undo.run(undefined)) return;
+                  if (keyboard && button.isConnected && (document.activeElement === button || document.activeElement === document.body))
+                    undoReturn.current = { trip: plan.trip.id, date: today, stop: receipt.stopId };
+                  attempts.current.delete(JSON.stringify([plan.trip.id,receipt.stopId,plan.trip.revision]));
+                  setReceipt(current=>current === receipt ? undefined : current);
+                  personal.refresh();
+                }}>{t('Hoàn tác')}</button>
+              <Link to={`/trips/${plan.trip.id}/memories`}>{t("Mở kỷ niệm")}</Link>
+              {next && <span>{t('Đang xem')} · {next.title}</span>}
+            </div>
+            <Message error={undo.error}/>
+          </>}
           <article ref={hero} tabIndex={-1} aria-labelledby="today-stop" data-pinned={!!(next && destination && !place)}
             className={active ? 'tm-on-route' : place ? 'tm-today-hero' : 'tm-card tm-stack'} data-today-backdrop>
             {place && !active && <img src={place.photo} alt="" />}
@@ -1239,25 +1258,6 @@ export function TodayPage() {
           </div>}
           <TodayFocus key={plan.trip.id+focus} plan={plan} clock={clock} stage={focus}
             destination={destination||searchName||undefined} stop={active?next:preview[0]} missing={plan.activities.filter(row=>row.date && !hasCoordinates(row.coordinates) && !row.placeId)} budget={finances.data?.budget}/>
-          {checked && <>
-            <div role="status" className="tm-checkin-receipt">
-              <strong>{t('Vừa đánh dấu đã ghé')} · {receipt.title}</strong>
-              <button type="button" className="tm-inline-action" disabled={undo.pending || check.pending}
-                onClick={async event=>{
-                  const button = event.currentTarget;
-                  const keyboard = event.detail === 0 && button === document.activeElement;
-                  if (!await undo.run(undefined)) return;
-                  if (keyboard && button.isConnected && (document.activeElement === button || document.activeElement === document.body))
-                    undoReturn.current = { trip: plan.trip.id, date: today, stop: receipt.stopId };
-                  attempts.current.delete(JSON.stringify([plan.trip.id,receipt.stopId,plan.trip.revision]));
-                  setReceipt(current=>current === receipt ? undefined : current);
-                  personal.refresh();
-                }}>{t('Hoàn tác')}</button>
-              <Link to={`/trips/${plan.trip.id}/memories`}>{t("Mở kỷ niệm")}</Link>
-              {next && <span>{t('Đang xem')} · {next.title}</span>}
-            </div>
-            <Message error={undo.error}/>
-          </>}
           {!!changes.length && <details className="tm-today-history" key={plan.trip.id}>
             <summary>{t('Thay đổi trong lịch hôm nay')} ({changes.length})</summary>
             {changes.map(stop=><Link key={stop.id} className="tm-today-change" to={'/trips/'+plan.trip.id+'/planner?stop='+stop.id}>

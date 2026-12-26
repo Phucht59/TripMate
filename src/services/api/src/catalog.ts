@@ -1,5 +1,6 @@
 import { z } from '@hono/zod-openapi';
 import { entityId } from '@tripmate/api-contract';
+import {localPlaces} from './landmarks.ts';
 import { ApiError } from './http.ts';
 
 export const placeSchema = z.object({
@@ -50,11 +51,12 @@ const places: Place[] = [
     photoCredit: { title: 'Ngọ Môn · Huế (2024)', url: 'https://commons.wikimedia.org/wiki/File:Hu%E1%BA%BF_%282024%29_-_Meridian_Gate_-_Ng%E1%BB%8D_M%C3%B4n_%28Ho%C3%A0ng_th%C3%A0nh_Hu%E1%BA%BF%29_-_img_01.jpg', license: 'CC BY 4.0', author: 'Chainwit.' },
     coordinates: [16.46972,107.57778], coordinatesSource: 'https://en.wikipedia.org/wiki/Imperial_City_of_Hu%E1%BA%BF',
     hours: null, admission: null, checkedAt: null },
-  { id: 'thien-mu', name: 'Chùa Thiên Mụ', destination: 'Huế', region: 'Miền Trung', category: 'Văn hóa',
+  { id: 'thien-mu', aliases:['miễn phí'], name: 'Chùa Thiên Mụ', destination: 'Huế', region: 'Miền Trung', category: 'Văn hóa',
     photo: '/assets/catalog/thien-mu.webp',
     photoCredit: { title: 'Hue ThienMuPagoda', url: 'https://commons.wikimedia.org/wiki/File:Hue_ThienMuPagoda.JPG', license: 'CC BY-SA 1.0', author: 'Daniel6651' },
     coordinates: [16.453599,107.544812], coordinatesSource: 'https://en.wikipedia.org/wiki/Thi%C3%AAn_M%E1%BB%A5_Pagoda',
-    hours: null, admission: null, checkedAt: null },
+    hours: null, admission: 'Miễn phí tham quan chùa', admissionRangeVnd:[0,0], checkedAt: null,
+    visitorSource:'https://vinwonders.com/vi/wonderpedia/news/tham-quan-chua-thien-mu-hue/' },
   { id: 'hoa-lo', aliases: ['Hoa Lo Prison'], name: 'Di tích Nhà tù Hỏa Lò', destination: 'Hà Nội', region: 'Miền Bắc', category: 'Văn hóa',
     photo: '/assets/catalog/hoa-lo.webp',
     photoCredit: { title: 'Hỏa Lò Prison', url: 'https://commons.wikimedia.org/wiki/File:H%E1%BB%8Fa_L%C3%B2_Prison.jpg',
@@ -118,7 +120,9 @@ const pilot: Place[] = [
 // Keep IDs resolvable for existing plans and saves when the pilot is taken out of discovery.
 export const pilotAvailable = process.env.TRIPMATE_PILOT_PLACES === 'on' ||
   (process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation' && !!process.env.FIRESTORE_EMULATOR_HOST);
-export const catalog = new Map((pilotAvailable ? [...places,...pilot] : places).map(place => [place.id, place]));
+const entries=[...places,...(pilotAvailable?pilot:[]),...localPlaces];
+export const catalog = new Map(entries.map(place => [place.id, place]));
+if(catalog.size!==entries.length)throw Error('Duplicate TripMate place ID');
 export function discoverable(place: Place) {
   return process.env.TRIPMATE_PILOT_PLACES !== 'off' || !pilot.some(p=>p.id===place.id);
 }
