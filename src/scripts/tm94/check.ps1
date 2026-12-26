@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([ValidateSet('baseline','reliability','today','navigation','discovery','trips','admin')][string]$Suite='reliability')
+param([ValidateSet('baseline','community','reliability','today','navigation','discovery','trips','admin')][string]$Suite='reliability')
 $ErrorActionPreference='Stop'
 $env:TRIPMATE_TM94=$Suite
 $env:TRIPMATE_NEXT='disc'
