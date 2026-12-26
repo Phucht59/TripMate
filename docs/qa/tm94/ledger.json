@@ -2169,20 +2169,26 @@
   "action": "Ưu tiên hỏi xử lý việc quá giờ, cho xem phần còn lại ngày hoặc sáng mai.",
   "accept": "Tại 19 giờ với việc 08:00 chưa xử lý và 09:15 đã ghé, hiển thị lựa chọn xử lý việc cũ và việc kế tiếp hoặc ngày mai. Không tự hoàn tất hay bỏ qua.",
   "route": "/today",
-  "area": "Trips, TodayFocus, Preparation, TripReminders",
+  "area": "Hôm nay · Việc đã qua giờ",
   "api": "trips, trips/{tripId}/private, trips/{tripId}/preparation",
   "data": "Lịch, thay đổi, lượt ghé, nhắc việc",
   "roles": "Chủ, đồng hành, chỉ xem theo quyền",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Lúc 19:00 còn bữa sáng 08:00, 09:15 đã ghé và tàu 07:00 mai. Không tự ghi thay đổi.",
   "repro": "Tại 19 giờ với việc 08:00 chưa xử lý và 09:15 đã ghé, hiển thị lựa chọn xử lý việc cũ và việc kế tiếp hoặc ngày mai. Không tự hoàn tất hay bỏ qua.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cần xử lý việc cũ trước khi xem việc tiếp theo.",
+  "changes": [
+    "Nêu rõ việc quá giờ, cho bỏ qua riêng và đi đến kế hoạch kế tiếp."
+  ],
+  "test": "scripts/tm94/now.mjs · TM-070",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite now",
+  "evidence": [
+    "today/now.json",
+    "today/now-evening-1440.png",
+    "today/now-evening-390.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "e1bc431a"
 },{
   "id": "TM-071",
   "name": "Hoàn tất và Đã đến",
@@ -2193,20 +2199,26 @@
   "action": "Ghi rõ ai thấy Đã đến trước khi bấm. Chưa thay đổi trạng thái.",
   "accept": "So hai tài khoản trước và sau Đã đến, Hoàn tất, hoàn tác. Ghi rõ người thấy và thời hạn trước khi chia sẻ. Không xin vị trí chỉ để hoàn tất kỷ niệm.",
   "route": "/today",
-  "area": "Trips, TodayFocus, Preparation, TripReminders",
+  "area": "Đã đến và hoàn tất",
   "api": "trips, trips/{tripId}/private, trips/{tripId}/preparation",
   "data": "Lịch, thay đổi, lượt ghé, nhắc việc",
   "roles": "Chủ, đồng hành, chỉ xem theo quyền",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Số kỷ niệm khi hoàn tất và hoàn tác hai lần là 1 → 2 → 1 → 2 → 1. Tài khoản khác vẫn 0. Không xin vị trí.",
   "repro": "So hai tài khoản trước và sau Đã đến, Hoàn tất, hoàn tác. Ghi rõ người thấy và thời hạn trước khi chia sẻ. Không xin vị trí chỉ để hoàn tất kỷ niệm.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Mã thao tác cũ có thể dùng lại sau hoàn tác. Chưa rõ thời hạn trạng thái.",
+  "changes": [
+    "Kết thúc mã sau xác nhận, giữ để thử lại khi mất phản hồi. Báo phạm vi cá nhân và thời hạn trước khi bấm."
+  ],
+  "test": "scripts/tm94/now.mjs · TM-071",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite now",
+  "evidence": [
+    "today/now.json",
+    "today/now-arrived.png",
+    "today/now-completed.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "e1bc431a"
 },{
   "id": "TM-072",
   "name": "Lịch hôm nay",
@@ -2217,20 +2229,26 @@
   "action": "Giữ phạm vi cá nhân và nhóm riêng biệt.",
   "accept": "A bỏ qua, B vẫn giữ lịch, không phát thay đổi chung. Khi tải thất bại hiện dữ liệu gần nhất cùng dấu thời gian, không cập nhật mốc thành công giả.",
   "route": "/today",
-  "area": "Trips, TodayFocus, Preparation, TripReminders",
+  "area": "Lịch gần nhất",
   "api": "trips, trips/{tripId}/private, trips/{tripId}/preparation",
   "data": "Lịch, thay đổi, lượt ghé, nhắc việc",
   "roles": "Chủ, đồng hành, chỉ xem theo quyền",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Bỏ qua không đổi lịch thành viên khác hoặc tạo nhắc chung. Lỗi 503 vẫn hiện bản 19:00, chỉ cập nhật lúc 19:07 khi đọc thành công. Từ chối 403 xóa bản lưu.",
   "repro": "A bỏ qua, B vẫn giữ lịch, không phát thay đổi chung. Khi tải thất bại hiện dữ liệu gần nhất cùng dấu thời gian, không cập nhật mốc thành công giả.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Khi lỗi tạm thời không còn dữ liệu để tra cứu.",
+  "changes": [
+    "Giữ bản chỉ đọc tối thiểu trong phiên, gắn người và chuyến, không giữ ghi chú. Theo dõi quyền cả lúc lỗi."
+  ],
+  "test": "scripts/tm94/now.mjs · TM-072",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite now",
+  "evidence": [
+    "today/now.json",
+    "today/now-skipped.png",
+    "today/now-last.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "e1bc431a"
 },{
   "id": "TM-073",
   "name": "Mấy giờ nên đi?",
@@ -2241,20 +2259,25 @@
   "action": "Chưa cấp vị trí. Cho phép đường đi thủ công là hợp lý.",
   "accept": "Nhập phút thủ công, từ chối vị trí, thử sát nửa đêm. Giờ gợi ý đúng múi giờ và không sửa lịch. Không gửi điểm xuất phát cho đối tác trước thao tác chủ động đã giải thích.",
   "route": "/today",
-  "area": "Trips, TodayFocus, Preparation, TripReminders",
+  "area": "Giờ khởi hành",
   "api": "trips, trips/{tripId}/private, trips/{tripId}/preparation",
   "data": "Lịch, thay đổi, lượt ghé, nhắc việc",
   "roles": "Chủ, đồng hành, chỉ xem theo quyền",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Đi 20 phút để đến 00:10 cần rời lúc 23:50 hôm trước. Từ chối vị trí không ngăn nhập tay. Không có yêu cầu bên ngoài hoặc thay đổi lịch.",
   "repro": "Nhập phút thủ công, từ chối vị trí, thử sát nửa đêm. Giờ gợi ý đúng múi giờ và không sửa lịch. Không gửi điểm xuất phát cho đối tác trước thao tác chủ động đã giải thích.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cần đối chiếu ngày và quyền vị trí qua biên ngày.",
+  "changes": [
+    "Thử giờ địa phương, quyền bị từ chối và theo dõi yêu cầu gửi đi."
+  ],
+  "test": "scripts/tm94/departure.mjs · TM-073",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite departure",
+  "evidence": [
+    "today/departure.json",
+    "today/departure-manual.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "e1bc431a"
 },{
   "id": "TM-074",
   "name": "Nếu trời mưa",
@@ -2265,20 +2288,26 @@
   "action": "Cung cấp một địa điểm trong nhà gần lịch, ghi nguồn khi có.",
   "accept": "Không có dự báo vẫn đọc được gợi ý trong nhà. Khi có nguồn hợp lệ hiện thời điểm cập nhật. Mở bình chọn hoặc ý tưởng không tự thay lịch chung.",
   "route": "/today",
-  "area": "Trips, TodayFocus, Preparation, TripReminders",
+  "area": "Phương án trời mưa",
   "api": "trips, trips/{tripId}/private, trips/{tripId}/preparation",
   "data": "Lịch, thay đổi, lượt ghé, nhắc việc",
   "roles": "Chủ, đồng hành, chỉ xem theo quyền",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Mất bản tin vẫn có gợi ý trong nhà. Bản hết hạn, sai ngày và sai điểm bị loại. Bản hợp lệ hiện giờ 00:04. Hai liên kết không đổi lịch.",
   "repro": "Không có dự báo vẫn đọc được gợi ý trong nhà. Khi có nguồn hợp lệ hiện thời điểm cập nhật. Mở bình chọn hoặc ý tưởng không tự thay lịch chung.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Trước đây thiếu giờ phát hành và gợi ý khi không có bản tin.",
+  "changes": [
+    "Thêm lựa chọn trong nhà cùng khu vực và giờ cập nhật theo múi giờ chuyến."
+  ],
+  "test": "scripts/tm94/departure.mjs · TM-074",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite departure",
+  "evidence": [
+    "today/departure.json",
+    "today/departure-shelter.png",
+    "today/departure-source.png"
+  ],
+  "risk": "Bản tin là nguồn mô phỏng cục bộ, không phải dự báo đang hoạt động.",
+  "commit": "e1bc431a"
 },{
   "id": "TM-075",
   "name": "Thay đổi trong lịch",
@@ -2289,20 +2318,27 @@
   "action": "Đây là thông tin có lý do quay lại rõ nhất cho nhóm.",
   "accept": "Một lần dời 08:15 → 09:15 sinh một mục lịch sử. Mở đúng hoạt động sau thông báo, đọc được giờ cũ và mới mà không phụ thuộc màu hay nét gạch.",
   "route": "/today",
-  "area": "Trips, TodayFocus, Preparation, TripReminders",
+  "area": "Thay đổi lịch",
   "api": "trips, trips/{tripId}/private, trips/{tripId}/preparation",
   "data": "Lịch, thay đổi, lượt ghé, nhắc việc",
   "roles": "Chủ, đồng hành, chỉ xem theo quyền",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "08:15 → 09:15 tăng đúng một phiên bản dù gửi trùng. Một mục lịch sử và thông báo mở trúng hoạt động.",
   "repro": "Một lần dời 08:15 → 09:15 sinh một mục lịch sử. Mở đúng hoạt động sau thông báo, đọc được giờ cũ và mới mà không phụ thuộc màu hay nét gạch.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Ý nghĩa giờ cũ và mới dựa nhiều vào trình bày.",
+  "changes": [
+    "Bổ sung nhãn và thử từ thông báo đến lịch chi tiết."
+  ],
+  "test": "scripts/tm94/now.mjs · TM-075",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite now",
+  "evidence": [
+    "today/now.json",
+    "today/now-history.png",
+    "today/now-notice.png",
+    "today/now-linked.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "e1bc431a"
 },{
   "id": "TM-076",
   "name": "Lặp Hành lý và đặt chỗ",
