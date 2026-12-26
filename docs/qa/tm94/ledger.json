@@ -296,20 +296,27 @@
   "action": "Gợi ý trả lời bằng một điểm trong album riêng do chính người dùng chọn.",
   "accept": "Mở câu hỏi và trả lời thử. Không tự đính kèm kỷ niệm. Chỉ chuyển nội dung đã chọn, xem trước rõ quyền và bỏ chọn được.",
   "route": "/community, /posts/:postId",
-  "area": "CommunityRoute, Community, PostCard, QuestionWatch",
-  "api": "community, posts, account/questions, profiles",
-  "data": "Bài, câu hỏi, liên hệ, bài đã ẩn",
+  "area": "Chuyện hôm nay · album riêng",
+  "api": "GET /v1/account/memory-places · POST /v1/community",
+  "data": "3 nhãn chỉ có id, name, destination. Nội dung đăng chỉ có 1 mã điểm và 0 ảnh.",
   "roles": "Khách, tác giả, người theo dõi",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Tự chọn 1 trong 3 điểm, gỡ, chọn lại, xem trước, sửa rồi đăng cho người theo dõi. Tài khoản khác có 0 điểm.",
   "repro": "Mở câu hỏi và trả lời thử. Không tự đính kèm kỷ niệm. Chỉ chuyển nội dung đã chọn, xem trước rõ quyền và bỏ chọn được.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Câu hỏi mở trình soạn nhưng thiếu cách chọn kỷ niệm riêng tư.",
+  "changes": [
+    "Chỉ tải nhãn địa điểm sau thao tác chọn. Gỡ được trước và sau khi xem trước."
+  ],
+  "test": "scripts/tm94/daily.mjs · TM-010",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite daily",
+  "evidence": [
+    "community/daily.json",
+    "community/daily-choose.png",
+    "community/daily-preview.png",
+    "community/daily-edit.png"
+  ],
+  "risk": "Chỉ duyệt các điểm có mã trong danh mục.",
+  "commit": "ecbd0b1f"
 },{
   "id": "TM-011",
   "name": "Xem ảnh",
