@@ -1,3 +1,5 @@
+import {useTripClock} from './useTripClock';
+import {availableTimes} from './availableTimes';
 import {VisitConsent} from './VisitConsent';
 import { relatedIdeas, visitsFor } from '@tripmate/api-contract/journey';
 import { SlotNotice } from './SlotNotice';
@@ -10,7 +12,7 @@ import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
 import { stopKey, type StopAttempt } from '@/state/stopRecovery';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Users, MapPin, Search } from 'lucide-react';
+import { Users, MapPin, Search, Clock3, CalendarPlus } from 'lucide-react';
 import { More, Message, Modal } from '@/components/tripmate/Controls';
 import { operationKey, TripMateError, useResource, useMutation, usePaged, useVisiblePages } from '@/lib/api';
 import { applyTrip, type TripResult, type TripEntry } from './journey';
@@ -125,7 +127,8 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   const changedMode = restored && schedule && Boolean(trip?.startDate) !== schedule.dated;
   const limit = trip?.startDate && (trip.automaticEnd || !trip.endDate)
     ? [lastTripDate(trip.startDate), trip.endDate ?? ''].sort()[1] : trip?.endDate;
-  const outside = trip?.startDate && day && (day < trip.startDate || !!limit && day > limit);
+  const outside = !!trip && !!day && (trip.startDate ? day < trip.startDate || !!limit && day > limit
+    : !Number.isInteger(Number(day)) || Number(day)<1 || Number(day)>maxTripDays);
   let previousDay = '';
   if (day && changedMode) {
     const dated = schedule?.dated ?? !!trip?.startDate;
@@ -137,6 +140,8 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   const matchPin=!!trip && !hidden && !previous && !proposing && !!(place.id || place.fromMap || place.idea);
   const plan = useResource<TripResult>(timed || matchPin ? '/v1/trips/'+tripId : null);
   const verified = plan.data && plan.data.role === selected?.role && plan.data.trip.revision === trip?.revision;
+  // Do not fetch a plan for speculative timing. Only use an already verified revision.
+  const mayOffer=!!(trip && verified && matchPin && !needsDay && day && !time && !changedMode && !schedule?.conflict);
   const check = timed && verified && plan.data ? inspectSlot(plan.data.activities,{
     time, date:trip.startDate ? day : null, dayIndex:trip.startDate ? null : Number(day), placeId:place.id,
   },trip.timezone) : undefined;
@@ -210,7 +215,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   }, trip ?? undefined);
   const pending = add.error instanceof TripMateError && add.error.code === 'suggestion-pending';
   if (hidden) return null;
-  return <Modal className="tm-schedule-sheet" title={t("Thêm vào chuyến đi")} sheet busy={add.pending} close={close}>
+  return <Modal className="tm-schedule-sheet tm-add-to-trip" title={t("Thêm vào chuyến đi")} sheet busy={add.pending} close={close}>
     <form className="tm-form" onKeyDown={event => {
       // Completing the date or time is not consent to change the trip.
       if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
@@ -242,10 +247,10 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
       }
     }}>
       <div className="tm-place-match">
-        {place.photo ? <img src={place.photo} alt=""/> : place.id ? <MapPin size={20} /> : null}
-        <strong>{place.name}{(place.id || place.idea) && place.destination && ' · ' + place.destination}</strong>
+        {place.photo ? <img src={place.photo} alt=""/> : place.id ? <MapPin size={20} /> : <CalendarPlus size={20}/>}
+        <strong>{place.name}{(place.id || place.idea) && place.destination && !place.name.toLocaleLowerCase().includes(place.destination.toLocaleLowerCase()) && ' · ' + place.destination}</strong>
       </div>
-      {place.idea && <p>{t('Thêm tên và nguồn gợi ý. Chưa có địa chỉ hoặc ghim. Bạn có thể chọn nơi cụ thể sau.')}</p>}
+      {place.idea && <small className="tm-idea-scope">{t('Chưa có địa chỉ hoặc ghim. Nhóm chỉ thấy tên và nguồn gợi ý.')}</small>}
       {!place.id && !place.idea && <div className="tm-actions">
         <small className="tm-muted">{point?.join(', ')??t("Điểm tự nhập · Chưa có tọa độ để chỉ đường.")}</small>
         <a className="tm-inline-action" target="_blank" rel="noreferrer"
@@ -253,20 +258,24 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
       </div>}
       {!proposing && groupTrip !== undefined && trips.data && !trips.loading && (!suggested || suggested.id === tripId) &&
         <small className="tm-muted">{suggested ? t("Bạn đang thêm vào chuyến của nhóm.") : t("Chuyến của nhóm chưa có trong danh sách có thể chỉnh sửa.")}</small>}
-      {!!eligible.length && <label>{t("Chuyến đi", 1)}<select value={tripId} onChange={event => {setReview(undefined);select(event.target.value);setDay('');setTime('');}} disabled={add.pending} required>
+      {!!eligible.length && <label>{t("Chuyến đi", 1)}<select value={tripId} onChange={event => {setReview(undefined);select(event.target.value);acknowledge('');setDay('');setTime('');}} disabled={add.pending} required>
         <option value="">{t("Chọn chuyến đi")}</option>
         {tripGroups.map((group,index)=>{
           const rows=labels.filter(row=>row.group===index && (index!==4 || past || row.item.id===tripId));
           return rows.length>0 && <optgroup key={group} label={t(group)}>
-            {rows.map(({item,label})=><option key={item.id} value={item.id}>{label}
+            {rows.map(({item,label})=><option key={item.id} value={item.id}>{item.id===tripId && !chosen?.detail?item.trip.title:label}
               {item.id!==tripId && attempts[stopKey(item.id,{...place,coordinates:point})]?' '+t('· Chưa xác nhận'):''}
-              {item.role==='COMPANION'?' '+t('· Đề xuất'):' · '+t('Chỉnh lịch')}</option>)}
+              {item.id!==tripId && (item.role==='COMPANION'?' '+t('· Đề xuất'):' · '+t('Chỉnh lịch'))}</option>)}
           </optgroup>
         })}
       </select></label>}
       {labels.some(row=>row.group===4) && <button type="button" className="tm-inline-action" aria-expanded={past}
         onClick={()=>showPast(!past)}>{t(past?'Thu gọn chuyến đã kết thúc':'Xem chuyến đã kết thúc')}</button>}
-      {chosen && <small>{chosen.item.trip.title} · {chosen.item.trip.destination} · {period(chosen.item.trip.startDate,chosen.item.trip.endDate)}<br/>{t(tripGroups[chosen.group])} · {t(roles[chosen.item.role])}</small>}
+      {chosen && <small className="tm-trip-context">
+        {chosen.item.trip.title.length>24 && <strong>{chosen.item.trip.title}</strong>}
+        <span>{chosen.item.trip.destination && chosen.item.trip.destination+' · '}{period(chosen.item.trip.startDate,chosen.item.trip.endDate)}</span>
+        <span>{t(roles[chosen.item.role])}{chosen.group===4 && ' · '+t(tripGroups[4])}</span>
+      </small>}
       {trip && !place.fromMap && place.destination && trip.destination && !sameDestination(trip.destination,place.destination) &&
         <p role="status">{t('Khác khu vực chuyến đi')} · {trip.destination}. {t('Bạn vẫn có thể thêm nếu đi nhiều nơi.')}</p>}
       {chosen?.detail && <CheckGroup key={tripId} id={tripId} role={chosen.item.role} onDenied={error => {
@@ -275,6 +284,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
         select('');
         setDay('');
         setTime('');
+        acknowledge('');
         trips.refresh();
       }}/>}
       <More cursor={trips.cursor} pending={trips.more.pending} onMore={() => void trips.more.run(undefined)} />
@@ -289,7 +299,8 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
         {proposing ? t("Nhóm sẽ nhận đề xuất địa điểm, không kèm bình luận hay tên người viết. Trưởng chuyến hoặc biên tập viên sẽ duyệt.")
           : t("Chỉ thêm địa điểm, không kèm bình luận hay tên người viết.")}
       </small>}
-      {proposing && !place.fromMap && !pending && !previous && !(fromComment && place.id) && <small className="tm-muted">{t("Nhóm chỉ nhận tên địa điểm. Trưởng chuyến hoặc người chỉnh sửa sẽ duyệt trước khi xếp lịch.")}</small>}
+      {proposing && !place.fromMap && !place.idea && !pending && !previous && !(fromComment && place.id) && <small className="tm-muted">{t("Nhóm chỉ nhận tên địa điểm. Trưởng chuyến hoặc người chỉnh sửa sẽ duyệt trước khi xếp lịch.")}</small>}
+      {proposing && place.idea && !pending && !previous && <small>{t('Trưởng chuyến hoặc biên tập viên sẽ duyệt đề xuất.')}</small>}
       {pending && <div role="status">{t("Địa điểm này đang chờ duyệt.")} <Link className="tm-inline-action" to={ideas} onClick={rememberProposal} state={{ tripOrigin, proposalLookup: manualStart }}>{t("Xem đề xuất")}</Link></div>}
       {previous && !add.pending && <div role="alert" className="tm-stop-recovery">
         <strong>{previous.action === 'suggest' ? t('Chưa xác nhận đề xuất') : t('Chưa xác nhận lần lưu trước')}</strong>
@@ -301,12 +312,14 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
         <label>{trip.startDate ? t("Ngày đi") : t("Ngày thứ mấy")}<input disabled={add.pending} type={trip.startDate ? 'date' : 'number'} min={trip.startDate ?? 1} max={limit ?? (trip.startDate ? undefined : maxTripDays)} value={changedMode ? '' : day} onChange={e => changeDay(e.target.value)} /></label>
         <label>{t("Giờ bắt đầu")}<input type="time" value={time} disabled={(!day && !time) || add.pending} onChange={e => setTime(e.target.value)}/></label>
       </div>}
+      {mayOffer && !undecided && trip && plan.data && <TimePicks day={day} dated={!!trip.startDate} zone={trip.timezone}
+        activities={plan.data.activities} place={place.id} disabled={add.pending} choose={setTime}/>}
       {check && <SlotNotice check={check} change={setTime} disabled={add.pending}/>}
       {checking && (plan.loading || plan.refreshing ? <small role="status">{t('Đang kiểm tra lịch…')}</small> :
         <button type="button" className="tm-inline-action" onClick={()=>{trips.refresh();plan.refresh();}}>{t('Chưa kiểm tra được lịch trùng. Thử lại')}</button>)}
       {trip && !proposing && !previous && !needsDay && <small className="tm-muted">{t(day ? 'Thay đổi lịch chung của chuyến.' : 'Nhóm sẽ thấy ý tưởng này. Chưa đặt ngày giờ.')}</small>}
       {needsDay && (outside && !previousDay ? <div role="alert">
-        <small>{t("Chọn ngày trong chuyến đi.")} {period(trip?.startDate,limit)}</small>
+        <small>{t("Chọn ngày trong chuyến đi.")} {trip?.startDate ? period(trip.startDate,limit) : t('Ngày')+' 1–'+maxTripDays}</small>
         <button type="button" className="tm-inline-action" onClick={()=>{changeDay('');setTime('');}}>{t('Bỏ ngày và giờ')}</button>
       </div> : previousDay ? <div className="tm-stack" role="alert">
         <small>{t("Lịch mới")} · {period(trip?.startDate,trip?.endDate)}</small>
@@ -317,4 +330,24 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
       {!add.pending && <Link className={trips.data && !eligible.length && !trips.cursor ? 'tm-button tm-primary' : 'tm-inline-action'} to="/trips/new" onClick={remember} state={place.id ? { place, tripOrigin, placeOrigin } : { manualStart, tripOrigin, placeOrigin }}>{t("Tạo chuyến đi với địa điểm này")}</Link>}
     </form>
   </Modal>;
+}
+
+function TimePicks({day,dated,zone,activities,place,disabled,choose}:{
+  day:string;dated:boolean;zone:string;activities:TripResult['activities'];place?:string;disabled:boolean;choose:(at:string)=>void;
+}){
+  const clock=useTripClock();
+  const t=useTranslate();
+  const options=availableTimes(activities,{
+    date:dated?day:null,dayIndex:dated?null:Number(day),placeId:place,
+  },zone,clock);
+  if(!options.length)return null;
+  return <div className="tm-time-picks" role="group" aria-label={t('Gợi ý giờ bắt đầu')}>
+    <div><Clock3 size={16}/>{options.map(at=><button key={at} type="button" disabled={disabled}
+      onClick={e=>{
+        const field=e.currentTarget.form?.querySelector<HTMLInputElement>('input[type=time]');
+        choose(at);
+        field?.focus({preventScroll:true});
+      }}>{at}</button>)}</div>
+    <small>{t('Tạm tính 60 phút, chừa 15 phút giữa hai nơi. Chưa kiểm tra giờ mở cửa.')}</small>
+  </div>;
 }

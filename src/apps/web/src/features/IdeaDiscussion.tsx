@@ -45,7 +45,7 @@ export function TeamIdeas(){
   const [active,setActive]=useState<'ideas'|'tasks'|null>(params.has('tasks')?'tasks':null);
   const t=useTranslate();
   return <>
-    <button className="tm-text-button" type="button" onClick={()=>setActive('ideas')}><ListChecks size={17}/>{t('Ý tưởng và việc nhóm')}</button>
+    <button aria-label={t('Ý tưởng và việc nhóm')} className="tm-text-button" type="button" onClick={()=>setActive('ideas')}><ListChecks size={17}/><span className="tm-tool-name">{t('Ý tưởng và việc nhóm')}</span><span className="tm-tool-compact" aria-hidden="true">{t('Việc nhóm')}</span></button>
     {active && createPortal(<Board key={data.trip.id} tab={active} switchTab={setActive} close={()=>{
       setActive(null);
       if(params.has('tasks')){const next=new URLSearchParams(params);next.delete('tasks');setParams(next,{replace:true});}

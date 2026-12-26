@@ -1,3 +1,4 @@
+import {useTripClock} from './useTripClock';
 import {reviewEnabled} from './dayReview';
 import {ManualAgenda,agendaDemo,validateAgenda,type Agenda} from './ManualAgenda';
 import {Weekend,WeekendCost,weekendDemo} from './Weekend';
@@ -50,31 +51,6 @@ const formatDate = (value: string) => compactDate.format(new Date(value));
 
 export function tripPhoto(places: CatalogPlace[], destination: string) {
   return places.find(place => destination.toLocaleLowerCase('vi').includes(place.destination.toLocaleLowerCase('vi')));
-}
-
-// One timer per active screen. All cards use the same instant, in their own timezone.
-function useTripClock() {
-  const [clock, setClock] = useState(() => new Date());
-  useEffect(() => {
-    let timer: number;
-    function schedule() {
-      window.clearTimeout(timer);
-      if (!document.hidden) timer = window.setTimeout(tick, 60_000 - Date.now() % 60_000);
-    }
-    function tick() {
-      if (!document.hidden) setClock(new Date());
-      schedule();
-    }
-    schedule();
-    document.addEventListener('visibilitychange', tick);
-    window.addEventListener('pageshow', tick);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', tick);
-      window.removeEventListener('pageshow', tick);
-    };
-  }, []);
-  return clock;
 }
 
 function TripHubCard({ entry, photo, clock }: { clock:Date; entry: Extract<TripEntry, { available: true }>; photo?: string }) {
@@ -152,7 +128,7 @@ export function TripsPage() {
       </Link>}
       <div className="tm-trip-groups">{phases.map(state => {
         const entries = available.filter(entry => phase(entry.trip, clock) === state);
-        return entries.length > 0 && <section className="tm-stack tm-trip-group" key={state}>
+        return entries.length > 0 && <section className="tm-stack tm-trip-group" data-phase={state} key={state}>
           <h2>{t(phaseLabels[state])}{!trips.cursor && <span>{entries.length}</span>}</h2>
           <div className="tm-trip-hub-grid">{entries.map(entry => <TripHubCard clock={clock} entry={entry} key={entry.id}
             photo={tripPhoto(places.data?.items ?? [], entry.trip.destination)?.photo} />)}</div>
@@ -1146,7 +1122,7 @@ export function TodayPage() {
               {/* The minute tick or a remote edit can replace the stop between
                   pointerdown and pointerup. Do not reuse its action targets. */}
               <div className="tm-actions" key={JSON.stringify([plan.trip.id, next?.id, plan.trip.revision])}>
-                {next && <button type="button" className="tm-button tm-primary" disabled={visitBusy || personal.refreshing || plan.trip.state === 'CLOSED'}
+                {next && <button type="button" className="tm-button tm-primary" aria-describedby="tm-today-visit-help" disabled={visitBusy || personal.refreshing || plan.trip.state === 'CLOSED'}
                   onPointerDown={event => {
                     press.current = { button: event.currentTarget, touch: event.pointerType === 'touch' };
                   }}
@@ -1182,7 +1158,7 @@ export function TodayPage() {
                     }
                   }}><Check size={16} /> {t(arrivedHere?'Đã xong':'Đã ghé')}</button>}
                 {next && personal.data && (!arrived || arrivedHere) && plan.trip.state==='OPEN' &&
-                  <button type="button" className="tm-button tm-arrival" disabled={visitBusy || personal.refreshing}
+                  <button type="button" className="tm-button tm-arrival" aria-describedby="tm-today-visit-help" disabled={visitBusy || personal.refreshing}
                     aria-pressed={arrivedHere} onKeyDown={event=>{if(event.repeat)event.preventDefault()}}
                     onClick={event=>{if(event.detail<=1)void arrival.run(undefined)}}>
                     {t(arrivedHere?'Hủy đã đến':'Đã đến')}
@@ -1203,7 +1179,9 @@ export function TodayPage() {
           </article>
           {selectedStop && <button className="tm-inline-action tm-resume-today" type="button" disabled={check.pending || undo.pending}
             onClick={()=>{focusAfterSelection.current=true; chooseStop(undefined);}}><RotateCw size={16}/>{t("Trở lại lịch tự động")}</button>}
-          {arrivedHere && <small role="status">{t('Chỉ bạn thấy trạng thái này. Chọn “Đã xong” để lưu lần ghé vào kỷ niệm riêng.')}</small>}
+          {next && <small id="tm-today-visit-help" role="status" className="tm-visit-hint">{arrivedHere?
+            t('Chỉ bạn thấy trạng thái này. Chọn “Đã xong” để lưu lần ghé vào kỷ niệm riêng.'):
+            t('“Đã ghé” lưu vào kỷ niệm riêng.')+(personal.data && !arrived && plan.trip.state==='OPEN'?' '+t('“Đã đến” đánh dấu bạn đang ở đây.'):'')}</small>}
           <TodayError error={arrival.error} reload={reloadPlan}/>
           <TodayError error={check.error} reload={reloadPlan} />
           <div className="tm-today-shortcuts">

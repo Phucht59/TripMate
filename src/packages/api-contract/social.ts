@@ -209,6 +209,7 @@ export const bookmarkRepresentation = 'application/vnd.tripmate.bookmark+json';
 export const ideaWrite=z.object({
   operationId, sources:z.array(editorialOrigin).min(1).max(8), personalNote:z.string().trim().max(500),
 }).strict();
+export const ideaEdit=ideaWrite.pick({operationId:true,personalNote:true}).extend({version:operationId}).strict();
 export const personalIdea=z.object({
   id:entityId,version:operationId,personalNote:z.string(),
   source:editorialOrigin.optional(),title:z.string().optional(),destination:z.string().optional(),

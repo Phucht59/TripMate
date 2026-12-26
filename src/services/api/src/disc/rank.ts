@@ -50,10 +50,20 @@ function tie(seed:string,id:string){
   for(const char of seed+'|'+id)n=(Math.imul(n,31)+char.charCodeAt(0))>>>0;
   return n;
 }
-export function diversify(items:Candidate[],profile:Profile,seed:string,now:number,config=standard,areaIntent=false,recent:ReadonlySet<string>=new Set()){
+export function diversify(items:Candidate[],profile:Profile,seed:string,now:number,config=standard,areaIntent=false,recent:ReadonlySet<string>=new Set(),pageSize=config.pageSize){
   const rerank=process.env.TRIPMATE_DISC_RERANK==='on';
-  const remaining=items.flatMap(c=>scoreCard(c,profile,config,now)??[]);
-  const output:(typeof remaining[number]&{adjusted:number})[]=[];
+  // Screen before mixing. Cache invariant keys and tie breaks once per request.
+  const width=rerank && Number.isInteger(pageSize) && pageSize>0?Math.min(pageSize,config.pageSize):20;
+  const eligible=items.flatMap(c=>scoreCard(c,profile,config,now)??[]);
+  const remaining=eligible.map(row=>{
+    const a=row.item;
+    const id=a.kind+'_'+a.id;
+    const role=Object.hasOwn(targets,a.type)?a.type:'story';
+    return {row,item:a,id,role,author:a.author && 'author:'+a.author,place:a.place && 'place:'+a.place,
+      kind:'kind:'+a.kind,topic:a.topics[0] && 'topic:'+a.topics[0],repeat:recent.has(id),
+      jitter:(tie(seed,a.kind+a.id)%1024)*1e-8,history:new Float64Array(5)};
+  });
+  const output:(typeof eligible[number]&{adjusted:number})[]=[];
   const seen=new Set<string>(),counts=new Map<string,number>();
   // Compare each pair only once and discard matches outside the five-card window.
   const keys=new Map<Candidate,VisualKey>();
@@ -64,75 +74,64 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
       if(key)keys.set(item,key);
     }
   }
-  const visuals=new Map<Candidate,Set<Candidate>>();
-  const matches=new Map<Candidate,Set<Candidate>>();
+  // The tail survives a page boundary. At most five pair costs per candidate
+  // are live, and only the newest pair needs a comparison in each round.
+  const tail:Candidate[]=[];
   while(remaining.length){
-    const tail=output.slice(-5).map(r=>r.item);
-    // A recent author can be a different card from the strongest topic or
-    // place match. Count the closest occurrence once, across page boundaries.
-    const authors=new Map<string,number>();
-    tail.forEach((b,j)=>{if(b.author)authors.set(b.author,(j+1)/tail.length)});
     const last=tail.at(-1),prior=tail.at(-2);
-    if(last?.textSketch){
-      const related=new Set<Candidate>();
-      for(const {item} of remaining)if(item.textSketch && similarText(last.textSketch,item.textSketch))related.add(item);
-      if(related.size)matches.set(last,related);
-    }
     const key=last && keys.get(last);
-    if(key){
-      const related=new Set<Candidate>();
-      for(const {item} of remaining){
-        const other=keys.get(item);
-        if(other && similarCover(key,other))related.add(item);
-      }
-      if(related.size)visuals.set(last,related);
-    }
-    if(output.length>5){
-      const old=output[output.length-6].item;
-      matches.delete(old);
-      visuals.delete(old);
-    }
+    const n=output.length%width;
+    const cursor=output.length%5;
     let best=-Infinity,index=-1;
-    for(const [i,row] of remaining.entries()){
-      const a=row.item;
-      if(seen.has(a.kind+'_'+a.id) || a.image && seen.has('i'+a.image) ||
+    for(let i=0;i<remaining.length;i++){
+      const entry=remaining[i];
+      const {row,item:a,history}=entry;
+      if(seen.has(entry.id) || a.image && seen.has('i'+a.image) ||
         a.fingerprint && seen.has('f'+a.fingerprint))continue;
-      const authorPenalty=a.author?(authors.get(a.author)??0)*.5:0;
-      const penalty=authorPenalty+Math.max(0,...tail.map((b,j)=>{
-        const factor=(j+1)/tail.length;
-        const sameTopic=a.topics.some(t=>b.topics.includes(t));
-        return factor*((a.place && a.place===b.place ? .6:0)+
-          (a.scene && a.scene===b.scene ? .35:0)+
-          (sameTopic?.25:0)+(matches.get(b)?.has(a)?1:0)+(visuals.get(b)?.has(a)?1:0));
-      }));
-      const role=a.type in targets?a.type:'story';
-      const overflow=(counts.get(role)??0)>=(targets[role]??4);
+      if(last){
+        const other=key && keys.get(a);
+        history[(cursor+4)%5]=(a.place && a.place===last.place ? .6:0)+
+          (a.scene && a.scene===last.scene ? .35:0)+
+          (a.topics.some(t=>last.topics.includes(t))?.25:0)+
+          (last.textSketch && a.textSketch && similarText(last.textSketch,a.textSketch)?1:0)+
+          (key && other && similarCover(key,other)?1:0);
+      }
+      let closest=0,authorPenalty=0;
+      for(let j=0;j<tail.length;j++){
+        const weight=(j+1)/tail.length;
+        if(a.author && a.author===tail[j].author)authorPenalty=.5*weight;
+        closest=Math.max(closest,weight*history[(cursor+5-tail.length+j)%5]);
+      }
+      const penalty=authorPenalty+closest;
+      const overflow=(counts.get(entry.role)??0)>=targets[entry.role];
       const adjacent=a.author && a.author===last?.author;
       const crowded=!areaIntent && a.area && a.area===last?.area && a.area===prior?.area;
-      const n=output.length%20;
       const bonus=(n===5||n===15)?a.newcomer:(n%5===3)?!row.affinity:row.affinity;
-      const repeats=recent.has(a.kind+'_'+a.id);
+      const repeats=entry.repeat;
       const repeatedOrigin=!!a.place && a.place===last?.place;
-      const authorFull=a.author && (counts.get('author:'+a.author)??0)>=2;
-      const placeFull=!areaIntent && a.place && (counts.get('place:'+a.place)??0)>=3;
+      const authorFull=entry.author && (counts.get(entry.author)??0)>=2;
+      const placeFull=!areaIntent && entry.place && (counts.get(entry.place)??0)>=3;
       const spread=rerank?((authorFull?2.8:0)+(placeFull?2.7:0)+(repeatedOrigin?.8:0)+
-        (repeats?2:0)-(n<10 && !counts.has('kind:'+a.kind)?.14:0)-(n<10 && a.topics[0] && !counts.has('topic:'+a.topics[0])?.10:0)):0;
+        (repeats?2:0)-(n<10 && !counts.has(entry.kind)?.14:0)-(n<10 && entry.topic && !counts.has(entry.topic)?.10:0)
+        -(!areaIntent && entry.place && !counts.has(entry.place) && n>0?.065:0)):0;
       const adjusted=row.score-spread-config.diversity*penalty-(overflow?.14:0)-(adjacent?.55:0)-(crowded?.5:0)+
-        (bonus?.08:0)+(tie(seed,a.kind+a.id)%1024)*1e-8;
+        (bonus?.08:0)+entry.jitter;
       if(adjusted>best){best=adjusted;index=i}
     }
     if(index<0)break;
-    const [row]=remaining.splice(index,1);
+    const [chosen]=remaining.splice(index,1);
+    const {row,role}=chosen;
     output.push({...row,adjusted:best});
-    const {kind,id,type,image,fingerprint}=row.item;
-    seen.add(kind+'_'+id);
+    tail.push(row.item);
+    if(tail.length>5)tail.shift();
+    const {image,fingerprint}=row.item;
+    seen.add(chosen.id);
     if(image)seen.add('i'+image);
     if(fingerprint)seen.add('f'+fingerprint);
-    const role=type in targets?type:'story';
     counts.set(role,(counts.get(role)??0)+1);
-    if(rerank)for(const key of ['author:'+row.item.author,'place:'+row.item.place,'kind:'+kind,'topic:'+row.item.topics[0]])
-      counts.set(key,(counts.get(key)??0)+1);
-    if(output.length%20===0)counts.clear();
+    if(rerank)for(const key of [chosen.author,chosen.place,chosen.kind,chosen.topic])
+      if(key)counts.set(key,(counts.get(key)??0)+1);
+    if(output.length%width===0)counts.clear();
   }
   return output;
 }

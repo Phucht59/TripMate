@@ -369,6 +369,7 @@ export function SavedPage() {
     </header>
     <div className="tm-screen-body tm-stack tm-saved-body">
       {!collectionId && !selecting && <PersonalIdeas/>}
+      <div className="tm-stack tm-saved-catalog">
       <div className="tm-library-tools">
         <label className="tm-search-field"><Search size={18} /><input type="search" value={query} onChange={event => search(event.target.value)}
           aria-label={t("Tìm trong Đã lưu")} placeholder={selecting ? t("Tìm địa điểm đã lưu…") : t("Tìm trong Đã lưu…")} /></label>
@@ -450,6 +451,7 @@ export function SavedPage() {
       </div>
       {selectedPlace && <AddPlaceToTrip place={selectedPlace} close={()=>plan(undefined)}/>}
       <MoreResults page={entries} />
+      </div>
     </div>
     {selecting && <div className="tm-selection-bar">
       <span role="status">{t("Đã chọn")} {selected.length}/20</span>

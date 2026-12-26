@@ -9,7 +9,7 @@ import { pageReader, type PageReader, type BatchReader } from './page-reader.ts'
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
-import { watchChange,watchState,watchedQuestion, ideaWrite, personalIdea, postEdit, postCaption, widensAudience, feedDismissal, hiddenPost, placeHint, tilePhotoRepresentation, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
+import { watchChange,watchState,watchedQuestion, ideaWrite, ideaEdit, personalIdea, postEdit, postCaption, widensAudience, feedDismissal, hiddenPost, placeHint, tilePhotoRepresentation, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
   discoveryDisplay, bookmarkRepresentation, savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { resolveEditorial, detailSchema, placeDetail, discoverySchema, discoverPlaces } from './place-detail.ts';
@@ -1127,6 +1127,30 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       return docs.flatMap((doc,i)=>doc.exists?[]:[{kind:'place' as const,id:input.sources[i].place,note:input.sources[i].note,action:'idea' as const,stop:doc.id}]);
     });
     if(added?.length)await afterPlan(store,uid,{group:'personal',added});
+    return c.json({ok:true as const},200);
+  });
+  app.openapi(createRoute({
+    method:'put',path:'/v1/saved-ideas/{id}',middleware:[member] as const,security:bearer,
+    request:{params:z.object({id:entityId}),body:jsonBody(ideaEdit)},
+    responses:responses(acknowledgement,'Edit the private note without changing its source or sending group feedback'),
+  }),async c=>{
+    const {id}=c.req.valid('param'),input=c.req.valid('json'),store=db();
+    const account=store.doc('beta2Accounts/'+c.get('actor').uid);
+    const ref=account.collection('ideas').doc(id);
+    const receipt=account.collection('receipts').doc('idea-'+input.operationId);
+    const intent=digest({id,...input});
+    await store.runTransaction(async tx=>{
+      const [idea,attempt]=await tx.getAll(ref,receipt);
+      if(!idea.exists)throw new ApiError(404,'unavailable');
+      if(attempt.exists){
+        if(attempt.get('digest')!==intent)throw new ApiError(409,'changed-intent');
+        if(idea.get('version')!==input.operationId)throw new ApiError(409,'conflict');
+        return;
+      }
+      if(idea.get('version')!==input.version || input.operationId===input.version)throw new ApiError(409,'conflict');
+      tx.update(ref,{personalNote:input.personalNote,version:input.operationId});
+      tx.create(receipt,{digest:intent});
+    });
     return c.json({ok:true as const},200);
   });
   app.openapi(createRoute({

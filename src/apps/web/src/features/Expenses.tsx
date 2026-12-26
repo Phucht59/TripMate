@@ -750,7 +750,7 @@ function Ledger({visit}: {visit:string}) {
         <Message error={entries.more.error} loading={entries.loading} />
         {entries.data && <section className="tm-ledger tm-spend-card" data-shared={shared} aria-live="polite">
           <h3>{shared ? <Users size={18}/> : <LockKeyhole size={18}/>}{shared ? t("Đã chi chung") : t("Đã chi riêng")}{expenseKind && ' · ' + t(expenseKind)}</h3>
-          <strong>{amounts.map(([code, amount]) => money(amount, code, true)).join(' · ') || '—'}</strong>
+          <strong>{amounts.map(([code, amount]) => money(amount, code, true)).join(' · ') || (!entries.items.length && !entries.cursor && !entries.error?t('Chưa có khoản chi'):'—')}</strong>
           {entries.cursor && <small className="tm-muted"><span>{t("Đã tải một phần")}</span> · {t(fullTotal ? "Tổng gồm cả các khoản chưa tải" : "Tạm tính các khoản đã tải")}</small>}
           {shared && budget && totals && !expenseKind && <button type="button" className="tm-budget-link" aria-controls="trip-budget" onClick={() => {
             budgetPanel.current?.focus({ preventScroll: true });
@@ -779,7 +779,10 @@ function Ledger({visit}: {visit:string}) {
               </button>;
             })}
           </details>}
-        {shared && categoryPlan && <DataSuggestions tripId={data.trip.id} query="Vì sao vượt ngân sách, có thể tiết kiệm ở đâu?"/>}
+        {shared && entries.data && !entries.items.length && !entries.cursor && !expenseKind && open && <div className="tm-first-expense" ref={setFirstTools}>
+          <h3>{t("Khoản chi đầu tiên")}</h3><p>{group ? t("Ghi số tiền, chọn người trả và những ai cùng chia.") : t("Ghi lại chi phí để theo dõi ngân sách chuyến đi.")}</p>
+        </div>}
+        {shared && categoryPlan && (budget || entries.items.some(item=>item.visibility==='shared') || entries.cursor) && <DataSuggestions tripId={data.trip.id} query="Vì sao vượt ngân sách, có thể tiết kiệm ở đâu?"/>}
         {shared && finance?.deposits && Object.keys(finance.deposits).length>0 &&
           <div className="tm-deposits"><strong>{t('Cọc chờ xử lý')} · {Object.entries(finance.deposits).map(([code,n])=>money(n,code,true)).join(' · ')}</strong>
             <small>{t('Mở khoản đặt cọc để ghi nhận phần được trả lại hoặc chuyển thành chi phí.')}</small></div>}
@@ -800,9 +803,6 @@ function Ledger({visit}: {visit:string}) {
           {single && <b>{money(single.minorAmount,single.currency,true)}</b>}
           <ArrowRight aria-hidden="true" size={18}/>
         </button>}
-        {shared && entries.data && !entries.items.length && !entries.cursor && !expenseKind && open && <div className="tm-first-expense" ref={setFirstTools}>
-          <h3>{t("Khoản chi đầu tiên")}</h3><p>{group ? t("Ghi số tiền, chọn người trả và những ai cùng chia.") : t("Ghi lại chi phí để theo dõi ngân sách chuyến đi.")}</p>
-        </div>}
         {shared && open && finance && overview.data?.canManage && <button className="tm-text-button tm-split-link" type="button" onClick={()=>setAllocation('new')}>{t('Chia nâng cao hoặc nhiều người trả')}</button>}
         {visible.map(item => {
           const Icon = categoryIcons[expenseCategories.indexOf(item.category)] ?? Ellipsis;

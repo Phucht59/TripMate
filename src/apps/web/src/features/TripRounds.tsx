@@ -31,7 +31,7 @@ export function TripRounds(){
   const [params,setParams]=useSearchParams();
   const [shown,setShown]=useState(()=>params.get('round')==='1');
   return <>
-    <button type="button" className="tm-text-button" onClick={()=>setShown(true)}><Vote size={17}/>{t('Bình chọn nhóm')}</button>
+    <button aria-label={t('Bình chọn nhóm')} type="button" className="tm-text-button" onClick={()=>setShown(true)}><Vote size={17}/><span className="tm-tool-name">{t('Bình chọn nhóm')}</span><span className="tm-tool-compact" aria-hidden="true">{t('Bình chọn')}</span></button>
     {shown && createPortal(<RoundDialog close={()=>{
       setShown(false);
       if(params.has('round')) {const next=new URLSearchParams(params);next.delete('round');setParams(next,{replace:true});}

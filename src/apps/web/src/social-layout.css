@@ -334,3 +334,15 @@
 .tm-reply-actions .tm-remove-answer { color: var(--tm-ink-secondary); }
 .tm-reply[tabindex]:focus { background: var(--tm-accent-soft); border-radius: 12px; outline: none; }
 .tm-reply[tabindex]:focus-visible { outline: 2px solid var(--tm-accent-ink); outline-offset: -2px; }
+
+/* Content switches sit below navigation and use the same compact treatment. */
+.tm-main .tm-community-header .tm-page-tabs button[aria-pressed=true] {font-weight:690;color:var(--tm-accent-ink)}
+.tm-main .tm-community .tm-composer-trigger {border:1px solid var(--tm-line);background:var(--tm-mist);border-radius:17px}
+.tm-main .tm-community .tm-post-identity .tm-post-meta {line-height:1.42}
+.tm-main .tm-community .tm-post-meta .tm-post-clock {font-variant-numeric:tabular-nums}
+.tm-main .tm-saved-body .tm-library-tools .tm-search-field {border:0;background:var(--tm-mist);border-radius:16px}
+.tm-main .tm-saved-body .tm-library-tools .tm-search-field:focus-within {outline:2px solid var(--tm-accent-ink);outline-offset:2px}
+.tm-main .tm-saved-body .tm-library-tools .tm-chip[aria-pressed=true] {font-weight:680}
+@media(min-width:1024px) {
+  .tm-main .tm-community .tm-feed .tm-feed-entry+.tm-feed-entry {border-color:var(--tm-line)}
+}

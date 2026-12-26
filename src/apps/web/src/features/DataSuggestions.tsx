@@ -1,6 +1,6 @@
 import {lazy,Suspense,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {Compass} from 'lucide-react';
+import {Lightbulb} from 'lucide-react';
 import type {CatalogPlace} from '@/components/tripmate/PlacePicker';
 import {Modal} from '@/components/tripmate/Controls';
 import {usePageHidden,useDisconnected} from '@/lib/pageVisibility';
@@ -17,8 +17,8 @@ export function DataSuggestions(props:SuggestionProps){
   const hidden=usePageHidden(),offline=useDisconnected();
   if(import.meta.env.MODE!=='device-review' || import.meta.env.VITE_TRIPMATE_SUGGESTIONS==='off' || offline || hidden)return null;
   return <>
-    <button type="button" className="tm-text-button tm-data-suggest" onClick={()=>setOpened(generation)}>
-      <Compass size={17}/>{t('Gợi ý theo dữ liệu')}
+    <button type="button" className="tm-text-button tm-data-suggest" aria-label={t('Gợi ý theo dữ liệu')} title={t('Gợi ý theo dữ liệu')} onClick={()=>setOpened(generation)}>
+      <Lightbulb aria-hidden="true" size={18}/><span className="tm-tool-name">{t('Gợi ý theo dữ liệu')}</span><span className="tm-tool-compact" aria-hidden="true">{t('Gợi ý')}</span>
     </button>
     {opened===generation && createPortal(<Suspense fallback={<Modal title={t("Gợi ý theo dữ liệu")} close={()=>setOpened(undefined)}><p role="status">{t("Đang tải…")}</p></Modal>}><Panel key={generation} {...props} close={()=>setOpened(undefined)}/></Suspense>,document.body)}
   </>;

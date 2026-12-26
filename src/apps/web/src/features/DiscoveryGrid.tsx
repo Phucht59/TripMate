@@ -2,10 +2,9 @@ import {SavedPlan,useSavedPlan} from './SavedPlan';
 import catalogImages from './catalog-images.json';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { NoteActions } from './PersonalIdeas';
-import { Modal } from '@/components/tripmate/Controls';
 import { discoveryLab } from './Distribution';
 import { useSession } from '@/lib/session';
-import { Bookmark, Ellipsis, ArrowRight, BookOpen, Camera, MapPin, CircleHelp } from 'lucide-react';
+import { BookmarkPlus, Ellipsis, ArrowRight, BookOpen, Camera, MapPin, CircleHelp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { z } from 'zod';
 import type { guideDetail } from '@tripmate/api-contract/social';
@@ -225,17 +224,15 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
       <div className="tm-moment-actions">
         {suggestion && explain && <button type="button" className="tm-disc-options" aria-haspopup="dialog"
           aria-label={t('Vì sao thấy gợi ý này?')+' · '+label} onClick={()=>explain(suggestion)}><Ellipsis aria-hidden="true"/></button>}
-        {signedIn && note?.idea && <button type="button" className="tm-save-action" aria-haspopup="dialog" aria-label={'Lưu ý tưởng · '+note.idea}
-          onClick={()=>showSave(true)}><Bookmark/></button>}
+        {signedIn && note?.idea && <button type="button" className="tm-save-action" aria-haspopup="dialog" title={t('Giữ riêng')} aria-label={t('Lưu ý tưởng')+' · '+note.idea}
+          onClick={()=>showSave(true)}><BookmarkPlus/></button>}
         {!place?.match && <SaveButton compact kind={card.kind} id={id}/>}
       </div>
       {place && !place.match && hasCoordinates(place.coordinates) && <button className="tm-location-link" type="button" onClick={()=>focus(id)}
         aria-label={t('Xem trên bản đồ')+' · '+label+(label===place.destination?'':' · '+place.destination)} aria-pressed={active}>
         <MapPin size={15}/>{place.destination}
       </button>}
-      {saving && place && note && <Modal sheet title={note.idea??note.subject} close={()=>showSave(false)}>
-        <div className="tm-stack"><p>{note.text}</p><NoteActions note={note} place={place.id} destination={place.destination}/></div>
-      </Modal>}
+      {saving && place && note && signedIn && <NoteActions note={note} place={place.id} destination={place.destination} quickClose={()=>showSave(false)}/>}
       {plan}
     </div>
   </article>;

@@ -25,7 +25,7 @@ import {responseEvidence,blend,contributorPrior} from './signals.ts';
 import {discoverPosts} from '../discovery.ts';
 import {textSketch} from './text.ts';
 import {analyse,canList,themes,languageVersion,preprocess} from './evidence.ts';
-import {diversify,standard,type Profile,type Candidate,type Policy} from './rank.ts';
+import {diversify,scoreCard,standard,type Profile,type Candidate,type Policy} from './rank.ts';
 
 const query=z.object({round:z.coerce.number().int().min(0).max(10000).optional(),leading:z.enum(['2','4']).optional(),cursor:entityId.optional(),session:entityId,limit:z.coerce.number().int().min(1).max(20).optional(),
   surface:z.enum(['home','related','before']).optional(),placeId:entityId.optional(),
@@ -336,7 +336,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
         }
       }
     }
-    const ordered=diversify(matching,profile,input.session+(input.round??''),now,config,!!input.destination,recent)
+    const ordered=diversify(matching,profile,input.session+(input.round??''),now,config,!!input.destination,recent,limit)
       .map(({item:{kind,id,author}})=>{
         const slot=author && dominant?dominant.indexOf(author):-1;
         return {kind,id,generation:generations.get(kind+'_'+id),...(slot>=0?{authorSlot:slot}:{})};
@@ -376,7 +376,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
           const item=venue(value,id);
           const match=contextMatch(item,input);
           if(!match || !permittedTopic(profile,item.topics))return;
-          const reason=diversify([item],profile,input.session,now,config)[0]?.reason;
+          const reason=scoreCard(item,profile,config,now)?.reason;
           if(!reason)return;
           return {ptr,card:feedEntry.parse({...attributes,kind,value,reason:match.reason??reason,version:value.match?.revision??0,topic:item.topics[0]})};
         }
@@ -389,7 +389,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
         const {r,value}=found;
         if(input.query && !matchesSearch(input.query,...('body' in value?[value.body,value.location]:[value.title,value.summary])))return;
         const item=fromRow(r);
-        const reason=diversify([item],profile,input.session,now,config)[0]?.reason;
+        const reason=scoreCard(item,profile,config,now)?.reason;
         const match=contextMatch(item,input);
         if(!reason || !match)return;
         return {ptr,trial:!!item.newcomer,card:feedEntry.parse({...attributes,kind,value,reason:match.reason??reason,version:r.revision,
@@ -490,7 +490,7 @@ export async function serveHosted(db:Firestore,uid:string|undefined,input:Input)
     };
     const results=await Promise.all([...posts.docs.map(d=>load(d,'post')),...guides.docs.map(d=>load(d,'guide'))]);
     for(const result of results)if(result)add(result.item,result.entry);
-    const ranked=diversify([...cards.keys()],profile,input.session,now,standard,!!input.destination).map(({item,reason})=>{
+    const ranked=diversify([...cards.keys()],profile,input.session,now,standard,!!input.destination,undefined,limit).map(({item,reason})=>{
       const entry=cards.get(item)!;
       return {...entry,reason:entry.reason||reason};
     });

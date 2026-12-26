@@ -66,8 +66,8 @@ export function Preparation({plan,clock}:{plan:TripResult;clock?:Date}){
   const preview=useResource<Preview>(clock&&!hidden&&!show?path(trip.id):null);
   const urgent=clock?preview.data?.items.filter(row=>due(row,trip.startDate,trip.timezone,clock))??[]:[];
   return <>
-    <button type="button" className="tm-text-button tm-prep-open" onClick={()=>setShow(true)}>
-      <LockKeyhole size={16}/>{t('Hành lý và đặt chỗ')}{!!urgent.length && <span> · {t('Cần xem')} {urgent.length}</span>}
+    <button aria-label={t('Hành lý và đặt chỗ')+(urgent.length?' · '+t('Cần xem')+' '+urgent.length:'')} type="button" className="tm-text-button tm-prep-open" onClick={()=>setShow(true)}>
+      <LockKeyhole size={16}/><span className="tm-tool-name">{t('Hành lý và đặt chỗ')}</span><span className="tm-tool-compact" aria-hidden="true">{t('Chuẩn bị')}</span>{!!urgent.length && <span> · {t('Cần xem')} {urgent.length}</span>}
     </button>
     {clock && <Message error={preview.error} retry={preview.refresh}/>}
     {show && !hidden && <PreparationPanel key={trip.id} plan={plan} close={()=>setShow(false)}/>}

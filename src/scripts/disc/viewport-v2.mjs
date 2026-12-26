@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {_android} from 'playwright-core';
 
 export async function mobile({f,report,baseURL,wait,shot}){
+  assert.equal(baseURL,'https://127.0.0.1:4173');
   const device=(await _android.devices({omitDriverInstall:true})).find(d=>d.serial()==='emulator-5584');
   assert(device);
   const shell=async cmd=>(await device.shell(cmd)).toString().trim();
@@ -16,10 +17,15 @@ export async function mobile({f,report,baseURL,wait,shot}){
     const tab=await ctx.newPage();await tab.bringToFront();
     const cdp=await ctx.newCDPSession(tab);
     log.browser=(await cdp.send('Browser.getVersion')).product;
+    // A read-only AVD can start with a previous local demo session in IndexedDB.
+    for(const other of ctx.pages())if(other!==tab && other.url().startsWith(baseURL+'/'))await other.close();
+    await cdp.send('Storage.clearDataForOrigin',{origin:baseURL,storageTypes:'indexeddb,local_storage'});
     tab.setDefaultTimeout(18000);
     tab.on('pageerror',e=>report.errors.push(e.name));
     await ctx.route('**/*',r=>['127.0.0.1','localhost'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
     await tab.goto(baseURL+'/trips');
+    try{await tab.locator('[name=email]').waitFor()}
+    catch(error){await shot('android-startup',tab);throw error}
     await tab.locator('[name=email]').fill(f.accounts[0]);
     await tab.locator('[name=password]').fill(f.password);
     await tab.getByRole('button',{name:'Đăng nhập',exact:true}).click();
@@ -70,6 +76,7 @@ export async function viewport({p,cdp,report,wait,shot}){
       await menu.focus();await p.keyboard.press('Enter');await p.getByRole('dialog').last().waitFor();
       await p.keyboard.press('Escape');await wait(330);
       const row={width,colorScheme,sizes,restored:await menu.evaluate(el=>document.activeElement===el),
+        clippedFilters:await p.locator('.tm-explore-filters').evaluate(el=>el.scrollWidth-el.clientWidth),
         overflow:await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)};
       report.layout.push(row);
       if(width===320 || width===768)await shot('zoom-'+colorScheme+'-'+width);
@@ -86,7 +93,7 @@ export async function viewport({p,cdp,report,wait,shot}){
   await p.route(route,async r=>{await wait(800);await r.continue().catch(()=>{})});
   await go();await shot('slow');await wait(1450);await shot('loaded');
   await p.unroute(route);
-  assert(report.layout.every(row=>row.restored && row.overflow<=1 && Math.min(...row.sizes)>=44),JSON.stringify(report.layout));
+  assert(report.layout.every(row=>row.restored && row.overflow<=1 && row.clippedFilters<=1 && Math.min(...row.sizes)>=44),JSON.stringify(report.layout));
   assert(report.screens.every(row=>row.overflow<=1));
 }
 

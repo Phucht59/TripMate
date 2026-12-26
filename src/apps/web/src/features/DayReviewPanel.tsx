@@ -17,7 +17,7 @@ export function DayReview({rows,missingPins,roads,zone,edit,budget,tripId,ordere
   return <details className="tm-day-review" data-warning={warning}>
     <summary><Clock3 size={17}/><span>{certain.length?certain.length+' '+t('hoạt động ngoài khung giờ'):
       estimates.length?t('Có thể trễ hẹn'):dense?t('Ngày khá dày'):missingPins.length?t('Còn điểm thiếu ghim'):t('Xem lại ngày này')}
-      <small>{rows.length} {t('điểm')} · {time(active)} {t('hoạt động')}{drive?' + '+time(drive)+' '+t('di chuyển dự kiến'):''}
+      <small>{rows.length} {t('điểm')} · {defaults>0 && t('Khoảng')+' '}{time(active)} {t('hoạt động')}{drive?' + '+time(drive)+' '+t('di chuyển dự kiến'):''}
         {unknown?' · '+unknown+' '+t('chặng chưa tính'):''}</small></span><ChevronDown size={17}/></summary>
     <div>
       {tight && <p>{longestBreak<30?t('Từ 8 điểm, chưa thấy khoảng nghỉ 30 phút sau khi trừ các chặng đã biết.'):t('Từ 8 điểm, còn thiếu giờ hoặc thời gian di chuyển.')} {t('Chừa thêm thời gian hoặc chuyển bớt điểm sang ngày khác.')}</p>}

@@ -490,6 +490,7 @@ export function ExplorePage() {
           aria-label={expanded ? t("Thu gọn bộ lọc") : t("Xem tất cả bộ lọc")} aria-description={filterCount?t("Đã chọn")+" "+filterCount:undefined} onClick={() => {setShowChoices(false);setExpanded(!expanded)}}>
           <SlidersHorizontal size={18} aria-hidden="true"/>{wide && t("Bộ lọc")}{filterCount>0 && <span className="tm-condition-count">{filterCount}</span>}
         </button>
+      {dynamic && !hidden && !choicesBlocked && <DataSuggestions query={draft.query}/>}
       {state?.withdrawn && <p role="status">{t("Đã thu hồi hướng dẫn.")}</p>}
       <div className="tm-explore-search">
         <label className="tm-search-field"><Search size={20} aria-hidden="true" />
@@ -536,6 +537,7 @@ export function ExplorePage() {
         {t(compactMap?'Mở rộng bản đồ':'Mở rộng danh sách')}
       </button>}
       <div id="explore-filters" className="tm-filter-bar" data-expanded={expanded}>
+        <div className="tm-filter-line">
         <div ref={filtersRow} className="tm-actions tm-explore-filters" role="group"
           onFocus={event => revealFilter(event.currentTarget, event.target)} aria-label={t("Loại nội dung")}>
           {filters.slice(0,4).map(name=><button key={name} type="button" className="tm-chip" aria-pressed={filter===name}
@@ -544,6 +546,12 @@ export function ExplorePage() {
               const next=filter===name?'Tất cả':name;
               changeFilter({filter:next,guideBudget:next==='Cẩm nang'?budget:0});
             }}>{t(name)}</button>)}
+        </div>
+        {dynamic && !hidden && !choicesBlocked && <button className="tm-refresh-order" type="button"
+          aria-label={t(stream.loading?'Đang tải…':'Làm mới gợi ý')} title={t('Làm mới gợi ý')}
+          disabled={stream.loading || stream.more.pending} aria-busy={stream.loading} onClick={refreshStream}>
+          <RefreshCw size={17} aria-hidden="true"/><span>{t(stream.loading?'Đang tải…':'Làm mới gợi ý')}</span>
+        </button>}
         </div>
         {expanded && <Modal sheet title={t('Bộ lọc')} className="tm-filter-sheet" close={()=>setExpanded(false)}>
           <div className="tm-explore-search"><label>{t('Điểm đến')}
@@ -613,14 +621,12 @@ export function ExplorePage() {
         intent.days!==undefined && <p>{t('Đối chiếu số ngày trong lịch mẫu. Số đêm và chỗ ở cần kiểm tra riêng.')}</p>}
       </div>}
       {dynamic && !hidden && !choicesBlocked && <>
-        <div className="tm-actions tm-disc-refresh">
-          <DataSuggestions query={draft.query}/>
-          <button className="tm-button tm-refresh-order" type="button" disabled={stream.loading || stream.more.pending} aria-busy={stream.loading} onClick={refreshStream}>
-            <RefreshCw size={17} aria-hidden="true"/>{t(stream.loading?'Đang tải…':'Làm mới gợi ý')}</button>
-          {undo && <button className="tm-inline-action" disabled={restoreChoice.pending} type="button" onClick={async()=>{
+        {undo && <div className="tm-actions tm-disc-refresh" role="status">
+          <span>{t('Đã cập nhật gợi ý')}</span>
+          <button className="tm-inline-action" disabled={restoreChoice.pending} type="button" onClick={async()=>{
             if(await restoreChoice.run(undefined)){setUndo(undefined);refreshStream()}
-          }}>{t('Hoàn tác')}</button>}
-        </div>
+          }}>{t('Hoàn tác')}</button>
+        </div>}
         {exhausted && !stream.loading && !stream.error && <div role="status" className="tm-actions">
           Bạn đã xem hết gợi ý mới. <button type="button" className="tm-chip" onClick={()=>changeFilter({interest:'Ẩm thực'})}>Thử ẩm thực</button>
         </div>}
@@ -1043,7 +1049,9 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                   <span><Expand size={16}/>{t('Xem ảnh')}</span>
                 </button>})}
                 <div className="tm-note-detail">
-                {(entry.scope==='area' || photos.some(pic=>pic.noteId===entry.id && pic.scope==='area')) && <small>{t('Trong khu vực')}</small>}
+                {requestedNote===entry.id ? <small className="tm-note-area"><MapPin size={14} aria-hidden="true"/>
+                  {entry.scope==='area' ? t('Trong khu vực')+' · '+place.data!.destination : place.data!.name}
+                </small> : (entry.scope==='area' || photos.some(pic=>pic.noteId===entry.id && pic.scope==='area')) && <small>{t('Trong khu vực')}</small>}
                 <h3>{entry.subject}</h3>
                 <p>{entry.text}</p>
                 {entry.idea && user && <NoteActions note={entry} place={placeId} destination={place.data!.destination}/>}

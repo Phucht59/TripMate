@@ -143,3 +143,47 @@ it('keeps a dominant cafe out of adjacent positions when an alternative exists',
     expect(new Set(ranked.slice(0,40).map(c=>c.id)).size).toBe(40);
   }
 });
+
+it('starts each small page with a fresh mix and respects the ordering across a page boundary',()=>{
+  enable();
+  const rows=Array.from({length:35},(_,i)=>({kind:'post' as const,id:'p-'+i,place:'venue-'+(i%7),
+    author:'person-'+(i%5),type:'story',quality:90,topics:['Travel'],createdAt:now}));
+  const profile=discoveryState();
+  const ranking=diversify(rows,profile,'compact',now,undefined,false,undefined,5);
+  expect(ranking).toHaveLength(rows.length);
+  for(let first=0;first<25;first+=5){
+    const page=ranking.slice(first,first+5);
+    expect(new Set(page.map(r=>r.item.place)).size).toBe(5);
+    expect(page.every((r,i)=>!first && !i || r.item.author!==ranking[first+i-1].item.author)).toBe(true);
+  }
+  // Changing page size never changes the hidden or dismissed sets.
+  const hidden={...profile,authors:['person-0'],dismissed:['post:p-1']};
+  for(const width of [1,5,13,20]){
+    const selected=diversify(rows,hidden,'compact',now,undefined,false,undefined,width);
+    expect(selected).toHaveLength(27);
+    expect(selected.some(r=>r.item.author==='person-0'||r.item.id==='p-1')).toBe(false);
+  }
+});
+
+it('prices the most similar of the previous five cards exactly even when the window wraps',()=>{
+  enable();
+  const rows=Array.from({length:26},(_,i)=>({kind:'post' as const,id:'p-'+i,place:'venue-'+(i%6),
+    author:'person-'+(i%4),type:'story',quality:90,topics:['Travel'],createdAt:now}));
+  // A duplicate image must stay suppressed after several pages, independent of the tail.
+  const set=rows.map((r,i)=>({...r,image:'photo-'+(i%25)}));
+  const selected=diversify(set,discoveryState(),'wrap',now,undefined,false,undefined,4);
+  expect(new Set(selected.map(r=>r.item.image)).size).toBe(25);
+  expect(selected).toHaveLength(25);
+  for(const [i,{item,adjusted,score}] of selected.entries()){
+    const tail=selected.slice(Math.max(0,i-5),i).map(r=>r.item);
+    const page=selected.slice(i-i%4,i).map(r=>r.item);
+    const author=Math.max(0,...tail.map((a,j)=>a.author===item.author?(j+1)/tail.length*.5:0));
+    const content=Math.max(0,...tail.map((a,j)=>(j+1)/tail.length*(a.place===item.place?.85:.25)));
+    const samePlace=page.filter(a=>a.place===item.place).length;
+    const expected=score-.18*(author+content)+(i%4===0?.24:0)+(i%4===3?.08:0)
+      +(samePlace===0 && i%4!==0?.065:0)-(samePlace>=3?2.7:0)
+      -(tail.at(-1)?.author===item.author?.55:0)-(tail.at(-1)?.place===item.place?.8:0)
+      -(page.filter(a=>a.author===item.author).length>=2?2.8:0);
+    expect(adjusted).toBeCloseTo(expected,4);
+  }
+});

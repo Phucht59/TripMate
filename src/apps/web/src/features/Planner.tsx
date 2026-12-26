@@ -923,11 +923,13 @@ export function PlannerPage() {
         data.copyPreferences.budgetVnd && data.copyPreferences.budgetVnd.toLocaleString('vi-VN')+' ₫',
         data.copyPreferences.mode && t(copyModes[data.copyPreferences.mode])].filter(Boolean).join(' · ')}</p>}
     <div className="tm-actions tm-plan-toolbar">
+      <div className="tm-plan-kit">
       {data.groupRounds && <TripRounds/>}
       {reviewEnabled && canEdit && !!currentStops.length && !inspectorOpen && <DataSuggestions tripId={trip.id} day={focused}
         revision={trip.revision} refreshPlan={refresh} onReview={(kind,id,minutes)=>{advise({id,minutes});if(kind==='rain')showBackup(true);else setLate(true)}}/>}
       {data.teamIdeas && <TeamIdeas/>}
       {data.preparation && <Preparation key={trip.id} plan={data}/>}
+      </div>
       {!trip.startDate && canEdit && <button type="button" className="tm-text-button" onClick={() => setShowDates(true)}><CalendarDays size={17}/> {t("Chọn ngày đi")}</button>}
       {days.length>1 && <strong className="tm-day-city">{cities.length && cities.length<=2 ? cities.join(' → ') : dayLabel(focused)}</strong>}
       {trip.startDate && days.length<2 && <span className="tm-inline-meta"><CalendarDays size={17} />{dayLabel(trip.startDate).split(', ').pop()}
