@@ -57,7 +57,10 @@ function Appeal({id,refresh}:{id:string;refresh:()=>void}){
 export function ReportStatus(){
   const en=useLanguage(s=>s.language==='en');
   const [after,set]=useState('');
-  const page=useResource<z.infer<typeof safetyFeed>>('/v1/account/safety'+(after?'?after='+after:''));
+  // Opening the same #reports link again can be a same-document navigation.
+  // Recheck a decision on return without remounting an unchanged appeal form.
+  const path='/v1/account/safety'+(after?'?after='+after:'');
+  const page=useResource<z.infer<typeof safetyFeed>>(path,undefined,false,0,()=>path);
   const date=(ms:number)=>new Date(ms).toLocaleString(en?'en-GB':'vi-VN',{dateStyle:'short',timeStyle:'short'});
   const kinds={post:['Bài viết','Post'],review:['Đánh giá','Review'],guide:['Cẩm nang','Guide'],profile:['Hồ sơ','Profile']};
   return <section className="tm-stack tm-report-status" aria-live="polite">

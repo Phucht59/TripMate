@@ -162,13 +162,75 @@ export async function verifyModeration({users,staff,record,db,login,verify,shot,
       assert.equal(report.status(),200);
       return (await db.doc('beta2Reports/'+(await report.json()).receipt).get()).get('caseId');
     };
-    const decide=async id=>{
+    const decide=async (id,outcome='hold',approver=reviewer)=>{
       for(const [i,name] of ['triage','assign','investigate','propose','submit','approve'].entries()){
-        const result=await actions(id,i===5?reviewer:mod,name,i+1,name==='propose'?{decision:{outcome:'hold',hours:1},evidence:['EV-'+id]}:{});
+        const decision=outcome==='hold'?{outcome,hours:1}:{outcome};
+        const result=await actions(id,i===5?approver:mod,name,i+1,name==='propose'?{decision,evidence:['EV-'+id]}:{});
         assert.equal(result.status(),200,name);
       }
-      return ()=>actions(id,reviewer,'apply',7);
+      return ()=>actions(id,approver,'apply',7);
     };
+    const finish=async(id,approver)=>{
+      assert.equal((await actions(id,approver,'verify',8,{evidence:['QA-OK']})).status(),200);
+      assert.equal((await actions(id,approver,'close',9)).status(),200);
+    };
+    // Enter through each public object's UI, then verify the full decision
+    // and appeal chain independently of the separate expiry and stale tests.
+    for(const [type,targetId,entry,reportLabel,kind] of [
+      ['profile','demo-owner','/u/demo-owner','Báo cáo tài khoản','Hồ sơ'],
+      ['guide',f.guideId,'/guides/'+f.guideId+'?version=1','Báo cáo cẩm nang','Cẩm nang']
+    ]){
+      page=second.tab;await page.bringToFront();await page.goto(entry);
+      if(type==='profile')await page.getByLabel('Tùy chọn hồ sơ',{exact:true}).click();
+      await page.getByRole('link',{name:reportLabel,exact:true}).first().click();
+      const form=page.locator('form:has([name=targetId])');
+      assert.equal(await form.locator('[name=type]').inputValue(),type);
+      assert.equal(await form.locator('[name=targetId]').inputValue(),targetId);
+      await form.locator('[name=reason]').fill('Thông tin thử cần được xem xét.');
+      const outbound=page.waitForResponse(r=>r.url().endsWith('/v1/account/reports')&&r.request().method()==='POST');
+      await button(form,'Gửi báo cáo').click();
+      const report=await outbound;assert.equal(report.status(),200);
+      const {receipt}=await report.json(),input=report.request().postDataJSON();
+      assert.equal(input.type,type);assert.equal(input.targetId,targetId);
+      assert.equal((await (await send(second,'/account/reports',input)).json()).receipt,receipt);
+      await page.getByText(kind+' · Đã tiếp nhận',{exact:true}).first().waitFor();
+      await shot(page,'report-'+type);
+      const id=(await db.doc('beta2Reports/'+receipt).get()).get('caseId');
+      const apply=await decide(id);
+      assert.equal((await apply()).status(),200);await finish(id,reviewer);
+      const inspect=async(actor,noticeId,expected)=>{
+        const row=(await (await get(actor,'/account/safety')).json()).items.find(n=>n.id===noticeId);
+        assert.equal(row.status,expected);
+        assert.ok(!/reporterUid|beta2-demo|statement|reason|operationId|caseId/.test(JSON.stringify(row)));
+      };
+      await inspect(first,id,'limited');await inspect(second,receipt,'limited');
+      page=first.tab;await page.bringToFront();
+      if(type==='guide'){
+        assert.ok(page.url().endsWith('/settings/privacy#reports'));
+        const refreshed=page.waitForResponse(r=>r.url().endsWith('/v1/account/safety')&&r.status()===200);
+        await page.evaluate(()=>{window.dispatchEvent(new Event('blur'));window.dispatchEvent(new Event('focus'))});
+        await refreshed;
+      }else await page.goto('/settings/privacy#reports');
+      const card=page.locator('.tm-report-status article').filter({hasText:kind+' · Đã tạm ẩn'}).first();
+      await card.locator('summary').click();await card.locator('[name=source]').fill('SOURCE-QA');
+      await card.locator('[name=statement]').fill('Tôi đã bổ sung căn cứ cho nội dung này.');
+      const appeals='/account/safety/'+id+'/appeals';
+      const review=page.waitForResponse(r=>r.url().endsWith('/v1'+appeals)&&r.request().method()==='POST');
+      await button(card,'Gửi để xét lại').click();
+      const accepted=await review;assert.equal(accepted.status(),200);
+      const body=accepted.request().postDataJSON();
+      assert.equal((await send(second,appeals,body)).status(),404);
+      assert.equal((await send(first,appeals,body)).status(),200);
+      await page.getByText(kind+' · Đang xét kháng nghị',{exact:true}).first().waitFor();
+      const appealId=(await db.doc('adminResolutions/'+id).get()).get('appeal');
+      const restore=await decide(appealId,'restore',admin);
+      assert.equal((await restore()).status(),200);await finish(appealId,admin);
+      await inspect(first,id,'restored');await inspect(second,receipt,'restored');
+      await page.reload();await page.getByText(kind+' · Đã phục hồi',{exact:true}).first().waitFor();
+      const publicPath=type==='guide'?entry:'/profiles/'+targetId;
+      assert.equal((await get(second,publicPath)).status(),200);
+      await record({id:'TM-094',type,entry:'context',recheckedOnReturn:type==='guide',prefilled:true,reportReplay:true,held:true,appealReplay:true,unauthorizedAppeal:404,restored:true,closed:true});
+    }
     const accountCase=await submit('profile','demo-companion');
     const applyProfile=await decide(accountCase);
     assert.equal((await applyProfile()).status(),200);
@@ -185,7 +247,7 @@ export async function verifyModeration({users,staff,record,db,login,verify,shot,
     await guide.update({version:(await guide.get()).get('version')+1});
     assert.equal((await applyGuide()).status(),409);
     assert.equal((await db.doc('adminCases/'+guideCase).get()).get('state'),'remediation');
-    assert.equal((await guide.get()).get('moderationUntil'),undefined);
+    assert.equal((await guide.get()).get('moderationUntil')??0,0);
     await record({id:'AD-03',profileHold:404,expirySimulated:200,guideChanged:409,staleDecision:'remediation',closedPhoto:404});
   }catch(e){await shot(page,'moderation-failure');throw e}
 }
