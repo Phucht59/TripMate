@@ -264,7 +264,7 @@ const authoredDay = guideDay.extend({
   stops: publishedDay.shape.stops.unwrap().min(1).max(12)
     .refine(stops => stops.every(stop => !!stop.title.trim())).optional(),
 }).refine(day => day.stops ? JSON.stringify(day.stops.flatMap(stop => stop.placeId ? [stop.placeId] : [])) === JSON.stringify(day.placeIds) : day.placeIds.length > 0);
-export const guideInput = guideDescription.extend({ itinerary:z.array(authoredDay).min(1).max(14), operationId, guideId: entityId.optional() }).strict();
+export const guideInput = guideDescription.extend({ itinerary:z.array(authoredDay).min(1).max(14), operationId, guideId: entityId.optional(),expectedVersion:z.number().int().positive().optional() }).strict().refine(row=>!row.expectedVersion || !!row.guideId);
 export const publishedGuide = guideDescription.extend({ itinerary: z.array(publishedDay).min(1).max(maxTripDays) });
 export const guideDetail = publishedGuide.extend({
   publishedAt: z.number().int().positive().optional(),

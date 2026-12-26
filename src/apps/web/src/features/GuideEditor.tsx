@@ -1,6 +1,7 @@
 import {discoveryEnabled} from './Distribution';
 import { assessGuide } from '@tripmate/api-contract/social';
-import { useTranslate } from '@/lib/language';
+import {announceGuideWithdrawal} from '@/lib/guideAccess';
+import { useLanguage,useTranslate } from '@/lib/language';
 import { GuideArticle } from './GuideArticle';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -30,7 +31,7 @@ function DayEditor({ day, number, destination, places, change, remove }: {
   }
   return <section className="tm-guide-stops" aria-label={t('Ngày')+' ' + number}>
     <div className="tm-section-line">
-      <h2>{t("Ngày")} {number}</h2>
+      <h2>{day.label||t("Ngày")+' '+number}</h2>
       {remove && <button type="button" className="tm-text-button" onClick={remove}>{t("Bỏ ngày")}</button>}
     </div>
     {stops.map((stop, i) => {
@@ -81,6 +82,8 @@ function DayEditor({ day, number, destination, places, change, remove }: {
         </div>}
       </div>;
     })}
+    {stops.some((stop,i)=>stop.time && stops.slice(0,i).some(prev=>prev.time>stop.time)) &&
+      <small className="tm-muted" role="status">{t('Có giờ ghé sớm hơn điểm đứng trước. Hãy kiểm tra lại thứ tự.')}</small>}
     {pasteError && <small role="alert">{pasteError}</small>}
     {stops.length < 12 ? <button className="tm-inline-action" type="button" onClick={()=>{
       const stop=blankStop();
@@ -95,6 +98,7 @@ export function GuideEditorPage() {
   const t = useTranslate();
   const places = useCatalog<CatalogPlace>();
   const navigate = useNavigate();
+  const en=useLanguage(s=>s.language==='en');
   const stored = useWorkspace(state => state.guideDraft);
   const setGuide = useWorkspace(state => state.setGuide);
   const uncertain = useWorkspace(state => state.guideUncertain);
@@ -121,7 +125,7 @@ export function GuideEditorPage() {
     try {
       return await api<{id:string}>('/v1/guides', {method:'POST', body:payload});
     } catch (error) {
-      if (error instanceof TripMateError && [400,413,422].includes(error.status)
+      if (error instanceof TripMateError && [400,403,404,409,413,422].includes(error.status)
         && useWorkspace.getState().guideDraft === draft) setGuide(draft);
       throw error;
     }
@@ -140,6 +144,7 @@ export function GuideEditorPage() {
     if (incomplete >= 0 || save.pending || tooLarge || !event.currentTarget.form?.reportValidity()) return;
     const result=await save.run(undefined);
     if (result && useWorkspace.getState().guideDraft === draft) {
+      if(draft.guideId)announceGuideWithdrawal();
       setGuide(null);
       if (mounted.current) navigate('/guides/'+result.id,{replace:true});
     }
@@ -150,7 +155,9 @@ export function GuideEditorPage() {
       {stored && <button className="tm-text-button" type="button" disabled={save.pending} onClick={()=>setConfirm('draft')}>{t("Xóa nháp")}</button>}
     </header>
     <form className="tm-screen-body tm-form tm-explore tm-write-guide" onSubmit={event=>event.preventDefault()}>
-      {stored && <small className="tm-muted">{saved ? t("Nháp được giữ trong tab này tối đa 24 giờ.") : t("Không thể lưu nháp trong tab. Tải lại sẽ mất nội dung.")}</small>}
+      {draft.guideId && <p>{en?'Editing version':'Đang sửa phiên bản'} {draft.expectedVersion} · <Link to={'/guides/'+draft.guideId}>
+        {en?'View published guide':'Xem bản đã đăng'}</Link></p>}
+      <small className="tm-muted">{!stored || saved ? t("Nháp được giữ trong tab này tối đa 24 giờ.") : t("Không thể lưu nháp trong tab. Tải lại sẽ mất nội dung.")}</small>
       {uncertain && <div className="tm-form" role="status">
         {save.pending ? t("Đang xuất bản…") : <>
           <p>{t("Chưa xác nhận được kết quả. Thử lại với nội dung cũ để tránh đăng trùng.")}</p>
@@ -184,7 +191,7 @@ export function GuideEditorPage() {
           ? t("Mọi thành viên TripMate đều có thể xem cẩm nang này.")
           : t("Ai cũng có thể xem khi tính năng duyệt công khai được bật.")}</small>
         <section className="tm-guide-checklist" aria-label={t("Điều kiện vào Khám phá")}>
-          <strong role="status">{eligible ? t("Đủ điều kiện vào Khám phá khi xuất bản") : t("Điều kiện vào Khám phá")}</strong>
+          <strong role="status">{eligible && draft.visibility==='public' && draft.distribute!==false ? t("Đủ điều kiện vào Khám phá khi xuất bản") : t("Điều kiện vào Khám phá")}</strong>
           <ul>{criteria.map((item,index)=>{
             const Icon=item.met ? CheckCircle2 : Circle;
             return <li key={item.name} data-met={item.met}>
@@ -193,6 +200,9 @@ export function GuideEditorPage() {
               {index===2 && <span>{needsCatalog ? '…' : Math.min(distinct,3)+'/3'}</span>}
             </li>;
           })}</ul>
+          {eligible && (draft.visibility!=='public' || draft.distribute===false) &&
+            <small>{en?'Content meets the criteria. Recommendations are off for this audience or setting.':
+              'Nội dung đã đủ tiêu chí. Phạm vi xem hoặc tùy chọn hiện tại chưa cho phép đề xuất.'}</small>}
           {needsCatalog ? <small>{t("Chưa kiểm tra được tất cả các điểm đã gắn.")}</small> :
             !eligible && <small>{t("Bạn vẫn có thể xuất bản khi điền đủ các ô bắt buộc. Người xem do bạn chọn ở trên.")}</small>}
         </section>

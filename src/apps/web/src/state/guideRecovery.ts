@@ -10,12 +10,13 @@ const stop = z.object({
 const record = z.object({
   owner:z.string(), expires:z.number(), uncertain:z.boolean(),
   draft:z.object({
+    guideId:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/).optional(),expectedVersion:z.number().int().positive().optional(),
     distribute:z.boolean().optional(),
     title:z.string().max(120), destination:z.string().max(100), summary:z.string().max(1200), tips:z.string().max(1200),
     travelMonth:z.string().regex(/^(?:[0-9]{4}-(?:0[1-9]|1[0-2]))?$/), visibility:z.enum(['members','public']),
-    days:z.array(z.object({key:z.uuid(), stops:z.array(stop).min(1).max(12)})).min(1).max(14),
+    days:z.array(z.object({key:z.uuid(), label:z.string().max(80).optional(), stops:z.array(stop).min(1).max(12)})).min(1).max(14),
     operationId:z.string().regex(/^[a-f0-9]{20}$/),
-  }),
+  }).refine(d=>!!d.guideId===!!d.expectedVersion),
 });
 
 export function saveGuide(owner: string | null, draft: GuideDraft | null, uncertain: boolean) {

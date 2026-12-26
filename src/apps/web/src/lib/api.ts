@@ -74,6 +74,7 @@ const deliberatelyEmpty = {
   'block-changed': 'Danh sách đã chặn đã thay đổi. Hãy đóng và mở lại danh sách.',
   'memory-changed': 'Kỷ niệm đã thay đổi. Không thể hoàn tác lần đánh dấu này.',
   'conflict': 'Lịch trình đã thay đổi trên máy chủ.',
+  'guide-changed':'Cẩm nang đã thay đổi. Hãy kiểm tra bản đã đăng trước khi sửa tiếp.',
   'otp-mail-quota': 'Đã đến giới hạn gửi email. Hãy thử lại sau.',
 } as const;
 

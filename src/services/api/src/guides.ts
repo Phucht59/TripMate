@@ -128,7 +128,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     const result = await store.runTransaction(async tx => {
       const eligible = (row: FirebaseFirestore.QueryDocumentSnapshot) => {
         const data = row.data();
-        if (data.withdrawn || data.moderationUntil>Date.now() || (input.discovery && (data.tier!=='explore' || data.distribute===false)) || (!uid && data.visibility !== 'public')) return false;
+        if (data.withdrawn || data.moderationUntil>Date.now() || (input.discovery && (data.visibility!=='public' || data.tier!=='explore' || data.distribute===false)) || (!uid && data.visibility !== 'public')) return false;
         const { destination, query: term } = input;
         if(input.placeId && !data.itinerary?.some((day:{placeIds:string[]})=>day.placeIds.includes(input.placeId!)))return false;
         if (!destination && !term) return true;
@@ -227,6 +227,8 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       }
       const current = (await tx.get(ref)).data();
       if (input.guideId && (!current || current.ownerUid !== uid)) throw new ApiError(404, 'unavailable');
+      if(input.expectedVersion!==undefined && (current?.withdrawn || input.expectedVersion!==current?.version))
+        throw new ApiError(409,'guide-changed',{currentRevision:current?.version});
       const version = (current?.version ?? 0) + 1;
       const next = {
         ...value, ...(input.distribute===undefined && current?.distribute===false && {distribute:false}),

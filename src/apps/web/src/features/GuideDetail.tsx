@@ -4,11 +4,12 @@ import './travel-search.css';
 import { announceGuideWithdrawal,useGuideRecheck } from '@/lib/guideAccess';
 import { useDisconnected,usePageVisibility } from '@/lib/pageVisibility';
 import { ShareDiscovery } from './ShareDiscovery';
-import { useTranslate } from '@/lib/language';
+import {reviseGuide} from '@/lib/guideDraft';
+import { useLanguage,useTranslate } from '@/lib/language';
 import { pendingCopies } from '@/lib/copyIntent';
 import { GuideCopyDialog } from '@/components/tripmate/GuideCopyDialog';
 import { useCallback,useLayoutEffect,useRef,useState } from 'react';
-import { ArrowRight,ArrowLeft } from 'lucide-react';
+import { ArrowRight,ArrowLeft,CheckCircle2,Circle } from 'lucide-react';
 import { Link,useLocation,useNavigate,useParams,useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
 import { type guideDetail } from '@tripmate/api-contract/social';
@@ -44,6 +45,38 @@ function PreviousCopy({ intent, removed }: {
           {!removed && <Link className="tm-inline-action" to={`/guides/${guideId}?version=${version}`}>{t("Xem lại bản đã chọn")}</Link>}
         </div>}
   </div>;
+}
+
+function GuideQuality({guide,catalog,latest}:{guide:Guide;catalog:Map<string,CatalogPlace>;latest:boolean}){
+  const t=useTranslate();
+  const en=useLanguage(s=>s.language==='en');
+  const navigate=useNavigate();
+  const stored=useWorkspace(s=>s.guideDraft);
+  const eligible=guide.criteria.every(rule=>rule.met);
+  const editable=latest && !guide.costRange && guide.itinerary.length<=14 &&
+    guide.itinerary.every(day=>(day.stops??day.placeIds).length<=12 && (day.stops || day.placeIds.every(id=>catalog.has(id))));
+  const repair=()=>{
+    if(useWorkspace.getState().guideDraft)return;
+    const draft=reviseGuide(guide,catalog);
+    if(!draft)return;
+    useWorkspace.getState().setGuide(draft);
+    navigate('/guides/new');
+  };
+  return <section className="tm-guide-checklist tm-published-checklist" aria-label={t('Điều kiện vào Khám phá')}>
+    <strong className="tm-guide-published">{t('Đã xuất bản')} · {eligible && (guide.visibility!=='public' || guide.distribute===false)
+      ?(en?'Meets all content criteria':'Đủ tiêu chí nội dung'):t(eligible?'Đủ điều kiện vào Khám phá':'Chưa đủ điều kiện vào Khám phá')}</strong>
+    <ul>{guide.criteria.map(rule=>{
+      const Icon=rule.met?CheckCircle2:Circle;
+      return <li key={rule.name} data-met={rule.met}><Icon size={17} aria-label={t(rule.met?'Đã đạt':'Còn thiếu')}/>
+        <span>{t(rule.name)}</span></li>;
+    })}</ul>
+    <small>{guide.visibility!=='public'?(en?'Members can read it. It stays out of public recommendations.':'Thành viên xem được. Cẩm nang không vào đề xuất công khai.'):
+      guide.distribute===false?(en?'Public link. Recommendations are off.':'Liên kết công khai. Đã tắt đề xuất.'):
+      (en?'Visible to everyone. Eligible guides can be recommended.':'Mọi người xem được. Cẩm nang đủ điều kiện có thể được đề xuất.')}</small>
+    {!latest?<Link to={'/guides/'+guide.id} className="tm-inline-action">{en?'Open current edition':'Xem bản mới nhất'}</Link>:
+      stored?<Link to="/guides/new" className="tm-inline-action">{en?'Resume existing draft':'Tiếp tục bản nháp đang có'}</Link>:
+      editable && <button className="tm-inline-action" type="button" onClick={repair}>{en?'Edit guide':'Chỉnh sửa cẩm nang'}</button>}
+  </section>;
 }
 
 export function GuidePage() {
@@ -133,7 +166,7 @@ function GuideVisit({ guideId }: { guideId: string }) {
             {t('Báo cáo cẩm nang')}
           </Link>}
         {guide.data.author.handle === account.data?.profile?.handle && <>
-          <p className="tm-guide-published">{t('Đã xuất bản')} · {t(guide.data.tier==='explore' ? 'Đủ điều kiện vào Khám phá' : 'Chưa đủ điều kiện vào Khám phá')}</p>
+          <GuideQuality guide={guide.data} catalog={catalog} latest={!visit.version}/>
           <div className="tm-actions">
           <Link className="tm-button" to={endpoint('/community', { create: 'post', guide: guide.data.id })}>{t("Chia sẻ lên Cộng đồng")}</Link>
           {guide.data.visibility==='public' && guide.data.distribute!==false && <DistributionStatus kind="guide" id={guide.data.id}/>}
