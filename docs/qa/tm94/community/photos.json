@@ -1,0 +1,122 @@
+{
+  "suite": "photos",
+  "base": "5365e0efb744c08c8f8e2c80dcdce9c92eb822d4",
+  "date": "2026-12-26T16:33:54.226Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-009",
+      "name": "album",
+      "w": 960,
+      "h": 640,
+      "fit": "contain",
+      "frame": [
+        152,
+        680,
+        453
+      ],
+      "header": [
+        152,
+        680,
+        78
+      ],
+      "caption": [
+        152,
+        604,
+        24
+      ],
+      "footer": [
+        144,
+        696,
+        46
+      ]
+    },
+    {
+      "id": "TM-009",
+      "name": "landscape",
+      "w": 960,
+      "h": 720,
+      "fit": "contain",
+      "frame": [
+        152,
+        680,
+        510
+      ],
+      "header": [
+        152,
+        680,
+        78
+      ],
+      "caption": [
+        152,
+        604,
+        24
+      ],
+      "footer": [
+        144,
+        696,
+        46
+      ]
+    },
+    {
+      "id": "TM-009",
+      "name": "portrait",
+      "w": 540,
+      "h": 960,
+      "fit": "contain",
+      "frame": [
+        330,
+        324,
+        576
+      ],
+      "header": [
+        330,
+        324,
+        78
+      ],
+      "caption": [
+        330,
+        324,
+        48
+      ],
+      "footer": [
+        322,
+        340,
+        46
+      ]
+    },
+    {
+      "id": "TM-011",
+      "how": "back",
+      "delta": 0,
+      "restored": true,
+      "scroll": 1815
+    },
+    {
+      "id": "TM-011",
+      "how": "escape",
+      "delta": 0,
+      "restored": true,
+      "scroll": 1815
+    },
+    {
+      "id": "TM-009",
+      "doubleTap": {
+        "heart": 1,
+        "save": 1
+      },
+      "scope": "followers",
+      "hearts": 1
+    },
+    {
+      "id": "TM-009",
+      "failedRemoval": true,
+      "hearts": 1,
+      "persisted": true
+    },
+    {
+      "id": "TM-011",
+      "retry": true
+    }
+  ]
+}

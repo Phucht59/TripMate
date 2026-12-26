@@ -261,20 +261,31 @@
   "action": "Giữ đúng tỉ lệ ảnh. Thu hẹp cột chữ theo ảnh hoặc căn lại bố cục để bớt khoảng trống.",
   "accept": "Kiểm ảnh dọc 9:16, ngang, album và lỗi ảnh. Tim, số lượt, lưu và phạm vi xem đúng sau tải lại. Thử hai lần nhấn nhanh và lỗi ghi, không nhân số đếm.",
   "route": "/community, /posts/:postId",
-  "area": "CommunityRoute, Community, PostCard, QuestionWatch",
+  "area": "PostCard, social-layout.css, PostInteraction",
   "api": "community, posts, account/questions, profiles",
   "data": "Bài, câu hỏi, liên hệ, bài đã ẩn",
   "roles": "Khách, tác giả, người theo dõi",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Ảnh dọc 9:16 rộng 324 px. Tên và chú thích giờ cùng chiều rộng. Ảnh ngang và album giữ kích thước. Hai nhấn nhanh phát một lệnh mỗi loại. Lỗi khi gỡ vẫn giữ một tim và một dấu lưu, quyền người theo dõi giữ nguyên.",
   "repro": "Kiểm ảnh dọc 9:16, ngang, album và lỗi ảnh. Tim, số lượt, lưu và phạm vi xem đúng sau tải lại. Thử hai lần nhấn nhanh và lỗi ghi, không nhân số đếm.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Giới hạn ngang áp dụng riêng ảnh, phần còn lại trải 680 px.",
+  "changes": [
+    "Đặt giới hạn cho cả bài ảnh đơn. Giữ tỷ lệ ảnh và không đổi cách đọc quyền."
+  ],
+  "test": "scripts/tm94/photos.mjs · TM-009",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite photos",
+  "evidence": [
+    "community/photos.json",
+    "community/before-photos.json",
+    "community/before-portrait.png",
+    "community/photos.md",
+    "community/portrait.png",
+    "community/album.png",
+    "community/landscape.png",
+    "community/write-error.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "d2cb971a"
 },{
   "id": "TM-010",
   "name": "Chuyện hôm nay",
@@ -309,20 +320,29 @@
   "action": "Kiểm tra thêm việc giữ vị trí khi cuộn sâu.",
   "accept": "Cuộn qua nhiều bài, mở ảnh, sang bài tiếp rồi Back và Esc. Trả đúng bài, vị trí và focus, có đường thử lại khi ảnh lỗi.",
   "route": "/community, /posts/:postId",
-  "area": "CommunityRoute, Community, PostCard, QuestionWatch",
+  "area": "PostCard, PrivatePhoto, postOpen",
   "api": "community, posts, account/questions, profiles",
   "data": "Bài, câu hỏi, liên hệ, bài đã ẩn",
   "roles": "Khách, tác giả, người theo dõi",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Cuộn sâu 1815 px. Cả Back và Esc sau chuyển bài đều trả đúng liên kết, sai lệch 0 px. Lỗi 503 tải lại thành công.",
   "repro": "Cuộn qua nhiều bài, mở ảnh, sang bài tiếp rồi Back và Esc. Trả đúng bài, vị trí và focus, có đường thử lại khi ảnh lỗi.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Chi tiết có thử lại. Ngay trên bảng tin chỉ có dòng lỗi khi mạng hỏng.",
+  "changes": [
+    "Thêm nút riêng tải lại đúng ảnh lỗi, trả focus cho liên kết."
+  ],
+  "test": "scripts/tm94/photos.mjs · TM-011",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite photos",
+  "evidence": [
+    "community/photos.json",
+    "community/photos.md",
+    "community/viewer.png",
+    "community/before-retry.png",
+    "community/retry.png",
+    "community/restored.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "d2cb971a"
 },{
   "id": "TM-012",
   "name": "Đang theo dõi",
