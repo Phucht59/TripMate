@@ -1,3 +1,4 @@
+export * from './admin-content.ts';
 export * from './admin-places.ts';
 import {placeChange} from './admin-places.ts';
 import {z} from 'zod';
@@ -59,7 +60,7 @@ export const caseDetail=caseRow.extend({
   proof:z.object({type:z.enum(['post','profile','guide','review']),revision:z.number(),mediaCount:z.number(),current:z.boolean(),
     excerpt:z.string().max(280).optional(),statement:z.string().max(280).optional(),
     postId:entityId.optional(),media:z.array(entityId).optional(),source:entityId.optional(),prior:caseId.optional()}).optional(),
-  decision:safetyDecision.optional(),actions:z.array(caseCommand.shape.action),evidence:z.array(entityId),
+  sourceCode:entityId.optional(),decision:safetyDecision.optional(),actions:z.array(caseCommand.shape.action),evidence:z.array(entityId),
   history:z.array(z.object({at:z.number(),action:z.string(),version:caseVersion})),
   revision:caseVersion.optional(),
 });

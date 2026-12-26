@@ -9,6 +9,12 @@ export async function provision(f){
   assert.ok(usesFirebaseEmulators() && process.env.TRIPMATE_ADMIN==='on');
   const {db,auth}=getFirebaseAdmin();
   await migratePlaces(db);
+  const publisher='tm94-editorial';
+  const profile={handle:'ban-bien-tap-thu',displayName:'Biên tập thử',tastes:[]};
+  if(!(await db.doc('members/'+publisher).get()).exists)await db.batch()
+    .create(db.doc('members/'+publisher),{enabled:true,status:'active',profileId:profile.handle})
+    .create(db.doc('beta2Accounts/'+publisher),profile)
+    .create(db.doc('beta2Profiles/'+profile.handle),{...profile,uid:publisher}).commit();
   const staff=['support','moderation','places','analysis','operations','review','access'];
   for(const [i,role] of staff.entries()){
     const id='beta2-demo-ux'+(4+i);
@@ -28,7 +34,7 @@ export async function provision(f){
     ['VH-04','incident','central','P1','Khám phá · Lỗi tải tùy chọn','TM-034'],
     ['BC-17','report','north','P1','Ảnh chưa có sự đồng ý','photo-17'],
     ['DD-42','pin','south','P2','Phân biệt ghim giữa hồ và bến vào','da-lat'],
-    ['KP-09','ranking','central','P2','Cẩm nang chưa đủ điều kiện phân phối','guide-09'],
+    ['KP-09','ranking','central','P2','Cẩm nang chưa đủ điều kiện phân phối','KP09-'],
     ['HT-01','user','south','P2','Yêu cầu kiểm tra trạng thái tài khoản','user-01'],
     ['DL-01','privacy','north','P1','Kiểm tra tiến độ yêu cầu dữ liệu','privacy-01'],
   ];
@@ -42,7 +48,7 @@ export async function provision(f){
     const ref=db.collection('adminCases').doc(id);
     await db.runTransaction(async tx=>{
       if((await tx.get(ref)).exists)return;
-      tx.create(ref,{id,kind,region,priority,title,target,...(id==='DD-42' && {issue:'incorrect'}),version:1,state:'received',closed:false,
+      tx.create(ref,{id,kind,region,priority,title,target,...(id==='KP-09' && {sourceAudit:true}),...(id==='DD-42' && {issue:'incorrect'}),version:1,state:'received',closed:false,
         assignee:null,evidence:[],dueAt:now+(i-1)*3600000+120000,updatedAt:now});
       tx.create(ref.collection('history').doc('1'),{version:1,at:now,action:'receive'});
     });

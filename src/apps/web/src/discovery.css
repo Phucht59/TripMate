@@ -911,3 +911,4 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-main .tm-published-checklist {display:grid;gap:6px;margin-block:18px;width:100%;justify-items:start}
 .tm-main .tm-published-checklist small {line-height:1.55;color:var(--tm-ink-secondary)}
 .tm-main .tm-published-checklist .tm-inline-action {min-height:44px;padding-inline:0}
+.tm-guide-cover .tm-guide-credit {position:absolute;top:14px;left:14px;background:rgb(0 0 0/.72);color:white;border-radius:8px;padding:4px 8px;font-size:.83rem}

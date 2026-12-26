@@ -11,7 +11,7 @@ const owners:Record<CaseRow['kind'],StaffRole[]>={
   incident:['operations'],cost:['analysis','operations'],access:['access'],
 };
 export type WorkItem=CaseRow & {
-  issue?:'missing'|'incorrect'|'duplicate'|'outdated';decision?:CaseCommand['decision'];proposer?:string;decisionBy?:string;originalReviewer?:string;priorCase?:string;
+  sourceAudit?:boolean;issue?:'missing'|'incorrect'|'duplicate'|'outdated';decision?:CaseCommand['decision'];proposer?:string;decisionBy?:string;originalReviewer?:string;priorCase?:string;
   evidence:string[];openedBy?:string;target?:string;closed:boolean;
 };
 export function inScope(staff:StaffIdentity,row:Pick<CaseRow,'region'|'kind'>){
@@ -35,11 +35,11 @@ export function transitions(staff:StaffIdentity,row:WorkItem):Partial<Record<Act
     case 'triaged':return canClaim?{assign:'assigned'}:{};
     case 'assigned':return {...(owner && {investigate:'investigating' as const}),...(operator && {assign:'assigned' as const})};
     case 'returned':
-      if(row.kind==='access')return owner?{close:'closed'}:{};
+      if(row.kind==='access' || row.kind==='content')return owner?{close:'closed'}:{};
       return owner?{propose:'proposed'}:{};
     case 'investigating':
       if(!owner)return {};
-      if(row.kind==='incident')return {verify:'verified'};
+      if(row.kind==='incident' || (row.kind==='ranking' && row.sourceAudit))return {verify:'verified'};
       return {propose:'proposed'};
     case 'proposed':return owner && row.proposer===staff.id?{submit:'pending'}:{};
     case 'pending':return reviewer?{approve:'approved',return:'returned'}:{};

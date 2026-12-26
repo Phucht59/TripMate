@@ -126,3 +126,21 @@
 .tm-admin-command .tm-pin-fields button {align-self:end}
 .tm-admin-detail .tm-admin-filters {width:100%}
 .tm-admin-command input[type=date] {min-width:0;width:100%;max-width:100%}
+
+.tm-content-import,.tm-admin-funnel,.tm-admin-criteria {width:100%;max-width:100%;min-width:0}
+.tm-admin .tm-content-import summary {padding-block:12px;min-height:44px;color:var(--tm-accent-ink);cursor:pointer}
+.tm-admin-import-preview {max-height:216px;overflow:auto;line-height:1.7;overflow-wrap:anywhere}
+.tm-admin-criteria {padding:0;margin:0;list-style:none;display:grid;gap:7px}
+.tm-admin-criteria li {display:flex;gap:8px;align-items:baseline}
+.tm-admin-criteria li svg {align-self:start;flex:none;margin-top:3px}
+.tm-admin-criteria li[data-met=true] svg {color:var(--tm-accent-ink)}
+.tm-admin-detail .tm-admin-place a {justify-content:start;overflow-wrap:anywhere}
+.tm-admin-detail .tm-admin-funnel li {display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px}
+.tm-admin-detail .tm-admin-funnel meter {width:100%;height:12px;grid-column:1/-1;background:none}
+.tm-admin-detail .tm-admin-funnel meter::-webkit-meter-bar {background:var(--border);border:none;border-radius:8px}
+.tm-admin-detail .tm-admin-funnel meter::-webkit-meter-optimum-value {background:var(--tm-accent);border-radius:8px}
+.tm-admin-detail .tm-admin-funnel meter::-moz-meter-bar {background:var(--tm-accent)}
+.tm-admin-detail .tm-admin-filters>label {display:grid;gap:4px;min-width:0}
+.tm-admin-detail .tm-admin-filters>label input {border:1px solid var(--border);border-radius:10px;min-height:44px;padding:8px 12px;background:var(--tm-mist);color:inherit}
+.tm-admin-detail .tm-source-filter {align-items:end;grid-template-columns:minmax(0,1fr) auto}
+.tm-admin-detail .tm-source-filter>button {min-width:64px;border-radius:12px;background:var(--tm-mist)}

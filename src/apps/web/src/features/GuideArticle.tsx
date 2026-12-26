@@ -1,4 +1,4 @@
-import { useTranslate } from '@/lib/language';
+import { useTranslate, useLanguage } from '@/lib/language';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { z } from 'zod';
 import type { guideDetail } from '@tripmate/api-contract/social';
@@ -10,15 +10,16 @@ import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
 type Guide = z.infer<typeof guideDetail>;
 type Article = Pick<Guide, 'itinerary'|'title'|'destination'|'travelMonth'|'costRange'|'summary'|'tips'|'cover'> &
-  Partial<Pick<Guide, 'publishedAt'|'version'|'author'>> & { visibility: string };
+  Partial<Pick<Guide, 'publishedAt'|'version'|'author'|'illustration'|'coverAlt'>> & { visibility: string };
 
-function GuideImage({ src, cover = false }: { src: string; cover?: boolean }) {
+function GuideImage({ src, alt="",cover = false }: { src: string; alt?:string; cover?: boolean }) {
   const [broken, setBroken] = useState(false);
   if (broken) return null;
-  return <img src={src} alt="" loading={cover ? 'eager' : 'lazy'} fetchPriority={cover ? 'high' : 'auto'} onError={() => setBroken(true)} />;
+  return <img src={src} alt={alt} loading={cover ? 'eager' : 'lazy'} fetchPriority={cover ? 'high' : 'auto'} onError={() => setBroken(true)} />;
 }
 
-function GuideCover({src,title}:{src:string;title:string}) {
+function GuideCover({src,title,alt,illustration}:{src:string;title:string;alt?:string;illustration?:boolean}) {
+  const en=useLanguage(s=>s.language==="en");
   const container=useRef<HTMLDivElement>(null);
   const [below,setBelow]=useState(true);
   useLayoutEffect(()=>{
@@ -38,7 +39,8 @@ function GuideCover({src,title}:{src:string;title:string}) {
     return ()=>observer.disconnect();
   },[src,title]);
   return <div ref={container} className="tm-guide-cover" data-below={below}>
-    <GuideImage key={src} src={src} cover />
+    <GuideImage key={src} src={src} alt={alt} cover />
+    {illustration && <span className="tm-guide-credit">{en?'Illustration':'Ảnh minh họa'}</span>}
     <h1>{title}</h1>
   </div>;
 }
@@ -67,7 +69,7 @@ export function GuideArticle({ guide, catalog, author, children, initialDay, hig
   }
   return <div className={author ? "tm-reading-spread" : "tm-draft-spread"}>
     <div className="tm-guide-lead">
-      {author && guide.cover ? <GuideCover src={guide.cover} title={guide.title}/> : guide.cover && <GuideImage key={guide.cover} src={guide.cover} cover />}
+      {author && guide.cover ? <GuideCover src={guide.cover} title={guide.title} alt={guide.coverAlt} illustration={guide.illustration}/> : guide.cover && <GuideImage key={guide.cover} src={guide.cover} cover />}
       <div className="tm-guide-intro">
         <div className="tm-guide-credit">
           {author ? <Link to={`/u/${author}`} title={'@'+author}><Avatar handle={author} name={guide.author?.displayName || author}/>{guide.author?.displayName || '@'+author}</Link> : <span>{t("Bản nháp của bạn")}</span>}

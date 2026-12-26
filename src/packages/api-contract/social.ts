@@ -267,6 +267,7 @@ const authoredDay = guideDay.extend({
 export const guideInput = guideDescription.extend({ itinerary:z.array(authoredDay).min(1).max(14), operationId, guideId: entityId.optional(),expectedVersion:z.number().int().positive().optional() }).strict().refine(row=>!row.expectedVersion || !!row.guideId);
 export const publishedGuide = guideDescription.extend({ itinerary: z.array(publishedDay).min(1).max(maxTripDays) });
 export const guideDetail = publishedGuide.extend({
+  coverAlt:z.string().max(180).optional(),illustration:z.boolean().optional(),
   publishedAt: z.number().int().positive().optional(),
   id: entityId, version: z.number().int().positive(), author, cover: z.string().nullable(),
   criteria: z.array(z.object({ name: z.string(), met: z.boolean() })).length(4),

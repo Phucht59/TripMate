@@ -1,3 +1,4 @@
+import {applyContent,returnContent,sourceSnapshot} from './content.ts';
 import {applyPlace,proposePlace} from './places.ts';
 import {readAttachedMedia, matchesAsset} from '../media.ts';
 import {applyModeration,readEvidence} from './moderation.ts';
@@ -92,7 +93,7 @@ export function registerCases({app,db,member}:ApiScope){
       const history=(await tx.get(ref.collection('history').orderBy('version','desc').limit(25))).docs.map(d=>d.data());
       if(authorized && item.evidence.length)audit(c,store,tx,staff,{action:'view-evidence',target:id,
         version:item.version,outcome:'allowed',reason:'assigned-case'});
-      return caseDetail.parse({...caseRow.parse(item),proof,decision:authorized?item.decision:undefined,evidence:authorized?item.evidence:[],actions:Object.keys(actions),history});
+      return caseDetail.parse({...caseRow.parse(item),proof,...((item.kind==='content'||item.sourceAudit) && {sourceCode:item.target}),decision:authorized?item.decision:undefined,evidence:authorized?item.evidence:[],actions:Object.keys(actions),history});
     });
     return c.json(detail,200);
   });
@@ -179,17 +180,27 @@ export function registerCases({app,db,member}:ApiScope){
         next.evidence=[...new Set([...item.evidence,...input.evidence])].slice(-30);
         if(input.action==='propose')next.proposer=staff.id;
       }
+      if(item.sourceAudit && (input.action==='verify'||input.action==='close')){
+        if(!item.target || !staff.regions.includes('VN'))return deny(new ApiError(403,'source-access'));
+        const snapshot=await sourceSnapshot(store,tx,item.target);
+        const proof=snapshot.cases.find(row=>row.reason==='indexed' && next.evidence.includes(row.code));
+        if(!proof)return deny(new ApiError(422,'source-not-indexed'));
+        const source=await tx.get(store.doc('adminContent/'+proof.code));
+        tx.create(ref.collection('checks').doc(String(version)),{code:proof.code,sourceVersion:source.get('version'),counts:snapshot.counts,at:now});
+      }
       if(input.action==='approve')next.decisionBy=staff.id;
+      if(input.action==='return' && item.kind==='content')await returnContent(store,tx,item);
       if(input.action==='apply'){
         try{
           if(moderation)await applyModeration(store,tx,item);
+          else if(item.kind==='content')await applyContent(store,tx,item);
           else if(item.kind==='pin')await applyPlace(store,tx,item);
           else if(item.kind==='access')await applyAccess(store,tx,staff,item);
           else return deny(new ApiError(422,'case-effect-unavailable'));
         }
         catch(error){
           if(error instanceof ApiError){
-            if((moderation || item.kind==='pin') && item.state==='approved' && error.status===409){
+            if((moderation || item.kind==='pin' || item.kind==='content') && item.state==='approved' && error.status===409){
               tx.update(ref,{state:'remediation',version,updatedAt:now});
               tx.create(ref.collection('history').doc(String(version)),{version,at:now,action:'remediation'});
             }

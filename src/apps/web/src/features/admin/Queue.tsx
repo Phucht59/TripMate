@@ -1,3 +1,4 @@
+import {ContentDiff,ContentPanel,SourceQuality} from './ContentPanel';
 import {PlacesPanel,PinDiff,PlaceProposal} from './PlacesPanel';
 import {AccessDiff,Audit,Directory} from './AccessPanel';
 import {confirmAccess} from './passkey';
@@ -37,13 +38,19 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
   const {en,label,time}=useLabels();
   const [params,setParams]=useSearchParams();
   const id=useMatch('/admin/cases/:id')?.params.id;
+  const contentPage=useMatch('/admin/content/:code?');
+  const quality=useMatch('/admin/quality');
+  const national=session.staff.regions.includes('VN');
+  const edit=national && session.staff.roles.some(role=>role==='places'||role==='moderation');
+  const viewContent=national && session.modules.includes('AD-05');
+  const viewQuality=national && (viewContent || session.modules.includes('AD-06'));
   const placesPage=useMatch('/admin/places');
   const fromPlaces=useLocation().state?.places;
   const staffPage=useMatch('/admin/access');
   const auditPage=useMatch('/admin/audit');
   const manage=session.staff.roles.includes('access') && session.staff.regions.includes('VN');
   const filter=params.toString();
-  const page=useResource<CasePage>(id || staffPage || auditPage || placesPage?null:'/v1/admin/cases?'+filter);
+  const page=useResource<CasePage>(id || staffPage || auditPage || placesPage || contentPage || quality?null:'/v1/admin/cases?'+filter);
   const data=page.data;
   const period=params.get('period')||'all';
   const change=(key:string,value:string)=>{
@@ -53,10 +60,12 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
     else next.delete(key);
     setParams(next);
   };
+  if(contentPage && viewContent)return <ContentPanel key={contentPage.params.code} edit={edit} code={contentPage.params.code}/>;
+  if(quality && viewQuality)return <SourceQuality edit={viewContent}/>;
   if(placesPage && session.modules.includes('AD-04'))return <PlacesPanel edit={session.staff.roles.includes('places')}/>;
   if(staffPage && manage)return <Directory session={session} refresh={refresh}/>;
   if(auditPage && manage)return <Audit session={session} refresh={refresh}/>;
-  if(placesPage || staffPage || auditPage)return <p role="alert">{en?'Access denied':'Bạn không có quyền truy cập.'}</p>;
+  if(placesPage || staffPage || auditPage || quality || contentPage)return <p role="alert">{en?'Access denied':'Bạn không có quyền truy cập.'}</p>;
   if(id)return <Detail key={id} id={id} session={session} refresh={refresh} back={typeof fromPlaces==='string'?'/admin/places?'+fromPlaces:'/admin'+(filter?'?'+filter:'')}/>;
   const filters:[string,string,string[]][]=[
     ['kind',en?'Category':'Phân hệ',caseKind.options.filter(k=>session.modules.includes(areas[k]))],
@@ -79,6 +88,10 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
       </button>
       {session.modules.includes('AD-04') && <nav className="tm-admin-staff-links">
         <Link to="/admin/places">{en?'Places and maps':'Địa điểm và bản đồ'}</Link>
+      </nav>}
+      {viewQuality && <nav className="tm-admin-staff-links">
+        {viewContent && <Link to="/admin/content">{en?'Guides and media':'Cẩm nang và hình ảnh'}</Link>}
+        <Link to="/admin/quality">{en?'Discovery quality':'Chất lượng Khám phá'}</Link>
       </nav>}
       {manage && <nav className="tm-admin-staff-links">
         <Link to="/admin/access">{en?'Staff access':'Phân quyền nhân viên'}</Link>
@@ -194,8 +207,10 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
       </article>}
       {row.kind==='pin' && session.staff.roles.some(r=>r==='places'||r==='operations'||r==='review') &&
         <PinDiff key={row.version} id={id} version={row.version} ready={allowReview}/>}
+      {row.kind==='ranking' && row.sourceCode && <Link to={'/admin/quality?prefix='+row.sourceCode}>{en?'Inspect guide eligibility':'Kiểm tra điều kiện cẩm nang'} · {row.sourceCode}</Link>}
+      {row.kind==='content' && row.sourceCode && <ContentDiff key={row.version} code={row.sourceCode} version={row.version} ready={allowReview}/>}
       {row.kind==='access' && <AccessDiff id={id} version={row.version} ready={allowReview}/>}
-      {((row.kind!=='access' && row.kind!=='pin') || reviewed===row.version) && !!row.actions.length && <div className="tm-admin-actions">
+      {((!['access','pin','content'].includes(row.kind)) || reviewed===row.version) && !!row.actions.length && <div className="tm-admin-actions">
         {row.actions.map(action=><button key={action} type="button" disabled={mutation.pending} aria-pressed={choice===action}
           onClick={()=>{setConfirmed('');setOutcome(undefined);choose(action)}}>{label(action)}</button>)}
       </div>}

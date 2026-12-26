@@ -103,6 +103,7 @@ export async function verifyAtlas({login,f,verify,db,shot,record,staff,reader}){
     assert.equal((await detail('da-lat')).entrance,undefined);
     await record({id:'AD-04',case:'DD-42',saves:proposed.saves,plans:proposed.plans,missingSource:422,selfApproval:403,originalPin:true,entrance:true,rollback:true});
     await verifyMerge({user,editor,reviewer,issue,proposal,detail,source,db,f,record});
+    return editor;
   }catch(error){await shot(page,'places-failure');throw error}
 }
 

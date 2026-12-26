@@ -163,7 +163,7 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
     const selectedAssets=quota.download?assets:assets.filter(a=>cache.some(p=>p.checksum===a.checksum && p.preprocess===preprocess));
     const photos=await analysePhotos(selectedAssets,cache,quota.infer?model:undefined)
       .finally(async()=>{if(quota.token)await release(db,quota.token).catch(()=>undefined)});
-    const expires=row.experience?.recheckOn?Date.parse(row.experience.recheckOn+'T00:00:00Z'):null;
+    const expires=row.editorialCode?row.coverExpires:row.experience?.recheckOn?Date.parse(row.experience.recheckOn+'T00:00:00Z'):null;
     const summary=analyse({kind,body,places:row.placeIds??[],location:row.location,locked:row.lockCover!==false,
       photos:photos.results,guideReady:kind==='guide' && row.tier==='explore',review:row.purpose==='review',
       caution:row.experience?.kind==='caution',sequence:!!row.sequence,dated:!!row.experience,
@@ -261,7 +261,7 @@ export async function backfill(db:Firestore,kind:Source,limit=10,epoch=0){
     let query=db.collection(kind==='post'?'beta2Posts':'beta2Guides').orderBy(FieldPath.documentId()).limit(limit);
     if(progress?.after)query=query.startAfter(progress.after);
     // Select only inputs for permission, identity, attachment checks and scheduling.
-    const rows=await tx.get(query.select('visibility','withdrawn','moderationUntil','distribute','tier','ownerUid',
+    const rows=await tx.get(query.select('visibility','withdrawn','editorialCode','coverExpires','moderationUntil','distribute','tier','ownerUid',
       'albumKey','groupId','guideId','uid','revision','version','mediaIds','lockCover','body','summary'));
     const refs=rows.docs.flatMap(doc=>[jobRef(db,kind,doc.id),itemRef(db,kind,doc.id)]);
     const fields=['revision','sourceKey','listed','owner','rank','summary.state'];

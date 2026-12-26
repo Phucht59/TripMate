@@ -1364,6 +1364,1214 @@
         }
       }
     },
+    "/v1/admin/content/preview": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 6000
+                    },
+                    "minItems": 1,
+                    "maxItems": 20
+                  }
+                },
+                "required": [
+                  "lines"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validate each line without importing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "code": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "errors": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "ready": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "line",
+                          "errors",
+                          "ready"
+                        ]
+                      }
+                    },
+                    "fingerprint": {
+                      "type": "string"
+                    },
+                    "saved": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "repeated": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "rows",
+                    "fingerprint",
+                    "saved",
+                    "repeated"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/content/import": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 6000
+                    },
+                    "minItems": 1,
+                    "maxItems": 20
+                  },
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{20}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "lines",
+                  "operationId",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Atomic import of editorial drafts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "code": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "errors": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "ready": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "line",
+                          "errors",
+                          "ready"
+                        ]
+                      }
+                    },
+                    "fingerprint": {
+                      "type": "string"
+                    },
+                    "saved": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "repeated": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "rows",
+                    "fingerprint",
+                    "saved",
+                    "repeated"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/content": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "code",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Editorial drafts, with the author checklist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "guide": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120
+                              },
+                              "destination": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "summary": {
+                                "type": "string",
+                                "maxLength": 1200
+                              },
+                              "tips": {
+                                "type": "string",
+                                "maxLength": 1200
+                              },
+                              "itinerary": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 80
+                                    },
+                                    "placeIds": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                      },
+                                      "minItems": 1,
+                                      "maxItems": 12
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "placeIds"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "minItems": 1,
+                                "maxItems": 14
+                              },
+                              "rights": {
+                                "type": "boolean"
+                              },
+                              "source": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "cover": {
+                                "type": "object",
+                                "properties": {
+                                  "placeId": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
+                                  "alt": {
+                                    "type": "string",
+                                    "maxLength": 180
+                                  },
+                                  "license": {
+                                    "type": "string",
+                                    "maxLength": 90
+                                  },
+                                  "expiresAt": {
+                                    "type": "string",
+                                    "format": "date"
+                                  },
+                                  "illustration": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "placeId",
+                                  "alt",
+                                  "license",
+                                  "expiresAt",
+                                  "illustration"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "title",
+                              "destination",
+                              "summary",
+                              "tips",
+                              "itinerary",
+                              "rights",
+                              "source",
+                              "cover"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "criteria": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "met": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "met"
+                              ]
+                            }
+                          },
+                          "distinct": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "rights": {
+                            "type": "boolean"
+                          },
+                          "ready": {
+                            "type": "boolean"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "guideId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "draft",
+                              "pending",
+                              "published",
+                              "withdrawn"
+                            ]
+                          },
+                          "photo": {
+                            "type": "string"
+                          },
+                          "attribution": {
+                            "type": "string"
+                          },
+                          "license": {
+                            "type": "string"
+                          },
+                          "linked": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "guide",
+                          "criteria",
+                          "distinct",
+                          "rights",
+                          "ready",
+                          "version",
+                          "guideId",
+                          "state",
+                          "photo",
+                          "attribution",
+                          "license"
+                        ]
+                      }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "next"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/content/{code}": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "code",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Review editorial facts and prior editions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "guide": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "destination": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "summary": {
+                          "type": "string",
+                          "maxLength": 1200
+                        },
+                        "tips": {
+                          "type": "string",
+                          "maxLength": 1200
+                        },
+                        "itinerary": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "placeIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                },
+                                "minItems": 1,
+                                "maxItems": 12
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "placeIds"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 14
+                        },
+                        "rights": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "cover": {
+                          "type": "object",
+                          "properties": {
+                            "placeId": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                            },
+                            "alt": {
+                              "type": "string",
+                              "maxLength": 180
+                            },
+                            "license": {
+                              "type": "string",
+                              "maxLength": 90
+                            },
+                            "expiresAt": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "illustration": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "placeId",
+                            "alt",
+                            "license",
+                            "expiresAt",
+                            "illustration"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "title",
+                        "destination",
+                        "summary",
+                        "tips",
+                        "itinerary",
+                        "rights",
+                        "source",
+                        "cover"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "criteria": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "met": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "met"
+                        ]
+                      }
+                    },
+                    "distinct": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "rights": {
+                      "type": "boolean"
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "guideId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "pending",
+                        "published",
+                        "withdrawn"
+                      ]
+                    },
+                    "photo": {
+                      "type": "string"
+                    },
+                    "attribution": {
+                      "type": "string"
+                    },
+                    "license": {
+                      "type": "string"
+                    },
+                    "linked": {
+                      "type": "string"
+                    },
+                    "live": {
+                      "type": "boolean"
+                    },
+                    "intent": {
+                      "type": "string",
+                      "enum": [
+                        "review",
+                        "withdraw"
+                      ]
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "version": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "at": {
+                            "type": "number"
+                          },
+                          "action": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "version",
+                          "at",
+                          "action",
+                          "title"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "guide",
+                    "criteria",
+                    "distinct",
+                    "rights",
+                    "ready",
+                    "version",
+                    "guideId",
+                    "state",
+                    "photo",
+                    "attribution",
+                    "license",
+                    "live",
+                    "history"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/content/{code}/changes": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "code",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{20}$"
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 200
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "save",
+                      "review",
+                      "withdraw"
+                    ]
+                  },
+                  "guide": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "destination": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "summary": {
+                        "type": "string",
+                        "maxLength": 1200
+                      },
+                      "tips": {
+                        "type": "string",
+                        "maxLength": 1200
+                      },
+                      "itinerary": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "placeIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "minItems": 1,
+                              "maxItems": 12
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "placeIds"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "maxItems": 14
+                      },
+                      "rights": {
+                        "type": "boolean"
+                      },
+                      "source": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "cover": {
+                        "type": "object",
+                        "properties": {
+                          "placeId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "alt": {
+                            "type": "string",
+                            "maxLength": 180
+                          },
+                          "license": {
+                            "type": "string",
+                            "maxLength": 90
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "illustration": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "placeId",
+                          "alt",
+                          "license",
+                          "expiresAt",
+                          "illustration"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "title",
+                      "destination",
+                      "summary",
+                      "tips",
+                      "itinerary",
+                      "rights",
+                      "source",
+                      "cover"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "operationId",
+                  "expectedVersion",
+                  "reason",
+                  "action"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Save or submit an editorial version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "linked": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "version"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/quality/sources": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "prefix",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Eligibility funnel for editorial guides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "rights": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "summary": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "itinerary": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "tips": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "approved": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "indexed": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "illustrations": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "areas": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "rights",
+                        "summary",
+                        "itinerary",
+                        "distinct",
+                        "tips",
+                        "approved",
+                        "indexed",
+                        "illustrations",
+                        "areas"
+                      ]
+                    },
+                    "asOf": {
+                      "type": "number"
+                    },
+                    "sampled": {
+                      "type": "boolean"
+                    },
+                    "batchSize": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "cases": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "draft",
+                              "pending",
+                              "published",
+                              "withdrawn"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "title",
+                          "reason",
+                          "state"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "counts",
+                    "asOf",
+                    "sampled",
+                    "batchSize",
+                    "cases"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/places": {
       "get": {
         "security": [
@@ -3720,6 +4928,10 @@
                         "mediaCount",
                         "current"
                       ]
+                    },
+                    "sourceCode": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
                     },
                     "decision": {
                       "type": "object",
@@ -13551,6 +14763,13 @@
                           "type": "string",
                           "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
                         },
+                        "coverAlt": {
+                          "type": "string",
+                          "maxLength": 180
+                        },
+                        "illustration": {
+                          "type": "boolean"
+                        },
                         "publishedAt": {
                           "type": "integer",
                           "exclusiveMinimum": 0
@@ -13866,6 +15085,13 @@
                           "travelMonth": {
                             "type": "string",
                             "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                          },
+                          "coverAlt": {
+                            "type": "string",
+                            "maxLength": 180
+                          },
+                          "illustration": {
+                            "type": "boolean"
                           },
                           "publishedAt": {
                             "type": "integer",
@@ -14396,6 +15622,13 @@
                     "travelMonth": {
                       "type": "string",
                       "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                    },
+                    "coverAlt": {
+                      "type": "string",
+                      "maxLength": 180
+                    },
+                    "illustration": {
+                      "type": "boolean"
                     },
                     "publishedAt": {
                       "type": "integer",
@@ -15923,6 +17156,13 @@
                                   "travelMonth": {
                                     "type": "string",
                                     "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                                  },
+                                  "coverAlt": {
+                                    "type": "string",
+                                    "maxLength": 180
+                                  },
+                                  "illustration": {
+                                    "type": "boolean"
                                   },
                                   "publishedAt": {
                                     "type": "integer",
