@@ -1437,20 +1437,29 @@
   "action": "Cho thấy trước thao tác sẽ mở biểu mẫu tạo hoặc chọn chuyến.",
   "accept": "Thử 0, 1, 20, 21 mục, bỏ chọn và đổi bộ lọc. Chặn quá giới hạn ở cả máy chủ. Đếm đúng ID duy nhất và giữ thứ tự khi qua bước tiếp.",
   "route": "/saved/:collectionId?",
-  "area": "Library, SavedRoute, SavedPlan, PersonalIdeas",
+  "area": "Đã lưu → Tạo chuyến",
   "api": "saved, saved-ideas, saved-collections",
   "data": "Bộ sưu tập và ý tưởng riêng",
   "roles": "Chủ tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "0 khóa tiếp, 1 giữ lựa chọn, 20 theo đúng thứ tự qua bộ lọc và Back. Mục 21 bị chặn ở giao diện và API trả 422.",
   "repro": "Thử 0, 1, 20, 21 mục, bỏ chọn và đổi bộ lọc. Chặn quá giới hạn ở cả máy chủ. Đếm đúng ID duy nhất và giữ thứ tự khi qua bước tiếp.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Danh sách chọn chỉ đọc. Giá trị vị trí và nhãn từng lệch một đơn vị.",
+  "changes": [
+    "Cho chuyển từ vị trí 1 đến 20 bằng danh sách số cùng gốc, giữ ID duy nhất và hiển thị bước tiếp theo."
+  ],
+  "test": "scripts/tm94/select.mjs · TM-046",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite select",
+  "evidence": [
+    "trips/select.json",
+    "trips/select-zero.png",
+    "trips/select-one.png",
+    "trips/select-limit.png",
+    "trips/select-filtered.png",
+    "trips/select-ordered.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "558a1d20"
 },{
   "id": "TM-047",
   "name": "Tạo chuyến",
@@ -1461,20 +1470,27 @@
   "action": "Cho đổi thứ tự trước khi vào lịch.",
   "accept": "Tạo từ lịch tự lập, Đã lưu và cẩm nang. Xem lại tên, thứ tự và điểm nguồn trước ghi. Hủy không tạo chuyến mồ côi. Thử lại sau lỗi không nhân chuyến.",
   "route": "/trips/new",
-  "area": "Trips, DepartureDates, SavedPlan",
+  "area": "Tạo chuyến",
   "api": "trips, saved, places",
   "data": "Chuyến, lịch, địa điểm",
   "roles": "Người tạo",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Tạo tay mất phản hồi rồi thử lại cùng mã chỉ sinh một chuyến. Hai ý tưởng Hạ Long → Đà Lạt đúng thứ tự. Sao chép ba điểm từ cẩm nang, không sao chép riêng tư. Hủy không ghi.",
   "repro": "Tạo từ lịch tự lập, Đã lưu và cẩm nang. Xem lại tên, thứ tự và điểm nguồn trước ghi. Hủy không tạo chuyến mồ côi. Thử lại sau lỗi không nhân chuyến.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Không có cách đổi thứ tự ngay trước khi tạo từ mục đã lưu.",
+  "changes": [
+    "Cho kiểm lại nguồn và đổi thứ tự trước khi tạo. Thử cả ba cách tạo và lỗi sau ghi."
+  ],
+  "test": "scripts/tm94/create.mjs · TM-047",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite create",
+  "evidence": [
+    "trips/create.json",
+    "trips/create-saved.png",
+    "trips/create-copy.png",
+    "trips/create-lost.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "558a1d20"
 },{
   "id": "TM-048",
   "name": "Chọn ngày",
@@ -1519,20 +1535,26 @@
   "action": "Cảnh báo hữu ích. Giữ được việc xem thử mà chưa tạo.",
   "accept": "Thử giao một ngày, trùng hết, không giao và chưa chốt ngày. Nêu đúng chuyến người dùng có quyền xem. Nếu chỉ cảnh báo, cho phép xác nhận có chủ đích.",
   "route": "/trips/new",
-  "area": "Trips, DepartureDates, SavedPlan",
+  "area": "Tạo chuyến · Cảnh báo",
   "api": "trips, saved, places",
   "data": "Chuyến, lịch, địa điểm",
   "roles": "Người tạo",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Giao một ngày và trùng hoàn toàn hiện tên đúng. Ngày rời và chưa chốt không cảnh báo. Chuyến khác tài khoản không hiện.",
   "repro": "Thử giao một ngày, trùng hết, không giao và chưa chốt ngày. Nêu đúng chuyến người dùng có quyền xem. Nếu chỉ cảnh báo, cho phép xác nhận có chủ đích.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cần xác nhận phạm vi quyền và biên ngày.",
+  "changes": [
+    "Giữ bước cảnh báo cho phép chủ động tạo sau khi xem lại, bổ sung thử giao ngày và cách ly tài khoản."
+  ],
+  "test": "scripts/tm94/create.mjs · TM-049",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite create",
+  "evidence": [
+    "trips/create.json",
+    "trips/create-boundary.png",
+    "trips/create-overlap.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "558a1d20"
 },{
   "id": "TM-050",
   "name": "Xếp thử theo ngày",
@@ -1580,20 +1602,28 @@
   "action": "Chuyến đang đi dễ nhận biết. Nên ưu tiên mở Hôm nay khi đúng ngày.",
   "accept": "Dùng đồng hồ thử đi qua đầu và cuối ngày địa phương. Một chuyến chỉ thuộc một nhóm, số đếm và nút Hôm nay cập nhật chính xác, kể cả chưa chốt ngày.",
   "route": "/trips, /trips/:tripId/planner",
-  "area": "Trips, Planner, DelayDay, OptimizeDay",
+  "area": "Danh sách chuyến",
   "api": "trips, trips/{tripId}/apply",
   "data": "Chuyến, điểm dừng, phiên bản",
   "roles": "Chủ, biên tập, đồng hành, chỉ xem",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Năm chuyến duy nhất tại bốn mốc. Tokyo chuyển ngày sớm hơn Việt Nam, hai chuyến chưa chốt giữ nguyên, Hôm nay ẩn đúng vai trò.",
   "repro": "Dùng đồng hồ thử đi qua đầu và cuối ngày địa phương. Một chuyến chỉ thuộc một nhóm, số đếm và nút Hôm nay cập nhật chính xác, kể cả chưa chốt ngày.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cần kiểm tra thay đổi theo ngày địa phương khi giữ nguyên màn hình.",
+  "changes": [
+    "Thử bộ đếm và liên kết Hôm nay cả hai phía của nửa đêm, không tải lại."
+  ],
+  "test": "scripts/tm94/hub.mjs · TM-051",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite hub",
+  "evidence": [
+    "trips/hub.json",
+    "trips/hub-before.png",
+    "trips/hub-start.png",
+    "trips/hub-edge.png",
+    "trips/hub-end.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "558a1d20"
 },{
   "id": "TM-052",
   "name": "Lịch trình",

@@ -1,0 +1,58 @@
+{
+  "suite": "hub",
+  "base": "9fa9fec9a4c10048ef59fb0b6ac1b5af5c7e027c",
+  "date": "2026-12-26T17:25:03.127Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-051",
+      "snapshots": [
+        {
+          "label": "before",
+          "local": "upcoming",
+          "tokyo": "active",
+          "counts": {
+            "active": 1,
+            "upcoming": 2,
+            "undated": 2
+          },
+          "unique": 5
+        },
+        {
+          "label": "start",
+          "local": "active",
+          "tokyo": "active",
+          "counts": {
+            "active": 3,
+            "undated": 2
+          },
+          "unique": 5
+        },
+        {
+          "label": "edge",
+          "local": "active",
+          "tokyo": "past",
+          "counts": {
+            "active": 2,
+            "undated": 2,
+            "past": 1
+          },
+          "unique": 5
+        },
+        {
+          "label": "end",
+          "local": "past",
+          "tokyo": "past",
+          "counts": {
+            "active": 1,
+            "undated": 2,
+            "past": 2
+          },
+          "unique": 5
+        }
+      ],
+      "viewerToday": false,
+      "otherTripHidden": true
+    }
+  ]
+}
