@@ -16,14 +16,14 @@ import {cpu} from './native.ts';
 
 export function runtimeChecks(){
   if(process.env.TRIPMATE_DISC!=='on' || process.env.VERCEL_ENV!=='production')return {};
-  let engine=false;
-  try{
-    const root=process.cwd(),load=createRequire(join(root,'package.json'));
-    engine=statSync(join(root,'vision/model.onnx')).size===94553333 &&
-      statSync(join(root,'vision/centers.npy')).size===61568 &&
-      typeof load('onnxruntime-node').InferenceSession.create==='function' && typeof load('@vercel/functions').waitUntil==='function';
-  }catch{engine=false}
-  return {discovery:live(),discoveryEngine:engine,discoveryReviewer:/^[a-f0-9]{64}$/.test(process.env.TRIPMATE_DISC_REVIEWER??''),
+  const root=process.cwd(),load=createRequire(join(root,'package.json'));
+  let weights=false,centers=false,native=false,background=false;
+  try{weights=statSync(join(root,'vision/model.onnx')).size===94553333}catch{weights=false}
+  try{centers=statSync(join(root,'vision/centers.npy')).size===61568}catch{centers=false}
+  try{native=typeof load('onnxruntime-node').InferenceSession.create==='function'}catch{native=false}
+  try{background=typeof load('@vercel/functions').waitUntil==='function'}catch{background=false}
+  const engine=weights && centers && native && background;
+  return {discovery:live(),discoveryEngine:engine,weights,centers,native,background,discoveryReviewer:/^[a-f0-9]{64}$/.test(process.env.TRIPMATE_DISC_REVIEWER??''),
     discoveryMaintenance:(process.env.CRON_SECRET??'').length>=32};
 }
 let nextCheck=0;

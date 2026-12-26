@@ -42,7 +42,7 @@ try {
 } finally { await build.close(); }
 const bundled = await readFile(join(dest, 'api/index.mjs'), 'utf8');
 assert(!/demo-tripmate-foundation|@firebase\/rules-unit-testing|BEGIN PRIVATE KEY|synthetic-local-account-password|local-emulator-otp-secret/.test(bundled));
-await save('package.json',{name:'tripmate-authority',private:true,type:'module',engines:{node:'24.x'},dependencies});
+await save('package.json',{name:'tripmate-authority',private:true,type:'module',engines:{node:'24.x'},...(smart?{scripts:{postinstall:'node check-engine.mjs','vercel-build':'node check-engine.mjs'}}:{}),dependencies});
 if(smart){
   const cloud='scripts/disc/cloud';
   const lockPath=join(cloud,'package-lock.json');
@@ -57,12 +57,12 @@ if(smart){
     external:id=>id.startsWith('node:') || id==='sharp' || id==='@vercel/functions'});
   try{await check.write({file:join(dest,'check-engine.mjs'),format:'esm'});}finally{await check.close()}
 }
-await save('vercel.json',{framework:null, buildCommand:'',
+await save('vercel.json',{framework:null, buildCommand:smart?'node check-engine.mjs':'',
   ...(smart?{functions:{'api/index.mjs':{maxDuration:60,
     includeFiles:'{vision/**,node_modules/onnxruntime-*/package.json,node_modules/onnxruntime-*/dist/**,node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**,node_modules/@vercel/functions/**}',
     excludeFiles:'node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32,linux/arm64}/**'}},
     crons:[{path:'/api/discovery-maintenance',schedule:'30 19 * * *'}]}:{}),
-  installCommand:smart?'ONNXRUNTIME_NODE_INSTALL=skip npm ci --omit=dev --no-audit --no-fund && node check-engine.mjs':'npm ci --omit=dev --no-audit --no-fund',
+  installCommand:smart?'ONNXRUNTIME_NODE_INSTALL=skip npm ci --omit=dev --no-audit --no-fund':'npm ci --omit=dev --no-audit --no-fund',
   rewrites:[{source:'/(.*)',destination:'/api'}]});
 await writeFile(join(dest,'.vercelignore'), '.env*\nnode_modules\n*.log\n');
 console.log('API bundle', target, release);
