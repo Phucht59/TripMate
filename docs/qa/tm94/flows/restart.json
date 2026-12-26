@@ -1,0 +1,27 @@
+{
+  "suite": "restart",
+  "base": "31cccdba9077cb7f0ef24d9c2020c95741b2cef3",
+  "date": "2026-12-26T18:00:22.415Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "A-restart",
+      "created": 200,
+      "read": 200,
+      "denied": 404,
+      "revision": 1
+    },
+    {
+      "id": "A-restart",
+      "created": 200,
+      "read": 200,
+      "denied": 404,
+      "revision": 1
+    },
+    {
+      "restarted": true,
+      "replaySame": true,
+      "rows": 1
+    }
+  ]
+}

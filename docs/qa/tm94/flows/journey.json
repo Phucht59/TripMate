@@ -1,0 +1,66 @@
+{
+  "suite": "journey",
+  "base": "331aef45cb757013be70f9b75e5b9c59265ce1e8",
+  "date": "2026-12-26T17:51:03.334Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "A-discovery",
+      "query": "ha long",
+      "places": [
+        "vn-bao-tang-quang-ninh",
+        "vn-hang-sung-sot",
+        "ha-long"
+      ],
+      "compare": true,
+      "back": true,
+      "saved": 2,
+      "retainedAfterReload": 3
+    },
+    {
+      "id": "A-create",
+      "cancelCreated": 0,
+      "attempts": 2,
+      "sameOperation": true,
+      "created": 1,
+      "scheduled": [
+        "vn-bao-tang-quang-ninh",
+        "vn-hang-sung-sot",
+        "ha-long"
+      ],
+      "outsider": 404
+    },
+    {
+      "id": "A-team",
+      "broughtForwardDays": 1,
+      "inviteAccepted": true,
+      "wrongRecipient": 404,
+      "roundAccess": 404,
+      "ballots": [
+        2,
+        0
+      ],
+      "decision": "Hạ Long",
+      "history": 1,
+      "scheduled": 3
+    },
+    {
+      "id": "A-today",
+      "sharedVND": 125000,
+      "ledgerOutside": 404,
+      "visits": 3,
+      "memberVisits": 0,
+      "visitOutside": 404
+    },
+    {
+      "id": "A-publish",
+      "selected": 3,
+      "criteria": 4,
+      "tier": "explore",
+      "indexRevision": 1,
+      "publicDiscovery": true,
+      "privateTrip": 404,
+      "privateFields": false
+    }
+  ]
+}
