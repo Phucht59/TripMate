@@ -378,7 +378,9 @@
   "evidence": [
     "community/results.json",
     "community/empty-desktop-dark.png",
-    "community/following-phone-dark.png"
+    "community/following-phone-dark.png",
+    "community/retest.json",
+    "community/following-desktop-dark.png"
   ],
   "risk": "Chưa kiểm tài khoản hay máy thật.",
   "commit": "bbfee774"
@@ -2913,8 +2915,8 @@
   "api": "account, profiles, account/reports",
   "data": "Hồ sơ, quyền riêng tư, báo cáo",
   "roles": "Khách, chủ, người báo",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "IN PROGRESS",
+  "observed": "Ẩn và chặn trực tiếp đã qua. Chờ lượt thử huy hiệu nhóm với người gửi bị chặn trên bản ghi mới và cũ.",
   "repro": "Phân biệt thông tin mô tả và thiết lập có thể đổi. Thử ẩn, bỏ ẩn, chặn, bỏ chặn, tải lại và tài khoản khác. Đối chiếu bảng tin, tìm kiếm, tin nhắn, thông báo.",
   "cause": null,
   "changes": [],
@@ -2974,7 +2976,7 @@
   "api": "account/reports, account/safety, admin/cases, admin/cases/{id}/photos/{index}",
   "data": "beta2Reports, safety, adminEvidence, adminResolutions, adminCases, adminAudit",
   "roles": "Hai người báo, tác giả, kiểm duyệt, hai người xét độc lập",
-  "status": "PASS",
+  "status": "IN PROGRESS",
   "observed": "Gửi từ menu bài ảnh và dán đường dẫn. Tách đúng mã, từ chối liên kết web khác. Hai biên nhận riêng cùng một vụ, thử lại không nhân đôi, đổi nội dung cùng mã trả 409. Tác giả kháng nghị, các bên xem được kết quả đã lọc.",
   "repro": "Báo cáo từ menu và dán link. Gắn đúng mã, có biên nhận, xử lý trong Admin, phản hồi và kháng nghị. Gửi lặp không tạo vụ trùng hoặc tiết lộ người báo.",
   "cause": "Biểu mẫu yêu cầu mã, API chỉ trả về xác nhận chung, không có nơi theo dõi.",
@@ -3086,7 +3088,7 @@
   "api": "account/reports, account/safety, admin/cases, admin/cases/{id}/photos/{index}",
   "data": "beta2Reports, safety, adminEvidence, adminResolutions, adminCases, adminAudit",
   "roles": "Hai người báo, tác giả, kiểm duyệt, hai người xét độc lập",
-  "status": "PASS",
+  "status": "IN PROGRESS",
   "observed": "BC-17 và BC-18 đi đến trạng thái đóng. Tạm ẩn làm mất khả năng xem bài, ảnh và tin hồ sơ. Từ chối tự duyệt và xét lại quyết định cũ. Kháng nghị hợp lệ phục hồi bài, ảnh và tạo lại chỉ mục. Hết hạn hồ sơ có hiệu lực. Thay đổi cẩm nang khi chờ thi hành trả 409 và chuyển sang chờ khắc phục.",
   "repro": "Từ TM-094 đến kết quả người báo, xử lý nội dung, kháng nghị, phục hồi, nhật ký. Che người báo và lý do nội bộ.",
   "cause": "Chưa có hàng đợi nối báo cáo, xử lý hai người và kháng nghị.",

@@ -1,0 +1,21 @@
+{
+  "suite": "pixel",
+  "base": "0f40b61d50b733fc13c94d75b782c41d31b2de2e",
+  "date": "2026-12-26T18:06:00.852Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "errors": [],
+      "device": {
+        "release": "15",
+        "size": "Physical size: 1080x2400",
+        "browser": "Chrome/124.0.6367.219",
+        "kayak": {
+          "start": 394.33929443359375,
+          "end": 394.33929443359375,
+          "focus": true
+        }
+      }
+    }
+  ]
+}
