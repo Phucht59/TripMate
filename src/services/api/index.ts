@@ -22,7 +22,7 @@ import {createAuthOtpHandler} from './lib/service.mjs';
 import {processEdit} from './workers/editor-b06.mjs';
 import {registerAdminFirestore} from './workers/firestore-port.mjs';
 import {readTrip} from './src/trip-read.ts';
-import {ApiError, jsonBody, problem, response as statusResponse, type ApiEnv as Env} from './src/http.ts';
+import {ApiError, canRetry, validationField, jsonBody, problem, response as statusResponse, type ApiEnv as Env} from './src/http.ts';
 import {registerAccounts} from './src/accounts.ts';
 import {openingRepresentation, photoCheckRepresentation, postRepresentation} from '@tripmate/api-contract/social';
 import {twoParty} from './src/finance.ts';
@@ -197,7 +197,9 @@ export function createAuthority({
 }: Dependencies = {}) {
   const allowedOrigins = new Set(origins);
   const app = new OpenAPIHono<Env>({defaultHook: (result, c) => {
-    if (!result.success) return problem(c, 422, 'invalid-request');
+    if (!result.success) return problem(c, 422, 'invalid-request', {
+      field: validationField(result.error.issues[0]?.path[0], result.target),
+    });
   }});
   app.openAPIRegistry.registerComponent('securitySchemes', 'firebaseBearer', {
     type: 'http', scheme: 'bearer', bearerFormat: 'Firebase ID token',
@@ -284,7 +286,7 @@ export function createAuthority({
     const payload = JSON.parse(result ?? '{"code":"auth-service-unavailable"}');
     if (status === 200) return c.json(otpResult.parse(payload), 200);
     const errorStatus = otpStatuses.find(value => value === status) ?? 503;
-    return c.json(otpError.parse({...payload, requestId: c.get('requestId')}), errorStatus);
+    return c.json(otpError.parse({...payload, retryable: canRetry(c.req.method, errorStatus), requestId: c.get('requestId')}), errorStatus);
   }
 
   // Flutter v5 uses its current payloads and error codes. The same domain service

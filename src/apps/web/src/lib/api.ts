@@ -80,7 +80,8 @@ const deliberatelyEmpty = {
 
 export class TripMateError extends Error {
   constructor(readonly status: number, readonly code: string, readonly requestId?: string,
-    readonly retryAfterSeconds?: number, readonly currentRevision?: number) {
+    readonly retryAfterSeconds?: number, readonly currentRevision?: number,
+    readonly field?: string, readonly retryable = false) {
     super(deliberatelyEmpty[code as keyof typeof deliberatelyEmpty] ??
       (status === 503 ? deliberatelyEmpty['authority-unavailable'] : 'Yêu cầu chưa hoàn tất. Vui lòng thử lại.'));
   }
@@ -224,7 +225,7 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
     if (useSession.getState().generation !== generation) throw new DOMException('Account changed', 'AbortError');
     if (body.success) {
       const error = body.data;
-      throw new TripMateError(response.status, error.code, error.requestId, error.retryAfterSeconds, error.currentRevision);
+      throw new TripMateError(response.status, error.code, error.requestId, error.retryAfterSeconds, error.currentRevision, error.field, error.retryable);
     }
     throw new TripMateError(response.status, 'authority-unavailable');
   }

@@ -15,10 +15,29 @@ export type ApiScope = {
   browse: MiddlewareHandler<ApiEnv>;
 };
 type ErrorStatus = 400 | 401 | 403 | 404 | 405 | 409 | 410 | 413 | 422 | 429 | 503;
-type ErrorDetails = { currentRevision?: number; retryAfterSeconds?: number };
+// Only return schema names. Record keys and nested issue paths can contain user input.
+const formFields = new Set([
+  'email','code','password','newPassword','handle','displayName','bio','photoId','photoIds',
+  'operationId','baseRevision','revision','version','title','body','description','text','content',
+  'startDate','endDate','date','time','day','durationMinutes','activities','destination','placeId',
+  'latitude','longitude','tripId','memberId','role','visibility','enabled','category','note','reason',
+  'currency','originalAmount','amount','splitWith','payerId','action','status','limit','cursor','q',
+]);
+
+export function validationField(key: unknown, target: string) {
+  if (typeof key === 'string' && formFields.has(key)) return key;
+  return target === 'query' || target === 'param' ? target : 'body';
+}
+
+// A write may have succeeded before a 503. Reconcile it by operation ID before retrying.
+export function canRetry(method: string, status: number) {
+  return status === 429 || (status === 503 && (method === 'GET' || method === 'HEAD'));
+}
+
+type ErrorDetails = { field?: string; currentRevision?: number; retryAfterSeconds?: number };
 
 export function problem(c: Context<ApiEnv>, status: ErrorStatus, code: string, details: ErrorDetails = {}) {
-  return c.json({ code, requestId: c.get('requestId'), ...details }, status);
+  return c.json({ code, requestId: c.get('requestId'), retryable: canRetry(c.req.method, status), ...details }, status);
 }
 
 export class ApiError extends Error {

@@ -3,6 +3,9 @@ import { z } from 'zod';
 export const errorEnvelope = z.object({
   code: z.string(),
   requestId: z.uuid(),
+  // Optional for older clients, offline responses and staged server upgrades.
+  field: z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/).optional(),
+  retryable: z.boolean().optional(),
   retryAfterSeconds: z.number().int().positive().optional(),
   currentRevision: z.number().int().positive().optional(),
 });

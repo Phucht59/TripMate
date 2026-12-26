@@ -93,6 +93,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -197,6 +204,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -295,6 +309,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -407,6 +428,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -505,6 +533,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -610,6 +645,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -686,6 +728,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -855,6 +904,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -923,6 +979,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -1004,6 +1067,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -1063,6 +1133,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -1197,6 +1274,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -1343,6 +1427,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -1821,6 +1912,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -2098,6 +2196,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -2201,6 +2306,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -2278,6 +2390,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -2363,6 +2482,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -2451,6 +2577,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -2612,6 +2745,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -2971,6 +3111,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -3259,6 +3406,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -3416,6 +3570,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -3539,6 +3700,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -3674,6 +3842,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -3944,6 +4119,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -4226,6 +4408,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -4448,6 +4637,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -4623,6 +4819,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -4877,6 +5080,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -4978,6 +5188,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -5721,6 +5938,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -6499,6 +6723,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -6854,6 +7085,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -7420,6 +7658,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -7963,6 +8208,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -8097,6 +8349,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -8230,6 +8489,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -8416,6 +8682,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -8588,6 +8861,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -9127,6 +9407,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -9297,6 +9584,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -9413,6 +9707,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -9505,6 +9806,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -9599,6 +9907,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -9685,6 +10000,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -9797,6 +10119,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -9943,6 +10272,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -10197,6 +10533,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -10290,6 +10633,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -10388,6 +10738,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -10509,6 +10866,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -10595,6 +10959,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -10666,6 +11037,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -10735,6 +11113,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -11118,6 +11503,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -11753,6 +12145,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -11972,6 +12371,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -12094,6 +12500,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -12174,6 +12587,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -12738,6 +13158,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -13025,6 +13452,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -13129,6 +13563,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -13264,6 +13705,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -13342,6 +13790,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -13475,6 +13930,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -13673,6 +14135,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -13767,6 +14236,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -14241,6 +14717,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -14490,6 +14973,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -14561,6 +15051,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -14750,6 +15247,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -14867,6 +15371,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -15872,6 +16383,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -15987,6 +16505,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -16091,6 +16616,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -16182,6 +16714,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -16467,6 +17006,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -16710,6 +17256,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -16829,6 +17382,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -16915,6 +17475,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -17022,6 +17589,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -17119,6 +17693,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -17209,6 +17790,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -17320,6 +17908,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -17417,6 +18012,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -17502,6 +18104,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -17779,6 +18388,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -18161,6 +18777,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -18348,6 +18971,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -18684,6 +19314,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -18755,6 +19392,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -18863,6 +19507,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -19004,6 +19655,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -20200,6 +20858,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -20308,6 +20973,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -20367,6 +21039,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -20909,6 +21588,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -21016,6 +21702,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -21289,6 +21982,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -21424,6 +22124,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -21923,6 +22630,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -22018,6 +22732,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -22115,6 +22836,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -22188,6 +22916,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -22318,6 +23053,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -22613,6 +23355,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -23657,6 +24406,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -23785,6 +24541,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -24527,6 +25290,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -24618,6 +25388,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -26011,6 +26788,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -26165,6 +26949,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -26445,6 +27236,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -26543,6 +27341,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -26722,6 +27527,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -26829,6 +27641,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -26975,6 +27794,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -27144,6 +27970,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -27328,6 +28161,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -27438,6 +28278,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -27586,6 +28433,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -27797,6 +28651,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -27926,6 +28787,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -28192,6 +29060,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -28394,6 +29269,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -28973,6 +29855,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -29241,6 +30130,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -29437,6 +30333,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -29700,6 +30603,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -29854,6 +30764,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -29963,6 +30880,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -30107,6 +31031,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -30517,6 +31448,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -30951,6 +31889,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -31113,6 +32058,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -31245,6 +32197,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -31428,6 +32387,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -31586,6 +32552,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -32054,6 +33027,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -32507,6 +33487,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -32775,6 +33762,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -32983,6 +33977,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -33203,6 +34204,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -33354,6 +34362,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -33503,6 +34518,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -33694,6 +34716,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -33883,6 +34912,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -34032,6 +35068,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -34151,6 +35194,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -34272,6 +35322,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -34695,6 +35752,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -34954,6 +36018,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -35201,6 +36272,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -35374,6 +36452,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -35638,6 +36723,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -35761,6 +36853,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -35899,6 +36998,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -36086,6 +37192,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -36150,6 +37263,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -36283,6 +37403,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -36406,6 +37533,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -36688,6 +37822,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -36820,6 +37961,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -36894,6 +38042,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -36967,6 +38122,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -37097,6 +38259,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -37206,6 +38375,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -37334,6 +38510,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -37405,6 +38588,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -37504,6 +38694,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -37643,6 +38840,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -37764,6 +38968,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -38256,6 +39467,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -38351,6 +39569,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -38450,6 +39675,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -38556,6 +39788,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -38794,6 +40033,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -38887,6 +40133,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -38960,6 +40213,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -39220,6 +40480,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -39356,6 +40623,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -39526,6 +40800,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -39608,6 +40889,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -39730,6 +41018,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -39818,6 +41113,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -39932,6 +41234,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -40034,6 +41343,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",
@@ -40185,6 +41501,13 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
                     "retryAfterSeconds": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -40288,6 +41611,13 @@
                     "requestId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
                     },
                     "retryAfterSeconds": {
                       "type": "integer",

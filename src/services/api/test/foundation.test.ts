@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { errorEnvelope } from '@tripmate/api-contract';
 import { createAuthority } from '../index.ts';
+import { canRetry, validationField } from '../src/http.ts';
 import { tripPermissions } from '../src/trip-access.ts';
 
 describe('Hono public contract', () => {
@@ -34,7 +35,22 @@ describe('Hono public contract', () => {
       body: JSON.stringify({ email: 'traveler@example.test', code: '012345', newPassword: 'short' }),
     });
     expect(validation.status).toBe(422);
-    expect(errorEnvelope.parse(await validation.json()).code).toBe('invalid-request');
+    const failure = await validation.json();
+    expect(errorEnvelope.parse(failure)).toEqual({
+      code: 'invalid-request', requestId: validation.headers.get('x-request-id'), field: 'newPassword', retryable: false,
+    });
+    expect(JSON.stringify(failure)).not.toMatch(/traveler|012345|short/);
+  });
+
+  it('does not reflect arbitrary field names or encourage blind retries of ambiguous writes', () => {
+    expect(validationField('personalRecord', 'json')).toBe('body');
+    expect(validationField(7, 'query')).toBe('query');
+    expect(validationField('originalAmount', 'json')).toBe('originalAmount');
+    expect(canRetry('POST', 503)).toBe(false);
+    expect(canRetry('GET', 503)).toBe(true);
+    expect(canRetry('POST', 429)).toBe(true);
+    expect(canRetry('GET', 403)).toBe(false);
+    expect(errorEnvelope.safeParse({ code: 'old', requestId: crypto.randomUUID() }).success).toBe(true);
   });
 
   it('rejects a lowercase initial even if the password contains a capital later', async () => {

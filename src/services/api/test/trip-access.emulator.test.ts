@@ -476,7 +476,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     await grant.update({ state: 'REVOKED' });
     const revoked = await request(reader);
     expect(revoked.status).toBe(404);
-    expect(await revoked.json()).toEqual({ code: 'unavailable', requestId: expect.any(String) });
+    expect(await revoked.json()).toEqual({ code: 'unavailable', retryable: false, requestId: expect.any(String) });
     await expect(getDocFromServer(doc(reader.store, projectionPath))).rejects.toMatchObject({ code: 'permission-denied' });
   }, 30_000);
 
@@ -1017,7 +1017,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
       await member.set(state);
       const denied = await read();
       expect(denied.status).toBe(403);
-      expect(await denied.json()).toEqual({ code: 'account-unavailable', requestId: expect.any(String) });
+      expect(await denied.json()).toEqual({ code: 'account-unavailable', retryable: false, requestId: expect.any(String) });
     }
     await member.set({ enabled: true, status: 'active' });
     expect(await (await read()).json()).toMatchObject({ profile, canChooseHandle: true });
@@ -1226,7 +1226,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
           for (const target of routes) {
             const response = await requestPost(reader.token, 'GET', target);
             expect(response.status).toBe(403);
-            expect(await response.json()).toEqual({code:'account-unavailable', requestId:expect.any(String)});
+            expect(await response.json()).toEqual({code:'account-unavailable', retryable: false, requestId: expect.any(String)});
           }
         }
       } finally { await member.set(original); }
@@ -1490,7 +1490,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
         for (const target of routes) {
           const response = await requestPost(reader.token, 'GET', target);
           expect(response.status).toBe(404);
-          expect(await response.json()).toEqual({ code: 'unavailable', requestId: expect.any(String) });
+          expect(await response.json()).toEqual({ code: 'unavailable', retryable: false, requestId: expect.any(String) });
         }
         expect((await requestPost(owner.token, 'GET', mediaPath)).status).toBe(200);
       };
@@ -2537,7 +2537,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     await store.doc(`beta2Invites/${expiring.id}`).update({ expiresAt: Date.now() - 1000 });
     for (const result of [await call(reader, expiringLink), await call(reader, expiringLink + '/accept', {})]) {
       expect(result.status).toBe(410);
-      expect(await result.json()).toEqual({ code: 'invite-expired', requestId: expect.any(String) });
+      expect(await result.json()).toEqual({ code: 'invite-expired', retryable: false, requestId: expect.any(String) });
     }
     expect((await call(outsider, expiringLink)).status).toBe(404);
     expect((await call(reader, `/v1/trips/${tripId}`)).status).toBe(404);
@@ -2568,7 +2568,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     const link = `/v1/invites/${invitation.id}`;
     const wrongIdentity = await call(outsider, link);
     expect(wrongIdentity.status).toBe(404);
-    expect(await wrongIdentity.json()).toEqual({ code: 'unavailable', requestId: expect.any(String) });
+    expect(await wrongIdentity.json()).toEqual({ code: 'unavailable', retryable: false, requestId: expect.any(String) });
     expect(await checked(await call(reader, link))).toMatchObject({role:'VIEWER', note:'Đi ngắm bình minh nhé!'});
     // An older deployment could issue two links. Revocation still has to invalidate the second.
     const legacy = store.collection('beta2Invites').doc();
