@@ -1214,20 +1214,29 @@
   "action": "Ưu tiên chuyến cùng vùng, nhắc nếu cách xa.",
   "accept": "Thử chuyến cùng vùng, khác vùng, chưa có ngày, kết thúc và chỉ xem. Không ghi nếu không có quyền. Thêm hai lần không sinh mục trùng ngoài ý muốn.",
   "route": "/explore, /search, /explore/read",
-  "area": "Explore, DiscoveryChoices, DiscoveryGrid, ComparePlaces, TravelMap",
+  "area": "Thêm ghim vào chuyến",
   "api": "discovery, account/discovery, places, place-areas",
   "data": "Tùy chọn, ấn bản, địa điểm, nội dung",
   "roles": "Khách, người xem theo tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Hạ Long xếp trước Huế dù khởi hành sau. Huế có nhắc khác vùng. Có lựa chọn chưa chốt và đã kết thúc. Viewer không thấy lựa chọn và ghi bị từ chối 403.",
   "repro": "Thử chuyến cùng vùng, khác vùng, chưa có ngày, kết thúc và chỉ xem. Không ghi nếu không có quyền. Thêm hai lần không sinh mục trùng ngoài ý muốn.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Thứ tự và kiểm trùng đã tồn tại. So khớp nhiều điểm đến dùng quy tắc đã sửa trong đợt giao diện chung.",
+  "changes": [
+    "Thêm kiểm tra từ ghim bảo tàng trên màn hình 390 px đến dữ liệu thật của máy giả lập, gửi lại cùng thao tác vẫn chỉ 1 ý tưởng."
+  ],
+  "test": "scripts/tm94/pin.mjs · TM-039",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite pin",
+  "evidence": [
+    "discovery/pin.json",
+    "discovery/pin-near.png",
+    "discovery/pin-far.png",
+    "discovery/pin-again.png",
+    "discovery/pin-ended.png",
+    "discovery/pin-viewer.png"
+  ],
+  "risk": "Cảnh báo khác vùng dùng tên điểm đến trên chuyến, không tính quãng đường xe chạy.",
+  "commit": "639f3684"
 },{
   "id": "TM-040",
   "name": "Chi tiết bảo tàng",
