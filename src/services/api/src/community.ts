@@ -1,6 +1,6 @@
 import {checkPosting} from './admin/support.ts';
 import {adminEnabled} from './admin/access.ts';
-import {readAtlas,currentPlace,catalogView} from './admin/atlas.ts';
+import {readAtlas,currentPlace,catalogView,publicEvidence} from './admin/atlas.ts';
 import {isDeepStrictEqual} from 'node:util';
 import {afterPlan,reconcileBookmark} from './disc/feedback.ts';
 import {screen,searchPage} from './disc/feed.ts';
@@ -533,8 +533,9 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
   }), async c => {
     const id=c.req.valid('param').placeId;
     if (!catalog.has(id)) throw new ApiError(404, 'unavailable');
-    const place=adminEnabled()?currentPlace(await readAtlas(db()),id):catalog.get(id)!;
-    return c.json({...placeDetail(place),...(placeOffers() && {placeOffers:true as const})}, 200);
+    const atlas=adminEnabled()?await readAtlas(db()):new Map();
+    const place=currentPlace(atlas,id);
+    return c.json({...placeDetail(place),evidence:publicEvidence(atlas,id),...(placeOffers() && {placeOffers:true as const})}, 200);
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/places/{placeId}/reviews', middleware: [browse] as const, security: browseSecurity,
@@ -562,7 +563,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       return author ? placeReview.parse({ mine:uid===row.id?true:undefined, stars, text, visitLength, updatedAt, author, id: writeKey(row.id, placeId) }) : null;
     });
     const nextCursor = page.size === limit ? writeKey(page.docs[limit - 1].id, placeId) : null;
-    const mine = personal?.data();
+    const mine = personal?.get('publicId')?personal.data():undefined;
     return c.json({ items: results.filter(row => row !== null), nextCursor, ...(extra && { restoredPages: extra }),
       ...(personal && { ownReview: mine ? ownReview.parse({ stars: mine.stars, text: mine.text, visitLength: mine.visitLength, updatedAt: mine.updatedAt }) : null }),
     }, 200);
@@ -579,7 +580,8 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const ref = store.doc(`beta2PlaceReviews/${placeId}/entries/${uid}`);
     const { baseUpdatedAt, ...input } = c.req.valid('json');
     await store.runTransaction(async tx => {
-      const prior = (await tx.get(ref)).data();
+      const row=(await tx.get(ref)).data();
+      const prior=row?.publicId?row:undefined;
       if (baseUpdatedAt !== undefined && baseUpdatedAt !== (prior?.updatedAt ?? null)) {
         // Repeating a successful write after losing its response is harmless.
         if (prior && prior.text === input.text && prior.stars === input.stars &&
@@ -599,6 +601,27 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
   }), async c => {
     c.header('Cache-Control','private, no-store');
     return c.json(await readCommunityPage(db(), c.get('actor')?.uid, c.req.valid('query'), undefined, c.get('boardSnapshot')), 200);
+  });
+  app.openapi(createRoute({
+    method:'delete',path:'/v1/places/{placeId}/review',middleware:[member] as const,security:bearer,
+    request:{params:z.object({placeId:entityId}),query:z.object({baseUpdatedAt:z.string().regex(/^\d{1,16}$/)})},
+    responses:responses(acknowledgement,'Remove only the signed-in author’s matching review'),
+  }),async c=>{
+    const {placeId}=c.req.valid('param');
+    const version=Number(c.req.valid('query').baseUpdatedAt);
+    if(!catalog.has(placeId))throw new ApiError(404,'unavailable');
+    const uid=c.get('actor').uid,store=db();
+    const ref=store.doc('beta2PlaceReviews/'+placeId+'/entries/'+uid);
+    await store.runTransaction(async tx=>{
+      const current=await tx.get(ref);
+      if(!current.exists || !current.get('publicId'))return;
+      if(current.get('updatedAt')!==version)throw new ApiError(409,'conflict');
+      if(current.get('moderationUntil')>Date.now()){
+        tx.set(ref,{moderationUntil:current.get('moderationUntil'),moderationCase:current.get('moderationCase')??null});
+      }else tx.delete(ref);
+      tx.delete(exportEntry(store,uid,'reviews',ref));
+    });
+    return c.json({ok:true as const},200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/community', middleware: [member] as const, security: bearer,

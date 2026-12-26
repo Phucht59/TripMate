@@ -59,6 +59,25 @@ export function currentPlace(atlas:Atlas,id:string):Place & {canonical?:string;e
   }
   return {...place,...(update?.entrance && {entrance:update.entrance})};
 }
+// Do not publish staff case codes, free text or the identity of the verifier.
+// An edit to a single field must not upgrade or erase any other field's source.
+export function publicEvidence(atlas:Atlas,id:string){
+  const canonical=canonicalId(atlas,id);
+  const base=catalog.get(canonical)!;
+  const change=atlas.get(canonical);
+  const fact=(field:'hours'|'admission'|'coordinates'|'entrance')=>{
+    const ref=change?.facts[field];
+    const visitor=field==='hours'||field==='admission';
+    const link=visitor?(base[field]?base.visitorSource:undefined):field==='coordinates'?base.coordinatesSource:undefined;
+    return {
+      ...(ref?{editorial:true as const}:link?{link}:{}),
+      checkedAt:ref?.checkedAt??(visitor && base[field]?base.checkedAt:null),
+      ...(!visitor && change?.needsCheck && {disputed:true as const}),
+    };
+  };
+  return {hours:fact('hours'),admission:fact('admission'),coordinates:fact('coordinates'),
+    ...(change?.entrance && {entrance:fact('entrance')})};
+}
 export function catalogView(atlas:Atlas,includeAliases=false){
   if(!atlas.size)return catalog;
   const rows=new Map(catalog);

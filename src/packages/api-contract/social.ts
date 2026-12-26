@@ -61,6 +61,11 @@ export const exportGroups = [
 ] as const;
 export const author = profile.pick({ handle: true, displayName: true });
 export const ownReview = placeReviewInput.extend({ updatedAt: z.number().int() });
+export const visitorEvidence=z.object({
+  link:z.url().optional(),editorial:z.literal(true).optional(),checkedAt:z.iso.date().nullable(),
+  disputed:z.literal(true).optional(),
+});
+export const placeEvidence=z.object({hours:visitorEvidence,admission:visitorEvidence,coordinates:visitorEvidence,entrance:visitorEvidence.optional()});
 export const reviewChange = placeReviewInput.extend({ baseUpdatedAt: z.number().int().nonnegative().nullable().optional() });
 export const placeReview = placeReviewInput.extend({ mine:z.literal(true).optional(), author, id: entityId, updatedAt: z.number().int() });
 export const audience = z.enum(['public', 'members']);

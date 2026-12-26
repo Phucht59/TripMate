@@ -1,3 +1,4 @@
+import {placeEvidence} from '@tripmate/api-contract/social';
 import {visitorPin} from '@tripmate/api-contract/admin';
 import {pinLeads} from './landmarks.ts';
 import {matchesVenueName,venueScore} from './venue-search.ts';
@@ -20,6 +21,7 @@ export const discoverySchema = placeSchema.extend({
   feature:z.object({title:z.string(),topic:z.string(),subject:z.string(),excerpt:z.string(),thumbnail:z.string().optional(),noteId:z.string(),order:z.number().int()}).optional(),
 });
 export const detailSchema = discoverySchema.extend({
+  evidence:placeEvidence.optional(),
   gallery:z.array(galleryImage).max(12).optional(),
   placeOffers:z.literal(true).optional(),
   notes: z.array(note).optional(),

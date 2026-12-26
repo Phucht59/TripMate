@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+const before=process.env.TRIPMATE_TM94_BEFORE==='on';
+export async function run({p,record,shot,wait}){
+ p.setDefaultTimeout(7200);
+ const id='vn-bao-tang-quang-ninh';
+ const path='/places/'+id;
+ const btn=name=>p.getByRole('button',{name,exact:true}).first();
+ const practical=p.locator('#practical');
+ const facts=()=>practical.locator('[data-fact]').evaluateAll(els=>Object.fromEntries(els.map(e=>[e.dataset.fact,e.dataset.state])));
+ const view=async name=>{
+   await practical.waitFor();await wait(490);
+   await practical.evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center'}));await wait(360);
+   await shot(p,name);
+ };
+ try{
+  await p.setViewportSize({width:390,height:844});
+  if(before){
+   await p.goto(path+'?chapter=practical');await view('prior');
+   await p.goto(path+'?chapter=reviews');await p.locator('#reviews').waitFor();await wait(530);
+   await shot(p,'prior-stars');await record({before:await facts()});return;
+  }
+  await p.goto('/explore');await p.locator('.tm-moment').first().waitFor();
+  const input=p.locator('.tm-explore-search input').first();await input.fill('ha long');
+  const card=p.locator('[data-result="place-'+id+'"]');
+  const cover=card.locator('a .tm-moment-photo');
+  await cover.waitFor();await wait(420);
+  await cover.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await wait(420);
+  const position=async()=>Math.round((await cover.boundingBox()).y);
+  const y=await position();await shot(p,'search');
+  await cover.click();await p.waitForURL('**'+path);
+  await p.locator('.tm-place-index').waitFor();await wait(460);
+  assert.equal(await p.locator('.tm-story-head h1').innerText(),'Bảo tàng Quảng Ninh');
+  assert.match(await p.locator('.tm-pin-banner figcaption').innerText(),/Minh họa.*Văn hóa/);
+  await shot(p,'museum');
+  await btn('Mục lục').click();await p.locator('dialog[open]').getByText('Trước khi đi',{exact:true}).first().click();
+  await view('practical');
+  assert.deepEqual(await facts(),{hours:'missing',admission:'missing',coordinates:'undated'});
+  assert.match(await practical.locator('[data-fact=coordinates] a').getAttribute('href'),/openstreetmap|wikivoyage/);
+  await p.locator('.tm-place-tasks [data-save-kind=place][aria-disabled=false]').click();
+  await p.locator('.tm-place-tasks [data-save-kind=place][aria-pressed=true]').waitFor();
+  await p.goBack();await cover.waitFor();await wait(850);
+  const delta=Math.abs(await position()-y);
+  assert.equal(await input.inputValue(),'ha long');assert.ok(delta<=5,'delta '+delta);
+  await record({id:'TM-040',source:true,illustration:true,contents:true,saved:true,query:true,delta});
+  await p.setViewportSize({width:1440,height:900});
+  const recent=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  const stale='2020-01-01';
+  const fresh={checkedAt:recent,editorial:true},expired={checkedAt:stale,editorial:true};
+  const plain=await p.request.get('/v1'+path);
+  const data=await plain.json();assert.ok(data.evidence.coordinates.link);
+  const variants=[
+    ['mixed',{hours:fresh,admission:expired,coordinates:fresh},true],
+    ['expired',{hours:expired,admission:fresh,coordinates:expired},false],
+    ['disputed',{hours:fresh,admission:fresh,coordinates:{...fresh,disputed:true}},false],
+    ['no-point',{hours:fresh,admission:fresh,coordinates:fresh},false],
+  ];
+  const checks=[];
+  for(const [name,evidence,allowed] of variants){
+   await p.route('**/v1'+path,r=>r.fulfill({json:{...data,hours:'[Thử] 08h–16h',admission:'[Thử] 25.000 ₫',
+     evidence,coordinates:name==='no-point'?null:data.coordinates}}),{times:1});
+   await p.goto(path+'?chapter=practical');await view(name);
+   const states=await facts();
+   assert.equal(await p.locator('.tm-directions').count(),Number(allowed));
+   if(name==='mixed')assert.deepEqual(states,{hours:'checked',admission:'stale',coordinates:'checked'});
+   if(name==='expired')assert.deepEqual(states,{hours:'stale',admission:'checked',coordinates:'stale'});
+   checks.push({name,states,allowed});
+  }
+  await record({id:'TM-041',realCatalog:'missing, missing, undated',simulatedDetailResponses:checks});
+ }catch(e){await shot(p,'failure');throw e}
+}

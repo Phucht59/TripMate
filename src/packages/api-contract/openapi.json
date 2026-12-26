@@ -11421,6 +11421,140 @@
                         "order"
                       ]
                     },
+                    "evidence": {
+                      "type": "object",
+                      "properties": {
+                        "hours": {
+                          "type": "object",
+                          "properties": {
+                            "link": {
+                              "type": "string",
+                              "format": "uri"
+                            },
+                            "editorial": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            },
+                            "checkedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date"
+                            },
+                            "disputed": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            }
+                          },
+                          "required": [
+                            "checkedAt"
+                          ]
+                        },
+                        "admission": {
+                          "type": "object",
+                          "properties": {
+                            "link": {
+                              "type": "string",
+                              "format": "uri"
+                            },
+                            "editorial": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            },
+                            "checkedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date"
+                            },
+                            "disputed": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            }
+                          },
+                          "required": [
+                            "checkedAt"
+                          ]
+                        },
+                        "coordinates": {
+                          "type": "object",
+                          "properties": {
+                            "link": {
+                              "type": "string",
+                              "format": "uri"
+                            },
+                            "editorial": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            },
+                            "checkedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date"
+                            },
+                            "disputed": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            }
+                          },
+                          "required": [
+                            "checkedAt"
+                          ]
+                        },
+                        "entrance": {
+                          "type": "object",
+                          "properties": {
+                            "link": {
+                              "type": "string",
+                              "format": "uri"
+                            },
+                            "editorial": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            },
+                            "checkedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date"
+                            },
+                            "disputed": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            }
+                          },
+                          "required": [
+                            "checkedAt"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "hours",
+                        "admission",
+                        "coordinates"
+                      ]
+                    },
                     "gallery": {
                       "type": "array",
                       "items": {
@@ -11927,6 +12061,87 @@
         "responses": {
           "200": {
             "description": "Actor review created or updated for this place",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "placeId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,16}$"
+            },
+            "required": true,
+            "name": "baseUpdatedAt",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Remove only the signed-in author’s matching review",
             "content": {
               "application/json": {
                 "schema": {

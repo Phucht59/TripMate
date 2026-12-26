@@ -1,4 +1,6 @@
 import { postAnchor, returnToResults } from './resultScroll';
+import {VisitorFacts} from './VisitorFacts';
+import {directionsTarget,type VisitorPlace} from './placeVerification';
 import { PinDirections } from './PinDirections';
 import { PlaceDiscovery } from './PlaceDiscovery';
 import { discoveryEnabled } from './Distribution';
@@ -25,7 +27,7 @@ import { ShareDiscovery } from './ShareDiscovery';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import { useLanguage,useTranslate } from '@/lib/language';
 import { useEffect,useLayoutEffect,useRef,useState } from 'react';
-import { ArrowRight,ArrowLeft,Expand,Compass,Map as MapIcon,Clock3,MapPin,Plus,Star,Ticket } from 'lucide-react';
+import { ArrowRight,ArrowLeft,Expand,Compass,Map as MapIcon,MapPin,Plus,Star } from 'lucide-react';
 import { Link,useLocation,useNavigate,useParams,useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
 import { visitLengths,type guideDetail,type placeReview,type ownReview } from '@tripmate/api-contract/social';
@@ -49,15 +51,13 @@ function useVisitLabels() {
     '1to2h': t('1–2 giờ'), '2to4h': t('2–4 giờ'), over4h: t('Trên 4 giờ'),
   };
 }
-type Place = CatalogPlace & {
+type Place = CatalogPlace & VisitorPlace & {
   canonical?:string;
-  entrance?:{kind:string;coordinates:[number,number];label:string;checkedAt:string};
   gallery?:EditorialPhoto[];
   placeOffers?:true;
   notes?: import('@/components/tripmate/PlacePicker').PlaceNote[];
   sameArea?: Pick<CatalogPlace,'id'|'name'>[];
   photoCredit: { title: string; url: string; license: string; author: string };
-  hours: string | null; admission: string | null; checkedAt: string | null; visitorSource?: string; coordinates: [number, number] | null; coordinatesSource?: string;
 };
 export function PlacePage() {
   const { placeId } = useParams();
@@ -117,6 +117,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const en=useLanguage(s=>s.language==='en');
   const coords = place.data?.coordinates;
   const hasMap = hasCoordinates(coords);
+  const target=place.data && directionsTarget(place.data);
   const [detailMap,showDetailMap]=useState(view?.detailMap??false);
   const allStories=params.get('chapter')==='stories';
   const photosOnly=allStories && params.get('photos')==='1';
@@ -319,6 +320,22 @@ function PlaceDetail({ placeId }: {placeId: string}) {
       reviews.refresh();
     }
   }, draft);
+  const [removalStale,setRemovalStale]=useState(false);
+  const [removing,confirmRemoval]=useState<number>();
+  const [removed,markRemoved]=useState(false);
+  const remove=useMutation(async(version:number)=>{
+    try{
+      await api('/v1/places/'+placeId+'/review?baseUpdatedAt='+version,{method:'DELETE'});
+      setSaved(false);setDraft(undefined);writeReview(false);markRemoved(true);
+      confirmRemoval(undefined);reviews.discard();reviews.refresh();
+      return true;
+    }catch(error){
+      if(error instanceof TripMateError && error.status===409){
+        setRemovalStale(true);confirmRemoval(undefined);reviews.refresh();
+      }
+      throw error;
+    }
+  },own??undefined);
   useSelectionMotion(angles, current?.id);
   const cover=!storyId && !missingChapter && !(requestedNote && !note) && !place.error && !place.loading && place.data && current;
   return <section onClickCapture={rememberLink} className="tm-screen tm-place-page" data-cover={!!cover}>
@@ -383,7 +400,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                   <Plus size={17}/>{t('Thêm vào chuyến đi')}</button>
                   <SaveButton short kind="place" id={place.data.id}/></> :
                   <Link to="/auth" className="tm-button tm-primary" state={{returnTo:pathname+search,saveName:requestedNote && note ? note.subject+' · '+place.data.destination:place.data.name}}>{t('Đăng nhập để lưu')}</Link>}
-                {hasMap && !requestedNote && <PinDirections key={placeId} name={place.data.name} point={coords}/>}
+                {target && !requestedNote && <PinDirections key={placeId} name={place.data.entrance?.label??place.data.name} point={target}/>}
                 {hasMap && <button type="button" className="tm-button tm-place-map-toggle" aria-expanded={detailMap}
                   aria-label={t(detailMap?'Ẩn bản đồ':'Xem bản đồ')} title={t('Xem bản đồ')}
                   onClick={()=>showDetailMap(!detailMap)}><MapIcon size={19}/></button>}
@@ -493,6 +510,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           </section>}
           {(reviews.items.length>0 || reviews.error || user) && <section id="reviews" className="tm-stack" tabIndex={-1} aria-label={t('Đánh giá')}>
           <h2>{t('Đánh giá')}</h2>
+          <small className="tm-muted">{en?'Only published star ratings count. Questions and posts do not affect the average.':'Chỉ đánh giá từ 1 đến 5 sao đã đăng mới tính vào điểm. Câu hỏi và bài viết không làm thay đổi điểm.'}</small>
+          {removed && !own && <p role="status">{en?'Your rating was removed.':'Đã gỡ đánh giá của bạn.'}</p>}
           {!reviews.loading && !reviews.error && !reviews.items.length && !reviews.cursor && <p>
             {notes.some(n=>n.id==='tren-vinh')?'Bạn đi tuyến nào và được chèo kayak bao lâu?':'Bạn thích nhất điều gì ở đây? Chia sẻ một kinh nghiệm cho người sắp đến.'}
           </p>}
@@ -521,27 +540,27 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           {!expandedReviews && visibleReviews.length>2 ? <button type="button" className="tm-inline-action" onClick={()=>showAllReviews(true)}>{t('Xem tất cả đánh giá')}</button> : <MoreResults page={reviews} />}
           {saved && <p role="status">{t("Đã lưu đánh giá của bạn.")}</p>}
           {user && reviews.data && !writingReview && !draft && !discarded && !own && <button type="button" className="tm-inline-action tm-review-start"
-            onClick={()=>{writeReview(true);requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('#reviews input[type=radio]')?.focus())}}>
+            onClick={()=>{markRemoved(false);writeReview(true);requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('#reviews input[type=radio]')?.focus())}}>
             {t('Viết đánh giá')}</button>}
           {user && (writingReview || draft || discarded || own) && (reviews.data || draft) && <form className="tm-form tm-review-editor"
             onSubmit={async event => {
               event.preventDefault();
               if (!rating.text.trim() || conflict || !reviews.data) return;
               if (await review.run(new FormData(event.currentTarget))) {
-                setSaved(true);
+                markRemoved(false);setSaved(true);
                 setDraft(undefined);
                 reviews.refresh();
               }
             }}>
             <fieldset className="tm-rating"><legend>{t("Trải nghiệm của bạn thế nào?")}</legend>
               {[1,2,3,4,5].map(score => <label key={score}>
-                <input type="radio" name="stars" value={score} required disabled={review.pending} checked={rating.stars === score}
+                <input type="radio" name="stars" value={score} required disabled={review.pending || remove.pending} checked={rating.stars === score}
                   onChange={() => { setSaved(false); setDraft({ ...rating, stars: score }); }} aria-label={score+' '+t('trên 5 sao')}/>
                 <Star size={29}/>
               </label>)}
             </fieldset>
             <label className="tm-visit-length">{t('Bạn ở lại bao lâu?')}
-              <select name="visitLength" value={rating.visitLength ?? ''} disabled={review.pending}
+              <select name="visitLength" value={rating.visitLength ?? ''} disabled={review.pending || remove.pending}
                 onChange={event => {
                   const visitLength = visitLengths.find(value => value === event.target.value) ?? null;
                   setSaved(false);
@@ -551,7 +570,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 {visitLengths.map(value => <option key={value} value={value}>{lengths[value]}</option>)}
               </select>
             </label>
-            <label>{t("Nhận xét")}<textarea name="text" placeholder={t("Bạn ghé lúc nào? Có điều gì nên biết trước khi đến?")} rows={3} maxLength={1500} value={rating.text} disabled={review.pending} required
+            <label>{t("Nhận xét")}<textarea name="text" placeholder={t("Bạn ghé lúc nào? Có điều gì nên biết trước khi đến?")} rows={3} maxLength={1500} value={rating.text} disabled={review.pending || remove.pending} required
               onChange={event => { setSaved(false); setDraft({ ...rating, text: event.target.value }); }} /></label>
             {conflict && <div className="tm-stack tm-review-conflict" ref={conflictNotice} tabIndex={-1} role="alert">
               <strong>{t("Đánh giá đã thay đổi ở nơi khác.")}</strong>
@@ -566,41 +585,34 @@ function PlaceDetail({ placeId }: {placeId: string}) {
             </div>}
             <Message error={review.error} />
             <div className="tm-actions">
-              <button className="tm-button tm-primary" disabled={review.pending || conflict || !reviews.data || !rating.stars || !rating.text.trim()}>{own ? t("Cập nhật đánh giá") : t("Gửi đánh giá")}</button>
+              <button className="tm-button tm-primary" disabled={remove.pending || review.pending || conflict || !reviews.data || !rating.stars || !rating.text.trim()}>{own ? t("Cập nhật đánh giá") : t("Gửi đánh giá")}</button>
               {!conflict && !review.pending && (draft || discarded) && <button type="button" className="tm-inline-action"
                 onClick={draft ? discardDraft : () => setDraft(discarded)}>{draft ? t("Bỏ nháp") : t("Hoàn tác")}</button>}
             </div>
           </form>}
+          {user && own && !draft && !review.pending && <div className="tm-actions">
+            {removing===own.updatedAt ? <>
+              <p>{en?'Remove your review and its star rating?':'Gỡ nhận xét và điểm sao của bạn khỏi địa điểm này?'}</p>
+              <button type="button" className="tm-button" disabled={remove.pending} onClick={()=>confirmRemoval(undefined)}>{t('Hủy')}</button>
+              <button type="button" className="tm-button tm-danger" disabled={remove.pending}
+                onClick={()=>void remove.run(own.updatedAt)}>{en?'Confirm removal':'Xác nhận gỡ'}</button>
+            </> : <button className="tm-inline-action" type="button" onClick={()=>{setRemovalStale(false);confirmRemoval(own.updatedAt)}}>{en?'Remove my review':'Gỡ đánh giá'}</button>}
+            {removalStale && <p role="alert">{t("Đánh giá đã thay đổi ở nơi khác.")}</p>}
+            <Message error={remove.error}/>
+          </div>}
         </section>}
           <section id="practical" tabIndex={-1} className="tm-place-information">
             <h2>{t('Trước khi đi')}</h2>
             <dl>
-              {place.data.entrance && <div className="tm-place-entry">
-                <dt><MapPin size={17}/>{place.data.entrance.kind==='pier'?(en?'Landing':'Bến vào'):(en?'Entrance':'Lối vào')}</dt>
-                <dd>{place.data.entrance.label} · {place.data.entrance.coordinates.join(', ')}
-                  <small>{en?'Checked':'Đã kiểm'} {place.data.entrance.checkedAt.split('-').reverse().join('/')}</small>
-                </dd>
-              </div>}
-              {place.data.hours && <div><dt><Clock3 size={17}/>{t('Giờ mở cửa')}</dt><dd>{place.data.hours}</dd></div>}
-              {place.data.admission && <div><dt><Ticket size={17}/>{t('Giá tham quan')}</dt><dd>{place.data.admission}</dd></div>}
+              <VisitorFacts place={place.data}/>
               {duration?.visitLength && <div><dt>{t('Thời gian ghé do tác giả chia sẻ')}</dt>
                 <dd><button className="tm-inline-action" type="button" onClick={()=>{setReviewTopic('');revealChapter('reviews')}}>
                   {lengths[duration.visitLength]} · @{duration.author.handle}</button></dd></div>}
             </dl>
-            {(!place.data.hours || !place.data.admission) && <p>
-              {t(place.data.category==='Lưu trú'?'Giờ nhận phòng và giá phòng':place.data.category==='Cà phê'?'Giờ mở cửa và giá đồ uống':
-                place.data.hours?'Giá tham quan':place.data.admission?'Giờ đón khách':'Giờ đón khách và chi phí')}
-              {' · '}{t('Chưa xác nhận. Hãy hỏi nơi cung cấp dịch vụ trước khi chốt lịch.')}
-            </p>}
-            {place.data.visitorSource && <a className="tm-inline-action" href={place.data.visitorSource} target="_blank" rel="noopener noreferrer">
-              {t('Nguồn thông tin tham quan')}{place.data.checkedAt && ' · '+place.data.checkedAt.split('-').reverse().join('/')} ↗</a>}
-            {hasMap && coords && <div className="tm-actions">
-              {drawing && <MapCredits/>}
-              {place.data.coordinatesSource && <a href={place.data.coordinatesSource} target="_blank" rel="noopener noreferrer">
-                {t('Nguồn tọa độ')} · {coords.join(', ')} ↗</a>}
-              <a className="tm-inline-action" target="_blank" rel="noopener noreferrer" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(place.data.name+' '+place.data.destination)}>
-                <MapPin size={16}/>{t('Xem trên Google Maps')}</a>
-            </div>}
+            {(!place.data.hours || !place.data.admission) && <p className="tm-muted">{en?'Ask the venue before finalising your plans.':'Hãy hỏi nơi cung cấp dịch vụ trước khi chốt lịch.'}</p>}
+            {drawing && <MapCredits/>}
+            {target && <a className="tm-inline-action" target="_blank" rel="noopener noreferrer" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(target.join(','))}>
+              <MapPin size={16}/>{t('Xem trên Google Maps')}</a>}
             {photo && <a className="tm-photo-source" target="_blank" rel="noopener noreferrer" href={place.data.photoCredit.url}>
               {t('Ảnh')} · {place.data.photoCredit.author} · {place.data.photoCredit.license} ↗</a>}
             {user && <div className="tm-actions">

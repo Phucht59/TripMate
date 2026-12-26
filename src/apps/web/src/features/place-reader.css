@@ -553,3 +553,13 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
 @media(forced-colors:active){
   .tm-explore-filters .tm-chip[aria-pressed=true],.tm-angle-switch button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
 }
+
+.tm-main .tm-place-content .tm-place-information dl>.tm-visitor-fact{
+  display:grid;grid-template-columns:minmax(112px,30%) minmax(0,1fr);gap:10px;
+  border-inline-start:0;padding-inline-start:0;align-items:start;border-block-start:1px solid var(--tm-line);padding-block-start:12px;line-height:1.45
+}
+.tm-visitor-fact dt{display:flex;align-items:center;gap:8px;font-weight:600}
+.tm-main .tm-place-information .tm-visitor-fact dd{display:grid;justify-items:start;gap:3px;text-align:start;min-width:0;font-size:1rem}
+@media(max-width:480px){.tm-main .tm-place-content .tm-place-information dl>.tm-visitor-fact{grid-template-columns:minmax(0,1fr);gap:4px}}
+.tm-visitor-fact small{color:var(--tm-ink-secondary);font-size:.9rem}
+.tm-visitor-fact:is([data-state=disputed],[data-state=stale]) dd small:first-of-type{font-weight:650;color:var(--tm-ink-primary)}
