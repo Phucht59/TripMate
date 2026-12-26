@@ -8,20 +8,27 @@
   "action": "Giữ vùng bấm. Thêm gợi ý khi rê chuột hoặc dùng Tab trên biểu tượng khó đoán.",
   "accept": "Dùng Tab và rê chuột qua từng nút. Tên truy cập, tooltip và đích mở khớp nhau. Không đổi vị trí khi chuyển trang, thu chiều rộng hay hiện badge.",
   "route": "/*",
-  "area": "AdaptiveShell, Controls, Account",
+  "area": "AdaptiveShell, discovery.css",
   "api": "account, capabilities",
   "data": "Tài khoản và giao diện",
   "roles": "Khách, chủ tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "5/5 nút 44 × 44 có gợi ý trùng tên, vị trí ổn định qua năm trang, không tràn ở 1024 px.",
   "repro": "Dùng Tab và rê chuột qua từng nút. Tên truy cập, tooltip và đích mở khớp nhau. Không đổi vị trí khi chuyển trang, thu chiều rộng hay hiện badge.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Nút có aria-label nhưng không truyền tùy chọn hiển thị gợi ý. Độ đậm tab thay đổi làm lệch chiều rộng.",
+  "changes": [
+    "Dùng chung tên, tách gợi ý khỏi bố cục, giữ cùng trọng số tab."
+  ],
+  "test": "scripts/tm94/shell.mjs · TM-001",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite shell",
+  "evidence": [
+    "shell/results.json",
+    "shell/before-tooltip.png",
+    "shell/hover.png",
+    "shell/tab.png"
+  ],
+  "risk": "Thanh hiện tại chưa có bộ đếm.",
+  "commit": "8cdaf23a"
 },{
   "id": "TM-002",
   "name": "Chữ ở Cộng đồng",
@@ -32,20 +39,29 @@
   "action": "Hai đoạn có thể khác vai trò. Kiểm kê theo vai trò trước khi đồng nhất.",
   "accept": "Chụp sáng/tối cho bài ngắn, bài dài, chữ Việt nhiều dấu và zoom 200%. Cùng vai trò dùng cùng token, không cắt dấu hoặc đè dòng.",
   "route": "/*",
-  "area": "AdaptiveShell, Controls, Account",
+  "area": "social-layout.css, trip-experience.css",
   "api": "account, capabilities",
   "data": "Tài khoản và giao diện",
   "roles": "Khách, chủ tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Cùng vai trò 16/24 px ở 1440, 390 và 720 với hệ số 2. Bài dài mở rộng hết, không tràn ngang.",
   "repro": "Chụp sáng/tối cho bài ngắn, bài dài, chữ Việt nhiều dấu và zoom 200%. Cùng vai trò dùng cùng token, không cắt dấu hoặc đè dòng.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cỡ chữ bị ghi đè theo loại bài ở nhiều tệp.",
+  "changes": [
+    "Dùng cỡ theo vai trò cho thân bài và siêu dữ liệu."
+  ],
+  "test": "scripts/tm94/shell.mjs · TM-002",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite shell",
+  "evidence": [
+    "shell/results.json",
+    "shell/README.md",
+    "shell/text-dark-390.png",
+    "shell/text-light-1440.png",
+    "shell/text-dark-720.png",
+    "shell/text-light-720.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "8cdaf23a"
 },{
   "id": "TM-003",
   "name": "Tạo nhanh",
@@ -56,20 +72,26 @@
   "action": "Giữ bốn lựa chọn và điểm neo này.",
   "accept": "Mở từ mọi tab bằng chuột, Enter và chạm. Chỉ có một menu bốn lựa chọn, chọn đúng đích. Esc hoặc chạm ngoài trả focus, không đăng hay chuyển trang ngoài ý muốn.",
   "route": "/*",
-  "area": "AdaptiveShell, Controls, Account",
+  "area": "AdaptiveShell, interaction.css",
   "api": "account, capabilities",
   "data": "Tài khoản và giao diện",
   "roles": "Khách, chủ tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Chuột, Enter và chạm trên năm tab. Mỗi menu có bốn đích đúng. Esc và chạm chuông bên ngoài không chuyển trang. Có mẫu khung hình hai mức chuyển động.",
   "repro": "Mở từ mọi tab bằng chuột, Enter và chạm. Chỉ có một menu bốn lựa chọn, chọn đúng đích. Esc hoặc chạm ngoài trả focus, không đăng hay chuyển trang ngoài ý muốn.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Thao tác ngoài chỉ đóng lớp ở pointerdown, click có thể đi vào điều khiển bên dưới.",
+  "changes": [
+    "Giữ điểm gọi, chặn click ngoài, vào 190 ms và ra 155 ms."
+  ],
+  "test": "scripts/tm94/shell.mjs · TM-003",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite shell",
+  "evidence": [
+    "shell/results.json",
+    "shell/create-390.png",
+    "shell/README.md"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "8cdaf23a"
 },{
   "id": "TM-004",
   "name": "Trợ năng",
@@ -80,20 +102,29 @@
   "action": "Cần thử thêm bằng trình đọc màn hình, chỉ dùng bàn phím và phóng chữ.",
   "accept": "Đi hết luồng tìm → xem → lưu → chọn chuyến bằng bàn phím. Mỗi hộp thoại có tên, focus vào đúng lớp, Esc chỉ đóng lớp trên, thông báo được đọc một lần.",
   "route": "/*",
-  "area": "AdaptiveShell, Controls, Account",
+  "area": "AdaptiveShell, Explore, PlaceDetail, SavedNotice, AddPlaceToTrip, useTripChoices",
   "api": "account, capabilities",
   "data": "Tài khoản và giao diện",
   "roles": "Khách, chủ tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "IN PROGRESS",
+  "observed": "Bàn phím từ tìm kiếm đến chọn chuyến qua 1440 và 390. Một lần cập nhật vùng trạng thái, hộp thoại có tên và Esc trả focus.",
   "repro": "Đi hết luồng tìm → xem → lưu → chọn chuyến bằng bàn phím. Mỗi hộp thoại có tên, focus vào đúng lớp, Esc chỉ đóng lớp trên, thông báo được đọc một lần.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Qua hồi quy, phát hiện QA-01 so sai điểm đến của chuyến nhiều vùng.",
+  "changes": [
+    "Kiểm tên trong cây trợ năng, thông báo và focus. Đối chiếu đúng tên từng vùng."
+  ],
+  "test": "scripts/tm94/keyboard.mjs · TM-004",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite keyboard",
+  "evidence": [
+    "shell/keyboard.json",
+    "shell/README.md",
+    "shell/before-choose.png",
+    "shell/choose-390.png",
+    "shell/saved-390.png",
+    "shell/choose-1440.png"
+  ],
+  "risk": "Trình giả lập kiểm cây trợ năng và số lần cập nhật. Chưa nghe trình đọc màn hình thật.",
+  "commit": "30056abd"
 },{
   "id": "TM-005",
   "name": "Giao diện",
@@ -104,20 +135,27 @@
   "action": "Chữ tối trên nền sáng dễ quét. Trạng thái chọn có cả màu nền và gạch dưới, hơi dư ở thanh trên.",
   "accept": "Thử đổi Sáng → Tối → Hệ thống, tải lại và đổi giao diện hệ điều hành. Chế độ thủ công không bị ghi đè, không chớp sai màu khi tải.",
   "route": "/*",
-  "area": "AdaptiveShell, Controls, Account",
+  "area": "ThemePicker, ThemeSync, theme-start.js",
   "api": "account, capabilities",
   "data": "Tài khoản và giao diện",
   "roles": "Khách, chủ tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "32 khung đầu mỗi lần tải lại sau ba thay đổi đúng màu, thủ công không bị hệ điều hành ghi đè.",
   "repro": "Thử đổi Sáng → Tối → Hệ thống, tải lại và đổi giao diện hệ điều hành. Chế độ thủ công không bị ghi đè, không chớp sai màu khi tải.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Đợi React áp dụng lựa chọn có thể muộn hơn nền CSS.",
+  "changes": [
+    "Chọn bảng màu trước khi tải giao diện."
+  ],
+  "test": "scripts/tm94/shell.mjs · TM-005",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite shell",
+  "evidence": [
+    "shell/results.json",
+    "shell/theme-dark-light.png",
+    "shell/theme-light-dark.png",
+    "shell/theme-light-light.png"
+  ],
+  "risk": "Chỉ đo bản dựng dùng cho trình giả lập.",
+  "commit": "8cdaf23a"
 },{
   "id": "TM-006",
   "name": "Web hẹp",
@@ -128,20 +166,27 @@
   "action": "Khác mục tiêu icon-only. Đừng bỏ tên truy cập khi ẩn nhãn.",
   "accept": "Ở 320, 375, 390 và 430 px, thanh dưới chỉ hiện icon, trạng thái chọn vẫn phân biệt khi bỏ màu. Đủ đường tới năm khu vực chính, hồ sơ và Tạo, không đè mục cuối.",
   "route": "/*",
-  "area": "AdaptiveShell, Controls, Account",
+  "area": "AdaptiveShell, iphone.css",
   "api": "account, capabilities",
   "data": "Tài khoản và giao diện",
   "roles": "Khách, chủ tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "320, 375, 390 và 430 có năm tên trợ năng, chỉ hiện biểu tượng. Khoảng hở khi cuộn đến liên kết cuối tối thiểu 52 px.",
   "repro": "Ở 320, 375, 390 và 430 px, thanh dưới chỉ hiện icon, trạng thái chọn vẫn phân biệt khi bỏ màu. Đủ đường tới năm khu vực chính, hồ sơ và Tạo, không đè mục cuối.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Quy tắc cuối trong iphone.css khôi phục cả năm nhãn.",
+  "changes": [
+    "Bỏ quy tắc mâu thuẫn, giữ gạch dưới và vùng nhấn từ 44 px."
+  ],
+  "test": "scripts/tm94/shell.mjs · TM-006",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite shell",
+  "evidence": [
+    "shell/results.json",
+    "shell/before-create-390.png",
+    "shell/dock-320.png",
+    "shell/text-dark-390.png"
+  ],
+  "risk": "Chưa đo tỷ lệ chạm nhầm của người dùng mới.",
+  "commit": "8cdaf23a"
 },{
   "id": "TM-007",
   "name": "Menu Tạo trên web hẹp",
@@ -152,20 +197,28 @@
   "action": "Kiểm tra mép bị ép khi có thanh cuộn. Chừa ít nhất 12 px theo vùng khả dụng, thử 320–430 px.",
   "accept": "Tại khung 390 có vùng hữu dụng 375, mép phải menu không vượt x=363 khi lề an toàn bằng 0. Đổi hướng, zoom và mở bàn phím vẫn chạm được bốn hàng.",
   "route": "/*",
-  "area": "AdaptiveShell, Controls, Account",
+  "area": "AdaptiveShell.align",
   "api": "account, capabilities",
   "data": "Tài khoản và giao diện",
   "roles": "Khách, chủ tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Khung 390 hữu dụng 375, mép phải 380 → 363. Có thể chọn cả bốn hàng ở khung thấp, ngang và phóng to.",
   "repro": "Tại khung 390 có vùng hữu dụng 375, mép phải menu không vượt x=363 khi lề an toàn bằng 0. Đổi hướng, zoom và mở bàn phím vẫn chạm được bốn hàng.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Đo bằng innerWidth, không trừ thanh cuộn. Ngay cả root.clientWidth có thể còn tính rãnh cuộn.",
+  "changes": [
+    "Giới hạn theo bề rộng nội dung, vùng thấy được, lề an toàn và 12 px."
+  ],
+  "test": "scripts/tm94/shell.mjs · TM-007",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite shell",
+  "evidence": [
+    "shell/results.json",
+    "shell/before.json",
+    "shell/before-create-390.png",
+    "shell/create-390.png",
+    "shell/short.png"
+  ],
+  "risk": "Đã mô phỏng khung thấp và pinch, chưa thử bàn phím iPhone thật.",
+  "commit": "8cdaf23a"
 },{
   "id": "TM-008",
   "name": "Dành cho bạn",

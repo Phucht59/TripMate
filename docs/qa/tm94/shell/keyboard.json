@@ -1,0 +1,40 @@
+{
+  "suite": "keyboard",
+  "base": "8cdaf23aea52c3e231e9a1e1d658e71516cb0d81",
+  "date": "2026-12-26T16:26:53.917Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-004",
+      "width": 1440,
+      "steps": [
+        16,
+        7,
+        8,
+        1,
+        2
+      ],
+      "announcements": 1,
+      "dialog": [
+        "Thêm vào chuyến đi"
+      ],
+      "focusRestored": true
+    },
+    {
+      "id": "TM-004",
+      "width": 390,
+      "steps": [
+        10,
+        7,
+        8,
+        1,
+        2
+      ],
+      "announcements": 1,
+      "dialog": [
+        "Thêm vào chuyến đi"
+      ],
+      "focusRestored": true
+    }
+  ]
+}

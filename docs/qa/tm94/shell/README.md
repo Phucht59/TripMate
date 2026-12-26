@@ -1,0 +1,13 @@
+# Thanh điều hướng và đọc bài
+
+Từ src chạy `pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite shell` rồi chạy lại với `-Suite keyboard`. Đối chiếu nhánh cơ sở c423fc21 bằng biến TRIPMATE_TM94_BEFORE=on cho bộ shell. Báo cáo ghi HEAD khi bắt đầu chạy. Mã đang kiểm tra được ghi vào commit nêu trong sổ sau khi kiểm tra.
+
+[Trước](before.json) · [Sau](results.json) · [Bàn phím](keyboard.json)
+
+- Bản máy tính giữ tab chính ở một độ đậm và gạch dưới tab đang chọn. Năm biểu tượng bên phải dùng cùng tên cho điều hướng và gợi ý. Gợi ý khi rê chờ 320 ms, khi dùng Tab hiện ngay, không chặn chuột và không thêm một tên nữa trong cây trợ năng. Hiện không có bộ đếm gắn trong năm nút. [Rê](hover.png) · [Tab](tab.png).
+- Màn hẹp có bốn lối chính và nút Tạo tách riêng. Tên vẫn có trong aria-label. Gạch dưới giúp phân biệt tab đang chọn nếu không nhìn màu. Ở bốn khổ 320, 375, 390, 430 px, sau khi cuộn hết còn ít nhất 52 px giữa liên kết cuối và thanh nổi trên màn Đang theo dõi.
+- Menu dùng vùng nhìn thấy, khung tài liệu và bề ngang nội dung thực, trừ lề an toàn. [Trước](before-create-390.png) · [Sau](create-390.png) · [Khung thấp](short.png). Mẫu khung hình trong results.json gồm thời điểm theo ms, độ hiện và trạng thái đã ngừng nhận thao tác. Giảm chuyển động bỏ hiệu ứng. Chạm ra ngoài đóng và trả focus, thao tác lần nữa để kích hoạt điểm đích. Tab tiếp tục theo thứ tự tài liệu.
+- Nội dung bài chữ, chú thích và chia sẻ lịch dùng cùng cỡ 1 rem, chiều cao dòng 1,5 và tối đa 70ch. Tên người viết có trọng số riêng, thời gian và phạm vi dùng 13/18. Bài dài ban đầu giới hạn ba dòng, có nút đọc tiếp. [Sáng](text-light-1440.png) · [Tối](text-dark-390.png) · [720 CSS px ở tỷ lệ 2](text-dark-720.png).
+- Áp dụng lựa chọn giao diện trước khi nạp ứng dụng. 32 mẫu liên tục kể từ khi có màu nền trong CSS cho mỗi lần tải. Khi trang web được đóng gói, phần đọc giao diện dùng chung đoạn khởi động với ngôn ngữ. Chỉ kiểm trên bản thử cục bộ, không thay đổi chính sách cho phép mã chạy.
+- Tìm không dấu → mở Hồ Xuân Hương → lưu → chọn chuyến hoàn toàn bằng phím. Kiểm một lần cập nhật thông báo, tên hộp thoại trong cây trợ năng của Edge, focus và Esc. Chưa nghe bằng trình đọc màn hình hoặc đo người dùng mới trên thiết bị thật.
+- Lỗi bổ sung QA-01. [Trước](before-choose.png) so tên Đà Lạt với cả chuỗi hành trình, cảnh báo sai khu vực. [Sau](choose-390.png) tách từng điểm bằng dấu chấm giữa và chỉ nhận tên trọn vẹn. Chạy thêm `npm.cmd run test -w @tripmate/web -- src/features/useTripChoices.test.ts src/state/preferences.test.ts` cho tên có và không dấu, nhiều điểm, khớp một phần, rỗng và lỗi lưu tùy chọn.
