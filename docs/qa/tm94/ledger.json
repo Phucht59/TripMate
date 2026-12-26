@@ -2580,30 +2580,38 @@
   "original": "Chưa có phân hệ riêng trong /admin ở mốc gốc.",
   "action": "Chất lượng Khám phá. Phễu số ứng viên, độ đa dạng, tỷ lệ minh họa, nguồn trống, lý do loại, mô phỏng hồ sơ giả, cấu hình có phiên bản, duyệt, phát hành giới hạn và quay lui.",
   "accept": "Giải thích được trường hợp có bài nhưng tab trống. Thử A/B ngoại tuyến, thay cấu hình trên staging không build lại UI, phiên bản cũ phục hồi được.",
-  "route": "/admin/quality, /admin/cases/KP-09",
-  "area": "SourceQuality, admin/content, disc/worker",
-  "api": "admin/quality/sources, admin/cases/{id}/actions",
-  "data": "adminCases/checks, adminContent, beta2Guides, discItems",
+  "route": "/admin/quality, /admin/ranking, /admin/cases/KP-09",
+  "area": "SourceQuality, RankingPanel, admin/content, admin/ranking, disc/worker, disc/feed",
+  "api": "admin/quality/sources, ranking, compare, proposals, admin/cases/{id}/actions, discovery",
+  "data": "adminCases/checks, adminContent, beta2Guides, discItems, adminRankings, discControl/current/versions",
   "roles": "Phân tích, biên tập, người duyệt",
-  "status": "IN PROGRESS",
-  "observed": "KP-09 tái hiện 12 → 9 → 4 → 0. Xác minh sớm 422. Sau sửa đúng một bản, phê duyệt độc lập và chạy tác vụ lập chỉ mục có 1 ứng viên, 1 điểm đến và 100% ảnh minh họa. Cấu hình hệ thống giữ nguyên. Đóng vụ gắn nguồn v4.",
+  "status": "PASS",
+  "observed": "KP-09 tái hiện 12 → 9 → 4 → 0. Sau sửa và duyệt 1 bản, 1 ứng viên, 100% ảnh minh họa, không đổi chính sách. A/B với 6 hồ sơ, dữ liệu tổng hợp, 0 lần gọi mô hình. Thử ở tỷ lệ 20% sau duyệt độc lập. Có 4 thẻ thay vì 20 trong nhóm thử, khách và ngoài nhóm giữ 20. Từ chối trang cũ và lệnh cũ 409. Quay lui v2 khôi phục đúng cấu hình v0 và 20 thẻ trên cùng bản web.",
   "repro": "Giải thích được trường hợp có bài nhưng tab trống. Thử A/B ngoại tuyến, thay cấu hình trên staging không build lại UI, phiên bản cũ phục hồi được.",
-  "cause": "Chưa có cách theo dõi điều kiện từ bản nháp đến chỉ mục Khám phá.",
+  "cause": "Thiếu phễu từ nguồn đến chỉ mục và giới hạn phát hành qua hai người.",
   "changes": [
     "admin/ContentPanel.tsx",
     "admin/content.ts",
-    "admin/cases.ts"
+    "admin/cases.ts",
+    "admin/RankingPanel.tsx",
+    "admin/ranking.ts",
+    "disc/feed.ts",
+    "disc/limits.ts"
   ],
-  "test": "admin · verifyContent",
+  "test": "admin · verifyContent, verifyRanking",
   "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite admin",
   "evidence": [
     "admin/kp09.json",
     "admin/quality-390.png",
     "admin/quality-before.png",
-    "admin/quality-after.png"
+    "admin/quality-after.png",
+    "admin/ranking.json",
+    "admin/ranking-390.png",
+    "admin/ranking-review.png",
+    "admin/ranking-restored.png"
   ],
-  "risk": "Tối đa 100 bản mới nhất theo từng mã, có nhãn giới hạn. Còn xác minh thử nghiệm cấu hình.",
-  "commit": "faf148b6"
+  "risk": "Mẫu tối đa 100 bản biên tập theo mã. Hai thông số thử nghiệm gồm độ đa dạng và số thẻ. Chỉ một thử nghiệm hoạt động cùng lúc. Tỷ lệ 1–25% theo hàm phân nhóm ổn định, số thực tế phụ thuộc quy mô.",
+  "commit": "74cd53e6"
 },{
   "id": "AD-07",
   "name": "Dữ liệu cá nhân và yêu cầu hỗ trợ quyền riêng tư",
