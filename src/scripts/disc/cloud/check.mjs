@@ -1,5 +1,5 @@
 import {existsSync} from 'node:fs';
-import {writeFile} from 'node:fs/promises';
+import {mkdir,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import sharp from 'sharp';
 import assert from 'node:assert/strict';
@@ -7,6 +7,8 @@ import {waitUntil} from '@vercel/functions';
 import {encode,version} from '../../../services/api/src/disc/native.ts';
 
 assert.equal(typeof waitUntil,'function');
+// The API has no public assets. Keep model files outside Vercel's static output.
+await mkdir('public',{recursive:true});
 // Fetch only public weights at build time if the release did not supply them.
 if(!existsSync('vision/model.onnx')){
   const source='https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/onnx/vision_model_int8.onnx';

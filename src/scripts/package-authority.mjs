@@ -42,7 +42,7 @@ try {
 } finally { await build.close(); }
 const bundled = await readFile(join(dest, 'api/index.mjs'), 'utf8');
 assert(!/demo-tripmate-foundation|@firebase\/rules-unit-testing|BEGIN PRIVATE KEY|synthetic-local-account-password|local-emulator-otp-secret/.test(bundled));
-await save('package.json',{name:'tripmate-authority',private:true,type:'module',engines:{node:'24.x'},...(smart?{scripts:{postinstall:'node check-engine.mjs','vercel-build':'node check-engine.mjs'}}:{}),dependencies});
+await save('package.json',{name:'tripmate-authority',private:true,type:'module',engines:{node:'24.x'},dependencies});
 if(smart){
   const cloud='scripts/disc/cloud';
   const lockPath=join(cloud,'package-lock.json');
