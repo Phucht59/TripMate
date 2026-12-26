@@ -34,7 +34,7 @@ function instance(){
   return {ready,send,async close(){if(child.connected)child.disconnect();await stopped}};
 }
 const ids=p=>p.items.map(c=>c.kind+'_'+c.id);
-export async function parallelTest({db,reader,writer,story,wait,report}){
+export async function parallelTest({db,reader,writer,story,wait,report,login}){
   report.displayCapacity=displayCapacity;
   const peers=[instance(),instance()],meter=installMeter({trackAuthors:true});
   try{
@@ -163,11 +163,20 @@ export async function parallelTest({db,reader,writer,story,wait,report}){
     assert.equal(sdk.queries,beforeArea+1);
     assert.equal(sdk.writes,0);
     report.scoped={sdk,topicShared:true,separateArea:true};
+    // The feedback actor has just learned a topic. That opens a different
+    // supplemental query and would confound the cold author-rotation cost.
+    // Use a separate neutral actor for the burst. Retain the original actor
+    // and their real pre-burst receipt for the replay check below.
+    const neutral=await login(4);
+    const prefs=await call(neutral,'/v1/account/discovery');
+    assert.equal(prefs.personalized,false);
+    const baselineRequest=url=>request(url,undefined,neutral);
+    report.neutralLoad=true;
     const rows=report.loads=[];
     for(const size of [64,640]){
       if(size===640)await seed(db,owner,64,640,base);
       for(const cold of [true,false]){
-        const row=await measure({peers,size,cold,request,removed:selected.id,db,meter});
+        const row=await measure({peers,size,cold,request:baselineRequest,removed:selected.id,db,meter});
         rows.push(row);
         console.log('concurrent',size,cold,row.pages,row.ms,row.sdkPerPage);
       }

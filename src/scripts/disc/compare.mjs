@@ -60,6 +60,10 @@ function scenario(disabled,preferences=profile,session=seed){
   const controlsShown=page.filter(x=>['sale','wrong'].includes(x.item.id)).map(x=>x.item.id);
   return {disabled,uses,uniqueAssets:selected.size,controlsShown,outcomes,qualified:outcomes.filter(r=>['testing','recommended'].includes(r.state)).length,withinTrialLimits:items.length,page:page.map(row=>({id:row.item.id,score:+row.score.toFixed(5),final:+row.adjusted.toFixed(5)}))};
 }
+const rankFlag=process.env.TRIPMATE_DISC_RERANK;
+process.env.TRIPMATE_DISC_RERANK='off';
+const reference=scenario('none');
+process.env.TRIPMATE_DISC_RERANK='on';
 const variants=['none','encoder','photo','caption','comments','author','actions','place','selective','spread'].map(v=>scenario(v));
 const profiles=[];
 for(const session of [seed,'ablation-042','ablation-043'])for(const [name,personalized,prefer] of [
@@ -68,9 +72,31 @@ for(const session of [seed,'ablation-042','ablation-043'])for(const [name,person
   const r=scenario('none',{...profile,personalized,prefer},session);
   profiles.push({session,name,page:r.page,controlsShown:r.controlsShown});
 }
+const reading=[];
+for(const session of [seed,'ablation-042','ablation-043']){
+  for(const mode of ['both','noRecent','noSaved','neither','off']){
+    const viewer={...profile,prefer:[],personalized:mode!=='off',
+      ...(['both','noSaved','off'].includes(mode)?{recent:{'Ẩm thực':.9}}:{}),
+      ...(['both','noRecent','off'].includes(mode)?{learned:{'Thiên nhiên':.8}}:{})};
+    const row=scenario('none',viewer,session);
+    reading.push({session,mode,page:row.page,controlsShown:row.controlsShown});
+  }
+  const disabled=reading.at(-1).page;
+  assert.deepEqual(disabled,reading.at(-2).page);
+  assert.notDeepEqual(reading.at(-5).page,disabled);
+}
+const comparisons=variants.map(row=>{
+  const ids=r=>r.page.map(x=>x.id);
+  const baseline=ids(variants[0]),next=ids(row);
+  return {disabled:row.disabled,missingVsB:baseline.filter(id=>!next.includes(id)),extraVsB:next.filter(id=>!baseline.includes(id)),
+    moved:next.filter(id=>baseline.includes(id) && next.indexOf(id)!==baseline.indexOf(id)).length,
+    emptySlots:20-next.length};
+});
+if(rankFlag===undefined)delete process.env.TRIPMATE_DISC_RERANK;
+else process.env.TRIPMATE_DISC_RERANK=rankFlag;
 assert.deepEqual(variants[0].controlsShown,[]);
 assert.deepEqual(variants[1].controlsShown,[]);
 assert(variants[0].page.some(x=>x.id==='beach'));
 assert(!variants[1].page.some(x=>x.id==='beach'));
 await model.close();
-console.log(JSON.stringify({seed,model:model.version,metrics,independentLabels:0,syntheticResponses:true,profiles,variants},null,2));
+console.log(JSON.stringify({seed,model:model.version,metrics,independentLabels:0,syntheticResponses:true,reference,profiles,variants,reading,comparisons},null,2));

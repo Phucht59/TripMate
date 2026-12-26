@@ -23,6 +23,7 @@ $flags.TRIPMATE_DISC_CONSENT=if($Legacy){'off'}else{'on'}
 $flags.VITE_TRIPMATE_DISC_CONSENT=$flags.TRIPMATE_DISC_CONSENT
 $prior=@{}
 $failed=@()
+$mobileForward=$false
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
   if ($Pixel) {
@@ -31,7 +32,7 @@ try {
     if ((& $adb -s emulator-5584 shell getprop sys.boot_completed) -ne '1') {throw 'Wait for Android to boot.'}
     & $adb -s emulator-5584 reverse tcp:4173 tcp:4173
     if($LASTEXITCODE){throw 'Could not connect to local demo.'}
-    $pixelConnected=$true
+    $mobileForward=$true
     $Stages=@('d2-mobile')+$Stages
   }
   foreach($name in $flags.Keys){
@@ -53,7 +54,9 @@ try {
   }
   if($failed.Count){throw "Failed stages $failed"}
 } finally {
-  if ($pixelConnected) { & $adb -s emulator-5584 reverse --remove tcp:4173 }
+  if ($mobileForward -and ((& $adb devices) -match '^emulator-5584\s+device$')) {
+    if ((& $adb -s emulator-5584 reverse --list) -match 'tcp:4173 tcp:4173') { & $adb -s emulator-5584 reverse --remove tcp:4173 }
+  }
   foreach($name in $prior.Keys){[Environment]::SetEnvironmentVariable($name,$prior[$name],'Process')}
   Pop-Location
 }

@@ -53,6 +53,15 @@ export async function openPreview({db,p,reader,writer,story,model,report,login,s
       if(examples && vision){
         const album=p.locator('.tm-moment[data-kind=post]').filter({hasText:'Biển sáng ở Bãi Sao'});
         const place=p.locator('[data-result="place-bai-sao"]');
+        // The larger edition can put the album and its parent on different
+        // pages. Use the real continuation button before checking both.
+        for(let next=0;next<3 && (!await album.count() || !await place.count());next++){
+          const more=p.getByRole('button',{name:'Xem thêm gợi ý',exact:true});
+          if(!await more.isVisible())break;
+          const n=await p.locator('.tm-moment').count();
+          await more.click();
+          await p.waitForFunction(before=>document.querySelectorAll('.tm-moment').length>before,n);
+        }
         await album.waitFor({state:'attached',timeout:8000});
         await place.waitFor({state:'attached',timeout:8000});
         assert.equal(await place.locator('img').count(),0,'duplicate catalog image beside album');

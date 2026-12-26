@@ -40,7 +40,7 @@ export async function search({p,report,shot,wait,login,db}){
   await type('Địa điểm').click();await grid(9);
   log.all=await ids();await button('Xem tất cả bộ lọc').click();await button('Thiên nhiên').click();await grid(4);
   log.nature=await ids();await button('Xem tất cả bộ lọc').click();
-  await p.locator('.tm-filter-sheet select').selectOption({label:'Miền Bắc'});
+  await p.locator('.tm-filter-sheet select[aria-label="Điểm đến"]').selectOption({label:'Miền Bắc'});
   await button('Xem kết quả').click();await grid(1);
   log.north=await ids();assert.deepEqual(log.north,['place-ha-long']);await shot('north');
   await button('Bỏ lọc · Miền Bắc').click();await grid(4);

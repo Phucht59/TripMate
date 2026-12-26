@@ -94,7 +94,7 @@ export async function fixtures(db){
     const createdAt=base-1000*i;
     batch.create(sourceRef(db,'post',id),{uid:owner,body,kind:'status',visibility:'public',placeIds:[place],
       mediaIds:[],heartCount:0,commentCount:0,createdAt,distribute:true});
-    batch.create(itemRef(db,'post',id),{kind:'post',id,owner,summary,rank:summary.q,listed:true,
+    batch.create(itemRef(db,'post',id),{kind:'post',id,owner,summary,rank:summary.q,listed:true,mode:'ready',
       revision:0,createdAt,trialStart:base,place,generation:key(),...(sketch?{textSketch:sketch}:{})});
     rows.push({id,place,owner,topics:summary.topics,sketch});
   }

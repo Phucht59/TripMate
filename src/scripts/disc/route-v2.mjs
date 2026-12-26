@@ -112,7 +112,7 @@ async function coffee({reader,p,report,shot,login,db}){
       assert.equal(write.status(),200);
       await call(reader,path+'/apply',write.request().postDataJSON());
       await p.waitForURL('**/trips/'+trip.id+'**');
-      await p.getByText(title,{exact:true}).first().waitFor();
+      await p.getByText(title,{exact:true}).filter({visible:true}).first().waitFor();
       await shot('calendar-'+choice);
       assert((await call(reader,path)).activities.some(a=>a.title===title && a.time===time && a.editorial?.choice===choice && !a.placeId));
     }
