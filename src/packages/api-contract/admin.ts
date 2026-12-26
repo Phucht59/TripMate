@@ -1,3 +1,4 @@
+export * from './admin-insights.ts';
 export * from './admin-operations.ts';
 import {incidentProof} from './admin-operations.ts';
 export * from './admin-support.ts';

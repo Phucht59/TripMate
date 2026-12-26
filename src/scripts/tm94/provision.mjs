@@ -1,3 +1,4 @@
+import {sampleStudy} from './insight-fixture.mjs';
 import {incidentFixtures} from './ops-fixtures.mjs';
 import {migratePlaces} from './migrate.mjs';
 import {digest} from '../../services/api/src/digest.ts';
@@ -40,6 +41,8 @@ export async function provision(f){
   const sample=db.doc('adminPrivacy/DL-01');
   if(!(await sample.get()).exists)await sample.create({purpose:'export',createdAt:Date.now()-3600000,deadline:Date.now()-2700000,
     verification:'session',uid:'sample-closed'});
+  const study=db.doc('adminStudies/current');
+  if(!(await study.get()).exists)await study.create(sampleStudy());
   const incidents=await incidentFixtures();
   const cases=[
     ['VH-03','incident','north','P1','Hôm nay · Nút chuẩn bị bị lặp','TM-076'],

@@ -1,3 +1,4 @@
+import {InsightsPanel} from './InsightsPanel';
 import {OperationsPanel,Retest} from './OperationsPanel';
 import {RankingPanel,RankingDiff} from './RankingPanel';
 import {ContentDiff,ContentPanel,SourceQuality} from './ContentPanel';
@@ -41,6 +42,7 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
   const [params,setParams]=useSearchParams();
   const id=useMatch('/admin/cases/:id')?.params.id;
   const contentPage=useMatch('/admin/content/:code?');
+  const insights=useMatch('/admin/insights');
   const operations=useMatch('/admin/operations');
   const ranking=useMatch('/admin/ranking');
   const quality=useMatch('/admin/quality');
@@ -54,7 +56,7 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
   const auditPage=useMatch('/admin/audit');
   const manage=session.staff.roles.includes('access') && session.staff.regions.includes('VN');
   const filter=params.toString();
-  const page=useResource<CasePage>(id || staffPage || auditPage || placesPage || contentPage || operations || ranking || quality?null:'/v1/admin/cases?'+filter);
+  const page=useResource<CasePage>(id || staffPage || auditPage || placesPage || contentPage || insights || operations || ranking || quality?null:'/v1/admin/cases?'+filter);
   const data=page.data;
   const period=params.get('period')||'all';
   const change=(key:string,value:string)=>{
@@ -68,13 +70,14 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
   };
   if(contentPage && viewContent)return <ContentPanel key={contentPage.params.code} edit={edit} code={contentPage.params.code}/>;
   const viewRanking=national && session.modules.includes('AD-06');
+  if(insights && national && session.modules.includes('AD-09'))return <InsightsPanel/>;
   if(operations && national && session.modules.includes('AD-08'))return <OperationsPanel/>;
   if(ranking && viewRanking)return <RankingPanel edit={session.staff.roles.includes('analysis')}/>;
   if(quality && viewQuality)return <SourceQuality edit={viewContent} ranking={viewRanking}/>;
   if(placesPage && session.modules.includes('AD-04'))return <PlacesPanel edit={session.staff.roles.includes('places')}/>;
   if(staffPage && manage)return <Directory session={session} refresh={refresh}/>;
   if(auditPage && manage)return <Audit session={session} refresh={refresh}/>;
-  if(placesPage || staffPage || auditPage || operations || ranking || quality || contentPage)return <p role="alert">{en?'Access denied':'Bạn không có quyền truy cập.'}</p>;
+  if(placesPage || staffPage || auditPage || insights || operations || ranking || quality || contentPage)return <p role="alert">{en?'Access denied':'Bạn không có quyền truy cập.'}</p>;
   if(id)return <Detail key={id} id={id} session={session} refresh={refresh} back={typeof fromPlaces==='string'?'/admin/places?'+fromPlaces:'/admin'+(filter?'?'+filter:'')}/>;
   const filters:[string,string,string[]][]=[
     ['kind',en?'Category':'Phân hệ',caseKind.options.filter(k=>session.modules.includes(areas[k]))],
@@ -96,6 +99,9 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
         {en?'Assigned to me':'Việc của tôi'}
       </button>
       <div className="tm-admin-tools">
+      {national && session.modules.includes('AD-09') && <nav className="tm-admin-staff-links">
+        <Link to="/admin/insights">{en?'Product and costs':'Sản phẩm và chi phí'}</Link>
+      </nav>}
       {national && session.modules.includes('AD-08') && <nav className="tm-admin-staff-links">
         <Link to="/admin/operations">{en?'Operations':'Vận hành'}</Link>
       </nav>}

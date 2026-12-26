@@ -1,3 +1,4 @@
+import {verifyInsights} from './insights.mjs';
 import {verifyOperations} from './operations.mjs';
 import {verifySupport} from './support.mjs';
 import {verifyPrivacy} from './privacy.mjs';
@@ -20,6 +21,7 @@ export async function run({p,f,login,shot,record,wait,mail,advanceOtp}){
   const db=await provision(f);
   let tab=p;
   try{
+    if(process.env.TRIPMATE_TM94_FOCUS==='insights')return await verifyInsights({login,verify,record,shot});
     if(process.env.TRIPMATE_TM94_FOCUS==='support')return await verifySupport({login,verify,db,shot,record,f});
     if(process.env.TRIPMATE_TM94_FOCUS==='privacy')return await verifyPrivacy({login,verify,db,shot,record,f,mail,advanceOtp});
     if(process.env.TRIPMATE_TM94_FOCUS==='ranking')return await verifyRanking({login,verify,db,shot,record});
@@ -113,6 +115,7 @@ export async function run({p,f,login,shot,record,wait,mail,advanceOtp}){
     await verifyRanking({login,verify,db,shot,record,editor,...study});
     const subjects=await verifyPrivacy({login,verify,db,shot,record,f,mail,advanceOtp,support});
     await verifySupport({login,verify,db,shot,record,f,reviewer:staff.reviewer,...subjects});
+    await verifyInsights({login,verify,record,shot,analyst:study.analyst,editor});
   }catch(e){
     await shot(tab,'failure');await record({id:'AD-10',failure:String(e).slice(0,240)});throw e;
   }

@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import {get,payload,button,onboard,fits} from './staff.mjs';
+import {sampleStudy} from './insight-fixture.mjs';
+import {analyseStudy} from '../../services/api/src/admin/insights.ts';
+
+export async function verifyInsights({login,verify,record,shot,analyst,editor}){
+  analyst??=await onboard(login,verify,6);
+  editor??=await onboard(login,verify,5);
+  const report=filter=>payload(get(analyst,'/insights?'+filter));
+  const rate=(data,key)=>data.rates.find(r=>r.name===key);
+  const cost=(data,key)=>data.unitCosts.find(c=>c.unit===key);
+  assert.equal((await get(editor,'/insights')).status(),403);
+  const demo=await report('');
+  assert.equal(demo.events,30);
+  assert.equal(demo.total,null);assert.equal(cost(demo,'external').amount,null);
+  assert.equal(rate(demo,'saved').ratio,2/3);
+  assert.ok(!/visitor|session|eventId|handle|displayName|@|https?:|token|[a-f0-9]{20}/i.test(JSON.stringify(demo)));
+  const v1=await report('version=v1');
+  assert.equal(v1.events,26);assert.equal(v1.total,30);
+  assert.equal(cost(v1,'reads').quantity,15);
+  assert.deepEqual(cost(v1,'reads').basis,{pages:3000,impressions:7500,images:3750,useful:15000});
+  assert.deepEqual(v1.activity,{pages:5,impressions:2,images:4,useful:1});
+  assert.equal(rate(v1,'saved').ratio,.5);
+  assert.equal(rate(v1,'scheduled').ratio,1);
+  assert.equal(rate(v1,'ideas').ratio,0);
+  assert.equal(rate(v1,'collaboration').ratio,1);
+  assert.equal(rate(v1,'openedToday').ratio,.5);
+  for(const key of ['d1','d7','d30'])assert.equal(rate(v1,key).ratio,.5);
+  assert.equal(rate(v1,'secondTrip').ratio,1);
+  assert.equal(v1.pinMeanHours,2);
+  assert.deepEqual(v1.scenarios.map(s=>[s.unique,s.inferences,s.total]),[[900,900,54000],[11250,7200,720000],[112500,7200,9000000]]);
+  const late=sampleStudy();
+  late.events.find(e=>e.kind==='plan').at++;
+  assert.equal(rate(analyseStudy(late,v1.filter,240),'scheduled').ratio,0);
+  const usd=await report('version=v1&currency=USD');
+  assert.ok(Math.abs(usd.total-.00003)<1e-9);
+  const mix=await report('from=2026-12-01&to=2026-12-01&age=existing&stage=during');
+  assert.equal(mix.events,4);assert.equal(mix.activity.pages,1);
+  assert.equal(rate(mix,'errors').ratio,1);assert.equal(rate(mix,'scheduled').ratio,null);
+  assert.equal(mix.pinMeanHours,null);
+  const empty=await report('stage=after');
+  assert.equal(empty.events,0);assert.equal(empty.total,null);
+  assert.equal((await get(analyst,'/insights?from=2026-10-01&to=2026-09-30')).status(),422);
+  const qa=await report('traffic=qa');
+  assert.equal(qa.events,1);assert.equal(qa.total,200);
+  assert.ok(qa.rates.every(r=>r.denominator!==0 || r.ratio===null));
+  const page=analyst.tab;
+  try{
+    await page.setViewportSize({width:1440,height:900});
+    await page.goto('/admin');
+    await page.getByRole('link',{name:'Sản phẩm và chi phí'}).click();
+    await page.locator('[data-estimate]').waitFor();
+    assert.equal(await page.locator('[data-estimate]').innerText(),'Chưa có giá');
+    await page.locator('select[name=version]').selectOption('v1');
+    await button(page,'Áp dụng bộ lọc').click();
+    await page.waitForURL(/version=v1/);
+    await page.getByText('30 VND',{exact:true}).waitFor();
+    await fits(page);await shot(page,'insights-1440');
+    await page.setViewportSize({width:390,height:844});
+    await page.locator('.tm-rate-table').evaluate(e=>e.scrollIntoView({block:'start',behavior:'instant'}));
+    await fits(page);await shot(page,'metrics-390');
+    await page.locator('[data-estimate]').evaluate(e=>e.scrollIntoView({block:'start',behavior:'instant'}));
+    await page.getByLabel('Quy đổi mỗi 1.000').selectOption('impressions');
+    assert.ok((await page.locator('[data-unit=reads]').innerText()).includes('7.500'));
+    await fits(page);await shot(page,'costs-390');
+    await page.locator('select[name=stage]').selectOption('after');
+    await button(page,'Áp dụng bộ lọc').click();
+    await page.getByText('Chưa có dữ liệu theo bộ lọc này.').waitFor();
+    await fits(page);await shot(page,'insights-empty');
+    await record({id:'AD-09',denied:403,scenario:demo.events,qa:qa.events,saved:'1/2',scheduled:'1/1',outsideWindow:'0/1',
+      zeroSample:null,unknownPrice:null,exampleOnly:true,v1:{...v1.activity,VND:v1.total,USD:usd.total,scenarios:v1.scenarios},filtered:mix.events});
+  }catch(e){await shot(page,'insights-failure');throw e}
+}

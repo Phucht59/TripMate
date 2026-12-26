@@ -1,3 +1,4 @@
+import {registerInsights} from './src/admin/insights.ts';
 import {observeApi,registerOperations} from './src/admin/operations.ts';
 import {registerSupport} from './src/admin/support.ts';
 import {registerDataRequests,trackDeletion} from './src/admin/privacy.ts';
@@ -325,6 +326,7 @@ export function createAuthority({
   registerHostedDiscovery(scope);
   registerStaff(scope);
   registerSafety(scope);
+  registerInsights(scope);
   registerOperations(scope);
   registerSupport(scope);
   registerDataRequests(scope);
