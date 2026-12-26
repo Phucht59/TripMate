@@ -1247,20 +1247,27 @@
   "action": "Ảnh minh họa có nhãn là tốt. Ưu tiên ảnh thật kèm nguồn.",
   "accept": "Mở trực tiếp từ ảnh bảo tàng. Tiêu đề, nội dung, ảnh, chú thích minh họa và nguồn khớp. Đi theo mục lục, lưu, quay lại đúng vị trí và điều kiện tìm.",
   "route": "/places/:placeId",
-  "area": "PlaceDetail, PlaceChapters, PlaceTopics",
+  "area": "Chi tiết bảo tàng",
   "api": "places, posts",
   "data": "Thông tin và đánh giá",
   "roles": "Khách, tác giả, người xem",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Ảnh minh họa, tiêu đề và nguồn của Bảo tàng Quảng Ninh khớp. Đi theo mục lục, lưu, Back giữ ha long và lệch 0 px.",
   "repro": "Mở trực tiếp từ ảnh bảo tàng. Tiêu đề, nội dung, ảnh, chú thích minh họa và nguồn khớp. Đi theo mục lục, lưu, quay lại đúng vị trí và điều kiện tìm.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Minh họa đã có nhãn. Nguồn giờ và vé từng dùng chung với tọa độ.",
+  "changes": [
+    "Giữ minh họa có nhãn, gắn đúng nguồn từng trường."
+  ],
+  "test": "scripts/tm94/visitor.mjs · TM-040",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite visitor",
+  "evidence": [
+    "discovery/visitor.json",
+    "discovery/visitor-search.png",
+    "discovery/visitor-museum.png",
+    "discovery/visitor-practical.png"
+  ],
+  "risk": "Chưa có ảnh thật đủ nguồn trong kho tại đây.",
+  "commit": "f8f805ee"
 },{
   "id": "TM-041",
   "name": "Trước khi đi",
@@ -1271,20 +1278,30 @@
   "action": "Ghi ngày xác minh gần nhất, tách chất lượng tọa độ với chất lượng giá và giờ.",
   "accept": "Thử thông tin thiếu, quá hạn và đã xác nhận. Hiện riêng nguồn, mốc kiểm và trạng thái của giờ, giá, tọa độ. Ẩn chỉ đường khi không có đích đáng tin.",
   "route": "/places/:placeId",
-  "area": "PlaceDetail, PlaceChapters, PlaceTopics",
+  "area": "Trước khi đi",
   "api": "places, posts",
   "data": "Thông tin và đánh giá",
   "roles": "Khách, tác giả, người xem",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Bảo tàng chưa có giá và giờ, tọa độ có đối tượng bản đồ chưa có ngày kiểm. Bốn phản hồi mô phỏng xác nhận chỉ đường bị ẩn khi thiếu, quá hạn hoặc có tranh chấp về đích.",
   "repro": "Thử thông tin thiếu, quá hạn và đã xác nhận. Hiện riêng nguồn, mốc kiểm và trạng thái của giờ, giá, tọa độ. Ẩn chỉ đường khi không có đích đáng tin.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Mốc kiểm dùng chung và thao tác chỉ đường chỉ dựa vào cặp số tọa độ.",
+  "changes": [
+    "Tách nguồn theo trường. Ưu tiên cổng hoặc bến đã kiểm. Không công khai mã biên tập."
+  ],
+  "test": "scripts/tm94/visitor.mjs · TM-041",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite visitor",
+  "evidence": [
+    "discovery/visitor.json",
+    "discovery/../before/visitor.png",
+    "discovery/visitor-practical.png",
+    "discovery/visitor-mixed.png",
+    "discovery/visitor-expired.png",
+    "discovery/visitor-disputed.png",
+    "discovery/visitor-no-point.png"
+  ],
+  "risk": "Áp dụng 180 ngày như Admin. Chấp nhận đối tượng OpenStreetMap có nguồn trực tiếp khi chưa có ngày, có nhãn rõ. Bộ thử placeVerification kiểm thêm cổng cũ.",
+  "commit": "f8f805ee"
 },{
   "id": "TM-042",
   "name": "Hỏi đáp và đánh giá",
@@ -1295,20 +1312,28 @@
   "action": "Chưa gửi. Giải thích rõ đóng góp nào tính vào sao.",
   "accept": "Thử hỏi, viết trải nghiệm và chấm 1–5 sao độc lập. Kiểm tra điểm ngoài miền, gửi lại, sửa và gỡ. Tổng số và trung bình khớp đánh giá hợp lệ.",
   "route": "/places/:placeId",
-  "area": "PlaceDetail, PlaceChapters, PlaceTopics",
+  "area": "Hỏi đáp và đánh giá",
   "api": "places, posts",
   "data": "Thông tin và đánh giá",
   "roles": "Khách, tác giả, người xem",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Đã đăng câu hỏi và trải nghiệm. Cả hai không tăng số đánh giá. 2 và 5 sao trung bình 3,5, sửa thành 4 còn 3, gỡ còn 2 sao của người khác.",
   "repro": "Thử hỏi, viết trải nghiệm và chấm 1–5 sao độc lập. Kiểm tra điểm ngoài miền, gửi lại, sửa và gỡ. Tổng số và trung bình khớp đánh giá hợp lệ.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Chưa giải thích cách tính, thiếu thao tác tự gỡ.",
+  "changes": [
+    "Cho gỡ có xác nhận theo phiên bản, xóa tham chiếu xuất dữ liệu. Thử gửi lại, hủy, lỗi 422 với 0, 6, 1,5 sao và 409 khi gỡ phiên bản cũ."
+  ],
+  "test": "scripts/tm94/ratings.mjs · TM-042",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite ratings",
+  "evidence": [
+    "discovery/ratings.json",
+    "discovery/../before/stars.png",
+    "discovery/ratings-stars.png",
+    "discovery/ratings-confirm.png",
+    "discovery/ratings-remaining.png"
+  ],
+  "risk": "Chỉ tính khi đã tải đủ trang đánh giá được phép thấy.",
+  "commit": "f8f805ee"
 },{
   "id": "TM-043",
   "name": "Lưu riêng",
