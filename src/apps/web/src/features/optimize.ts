@@ -128,12 +128,13 @@ async function evaluate(rows:TimedVisit[],count:number,active:()=>boolean,locked
 // Keep the matrix within 12 stops. Overlap the movable slots across
 // boundaries, including a full window for the tail of a long itinerary.
 export function routeWindows(length:number){
-  const starts:number[]=[];
-  for(let start=0;length>=3;start=Math.min(start+6,length-12)){
-    starts.push(start);
-    if(start+12>=length)break;
-  }
-  return starts;
+  const starts=new Set<number>();
+  for(let start=0;start+2<length;start+=11)starts.add(start);
+  // Refine each boundary after its original neighbours have been
+  // optimized. Never displace the fixed first or last stop of the day.
+  for(let start=6;start+12<length;start+=11)starts.add(start);
+  if(length>12)starts.add(length-12);
+  return [...starts];
 }
 export async function optimizeDay(day:TimedVisit[],next:TimedVisit|undefined,active:()=>boolean,
   locked:ReadonlySet<string>=new Set(),manual:ReadonlyMap<number,number>=new Map(),prior:TimedVisit[]=[]) {

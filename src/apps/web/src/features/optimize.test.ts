@@ -41,7 +41,9 @@ it('considers moves across the old matrix boundaries and covers the final slots'
   expect(routeWindows(13)).toEqual([0,1]);
   for(let count=13;count<=60;count++){
     const starts=routeWindows(count);
-    expect(starts.at(-1)).toBe(count-12);
+    expect(starts).toContain(count-12);
+    expect(new Set(starts).size).toBe(starts.length);
+    for(let i=0;i+2<count;i+=11)expect(starts).toContain(i);
     for(let i=1;i<count-1;i++)expect(starts.some(s=>s<i && s+12>i+1)).toBe(true);
   }
 });
