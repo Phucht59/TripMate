@@ -1,0 +1,29 @@
+{
+  "suite": "admin",
+  "base": "d6daf8762f086b53f9f1def26f9e7a0ac22d79d0",
+  "date": "2026-12-26T15:58:36.461Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-093",
+      "groups": 18,
+      "repeated": true,
+      "ownOnly": true,
+      "scope": 404,
+      "staff": 404,
+      "expired": 410,
+      "rawStorage": false
+    },
+    {
+      "id": "AD-07",
+      "invalidCodeCreates": 0,
+      "confirmedRequests": 1,
+      "lookup": true,
+      "cancelAfterStart": 409,
+      "deniedOther": 404,
+      "duplicateCancellationEffects": 1,
+      "redactedAudit": true,
+      "closed": true
+    }
+  ]
+}
