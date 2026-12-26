@@ -4,11 +4,15 @@ const {FieldPath}=createRequire(new URL('../../services/api/package.json',import
 import {getFirebaseAdmin,usesFirebaseEmulators} from '../../services/api/lib/firebase-admin.mjs';
 
 // Backfill only the public place ID projection. Re-read inside a transaction to preserve live edits.
-export async function migratePlaces(db){
+export async function migratePlaces(db,{afterCheckpoint}={}){
   assert.ok(usesFirebaseEmulators() && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation' &&
     process.env.TRIPMATE_ADMIN==='on' && db===getFirebaseAdmin().db);
   const plans=db.collectionGroup('plans').orderBy(FieldPath.documentId()).select('placeIds').limit(40);
-  let cursor,updated=0,seen=0;
+  // A failed page is replayed from its beginning. Rows already migrated are
+  // skipped, so a checkpoint contains only the last completed page boundary.
+  const bookmark=db.doc('tm94Migrations/placeIdsV1');
+  const saved=(await bookmark.get()).get('after');
+  let cursor=saved?db.doc(saved):null,updated=0,seen=0;
   do{
     const page=await (cursor?plans.startAfter(cursor):plans).get();
     for(const row of page.docs){
@@ -25,7 +29,15 @@ export async function migratePlaces(db){
         return 1;
       });
     }
-    cursor=page.size===40?page.docs.at(-1):null;
+    const next=page.size===40?page.docs.at(-1).ref:null;
+    if(next || cursor)await db.runTransaction(async tx=>{
+      const value=(await tx.get(bookmark)).get('after');
+      if(value!==cursor?.path)throw Error('Another migration changed the checkpoint');
+      if(next)tx.set(bookmark,{after:next.path});
+      else tx.delete(bookmark);
+    });
+    cursor=next;
+    if(cursor)await afterCheckpoint?.({seen,updated});
   }while(cursor);
-  return {seen,updated};
+  return {seen,updated,resumed:!!saved};
 }
