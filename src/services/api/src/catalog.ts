@@ -124,6 +124,9 @@ const entries=[...places,...(pilotAvailable?pilot:[]),...localPlaces];
 export const catalog = new Map(entries.map(place => [place.id, place]));
 if(catalog.size!==entries.length)throw Error('Duplicate TripMate place ID');
 export function discoverable(place: Place) {
+  // Only the public pin ships by default. Keep old pilot references valid
+  // but never show both editions of the station in a search or map.
+  if(place.id==='vn-ga-da-lat' && catalog.has('ga-da-lat'))return process.env.TRIPMATE_PILOT_PLACES==='off';
   return process.env.TRIPMATE_PILOT_PLACES !== 'off' || !pilot.some(p=>p.id===place.id);
 }
 

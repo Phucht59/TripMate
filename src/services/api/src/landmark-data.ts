@@ -12,6 +12,7 @@ export const landmarks: readonly [string,string,string,string,number,number,stri
   ["vn-ca-phe-tung","Cà phê Tùng","Đà Lạt","Cà phê",11.9443,108.435835,"osm/node/4070796725","khu Hòa Bình"],
   ["vn-banh-can-nha-chung","Bánh căn Nhà Chung","Đà Lạt","Ẩm thực",11.936453,108.438458,"osm/node/6152463985","ăn sáng"],
   ["vn-banh-can-tang-bat-ho","Bánh căn Tăng Bạt Hổ","Đà Lạt","Ẩm thực",11.94428,108.434964,"osm/node/7147596491","ăn sáng,bánh căn Đà Lạt"],
+  ["vn-ga-da-lat","Ga Đà Lạt","Đà Lạt","Đi lại",11.942,108.455,"wv/Da_Lat","ga xe lửa Đà Lạt,ga tàu hỏa,Dalat Train Station,Dalat Railway Station,Da Lat Station"],
   ["vn-100-roofs-cafe","100 Roofs Cafe","Đà Lạt","Cà phê",11.94461,108.43756,"wv/Da_Lat",""],
   ["vn-bao-tang-dieu-khac-cham","Bảo tàng Điêu khắc Chăm","Đà Nẵng","Văn hóa",16.06006,108.22307,"wv/Da_Nang","trong nhà,bảo tàng Chăm,gia đình"],
   ["vn-cau-rong","Cầu Rồng","Đà Nẵng","Đi bộ",16.061111,108.226667,"wv/Da_Nang","sông Hàn,chụp ảnh"],

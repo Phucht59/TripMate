@@ -78,3 +78,15 @@ it('serves distinct attributed pilot images without camera metadata at both size
   }
   expect(photos.size).toBe(6);
 });
+
+it.each([undefined,'off','on'])('resolves the railway station once with pilot %s', async mode=>{
+  vi.stubEnv('GCLOUD_PROJECT','demo-other');
+  vi.stubEnv('TRIPMATE_PILOT_PLACES',mode);
+  const {discoverPlaces}=await import('../src/place-detail.ts');
+  for(const query of ['Ga Đà Lạt','ga da lat','ga xe lua da lat','Dalat Railway Station']){
+    const rows=discoverPlaces(query,undefined,true).filter(p=>!p.match);
+    expect(rows.map(p=>p.id),query).toEqual([mode==='on'?'ga-da-lat':'vn-ga-da-lat']);
+    expect(rows[0].coordinates).toEqual([11.942,108.455]);
+    expect(rows[0].admission).toBeNull();
+  }
+});

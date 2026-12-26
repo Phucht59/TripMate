@@ -26,6 +26,7 @@ const leads:Record<string,string>={
   'vn-cua-hang-luon':'Hỏi tàu về chặng Hang Luồn nếu muốn chèo kayak. Ghim là cửa hang, không phải bến lên tàu.',
   'vn-pho-co-dong-van':'Dành một đoạn đi bộ ở thị trấn Đồng Văn. Điểm này nằm xa trung tâm thành phố Hà Giang.',
   'vn-cot-co-lung-cu':'Điểm dừng ở phía bắc Đồng Văn. Tính riêng thời gian lên núi và đường về.',
+  'vn-ga-da-lat':'Ghim chỉ vị trí nhà ga. Kiểm tra lịch tàu và giá vé với đường sắt trước khi đi.',
   'vn-dinh-fansipan':'Ghim đánh dấu đỉnh núi. Hãy chọn điểm xuất phát riêng trước khi tìm đường.',
 };
 export const pinLeads=new Map<string,string>();
