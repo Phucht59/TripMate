@@ -229,20 +229,28 @@
   "action": "Đây là mẫu của một tài khoản. Tách thiếu nguồn bài đủ điều kiện khỏi lỗi xếp hạng.",
   "accept": "So ba tài khoản thử mới, chỉ có bài của mình và theo dõi nhiều người. Nếu còn tác giả hợp lệ, không để lượt đầu toàn bài mình. Khi kho thiếu, giải thích và dẫn sang nguồn hữu ích.",
   "route": "/community, /posts/:postId",
-  "area": "CommunityRoute, Community, PostCard, QuestionWatch",
+  "area": "CommunityRoute, CommunityPage, feed-ranking",
   "api": "community, posts, account/questions, profiles",
   "data": "Bài, câu hỏi, liên hệ, bài đã ẩn",
   "roles": "Khách, tác giả, người theo dõi",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Tài khoản mới và tài khoản theo dõi ba người thấy nhiều tác giả. Trang đầu 20 bài của mình, đọc tới trang kế có 31 bài khác nhau và hai tác giả trong ba vị trí đầu. Khi chỉ còn bài của mình có lý do và lối Khám phá.",
   "repro": "So ba tài khoản thử mới, chỉ có bài của mình và theo dõi nhiều người. Nếu còn tác giả hợp lệ, không để lượt đầu toàn bài mình. Khi kho thiếu, giải thích và dẫn sang nguồn hữu ích.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Xếp hạng theo trang đã trộn được trong một trang. Bảng tin tự dừng khi có một bài và chỉ hiện gợi ý khi tối đa hai bài.",
+  "changes": [
+    "Đọc thêm có giới hạn và đưa một bài đã được phép xem lên nếu ba bài đầu đều của mình. Không thay thứ tự con trỏ máy chủ."
+  ],
+  "test": "scripts/tm94/social.mjs · TM-008",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite social",
+  "evidence": [
+    "community/social.json",
+    "community/before-social.json",
+    "community/before-sparse.png",
+    "community/mixed.png",
+    "community/sparse.png"
+  ],
+  "risk": "Đọc tự động tối đa bốn trang, có thể bấm tải thêm.",
+  "commit": "b2875927"
 },{
   "id": "TM-009",
   "name": "Bài và tương tác",
@@ -356,20 +364,30 @@
   "action": "Gắn liên kết đến danh sách câu hỏi có thật nếu đủ nội dung.",
   "accept": "Theo dõi câu hỏi, nhận phản hồi thử, mở đúng luồng và ngừng theo dõi. Câu bị ẩn hay gỡ quyền không còn tiết lộ nội dung trong danh sách.",
   "route": "/community, /posts/:postId",
-  "area": "CommunityRoute, Community, PostCard, QuestionWatch",
-  "api": "community, posts, account/questions, profiles",
-  "data": "Bài, câu hỏi, liên hệ, bài đã ẩn",
+  "area": "WatchedQuestions, feedVisibility, community.ts",
+  "api": "GET /v1/account/questions, /v1/posts/:id/watch, /hidden, /comments",
+  "data": "beta2Posts, beta2Accounts, hiddenPosts, comments",
   "roles": "Khách, tác giả, người theo dõi",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Trước sửa vẫn trả câu và phản hồi sau ẩn. Sau sửa chỉ còn id và version. Thử theo dõi, phản hồi, mở, bỏ ẩn, bỏ theo dõi và gỡ bài.",
   "repro": "Theo dõi câu hỏi, nhận phản hồi thử, mở đúng luồng và ngừng theo dõi. Câu bị ẩn hay gỡ quyền không còn tiết lộ nội dung trong danh sách.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Kiểm quyền bài gốc chưa tính tùy chọn ẩn của người xem đối với danh sách theo dõi.",
+  "changes": [
+    "Đọc tùy chọn trong cùng giao dịch với danh sách, loại câu hỏi bị ẩn trước khi lấy phản hồi.",
+    "Đưa câu hỏi công khai mới lên khi danh sách trống, đồng bộ thay đổi."
+  ],
+  "test": "scripts/tm94/social.mjs · TM-013",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite social",
+  "evidence": [
+    "community/social.json",
+    "community/before-social.json",
+    "community/before-hidden.png",
+    "community/hidden.png",
+    "community/questions.png",
+    "community/reply.png"
+  ],
+  "risk": "Gợi ý chỉ lấy từ trang đầu đã kiểm tra của Dành cho bạn.",
+  "commit": "b2875927"
 },{
   "id": "TM-014",
   "name": "Nhóm",
