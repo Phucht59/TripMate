@@ -2911,20 +2911,28 @@
   "action": "Phân biệt nội dung chỉ giải thích với tùy chọn chỉnh được.",
   "accept": "Phân biệt thông tin mô tả và thiết lập có thể đổi. Thử ẩn, bỏ ẩn, chặn, bỏ chặn, tải lại và tài khoản khác. Đối chiếu bảng tin, tìm kiếm, tin nhắn, thông báo.",
   "route": "/profile, /u/:handle, /settings, /settings/privacy",
-  "area": "Account, Privacy, FeedSafety",
+  "area": "PrivacySettings, Inbox, notifications và kho bài ẩn",
   "api": "account, profiles, account/reports",
   "data": "Hồ sơ, quyền riêng tư, báo cáo",
   "roles": "Khách, chủ, người báo",
-  "status": "IN PROGRESS",
-  "observed": "Ẩn và chặn trực tiếp đã qua. Chờ lượt thử huy hiệu nhóm với người gửi bị chặn trên bản ghi mới và cũ.",
+  "status": "PASS",
+  "observed": "Đã kiểm ẩn, hiện lại, chặn và bỏ chặn trên ba ngữ cảnh. Phần giải thích không chứa điều khiển. Khi chặn, bảng tin cá nhân, tìm trong hộp thư và chuông không còn tên người gửi. Hồ sơ, bài và tin trực tiếp bị chặn cả hai chiều. Trong nhóm, thông báo cũ và mới đều bị lọc, người gửi khác vẫn xuất hiện. Bỏ chặn phục hồi quyền hiện hành.",
   "repro": "Phân biệt thông tin mô tả và thiết lập có thể đổi. Thử ẩn, bỏ ẩn, chặn, bỏ chặn, tải lại và tài khoản khác. Đối chiếu bảng tin, tìm kiếm, tin nhắn, thông báo.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Bản ghi đếm tin nhóm chỉ biết cuộc trò chuyện, có thể báo tin của người gửi đã chặn. Vùng tìm kiếm còn nhận hai viền focus.",
+  "changes": [
+    "Kiểm lại người gửi ở cả chỉ mục cũ và mới trước khi trả thông báo. Giữ duy nhất viền ngoài của ô tìm kiếm. Tách quy tắc hiển thị khỏi thao tác chỉnh."
+  ],
+  "test": "scripts/tm94/security.mjs · TM-092",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite security",
+  "evidence": [
+    "account/security.json",
+    "account/security-settings.png",
+    "account/security-hidden.png",
+    "account/security-blocked-search.png",
+    "account/security-blocked.png"
+  ],
+  "risk": "Ẩn chỉ loại khỏi bảng tin cá nhân. Người có quyền vẫn mở được từ liên kết. Chặn có phạm vi rộng hơn và không làm mất nội dung của thành viên khác.",
+  "commit": "03f64347"
 },{
   "id": "TM-093",
   "name": "Dữ liệu",
