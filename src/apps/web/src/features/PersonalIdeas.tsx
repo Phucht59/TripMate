@@ -126,6 +126,7 @@ export function PersonalIdeas(){
     <button type="button" className="tm-inline-action" aria-expanded={open} onClick={()=>{toggle(!open);search('')}}>
       <LockKeyhole size={17}/>{t('Ý tưởng của tôi')}<ChevronDown size={17}/></button>
     {open && !hidden && <>
+      <small>{t("Ví dụ, giữ riêng món bánh mì để mở đúng gợi ý. Lưu Hội An để mở trang địa điểm và xếp vào bộ sưu tập.")}</small>
       <Message error={list.error} loading={list.loading} retry={list.refresh}/>
       {list.data && !list.items.length && <p>{t('Giữ riêng một món hoặc trải nghiệm từ trang địa điểm.')} <Link to="/explore">{t('Khám phá')}</Link></p>}
       {(!!query || list.items.length>1 || !!list.cursor) && <label className="tm-search-field tm-idea-search">

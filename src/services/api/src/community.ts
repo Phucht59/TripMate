@@ -328,8 +328,9 @@ async function writeSave(store: Firestore, uid: string, kind: SaveKind, id: stri
     if (input.restoreOnly && existing && input.collectionId !== existing.collectionId)
       throw new ApiError(409,'bookmark-changed');
     const collectionId = input.collectionId ?? existing?.collectionId ?? 'default';
-    if (collectionId !== 'default' && !(await tx.get(store.doc(`beta2Accounts/${uid}/collections/${collectionId}`))).exists) {
-      throw new ApiError(404, 'collection-unavailable');
+    if(collectionId!=='default'){
+      const target=await tx.get(store.doc('beta2Accounts/'+uid+'/collections/'+collectionId));
+      if(!target.exists || target.get('removing'))throw new ApiError(404,'collection-unavailable');
     }
     tx.set(ref, { kind, id, collectionId });
     return !existing;
@@ -1303,6 +1304,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const latest=await store.runTransaction(async tx=>{
       const prior=(await tx.get(ref)).data();
       if(!prior || id==='default')throw new ApiError(404,'collection-unavailable');
+      if(prior.removing)throw new ApiError(409,'collection-changed');
       if(prior.renameId===operationId){
         if(prior.renameDigest!==fingerprint)throw new ApiError(409,'changed-intent');
         return prior.title as string;
@@ -1312,6 +1314,37 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       return title;
     });
     return c.json({id,title:latest},200);
+  });
+  app.openapi(createRoute({
+    method:'post',path:'/v1/saved-collections/{id}/remove',middleware:[member] as const,security:bearer,
+    request:{params:z.object({id:entityId}),body:jsonBody(z.object({previous:savedCollection.shape.title}).strict())},
+    responses:responses(z.object({done:z.boolean(),moved:z.number().int().nonnegative()}),'Move a bounded page to Unsorted before removing the collection'),
+  }),async c=>{
+    const uid=c.get('actor').uid;
+    const {id}=c.req.valid('param'),{previous}=c.req.valid('json');
+    if(id==='default')throw new ApiError(404,'collection-unavailable');
+    const store=db(),account=store.doc('beta2Accounts/'+uid);
+    const ref=account.collection('collections').doc(id);
+    const receipt=account.collection('receipts').doc('collection-removed-'+id);
+    const result=await store.runTransaction(async tx=>{
+      const current=await tx.get(ref);
+      if(!current.exists){
+        if((await tx.get(receipt)).exists)return {done:true,moved:0};
+        throw new ApiError(404,'collection-unavailable');
+      }
+      if(current.get('title')!==previous)throw new ApiError(409,'collection-changed');
+      // A category may exceed a transaction. Freeze incoming moves after the first
+      // page, but let the owner move an item out or resume after losing a response.
+      const batch=await tx.get(account.collection('saved').where('collectionId','==',id).limit(101));
+      for(const row of batch.docs.slice(0,100))tx.update(row.ref,{collectionId:'default'});
+      if(batch.size>100){
+        if(!current.get('removing'))tx.update(ref,{removing:true});
+        return {done:false,moved:100};
+      }
+      tx.delete(ref);tx.set(receipt,{removedAt:Date.now()});
+      return {done:true,moved:batch.size};
+    });
+    return c.json(result,200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/saved-collections', middleware: [member] as const, security: bearer,
@@ -1326,7 +1359,10 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     await store.runTransaction(async tx => {
       const prior = (await tx.get(ref)).data();
       if (prior && prior.title !== title) throw new ApiError(409, 'changed-intent');
-      if (!prior) tx.create(ref, { title });
+      if (!prior) {
+        if((await tx.get(store.doc('beta2Accounts/'+uid+'/receipts/collection-removed-'+id))).exists)throw new ApiError(409,'collection-changed');
+        tx.create(ref,{title});
+      }
     });
     return c.json({ id, title }, 200);
   });

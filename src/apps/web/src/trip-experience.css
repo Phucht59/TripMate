@@ -868,7 +868,7 @@
 /* Compact handoff between an individual bookmark and a group itinerary. */
 .tm-main .tm-personal-ideas {display:grid;gap:8px;min-width:0}
 .tm-main .tm-personal-ideas>.tm-inline-action {
-  background:var(--tm-lagoon);color:var(--tm-teal);padding:10px 14px;
+  background:var(--tm-accent-soft);color:var(--tm-accent-ink);padding:10px 14px;
   border-radius:14px;display:flex;align-items:center;gap:9px;min-height:46px;font-size:.94rem;font-weight:650
 }
 .tm-personal-ideas>.tm-inline-action svg:last-child {margin-inline-start:auto}

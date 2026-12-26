@@ -197,6 +197,8 @@ export function SavedPage() {
   });
   const [collection, setCollection] = useState(false);
   const [renaming,rename] = useState<SavedCollection>();
+  const [deleting,confirmDelete]=useState<SavedCollection>();
+  const [moved,countMoved]=useState(0);
   const [removed,setRemoved] = useState<Pick<SavedItem,'kind'|'id'|'collectionId'>>();
   const [title, setTitle] = useState('');
   const [query, search] = useState(view?.query ?? '');
@@ -236,6 +238,23 @@ export function SavedPage() {
     ? api<SavedCollection>('/v1/saved-collections/'+renaming.id,{method:'PUT',body:{title,operationId,previous:renaming.title}})
     : api<SavedCollection>('/v1/saved-collections', { method: 'POST', body: { title, operationId } }));
   const generation = useSession(state => state.generation);
+  const removeCollection=useMutation(async()=>{
+    if(!deleting)return;
+    while(generation===useSession.getState().generation){
+      const result=await api<{done:boolean;moved:number}>('/v1/saved-collections/'+deleting.id+'/remove',{
+        method:'POST',generation,body:{previous:deleting.title},
+      });
+      if(generation!==useSession.getState().generation)return;
+      countMoved(n=>n+result.moved);
+      if(result.done){
+        notifySavedTabs(generation,'/v1/saved-collections');
+        confirmDelete(undefined);
+        if(location.pathname==='/saved/'+deleting.id)navigate('/saved/default',{replace:true});
+        return;
+      }
+      if(!result.moved)throw new TripMateError(503,'authority-unavailable');
+    }
+  },deleting);
   const change = useMutation(async ({ row, destination }: { row: SavedItem; destination?: string }) => {
     await writeBookmark(savedPath(row), generation, Boolean(destination), destination);
     setRemoved(!destination && row.available ? {id:row.id,kind:row.kind,collectionId:row.collectionId} : undefined);
@@ -269,7 +288,11 @@ export function SavedPage() {
     setEdits(previous => previous?.pending.size ? { ...previous, destinations: new Map() } : undefined);
   });
   useSavedSignal(true, path => {
-    if (path === '/v1/saved-collections') return refreshCollections();
+    if (path === '/v1/saved-collections'){
+      refreshCollections();
+      if(!document.hidden)recheck();
+      return;
+    }
     if (document.hidden) return; // The visibility handler already replays these pages.
     restore.current = window.scrollY || undefined;
     rechecking.current = Boolean(restore.current);
@@ -383,9 +406,11 @@ export function SavedPage() {
           <Link className="tm-inline-action" to={collectionId ? '/saved' : '/saved/default'}>
             {collectionId ? t("Tất cả bộ sưu tập") : t("Chưa phân loại")}
           </Link></div>
-        {currentCollection && <button type="button" className="tm-inline-action" onClick={()=>{
+        {currentCollection && <div className="tm-actions"><button type="button" className="tm-inline-action" onClick={()=>{
           rename(currentCollection);setTitle(currentCollection.title);setOperationId(operationKey());setCollection(true);
-        }}>{t('Đổi tên bộ sưu tập')} · {currentCollection.title}</button>}
+        }}>{t('Đổi tên bộ sưu tập')} · {currentCollection.title}</button>
+          <button className="tm-inline-action" type="button" onClick={()=>{countMoved(0);confirmDelete(currentCollection)}}>{t('Xóa bộ sưu tập')}</button>
+        </div>}
         <Message error={collections.error} retry={collections.refresh} />
         <nav aria-label={t("Bộ sưu tập")} className="tm-place-grid tm-saved-grid">
           {collections.items.map(group => {
@@ -405,6 +430,7 @@ export function SavedPage() {
       {groupsToPlan.slice(0,2).map(group=><SavedPlan key={group.ids[0]} group={group} origin="saved"
         onPreview={()=>update('savedView',{key:entryKey,query,kind,depth:entries.depth,scrollTop:window.scrollY,selecting:true})}/>)}
       <h2>{selecting ? t("Chọn địa điểm cho chuyến đi") : t("Mục đã lưu")}</h2>
+      {selecting && <small className="tm-muted">{t("Bước tiếp theo cho bạn xem lại thứ tự, tạo chuyến mới hoặc chọn chuyến có sẵn.")}</small>}
       <Message loading={entries.loading} error={entries.error} retry={entries.refresh} />
       <Message error={places.error} retry={places.refresh} />
       <Message error={change.error ?? undo.error} />
@@ -429,7 +455,7 @@ export function SavedPage() {
       }}>
         {displayed.map(row => <article className="tm-library-item" data-saved-post={row.kind==='post' ? row.id : undefined} key={row.kind + '/' + row.id}>
           {row.available ? <SavedPreview denyPhoto={denyPhoto} row={row} places={photos} selecting={selecting} checked={selected.includes(row.id)} limitReached={selected.length >= 20}
-            change={checked => update('savedSelection', checked ? [...selected, row.id] : selected.filter(id => id !== row.id))} />
+            change={checked => update('savedSelection', checked ? [...new Set([...selected, row.id])].slice(0,20) : selected.filter(id => id !== row.id))} />
             : row.kind === 'post' && paused.includes(row.id) && !withdrawn.includes(row.id)
               ? <RetrySavedPost id={row.id} missing={missingPhotos.has(row.id)} />
               : <div tabIndex={-1} className="tm-card tm-saved-tombstone"><LockKeyhole size={23} /><p>{t("Nội dung không còn khả dụng.")}</p></div>}
@@ -462,6 +488,19 @@ export function SavedPage() {
         }}>{t("Thêm vào chuyến đi")}</button>
       <button type="button" className="tm-button" onClick={() => update('savedSelection', [])}>{t("Bỏ chọn")}</button>
     </div>}
+    {deleting && <Modal title={t('Xóa bộ sưu tập?')} busy={removeCollection.pending} close={()=>confirmDelete(undefined)}>
+      <div className="tm-stack">
+        <strong>{deleting.title}</strong>
+        <p>{t('Tất cả mục trong bộ này sẽ chuyển sang Chưa phân loại và vẫn ở trong Đã lưu.')}</p>
+        {moved>0 && <span role="status">{t('Đã chuyển')} {moved} {t('mục')}</span>}
+        <Message error={removeCollection.error}/>
+        <div className="tm-actions">
+          <button className="tm-button" type="button" disabled={removeCollection.pending} onClick={()=>confirmDelete(undefined)}>{t('Hủy')}</button>
+          <button className="tm-button tm-primary" type="button" disabled={removeCollection.pending} onClick={()=>void removeCollection.run(undefined)}>
+            {t(moved?'Tiếp tục chuyển':'Xóa bộ, giữ các mục')}</button>
+        </div>
+      </div>
+    </Modal>}
     {collection && <Modal busy={create.pending} title={collectionAction} close={() => setCollection(false)}>
       <form className="tm-form" onSubmit={async event => {
         event.preventDefault();
