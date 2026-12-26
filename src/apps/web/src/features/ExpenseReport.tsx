@@ -8,13 +8,13 @@ import {breakdown,decimalAmount,type Mode} from './costBreakdown';
 import {money} from './expenseMoney';
 
 type Scope='private'|'shared';
-type Props={rows:z.infer<typeof expense>[];uid:string;zone:string;scope:Scope;names:Map<string,string>;
+type Props={category:z.infer<typeof expense>['category']|'';rows:z.infer<typeof expense>[];uid:string;zone:string;scope:Scope;names:Map<string,string>;
   tripId:string;plan:CategoryPlan;partial:boolean;busy:boolean;load:()=>void;refresh:()=>void};
 const labels={date:'Ngày ghi sổ',payer:'Người ứng',category:'Hạng mục',mine:'Phần của tôi'};
 function ordered(plan:CategoryPlan){
   return plan.totals?.slice().sort((a,b)=>a.category.localeCompare(b.category)||a.currency.localeCompare(b.currency));
 }
-export function ExpenseReport({rows,uid,zone,scope,names,tripId,plan,partial,busy,load,refresh}:Props){
+export function ExpenseReport({category,rows,uid,zone,scope,names,tripId,plan,partial,busy,load,refresh}:Props){
   const t=useTranslate();
   const [show,open]=useState(false);
   const [mode,choose]=useState<Mode>('category');
@@ -24,12 +24,13 @@ export function ExpenseReport({rows,uid,zone,scope,names,tripId,plan,partial,bus
   const shared=scope==='shared';
   const scopeLabel=t(shared?'Chi phí chung':'Chi phí riêng');
   const snapshot=preview??plan;
-  const totals=ordered(snapshot);
-  const changed=preview && (plan.version!==preview.version || JSON.stringify(ordered(plan))!==JSON.stringify(totals));
+  const allTotals=ordered(snapshot);
+  const totals=category ? allTotals?.filter(row=>row.category===category) : allTotals;
+  const changed=preview && (plan.version!==preview.version || JSON.stringify(ordered(plan))!==JSON.stringify(allTotals));
   const exportReport=useMutation(async()=>{
     const result=await api<z.infer<typeof expensesOverview>>('/v1/trips/'+tripId+'/expenses/overview');
     const live=result.finance?.categories?.[scope];
-    if(!mounted.current || document.hidden || !live || !totals || live.version!==snapshot.version || JSON.stringify(ordered(live))!==JSON.stringify(totals))
+    if(!mounted.current || document.hidden || !live || !totals || live.version!==snapshot.version || JSON.stringify(ordered(live))!==JSON.stringify(allTotals))
       throw new TripMateError(409,'conflict');
     // Exports contain fixed labels, currency codes and numeric values only.
     const csv=[[t('Phạm vi'),t('Hạng mục'),t('Loại tiền'),t('Thực chi')],...totals.map(row=>
@@ -49,7 +50,7 @@ export function ExpenseReport({rows,uid,zone,scope,names,tripId,plan,partial,bus
     <button type="button" className="tm-text-button tm-report-open" onClick={()=>open(true)}>{t('Xem báo cáo chi phí')}</button>
     {show && <Modal title={preview?t('Xem trước tệp CSV'):t('Báo cáo chi phí')} close={()=>{open(false);check(undefined)}} busy={exportReport.pending}>
       <div className="tm-stack tm-cost-report">
-        <strong>{scopeLabel} · {t('Tất cả danh mục')}</strong>
+        <strong>{scopeLabel} · {t(category || 'Tất cả danh mục')}</strong>
         {changed || denied?<div role="alert">
           <p>{t('Dữ liệu hoặc quyền đã thay đổi. Xem lại báo cáo trước khi lưu.')}</p>
           <button type="button" className="tm-button" onClick={()=>{open(false);check(undefined);refresh()}}>{t('Tải lại')}</button>
