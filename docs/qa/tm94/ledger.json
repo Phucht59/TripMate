@@ -617,20 +617,26 @@
   "action": "Giải thích ngắn khi một phần biểu mẫu tạm ẩn.",
   "accept": "Bật và tắt Lịch trình khi có tiền, loại bài và nội dung dở. Dữ liệu trở lại nguyên vẹn. Trước xuất bản kiểm tra lại quyền và trạng thái duyệt của lịch.",
   "route": "/create, /community",
-  "area": "Community, PostEstimate, PostExperience",
+  "area": "Soạn bài · Lịch trình",
   "api": "community, places, profiles, media, trips",
   "data": "Bài, ảnh, địa điểm, chuyến",
   "roles": "Tác giả",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Bật rồi tắt giữ Hỏi đáp, câu chữ, 3 người, 2 ngày và 100.000–500.000 VND/người. Sai tác giả, sai phiên bản và thu hồi sau khi xem trước đều bị từ chối 422.",
   "repro": "Bật và tắt Lịch trình khi có tiền, loại bài và nội dung dở. Dữ liệu trở lại nguyên vẹn. Trước xuất bản kiểm tra lại quyền và trạng thái duyệt của lịch.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cẩm nang được đọc trước giao dịch. Bản đã xem có thể khác lúc ghi.",
+  "changes": [
+    "Kèm phiên bản, kiểm tra quyền và trạng thái phát hành trong giao dịch. Nêu rõ phần tạm ẩn và cho chọn lại."
+  ],
+  "test": "scripts/tm94/costs.mjs · TM-022",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite costs",
+  "evidence": [
+    "community/costs.json",
+    "community/costs-withdrawn.png",
+    "community/costs-preview.png"
+  ],
+  "risk": "Ứng dụng cũ thiếu phiên bản sẽ dùng bản đang được phép chia sẻ tại thời điểm ghi.",
+  "commit": "00e71f17"
 },{
   "id": "TM-023",
   "name": "Khoảng chi phí",
@@ -641,20 +647,27 @@
   "action": "Dùng chung bộ nhập tiền với Chi phí.",
   "accept": "Dùng cùng bộ nhập tiền với Chi phí. Xem dữ liệu gửi và dữ liệu trả cho người đọc, chỉ có khoảng tiền chủ động chia sẻ, không lộ danh sách chi, số dư hoặc người trả.",
   "route": "/create, /community",
-  "area": "Community, PostEstimate, PostExperience",
+  "area": "Chi phí tự chia sẻ",
   "api": "community, places, profiles, media, trips",
   "data": "Bài, ảnh, địa điểm, chuyến",
   "roles": "Tác giả",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Đối chiếu POST, GET của người theo dõi, sửa, xóa, chia sẻ rộng hơn, bài ảnh và USD. Trả đúng sáu trường chủ động nhập.",
   "repro": "Dùng cùng bộ nhập tiền với Chi phí. Xem dữ liệu gửi và dữ liệu trả cho người đọc, chỉ có khoảng tiền chủ động chia sẻ, không lộ danh sách chi, số dư hoặc người trả.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Biểu mẫu bài viết và sổ chi xử lý tiền khác nhau.",
+  "changes": [
+    "Dùng MoneyInput chung cho sổ chi và khoảng chi phí. Tách ước lượng khỏi chứng từ."
+  ],
+  "test": "scripts/tm94/costs.mjs · TM-023",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite costs",
+  "evidence": [
+    "community/costs.json",
+    "community/costs-preview.png",
+    "community/costs-m7-amounts.png",
+    "community/costs-m7-posted.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "00e71f17"
 },{
   "id": "TM-024",
   "name": "Thiếu dữ liệu",
@@ -665,20 +678,26 @@
   "action": "Chấp nhận cách gõ tiền quen thuộc, tự định dạng khi đủ rõ.",
   "accept": "Thử tiền Việt có và không phân nhóm, ô rỗng, số âm, số người hoặc số ngày bằng 0 và chuỗi nhập mơ hồ. Báo lỗi ở đúng ô, không đổi giá trị âm thầm.",
   "route": "/create, /community",
-  "area": "Community, PostEstimate, PostExperience",
+  "area": "Ô nhập chi phí",
   "api": "community, places, profiles, media, trips",
   "data": "Bài, ảnh, địa điểm, chuyến",
   "roles": "Tác giả",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "7 trường hợp rỗng, âm, phân nhóm sai hoặc số người, số ngày bằng 0 giữ nguyên giá trị và khóa đăng. Cả 500000 và 500.000 được chấp nhận.",
   "repro": "Thử tiền Việt có và không phân nhóm, ô rỗng, số âm, số người hoặc số ngày bằng 0 và chuỗi nhập mơ hồ. Báo lỗi ở đúng ô, không đổi giá trị âm thầm.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Thông báo chung không chỉ rõ ô cần sửa. Đổi loại tiền làm mất số đã nhập.",
+  "changes": [
+    "Gắn lỗi từng ô với trợ năng, giữ dữ liệu khi đổi loại tiền, nhận diện nhóm hàng nghìn theo ngôn ngữ."
+  ],
+  "test": "scripts/tm94/costs.mjs · TM-024",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite costs",
+  "evidence": [
+    "community/costs.json",
+    "community/costs-errors.png",
+    "community/costs-m7-amounts.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "00e71f17"
 },{
   "id": "TM-025",
   "name": "Khoảng ngược",
@@ -689,20 +708,26 @@
   "action": "Giữ kiểm tra cả lúc gửi dữ liệu. Thêm lựa chọn đổi hai số.",
   "accept": "500000 → 100000 bị chặn ở client và server. Hai mốc bằng nhau hợp lệ khi đủ trường. Nếu đổi chỗ hai số, giữ loại tiền, phạm vi, số người và số ngày.",
   "route": "/create, /community",
-  "area": "Community, PostEstimate, PostExperience",
+  "area": "Đổi chỗ khoảng tiền",
   "api": "community, places, profiles, media, trips",
   "data": "Bài, ảnh, địa điểm, chuyến",
   "roles": "Tác giả",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "500000 → 100000 khóa cả hai nút, bị từ chối 422. Hai mốc 500000 được chấp nhận. Đổi chỗ giữ tiền tệ, phạm vi, số người, ngày.",
   "repro": "500000 → 100000 bị chặn ở client và server. Hai mốc bằng nhau hợp lệ khi đủ trường. Nếu đổi chỗ hai số, giữ loại tiền, phạm vi, số người và số ngày.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Thiếu cách sửa nhanh hai giới hạn.",
+  "changes": [
+    "Kiểm tra khoảng tiền ở cả hai phía, thêm thao tác hoán đổi."
+  ],
+  "test": "scripts/tm94/costs.mjs · TM-025",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite costs",
+  "evidence": [
+    "community/costs.json",
+    "community/costs-swap.png",
+    "community/costs-preview.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "00e71f17"
 },{
   "id": "TM-026",
   "name": "Rời bài đang viết",
