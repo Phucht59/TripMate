@@ -20,7 +20,7 @@ it('has English copy for literal translation keys in the web app', () => {
   for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
     if (!/\.tsx?$/.test(file) || /\.(test|spec)\./.test(file)) continue;
     const source = readFileSync(join(root, file), 'utf8');
-    if (!/\b(?:t|translate)\s*\(/.test(source)) continue;
+    if (!/\b(?:t|translate|new Error)\s*\(/.test(source) && file !== join('lib', 'api.ts')) continue;
     const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
     // State labels and failure reasons are often selected with t(labels[id]).
     // Restrict the lookup to local constant maps, never member or place data.
@@ -64,7 +64,18 @@ it('has English copy for literal translation keys in the web app', () => {
           ['t', 'translate'].includes(node.expression.text) && node.arguments[0]) {
         check(node.arguments[0]);
       }
+      // Message renders error.message dynamically. Only match user-facing
+      // Vietnamese literals, not internal codes or library errors.
+      if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'Error') {
+        const copy = node.arguments?.[0];
+        if (copy && ts.isStringLiteralLike(copy) && /[À-ỹ]/u.test(copy.text)) check(copy);
+      }
       ts.forEachChild(node, visit);
+    }
+    if (file === join('lib', 'api.ts')) {
+      for (const entry of maps.get('deliberatelyEmpty')?.properties ?? []) {
+        if (ts.isPropertyAssignment(entry)) check(entry.initializer);
+      }
     }
     visit(tree);
   }

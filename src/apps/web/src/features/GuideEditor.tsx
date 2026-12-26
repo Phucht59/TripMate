@@ -84,7 +84,7 @@ function DayEditor({ day, number, destination, places, change, remove }: {
     })}
     {stops.some((stop,i)=>stop.time && stops.slice(0,i).some(prev=>prev.time>stop.time)) &&
       <small className="tm-muted" role="status">{t('Có giờ ghé sớm hơn điểm đứng trước. Hãy kiểm tra lại thứ tự.')}</small>}
-    {pasteError && <small role="alert">{pasteError}</small>}
+    {pasteError && <small role="alert">{t(pasteError)}</small>}
     {stops.length < 12 ? <button className="tm-inline-action" type="button" onClick={()=>{
       const stop=blankStop();
       change([...stops,stop]);

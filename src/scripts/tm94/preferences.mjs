@@ -70,6 +70,21 @@ export async function run({p,shot,record,wait,f}){
   await p.route('**/v1/notifications?mode=unread',r=>r.fulfill({status:503,json:{code:'unavailable'}}),{times:1});
   await go('/notifications');await p.getByRole('button',{name:'Check & retry',exact:true}).waitFor();
   await inspect('notifications-503');await shot(p,'error-en');
+  await go('/guides/new');
+  const input=p.locator('.tm-guide-stop-title input').first();
+  await input.waitFor();
+  const paste=async text=>input.evaluate((field,text)=>{
+    const data=new DataTransfer();data.setData('text/plain',text);
+    field.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+  },text);
+  const alert=p.locator('.tm-guide-stops [role=alert]');
+  await paste(Array(13).fill('Park').join('\n'));
+  await alert.filter({hasText:'Each day can have up to 12 stops.'}).waitFor();
+  await paste('A'.repeat(121)+'\nLake');
+  await alert.filter({hasText:'Each stop can have up to 120 characters.'}).waitFor();
+  assert.equal(await input.inputValue(),'');
+  await alert.scrollIntoViewIfNeeded();
+  await shot(p,'paste-error-en');await inspect('guide-paste-errors');
   await choose('vi');await p.getByRole('button',{name:'Đăng xuất',exact:true}).waitFor();await shot(p,'vietnamese');
   await p.route('**/v1/notifications?mode=unread',r=>r.fulfill({status:503,json:{code:'unavailable'}}),{times:1});
   await go('/notifications');await p.getByRole('button',{name:'Kiểm tra & thử lại',exact:true}).waitFor();await shot(p,'error-vi');
