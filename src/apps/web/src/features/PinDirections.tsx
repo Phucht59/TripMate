@@ -17,9 +17,9 @@ export function PinDirections({ name, point }: { name:string; point:[number,numb
     }
   }
   return <>
-    <button type="button" className="tm-button" aria-haspopup="dialog"
+    <button type="button" className="tm-button tm-directions" aria-label={t('Chỉ đường')} title={t('Chỉ đường')} aria-haspopup="dialog"
       onClick={()=>{setCopied(undefined);setOpen(true)}}>
-      <Navigation size={17}/>{t('Chỉ đường')}
+      <Navigation size={17}/><span>{t('Chỉ đường')}</span>
     </button>
     {open && <Modal sheet title={t('Chỉ đường')} close={()=>setOpen(false)}>
       <h3>{name}</h3>

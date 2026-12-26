@@ -82,8 +82,8 @@
     content:'';position:absolute;top:7px;left:calc(50% - 18px);width:36px;height:5px;border-radius:6px;background:var(--tm-rim)
   }
   @media(prefers-reduced-motion:no-preference){
-    .tm-shell .tm-mobile-bottom nav::before{transition:transform .32s cubic-bezier(.25,.88,.2,1.07),scale .18s ease-out}
-    .tm-shell .tm-mobile-bottom nav:active::before{scale:1.025 1.08}
+    .tm-shell .tm-mobile-bottom nav::before{transition:transform .31s cubic-bezier(.22,.85,.22,1.055),scale .17s ease-out}
+    .tm-shell .tm-mobile-bottom nav:active::before{scale:1.035 1.055;transform-origin:center}
     .tm-shell .tm-mobile-bottom .tm-nav-link svg{transition:transform .22s ease}
     .tm-shell .tm-mobile-bottom .tm-nav-link:active svg{transform:scale(.9)}
   }
@@ -234,10 +234,6 @@
   .tm-place-shortcuts .tm-action-menu-panel>button svg{flex:none}
   .tm-place-shortcuts .tm-action-menu-panel>button:focus-visible{outline-offset:-2px}
 }
-@media(prefers-reduced-motion:no-preference){
-  .tm-place-shortcuts[open] .tm-action-menu-panel{animation:tm-expand-actions 245ms cubic-bezier(.2,.83,.17,1.08)}
-  @keyframes tm-expand-actions{from{opacity:0;transform:scale(.83)}to{opacity:1;transform:scale(1)}}
-}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
   .tm-shell,.tm-auth{--tm-frost:var(--tm-surface-elevated);--tm-lens:none}
   .tm-shell .tm-place-shortcuts .tm-action-menu-panel,.tm-shell .tm-place-shortcuts>summary,
@@ -298,17 +294,17 @@
 .tm-main .tm-community-places button:focus-visible{box-shadow:inset 0 0 0 4px white;outline:2px solid var(--tm-teal)}
 @media(width<1024px){
   .tm-auth .tm-auth-image:has(+.tm-auth-form .tm-guest-start){
-    display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;align-items:end;
+    display:flex;flex-wrap:wrap;justify-content:space-between;align-content:space-between;align-items:start;
     gap:16px 10px;padding:1.2rem 1rem 2.4rem;min-height:clamp(12rem,26svh,16rem);
     background-image:linear-gradient(#080911ac,transparent 42%,#000a11e0 79%),var(--tm-landing-cover,url('/assets/catalog/hoi-an-evening.webp'))
   }
-  .tm-auth .tm-auth-image:has(+.tm-auth-form .tm-guest-start)>a:first-child{margin:0;padding:0;grid-area:1/1;justify-self:start;display:flex;align-items:center;min-height:44px}
+  .tm-auth .tm-auth-image:has(+.tm-auth-form .tm-guest-start)>a:first-child{margin:0;padding:0;display:flex;align-items:center;min-height:44px}
   .tm-auth .tm-auth-image:has(+.tm-auth-form .tm-guest-start) .tm-auth-intro{
-    display:block;grid-column:1/-1;align-self:end;font-size:1.3rem;font-weight:640;line-height:1.22;
+    display:block;order:2;flex:1 0 100%;font-size:1.3rem;font-weight:640;line-height:1.22;
     color:white;letter-spacing:-.024em;text-wrap:balance;max-width:22rem;margin:0;text-shadow:0 1px 5px #000b
   }
   .tm-auth .tm-auth-image:has(+.tm-auth-form .tm-guest-start) .tm-photo-origin{
-    grid-area:1/2;position:static;max-width:100%;border:1px solid #ffffff4a;box-shadow:inset 0 1px 1px #ffffff40;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:26px;
+    position:static;max-width:100%;border:1px solid #ffffff4a;box-shadow:inset 0 1px 1px #ffffff40;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:26px;
     padding-inline:10px;align-self:start
   }
   .tm-shell .tm-mobile-bottom.tm-glass>.tm-nav-link{
@@ -318,14 +314,14 @@
   .tm-shell .tm-mobile-bottom.tm-glass>.tm-nav-link .tm-nav-label{display:block;line-height:1.12;font-weight:650;font-size:clamp(11px,.72rem,13px);letter-spacing:-.02em}
   .tm-shell .tm-mobile-bottom.tm-glass>.tm-nav-link svg{height:22px;width:22px;stroke-width:2.3}
 }
-@media(width<1024px) and (max-width:23rem){
-  .tm-auth .tm-auth-image:has(+.tm-auth-form .tm-guest-start) .tm-photo-origin{grid-area:2/1/3/-1;justify-self:start}
-  .tm-auth .tm-auth-image:has(+.tm-auth-form .tm-guest-start){grid-template-rows:auto auto auto;gap:9px}
-}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
   .tm-shell .tm-mobile-bottom.tm-glass>.tm-nav-link{background:var(--tm-surface-elevated)}
 }
 
+@media(max-width:480px){
+  .tm-auth{--tm-landing-cover:url('/assets/catalog/hoi-an-evening-mobile.webp')}
+  .tm-auth .tm-auth-image{background-image:linear-gradient(#0809118c,transparent 50%,#050514b5),var(--tm-landing-cover)}
+}
 @media(max-width:480px) and (max-resolution:1.5dppx){
   .tm-auth{--tm-landing-cover:url('/assets/catalog/hoi-an-evening-thumb.webp')}
 }
@@ -356,3 +352,73 @@ dialog.tm-dialog .tm-route-actions button.tm-button{justify-content:center}
   margin-block:-6px 0;white-space:normal;overflow-wrap:anywhere
 }
 .tm-notice-items .tm-notice-row button.tm-mark-read{min-width:44px;min-height:44px}
+
+/* Keep guest actions in reach without reducing the size of the controls. */
+@media(max-width:767px){
+  .tm-auth .tm-auth-form:has(.tm-guest-start){
+    padding-top:1rem;gap:clamp(8px,1.2svh,12px)
+  }
+  .tm-auth .tm-auth-image:has(+.tm-auth-form .tm-guest-start){
+    padding-top:max(.85rem,env(safe-area-inset-top));padding-bottom:2.45rem;
+    min-height:clamp(10.5rem,23svh,14.5rem);
+    padding-inline:max(1rem,env(safe-area-inset-left)) max(1rem,env(safe-area-inset-right))
+  }
+  .tm-auth .tm-auth-image:has(+.tm-auth-form .tm-guest-start) .tm-auth-intro{
+    font-size:clamp(1.18rem,5.3vw,1.38rem);max-width:19em
+  }
+  .tm-auth .tm-guest-start{margin-bottom:4px;gap:2px}
+  .tm-auth .tm-guest-start>.tm-inline-action{font-size:.9375rem;line-height:1.3}
+  .tm-auth .tm-auth-form .tm-guest-entry{padding-block:.65rem;min-height:44px}
+  .tm-auth-image .tm-photo-origin svg,.tm-guest-start>.tm-inline-action svg{flex:none}
+  .tm-main .tm-place-page .tm-place-tasks{container-type:inline-size}
+  .tm-main .tm-place-page .tm-place-tasks .tm-place-map-toggle[aria-expanded=true]{
+    color:var(--tm-accent-ink);background:var(--tm-accent-soft)
+  }
+  .tm-main .tm-reading-body .tm-place-hero .tm-angle-switch>span{
+    flex:1 1 6rem;min-width:0;overflow-wrap:anywhere;line-height:1.36
+  }
+}
+@media(max-width:23rem){
+  .tm-auth .tm-auth-image:has(+.tm-auth-form .tm-guest-start){gap:12px 6px}
+  .tm-auth .tm-auth-image .tm-brand{gap:6px}
+  .tm-auth .tm-auth-image .tm-wordmark{font-size:1.2rem}
+  .tm-auth .tm-auth-image .tm-photo-origin{font-size:.8125rem}
+}
+@container(max-width:21rem){
+  .tm-main .tm-reading-body .tm-place-tasks .tm-button.tm-directions{
+    width:46px;min-width:46px;padding:0;justify-content:center;background:var(--tm-mist)
+  }
+  .tm-place-tasks .tm-directions span{display:none}
+  .tm-main .tm-reading-body .tm-place-tasks .tm-primary{min-width:0;flex:1 1 7rem;line-height:1.25}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  .tm-auth .tm-auth-image:has(+.tm-auth-form .tm-guest-start) .tm-photo-origin{
+    background:#142124;backdrop-filter:none;-webkit-backdrop-filter:none
+  }
+}
+
+/* Scope motion to the new screen. Translate only short, non-sticky content
+   so that fixed layers, text inputs and restored scroll positions stay put. */
+@media(prefers-reduced-motion:no-preference){
+  .tm-main[data-arrival]{--arrival-x:12px;--arrival-y:0px}
+  .tm-main[data-arrival=back]{--arrival-x:-10px}
+  .tm-main[data-arrival=tab]{--arrival-x:0px;--arrival-y:6px}
+  .tm-main[data-arrival]>.tm-screen:not(.tm-place-page){animation:tm-arrival-fade 175ms ease-out}
+  .tm-main[data-arrival] :is(.tm-page-header h1,.tm-story-head,.tm-profile-heading,.tm-explore-header h1){
+    animation:tm-heading-in 290ms cubic-bezier(.2,.82,.21,1)
+  }
+  @keyframes tm-arrival-fade{from{opacity:.68}}
+  @keyframes tm-heading-in{from{translate:var(--arrival-x) var(--arrival-y);opacity:.38}}
+  .tm-shell .tm-mobile-bottom nav .tm-nav-link[aria-current] svg{
+    animation:tm-tab-settle .31s cubic-bezier(.2,.78,.22,1)
+  }
+  @keyframes tm-tab-settle{from{scale:.91}55%{scale:1.075}to{scale:1}}
+  .tm-auth .tm-sample-open,.tm-auth-form .tm-button,.tm-place-tasks .tm-button,
+  .tm-place-shortcuts summary,.tm-route-menu summary,.tm-moment-photo{
+    transition:scale 200ms cubic-bezier(.2,.82,.22,1.1)
+  }
+  .tm-auth .tm-sample-open:active,.tm-auth-form .tm-button:active,.tm-place-tasks .tm-button:active,
+  .tm-place-shortcuts summary:active,.tm-route-menu summary:active,.tm-moment a:active .tm-moment-photo{
+    scale:.975;transition-duration:75ms
+  }
+}

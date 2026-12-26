@@ -66,6 +66,10 @@ export function SampleTimeline({sample}:{sample:Sample}){
     <li key={day+time}><time>{time}</time><span>{sample.stops[i-1]?.[0]!==day && <small>{t('Ngày')} {day}</small>}
       {pin?<Link state={{fromExplore:true}} to={'/places/'+pin}>{title}<ArrowUpRight size={16}/></Link>:<strong>{title}</strong>} <small>{minutes} {t('phút')}</small></span></li>)}</ol>;
 }
+const cardPhotos:Record<string,string>={danang:'son-tra',dalat:'da-lat',hue:'dai-noi',hoian:'hoi-an',hanoi:'hoa-lo',phuquoc:'bai-sao',saigon:'dinh-doc-lap'};
+const compactPhoto=(pin:string)=>Object.values(cardPhotos).includes(pin)
+  ? '/assets/catalog/cards/'+pin+'.webp' : '/assets/catalog/'+pin+'-thumb.webp';
+
 export function SampleCard({sample=defaultSample,compact=false,budget}:{sample?:Sample;compact?:boolean;budget?:number}){
   const t=useTranslate();
   const [open,setOpen]=useState(false);
@@ -73,7 +77,7 @@ export function SampleCard({sample=defaultSample,compact=false,budget}:{sample?:
   const [people,setPeople]=useState(sample.party??1);
   return <div className={'tm-trip-sample'+(compact?' compact':'')}>
     <button type="button" onClick={()=>setOpen(true)} className="tm-sample-open">
-      {sample.pin && !sample.pin.startsWith('vn-')?<img src={'/assets/catalog/'+sample.pin+'-thumb.webp'} alt=""/>:<Compass aria-hidden="true"/>}
+      {sample.pin && !sample.pin.startsWith('vn-')?<img width="176" height="176" decoding="async" src={compactPhoto(sample.pin)} alt=""/>:<Compass aria-hidden="true"/>}
       <span><small>{t('Lịch mẫu')} · {sample.city} · {days} {t('ngày',days)}{sample.party && ' · '+sample.party+' '+t('người')}</small><strong>{t(sample.name)}</strong>
       {!compact && <small>{budget!==undefined?t('Chưa xác minh tổng chi phí'):t(sample.note)}</small>}</span>
       <ArrowRight size={18} aria-hidden="true"/>
@@ -114,8 +118,7 @@ export function SampleCollection({allow,explore=false}:{allow?:Allow;explore?:bo
   const sample=options.find(item=>item.key===variant)??base;
   const select=(next:Sample)=>{pick(next);setVariant(undefined)};
   if(!sample)return null;
-  const photos:Record<string,string>={danang:'son-tra',dalat:'da-lat',hue:'dai-noi',hoian:'hoi-an',hanoi:'hoa-lo',phuquoc:'bai-sao',saigon:'dinh-doc-lap'};
-  const cover=(s:Sample)=>photos[s.key.split('-')[0]];
+  const cover=(s:Sample)=>cardPhotos[s.key.split('-')[0]];
   const featured=choices.filter(s=>!s.key.includes('-') && cover(s)).slice(0,3);
   if(cover(base) && !featured.includes(base) && featured.length===3)featured[2]=base;
   return <>
@@ -134,7 +137,7 @@ export function SampleCollection({allow,explore=false}:{allow?:Allow;explore?:bo
     <SampleCard key={sample.key} sample={sample} compact/>
     <ActionMenu trigger={<Ellipsis aria-hidden="true"/>} label={t('Đổi lịch mẫu')} className="tm-route-menu">
       {choices.map(item=><button key={item.key} type="button" aria-pressed={base===item} onClick={()=>select(item)}>
-        {cover(item)?<img loading="lazy" src={'/assets/catalog/'+cover(item)+'-thumb.webp'} alt=""/>:<Compass size={20}/>}
+        {cover(item)?<img loading="lazy" src={compactPhoto(cover(item))} alt=""/>:<Compass size={20}/>}
         <span>{item.city}<small>{item.stops.at(-1)![0]} {t('ngày',item.stops.at(-1)![0])}</small></span>
         {base===item && <Check size={18}/>}
       </button>)}

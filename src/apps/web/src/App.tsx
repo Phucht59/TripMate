@@ -1,12 +1,12 @@
 import { LanguagePicker } from '@/components/tripmate/LanguagePicker';
 import { useTranslate } from '@/lib/language';
+import { prepareWorkspaceStyle, workspaceStyleLink } from '@/lib/workspaceStyle';
 import { prepareNavigation, routeCode } from '@/lib/routeCode';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useMatch } from 'react-router-dom';
 import { PostOutbox } from '@/components/tripmate/PostOutbox';
 import { CommunityRoute, OpeningFeed, createFeedEntry, type FirstFeed } from '@/features/CommunityRoute';
 import { SavedRoute } from '@/features/SavedRoute';
-import { NotificationsPage } from '@/features/Notifications';
 import { AdaptiveShell, CreateLinks } from '@/components/tripmate/AdaptiveShell';
 import { SettingsLayout, ThemePicker } from '@/components/tripmate/SettingsLayout';
 import { usePreferences, useWorkspace } from '@/state/workspace';
@@ -46,6 +46,8 @@ function routeGroup<K extends string>(load: () => Promise<Record<K, ComponentTyp
   return Object.assign(route, { prepare: code.prepare, current: code.current });
 }
 
+const noticesRoute = routeGroup<'NotificationsPage'>(() => import('@/features/Notifications'));
+const NotificationsPage = noticesRoute('NotificationsPage');
 const communityRoute = routeGroup<'CommunityPage' | 'PostDetailPage'>(() => import('@/features/Community'));
 const CommunityPage = communityRoute('CommunityPage');
 const PostDetailPage = communityRoute('PostDetailPage');
@@ -156,6 +158,7 @@ function prepareEntry(path: string) {
   if (path === '/' || path === '/community' || path.startsWith('/posts/')) return communityRoute.prepare();
   if (/^\/(inbox|invites)(\/|$)/.test(path)) return connectionsRoute.prepare();
   if (/^\/(profile|saved|u)(\/|$)/.test(path)) return libraryRoute.prepare();
+  if (path === '/notifications') return noticesRoute.prepare();
   if (path.startsWith('/places/')) return placeRoute.prepare();
   if (path.startsWith('/guides/')) return guideRoute.prepare();
   if (/^\/(explore|search)(\/|$)/.test(path)) return exploreRoute.prepare();
@@ -165,6 +168,22 @@ function prepareEntry(path: string) {
       : child === 'members' ? connectionsRoute : child === 'memories' ? tripmemoriesRoute : null;
     return Promise.all([tripsRoute.prepare(), module?.prepare()]);
   }
+}
+
+// The request and the route's code can run concurrently. The user gate
+// still decides whether that code is allowed to mount or fetch data.
+const StyledShell = lazy(async () => {
+  try {
+    await prepareWorkspaceStyle();
+    return { default: AdaptiveShell };
+  } catch {
+    return { default: PageLoadError };
+  }
+});
+
+function WorkspaceShell({ overlay }: { overlay?: 'notifications' }) {
+  const [Shell] = useState(() => workspaceStyleLink() ? StyledShell : AdaptiveShell);
+  return <Suspense fallback={<Message loading />}><Shell overlay={overlay}/></Suspense>;
 }
 
 function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
@@ -197,9 +216,12 @@ function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
   const account = useResource<{ profile: DisplayProfile | null }>(ready && user && verified && !requireUser ? '/v1/account' : null, load);
   // Only download the requested code. Keep data hooks behind the gate.
   useEffect(() => {
-    if (!ready && pathname === '/community') void communityRoute.prepare().catch(() => {});
-    else if (account.loading) void prepareEntry(pathname)?.catch(() => {});
-  }, [ready, account.loading, pathname]);
+    if (requireUser) return;
+    if (account.loading || !ready || workspaceStyleLink()) {
+      void prepareWorkspaceStyle()?.catch(() => {});
+      void prepareEntry(pathname)?.catch(() => {});
+    }
+  }, [ready, account.loading, pathname, requireUser]);
   const warm = !requireUser && ready && user && verified && !!account.data && !account.error;
   useEffect(() => {
     if (!warm) return;
@@ -225,6 +247,20 @@ export function WorkspaceRoutes() {
   const desktop = useDesktop();
   const user = useSession(state => state.verified ? state.user : null);
   const verified = useSession(state => state.verified);
+  useEffect(() => {
+    // Start the requested public module on press, not on hover or idle.
+    // No session, feed or location data is read speculatively.
+    function onPress(event: PointerEvent) {
+      if (!event.isPrimary || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href]');
+      if (!link || link.origin !== window.location.origin || link.target || link.hasAttribute('download')) return;
+      if (!/^\/(community|explore|search|places|guides)(\/|$)/.test(link.pathname)) return;
+      void prepareWorkspaceStyle()?.catch(() => {});
+      void prepareEntry(link.pathname)?.catch(() => {});
+    }
+    document.addEventListener('pointerdown', onPress, { passive:true });
+    return () => document.removeEventListener('pointerdown', onPress);
+  }, []);
   const notices = desktop && location.pathname === '/notifications' && user && verified;
   const sessionReady = useSession(state => state.ready);
   const detail = useMatch('/posts/:postId');
@@ -265,7 +301,7 @@ export function WorkspaceRoutes() {
       ? <Navigate to={user && verified ? "/community" : "/auth"} replace />
       : <Screen title="TripMate"><Message loading /></Screen>} />
     <Route element={<SessionGate />}>
-      <Route element={<AdaptiveShell overlay={notices ? 'notifications' : undefined} />}>
+      <Route element={<WorkspaceShell overlay={notices ? 'notifications' : undefined} />}>
         <Route path="/community" element={<CommunityRoute photoPost={location.state?.photoId ? detail?.params.postId : undefined}><CommunityPage /></CommunityRoute>} />
         <Route path="/explore/read" element={<StandaloneStory />} />
         <Route path="/explore" element={<ExplorePage />} />

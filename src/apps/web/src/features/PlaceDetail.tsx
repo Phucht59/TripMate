@@ -6,6 +6,7 @@ import { DataSuggestions } from './DataSuggestions';
 import { PlaceTopics,matchesTopic } from './PlaceTopics';
 import { NoteActions } from './PersonalIdeas';
 import { useReadingReturn } from './useReadingReturn';
+import { useSelectionMotion } from './useSelectionMotion';
 import { enterCover } from './placeMotion';
 import catalogImages from './catalog-images.json';
 import { type EditorialPhoto,PlaceShortcuts,PlaceChapters,PlacePhoto,revealChapter } from './PlaceChapters';
@@ -270,6 +271,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   ]:[];
   const onSite=photos.filter(p=>p.scope==='here');
   const albumAction=photos.length>1?t('Xem')+' '+photos.length+' '+t('ảnh'):t('Xem ảnh');
+  const angles = useRef<HTMLElement>(null);
   const current=onSite.find(p=>p.id===coverId)??onSite[0];
   const leadSource=!place.data?.lead && !requestedNote && !place.data?.notes?.[0]?.revision?place.data?.notes?.[0]:undefined;
   const lead=place.data?.lead ?? leadSource?.text;
@@ -314,6 +316,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
       reviews.refresh();
     }
   }, draft);
+  useSelectionMotion(angles, current?.id);
   const cover=!storyId && !missingChapter && !(requestedNote && !note) && !place.error && !place.loading && place.data && current;
   return <section onClickCapture={rememberLink} className="tm-screen tm-place-page" data-cover={!!cover}>
     <header className="tm-page-header tm-guide-nav">
@@ -353,13 +356,13 @@ function PlaceDetail({ placeId }: {placeId: string}) {
               <figcaption>{t('Minh họa')} · {t(place.data.category)}</figcaption></figure>}
             {current && <figure className="tm-place-hero">
               <button className="tm-photo-launch" aria-label={albumAction+' · '+place.data.name} type="button" onClick={()=>{choose(current.id);openAlbum()}}>
-                <img src={current.src} alt={current.caption} fetchPriority="high" onLoad={event=>enterCover(event.currentTarget)} onError={()=>current.id==='main'?setFailedPhoto(current.src):setCoverId('main')}/>
+                <img src={current.src} alt={current.caption} fetchPriority="high" onLoad={event=>enterCover(event.currentTarget,onSite.indexOf(current))} onError={()=>current.id==='main'?setFailedPhoto(current.src):setCoverId('main')}/>
                 <span><Expand size={18}/>{albumAction}</span>
               </button>
-              {onSite.length>1 && <figcaption className="tm-angle-switch">
+              {onSite.length>1 && <figcaption ref={angles} className="tm-angle-switch">
                 {onSite.slice(0,3).map(image=><button key={image.id} type="button" onClick={()=>{choose(image.id);setCoverId(image.id)}}
                   aria-pressed={current.id===image.id} aria-label={image.caption}>
-                  <img src={image.thumb} alt=""/>
+                  <span className="tm-selection" aria-hidden="true"/><img src={image.thumb} alt=""/>
                 </button>)}
                 <span aria-live="polite">{current.id==='main'?t('Toàn cảnh'):current.caption}</span>
               </figcaption>}

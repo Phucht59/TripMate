@@ -235,7 +235,8 @@
 .tm-chat-list .tm-chat-bubble {line-height:1.5}
 .tm-dialog-composer .tm-composer-author {font-weight:650}
 .tm-settings-content .tm-theme-options button[aria-pressed=true] {background:var(--tm-spark);box-shadow:none}
-.tm-auth .tm-auth-caption small {font-family:"Inter Variable",sans-serif;line-height:1.5;letter-spacing:0}
+.tm-auth .tm-auth-caption {font-family:Georgia,serif}
+.tm-auth .tm-auth-caption small {font-family:system-ui,sans-serif;line-height:1.5;letter-spacing:0}
 .tm-auth-form input,.tm-discovery-content input[type=search],.tm-dialog-composer textarea {border-radius:1rem}
 :where(.tm-dialog,.tm-main,.tm-auth) :is(input,textarea,select):focus-visible {outline:2px solid var(--tm-accent-ink);outline-offset:2px}
 :where(.tm-dialog,.tm-main,.tm-auth) :is(input,textarea)[aria-invalid=true] {border-color:currentColor;border-style:dashed}
@@ -552,7 +553,7 @@
 .tm-main .tm-reading-spread .tm-guide-cover img {border-radius:var(--tm-radius-lg)}
 .tm-main .tm-reading-spread .tm-guide-cover h1 {
   position:static;margin:12px 0 0;inset:auto;padding:0;width:calc(100% - 2 * var(--title-inset));
-  background:none;color:var(--tm-ink-primary);font:660 clamp(1.75rem,3vw,3rem)/1.22 "Inter Variable",sans-serif;
+  background:none;color:var(--tm-ink-primary);font:660 clamp(1.75rem,3vw,3rem)/1.22 system-ui,sans-serif;
   letter-spacing:-.025em;text-wrap:balance;overflow-wrap:anywhere;pointer-events:auto
 }
 .tm-reading-spread .tm-guide-cover[data-below=false]:has(img):after {

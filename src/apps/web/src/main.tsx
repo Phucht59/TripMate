@@ -4,7 +4,6 @@ import { createRoot } from 'react-dom/client';
 import { useLanguage } from './lib/language';
 import { App } from './App';
 import { firebaseAuth } from './lib/session';
-import '@fontsource-variable/inter';
 import './styles.css';
 import './design-system.css';
 import './surfaces.css';

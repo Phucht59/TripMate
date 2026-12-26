@@ -538,3 +538,18 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
   .tm-main .tm-filter-line .tm-refresh-order {border:1px solid ButtonText}
   .tm-main .tm-explore-filters [aria-pressed=true] {outline:2px solid Highlight;outline-offset:-2px}
 }
+
+/* Move the tint and photo ring without moving button text or focus. */
+.tm-explore-filters .tm-chip,.tm-angle-switch button{position:relative;isolation:isolate}
+.tm-explore-filters .tm-chip .tm-selection,.tm-angle-switch button .tm-selection{
+  position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;visibility:hidden
+}
+.tm-explore-filters .tm-chip .tm-selection{background:var(--tm-accent-soft)}
+.tm-angle-switch button .tm-selection{inset:-2px;border:2px solid var(--tm-accent)}
+.tm-angle-switch button[aria-pressed=true]{border-color:transparent}
+.tm-main .tm-discover-page .tm-filter-bar .tm-explore-filters .tm-chip[aria-pressed=true]{background:none}
+.tm-explore-filters .tm-chip[aria-pressed=true] .tm-selection,
+.tm-angle-switch button[aria-pressed=true] .tm-selection{visibility:visible}
+@media(forced-colors:active){
+  .tm-explore-filters .tm-chip[aria-pressed=true],.tm-angle-switch button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
+}

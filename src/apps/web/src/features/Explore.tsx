@@ -5,6 +5,7 @@ import { discoveryEnabled,discoveryLab,discoveryCloud } from './Distribution';
 import { useDiscoveryFeedback } from './discoveryFeedback';
 import { DataSuggestions } from './DataSuggestions';
 import { DiscoveryChoices,useDiscoveryChoices } from './DiscoveryChoices';
+import { useSelectionMotion } from './useSelectionMotion';
 import { useReadingReturn } from './useReadingReturn';
 import './place-reader.css';
 import './travel-search.css';
@@ -271,6 +272,7 @@ export function ExplorePage() {
   // an interest on empty place results without turning the title into a stop.
   const noStories = !matchingGuides.length && !matchingPosts.length && !guides.loading && !posts.loading && !scanning && !guides.cursor && !posts.cursor && !guides.error && !posts.error;
   const offerManual = !intentSearch && (filter === 'Địa điểm' || noStories);
+  useSelectionMotion(filtersRow, filter);
   const refine = <span className="tm-actions">
     {query && <button type="button" className="tm-inline-action" onClick={()=>{changeFilter({query:''});document.querySelector<HTMLInputElement>('.tm-explore-search input')?.focus()}}>{t('Đổi từ khóa')}</button>}
     {!!filterCount && <button type="button" className="tm-inline-action" onClick={()=>changeFilter({destination:'',interest:'',guideBudget:0})}>{t('Bỏ điều kiện phụ')}</button>}
@@ -458,7 +460,7 @@ export function ExplorePage() {
               if(filtersRow.current)revealFilter(filtersRow.current,event.currentTarget);
               const next=filter===name?'Tất cả':name;
               changeFilter({filter:next,guideBudget:next==='Cẩm nang'?budget:0});
-            }}>{t(name)}</button>)}
+            }}><span className="tm-selection" aria-hidden="true"/>{t(name)}</button>)}
         </div>
         {dynamic && !feedTopic && !hidden && !choicesBlocked && <button className="tm-refresh-order" type="button"
           aria-label={t(stream.loading?'Đang tải…':'Làm mới gợi ý')} title={t('Làm mới gợi ý')}

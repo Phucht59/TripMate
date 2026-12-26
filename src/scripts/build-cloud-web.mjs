@@ -1,6 +1,7 @@
 import { readFile, writeFile, readdir, access, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { build } from 'vite';
+import { entryShell } from './entry-css.mjs';
 import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
 
@@ -45,13 +46,18 @@ assert(!Array.isArray(bundle));
 const dictionary = bundle.output.find(file => file.type === 'chunk' && file.facadeModuleId?.replaceAll('\\','/').endsWith('/lib/english.ts'));
 assert(dictionary && /^assets\/english-[\w-]+\.js$/.test(dictionary.fileName));
 // Start the visible cover before React mounts. Keep other routes image-free.
-const hint = `if(["/","/auth","/auth/"].includes(location.pathname)){const p=document.createElement("link");p.rel="preload";p.as="image";p.fetchPriority="high";p.href="/assets/catalog/hoi-an-evening"+(matchMedia("(max-width:480px) and (max-resolution:1.5dppx)").matches?"-thumb":"")+".webp";document.head.append(p)}try{if(localStorage.getItem("tripmate.language")==="en"){const l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="anonymous";l.href="/${dictionary.fileName}";document.head.append(l)}}catch{}`;
+const hint = `if(["/","/auth","/auth/"].includes(location.pathname)){const p=document.createElement("link");p.rel="preload";p.as="image";p.fetchPriority="high";p.href="/assets/catalog/hoi-an-evening"+(matchMedia("(max-width:480px) and (max-resolution:1.5dppx)").matches?"-thumb":matchMedia("(max-width:480px)").matches?"-mobile":"")+".webp";document.head.append(p)}try{if(localStorage.getItem("tripmate.language")==="en"){const l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="anonymous";l.href="/${dictionary.fileName}";document.head.append(l)}}catch{}`;
 const hintHash = createHash('sha256').update(hint).digest('base64');
 const hintPath = 'assets/language-' + createHash('sha256').update(hint).digest('hex').slice(0,16) + '.js';
 if (existingPolicy) await writeFile(join(out,hintPath),hint);
 const preload = existingPolicy ? `<script async src="/${hintPath}"></script>` : `<script>${hint}</script>`;
 const shell = html.replace('<head>',`<head>\n    ${preload}\n    <link rel="preconnect" href="${api}" crossorigin>`);
-await writeFile(entry,shell);
+// Direct destinations never wait on sign-in styles. Firebase serves the
+// static root and /auth first, ahead of the SPA fallback.
+const start = await entryShell(out, shell);
+await writeFile(entry,start);
+await writeFile(join(out,'auth.html'),start);
+await writeFile(join(out,'workspace.html'),shell);
 // Hosting cleanUrls serves community.html at /community. Load only its static
 // module graph, without running it or fetching posts ahead of authentication.
 const chunks = new Map(bundle.output.filter(file => file.type === 'chunk').map(file => [file.fileName,file]));
@@ -84,6 +90,9 @@ hosting.headers.push({
 });
 // A direct post link uses the same static module graph as Community.
 // Preserve the requested URL and the existing session and data gates.
+const fallback = hosting.rewrites.find(rule => rule.source === '**');
+assert.equal(fallback?.destination,'/index.html');
+fallback.destination = '/workspace.html';
 hosting.rewrites.unshift({source:'/posts/*', destination:'/community.html'});
 const csp = hosting.headers.find(rule=>rule.source==='**').headers.find(h=>h.key==='Content-Security-Policy');
 assert(csp.value.includes("script-src 'self'"));

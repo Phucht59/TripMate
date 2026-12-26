@@ -11,7 +11,23 @@ export function rememberCover(link:Element,path:string){
   if(box.bottom>0 && box.top<innerHeight)origin={path,box,at:performance.now()};
 }
 
-export function enterCover(image:HTMLImageElement){
+const changes = new WeakMap<HTMLImageElement,Animation>();
+
+export function enterCover(image:HTMLImageElement, angle:number){
+  const last = image.dataset.angle;
+  image.dataset.angle = String(angle);
+  changes.get(image)?.cancel();
+  // The browser keeps the old picture until the next angle has loaded.
+  // Use the actual direction of travel and stay inside the photo frame.
+  if (last !== undefined && Number(last) !== angle && image.animate &&
+      !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    const dx = angle > Number(last) ? 1.8 : -1.8;
+    changes.set(image, image.animate([
+      {transform:'translateX('+dx+'%) scale(1.045)', opacity:.72},
+      {transform:'none', opacity:1},
+    ], { id:'tm-angle', duration:285, easing:'cubic-bezier(.2,.82,.24,1)' }));
+    return;
+  }
   const start=origin;
   origin=undefined;
   if(!start || start.path!==location.pathname || performance.now()-start.at>420 ||
@@ -25,7 +41,8 @@ export function enterCover(image:HTMLImageElement){
   const animation=similar?cover.animate([
     {transformOrigin:'top left',transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px) scale('+scale+')',opacity:.84},
     {transformOrigin:'top left',transform:'none',opacity:1},
-  ],{duration:245,easing:'cubic-bezier(.22,.75,.22,1)'}):image.animate([{opacity:.5},{opacity:1}],{duration:145});
+  ],{id:'tm-cover',duration:305,easing:'cubic-bezier(.19,.82,.22,1)'}):image.animate([{opacity:.5},{opacity:1}],{duration:145});
+  changes.set(image,animation);
   const controller=new AbortController();
   for(const name of ['pointerdown','wheel','keydown','resize']){
     window.addEventListener(name,()=>animation.cancel(),{once:true,passive:true,signal:controller.signal});

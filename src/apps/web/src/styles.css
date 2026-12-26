@@ -3,7 +3,7 @@
 
 @font-face {
   font-family: AfterglowSans;
-  src: url("../../../packages/design-tokens/assets/type/AfterglowSans.ttf") format("truetype");
+  src: url("./wordmark.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
@@ -13,7 +13,7 @@ body {
   margin: 0;
   color: var(--tm-ink-primary);
   background: var(--tm-bg-canvas);
-  font-family: "Inter Variable", Inter, system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   line-height: 1.5;
 }
 button { cursor: pointer; }
@@ -59,7 +59,7 @@ button:disabled { cursor: not-allowed; }
 .tm-brand-mark { inline-size: 1.75rem; }
 .tm-brand-mark svg, .tm-brand-icon svg { width: 100%; height: 100%; }
 .tm-wordmark {
-  font: 700 1.375rem/1 AfterglowSans, "Inter Variable", sans-serif;
+  font: 700 1.375rem/1 AfterglowSans, system-ui, sans-serif;
   letter-spacing: -0.02em;
 }
 .tm-mobile-utility {
