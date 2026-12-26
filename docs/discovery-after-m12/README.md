@@ -1,5 +1,9 @@
 # TripMate · Khám phá sau M12
 
+[Bản chính thức ngày 26/12/2026 có nhận dạng ảnh, học theo lựa chọn và quản trị](SMART.md) · [Bản ngày 25/12/2026](PRODUCTION.md)
+
+## Bản thử trên máy
+
 Mở từ thư mục gốc trên máy phát triển đã cài công cụ M5 và Edge.
 
 ```powershell
