@@ -1,3 +1,4 @@
+import '../journey-polish.css';
 import { RegionTransfer, transferFor } from './RegionTransfer';
 import { transferIssue, type Transfer } from '@tripmate/api-contract/journey';
 import {sampleByKey,SampleTimeline} from './TripSamples';
@@ -33,7 +34,7 @@ import { useTranslate,useLanguage } from '@/lib/language';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { Activity, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, CalendarDays, UserRoundPlus, SlidersHorizontal, WifiOff, Camera, Check, ChevronDown, Images, LockKeyhole, MapPin, RotateCw, Search, NotebookPen, Plus, Share2, Wallet } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, CalendarDays, UserRoundPlus, SlidersHorizontal, WifiOff, Camera, Check, ChevronDown, ChevronRight, Clock3, Images, LockKeyhole, MapPin, RotateCw, Search, NotebookPen, Plus, Share2, Wallet } from 'lucide-react';
 import type { z } from 'zod';
 import type { expensesOverview } from '@tripmate/api-contract/journey';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
@@ -76,7 +77,7 @@ function TripHubCard({ entry, photo, clock }: { clock:Date; entry: Extract<TripE
       <div>
         <small className="tm-card-role">{t(roleLabels[entry.role])}</small>
         {active && <strong className="tm-hub-day"><span>{t('Ngày')}</span>{day}</strong>}
-        <p>{entry.trip.startDate ? formatDate(entry.trip.startDate) : ''}
+        <p>{entry.trip.startDate && <CalendarDays size={15} aria-hidden="true"/>}{entry.trip.startDate ? formatDate(entry.trip.startDate) : ''}
           {entry.trip.endDate && entry.trip.endDate !== entry.trip.startDate && ' – ' + formatDate(entry.trip.endDate)}
           {entry.trip.destination !== entry.trip.title && (entry.trip.startDate ? ' · ' : '') + entry.trip.destination}
         </p>
@@ -1109,7 +1110,7 @@ export function TodayPage() {
   const visitBusy=check.pending || undo.pending || skip.pending || arrival.pending;
   return <>{disconnected && <TripOffline/>}<Activity mode={access}><section className="tm-screen">
     <header className="tm-page-header tm-today-header"><h1>{t("Hôm nay")}</h1>
-      {plan && <time className="tm-local-time" title={plan.trip.timezone}>{now} · {t('Giờ địa phương')}</time>}
+      {plan && <time className="tm-local-time" title={plan.trip.timezone}><Clock3 size={16} aria-hidden="true"/>{now} · {t('Giờ địa phương')}</time>}
       {plan && (options.length > 1 || trips.cursor) && <div className="tm-actions">
         <ActionMenu label={`${t('Chuyến đi đang xem')} · ${stage} · ${plan.trip.title}${dayNumber ? ' · ' + t('Ngày') + ' ' + dayNumber : ''}`} trigger={<>{plan.trip.title}{dayNumber && ' · ' + t('Ngày') + ' ' + dayNumber} <ChevronDown size={16} /></>}>
           <small className="tm-today-choice">{t(haveChoice?'Đang xem chuyến bạn đã chọn.':activeTrip?'Ưu tiên chuyến đang diễn ra.':upcoming?'Ưu tiên chuyến sắp khởi hành gần nhất.':selected?.available && !selected.trip.startDate?'Ưu tiên chuyến chưa chốt ngày.':'Đang xem chuyến vừa kết thúc gần nhất.')}</small>
@@ -1313,7 +1314,7 @@ export function TodayPage() {
               <strong>{stop.title}</strong><SlotChange stop={stop}/>
             </Link>)}
           </details>}
-          <section className="tm-stack">
+          <section className="tm-stack tm-today-agenda">
             <div className="tm-section-line"><h2>{active ? t("Lịch hôm nay") : finished && !outline.length ? t("Nhìn lại hành trình") : outline.length ? (outline[0].date ? t('Lịch ngày')+' ' + formatDate(outline[0].date) : t('Ngày')+' ' + outline[0].dayIndex) : t("Lên lịch cùng nhau")}</h2>
               {(next || finished || (active && !stops.length && editable) || !plan.trip.startDate) && <Link className="tm-inline-action" to={plannerPath}>{t("Xem lịch trình")}</Link>}
             </div>
@@ -1348,10 +1349,10 @@ export function TodayPage() {
           {!finished && !['week','tomorrow','planning'].includes(focus) && plan.preparation && <Preparation plan={plan} clock={clock}/>}
           {personal.data && <TripReminders plan={plan} personal={personal.data} refresh={personal.refresh} reload={reloadPlan} />}
           <section className="tm-today-links">
-            <Link to={`/trips/${plan.trip.id}/members`}><UserRoundPlus size={18}/>{t("Bạn đồng hành")}</Link>
+            <Link to={`/trips/${plan.trip.id}/members`}><UserRoundPlus size={18}/>{t("Bạn đồng hành")}<ChevronRight size={16} aria-hidden="true"/></Link>
 
-            <Link to={`/trips/${plan.trip.id}/expenses`}><Wallet size={18}/>{spend ? t('Đã chi chung')+' · '+spend : t("Ngân sách và chi tiêu")}</Link>
-            <Link to={`/trips/${plan.trip.id}/memories`}><Images size={18}/>{checked ? t("Thêm ảnh kỷ niệm") : t("Album chuyến đi")}</Link>
+            <Link to={`/trips/${plan.trip.id}/expenses`}><Wallet size={18}/>{spend ? t('Đã chi chung')+' · '+spend : t("Ngân sách và chi tiêu")}<ChevronRight size={16} aria-hidden="true"/></Link>
+            <Link to={`/trips/${plan.trip.id}/memories`}><Images size={18}/>{checked ? t("Thêm ảnh kỷ niệm") : t("Album chuyến đi")}<ChevronRight size={16} aria-hidden="true"/></Link>
           </section>
         </aside>
       </div>}

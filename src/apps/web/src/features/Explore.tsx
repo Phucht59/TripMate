@@ -1,3 +1,4 @@
+import '../explore-polish.css';
 import { postAnchor, returnToResults } from './resultScroll';
 import { SampleCard, SampleCollection, sampleFor } from './TripSamples';
 import { editionUI } from './DiscoveryGrid';
@@ -19,7 +20,7 @@ import { hasCoordinates } from '@/lib/placeCoordinates';
 import { useTranslate } from '@/lib/language';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { useEffect,useEffectEvent,useLayoutEffect,useRef,useState } from 'react';
-import { RefreshCw,Map as MapIcon,SlidersHorizontal,MapPin,Plus,Search } from 'lucide-react';
+import { BookOpen, Compass, Images, RefreshCw,Map as MapIcon,SlidersHorizontal,MapPin,Plus,Search } from 'lucide-react';
 import { Link,useLocation,useNavigate } from 'react-router-dom';
 import type { z } from 'zod';
 import { type guideDetail } from '@tripmate/api-contract/social';
@@ -48,6 +49,7 @@ function revealFilter(row: HTMLElement, item: Element | null) {
 }
 
 const filters = ['Tất cả', 'Cẩm nang', 'Địa điểm', 'Bài viết', 'Ẩm thực', 'Thiên nhiên', 'Cà phê & Chill', 'Đi tự túc', 'Tiết kiệm', 'Văn hóa', 'Lưu trú', 'Săn mây'];
+const filterIcons = [Compass, BookOpen, MapPin, Images];
 const interests: Record<string, RegExp> = {
   'Ẩm thực': /ẩm thực|quán ăn|món ăn|ăn uống|ăn sáng|bánh căn|cao lầu|bánh cuốn/iu, 'Cà phê & Chill': /cà phê|cafe|café/iu,
   'Đi tự túc': /tự túc|đi bộ/iu, 'Tiết kiệm': /tiết kiệm|miễn phí/iu, 'Lưu trú': /lưu trú|khách sạn|homestay/iu, 'Săn mây': /săn mây/iu,
@@ -441,7 +443,7 @@ export function ExplorePage() {
       {state?.withdrawn && <p role="status">{t("Đã thu hồi hướng dẫn.")}</p>}
       <div className="tm-explore-search">
         <label className="tm-search-field"><Search size={20} aria-hidden="true" />
-          <input type="search" spellCheck={false} aria-label={t("Tìm kiếm trên TripMate")} placeholder={filter === 'Bài viết' ? t("Tìm trong bài viết…") : filter === 'Cẩm nang' ? t("Tìm cẩm nang…") : filter === 'Tất cả' ? t(wide && !mapOpen?'Tìm điểm đến, món ăn, trải nghiệm':'Tìm nơi, món ăn…') : t("Tìm địa điểm…")} maxLength={100}
+          <input type="search" spellCheck={false} aria-label={t("Tìm kiếm trên TripMate")} placeholder={!wide ? t("Tìm…") : filter === 'Bài viết' ? t("Tìm trong bài viết…") : filter === 'Cẩm nang' ? t("Tìm cẩm nang…") : filter === 'Tất cả' ? t(!mapOpen?'Tìm điểm đến, món ăn, trải nghiệm':'Tìm nơi, món ăn…') : t("Tìm địa điểm…")} maxLength={100}
             enterKeyHint="search" autoComplete="off" onFocus={()=>setTyping(true)}
             onBlur={event=>{if(!event.relatedTarget?.closest('.tm-search-ideas'))setTyping(false)}}
             onKeyDown={event=>{
@@ -493,12 +495,15 @@ export function ExplorePage() {
         <div className="tm-filter-line">
         <div ref={filtersRow} className="tm-actions tm-explore-filters" role="group"
           onFocus={event => revealFilter(event.currentTarget, event.target)} aria-label={t("Loại nội dung")}>
-          {filters.slice(0,4).map(name=><button key={name} type="button" className="tm-chip" aria-pressed={filter===name}
+          {filters.slice(0,4).map((name,index)=>{
+            const FilterIcon=filterIcons[index];
+            return <button key={name} type="button" className="tm-chip" aria-pressed={filter===name}
             onClick={event=>{
               if(filtersRow.current)revealFilter(filtersRow.current,event.currentTarget);
               const next=filter===name?'Tất cả':name;
               changeFilter({filter:next,guideBudget:next==='Cẩm nang'?budget:0});
-            }}><span className="tm-selection" aria-hidden="true"/>{t(name)}</button>)}
+            }}><span className="tm-selection" aria-hidden="true"/><FilterIcon className="tm-filter-symbol" size={17} aria-hidden="true"/>{t(name)}</button>;
+          })}
         </div>
         {dynamic && !feedTopic && !hidden && !choicesBlocked && <button className="tm-refresh-order" type="button"
           aria-label={t(stream.loading?'Đang tải…':'Làm mới gợi ý')} title={t('Làm mới gợi ý')}

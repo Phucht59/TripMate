@@ -1,0 +1,283 @@
+/* A trip cover and the day's stop share one photographic hierarchy.
+   Keep controls on a solid surface even against a very bright landscape. */
+.tm-main :is(.tm-trips-home,.tm-today-content) {
+  --logbook-edge:color-mix(in srgb,var(--tm-line) 68%,transparent);
+  --logbook-shadow:0 2px 4px #10242d04,0 8px 24px #10242d08;
+  --logbook-gutter:clamp(14px,1.8vw,26px);
+}
+.tm-shell .tm-main .tm-trips-home>.tm-page-header,
+.tm-shell .tm-main .tm-page-header.tm-today-header {
+  background:var(--tm-paper);
+  border-bottom-color:transparent;
+  box-shadow:none;
+}
+.tm-shell .tm-main .tm-trips-home>.tm-page-header {
+  width:100%;
+  max-inline-size:1360px;
+  margin-inline:auto;
+}
+.tm-main .tm-trips-home>.tm-page-header h1,
+.tm-main .tm-page-header.tm-today-header h1 {
+  color:var(--tm-ink-primary);
+  font-size:clamp(1.55rem,2.3vw,2.125rem);
+  font-weight:730;
+  letter-spacing:-.04em;
+  line-height:1.2;
+}
+.tm-main .tm-page-header.tm-today-header .tm-local-time {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  line-height:1.4;
+}
+.tm-main .tm-trips-home>.tm-page-header .tm-primary {border-radius:50px;padding-inline:17px}
+.tm-main .tm-trips-home .tm-trip-group>h2,
+.tm-main .tm-today-content .tm-today-agenda h2 {
+  font-size:clamp(1.16rem,1.5vw,1.42rem);
+  letter-spacing:-.026em;
+  font-weight:680;
+}
+.tm-main .tm-trips-home .tm-trip-group>h2 span {
+  background:var(--tm-mist);
+  color:var(--tm-ink-secondary);
+  min-width:1.55rem;
+  text-align:center;
+}
+.tm-main .tm-trips-home .tm-trip-group[data-phase=active]>h2 span {
+  background:var(--tm-accent-soft);
+  color:var(--tm-accent-ink);
+}
+.tm-main .tm-trips-home .tm-trip-hub-grid {gap:clamp(16px,1.5vw,22px)}
+.tm-main .tm-trips-home .tm-trip-hub-grid .tm-trip-preview {
+  background:var(--tm-surface-base);
+  border:1px solid var(--logbook-edge);
+  border-radius:22px;
+  box-shadow:var(--logbook-shadow);
+}
+.tm-main .tm-trips-home .tm-trip-preview .tm-primary p svg {
+  display:inline;
+  vertical-align:-.16em;
+  margin-inline-end:.4em;
+}
+.tm-main .tm-trips-home .tm-trip-preview[data-featured=true] a.tm-primary {
+  min-height:clamp(14rem,21vw,18rem);
+  isolation:isolate;
+}
+.tm-main .tm-trips-home .tm-trip-preview[data-featured=true] .tm-primary>div {
+  grid-template-columns:minmax(0,1fr);
+  gap:5px;
+  padding:5.25rem var(--logbook-gutter) 1.15rem;
+  background:linear-gradient(transparent,#061820a8 4.85rem,#061820e3);
+}
+.tm-main .tm-trips-home .tm-trip-preview[data-featured=true] .tm-primary h3 {
+  font-size:clamp(1.45rem,2.3vw,1.95rem);
+  line-height:1.19;
+  text-wrap:balance;
+  letter-spacing:-.035em;
+}
+.tm-main .tm-trips-home .tm-trip-preview[data-featured=true] .tm-card-role {
+  inset:14px auto auto 14px;
+  max-width:calc(100% - 6.25rem);
+  background:#061820be;
+  padding:6px 11px;
+}
+.tm-main .tm-trips-home .tm-trip-preview[data-featured=true] .tm-hub-day {
+  top:14px;
+  right:14px;
+  padding:0 0 6px;
+  flex-direction:column;
+  gap:4px;
+  font-size:1.2rem;
+  min-width:3.1rem;
+  border-radius:12px;
+  color:#19232a;
+  background:#fffcf8;
+  box-shadow:0 3px 10px #05161c26;
+}
+.tm-main .tm-trips-home .tm-trip-preview[data-featured=true] .tm-primary .tm-hub-day span {
+  background:#b43814;
+  padding:5px 8px;
+  color:white;
+  border-radius:12px 12px 0 0;
+  text-align:center;
+  align-self:stretch;
+  line-height:1.15;
+}
+.tm-main .tm-trips-home .tm-trip-preview[data-featured=true] .tm-primary div>span {
+  color:white;
+  font-weight:570;
+  gap:8px;
+}
+.tm-main .tm-trips-home .tm-trip-hub-card>.tm-hub-tools {padding:10px;gap:3px}
+.tm-main .tm-trips-home .tm-hub-tools>a {
+  min-width:0;
+  flex-wrap:wrap;
+  overflow-wrap:anywhere;
+  font-weight:570;
+  border-radius:12px;
+}
+.tm-main .tm-trips-home .tm-trip-preview .tm-hub-wallet {
+  padding-block:12px;
+  border-color:var(--logbook-edge);
+  font-size:.82rem;
+  font-variant-numeric:tabular-nums;
+}
+.tm-main .tm-trips-home .tm-trip-preview .tm-hub-wallet span {
+  color:var(--tm-ink-secondary);
+  font-size:inherit;
+  font-weight:500;
+}
+.tm-main .tm-trips-home .tm-trip-preview .tm-hub-wallet strong {font-size:.96rem}
+.tm-main .tm-trips-home .tm-trip-preview .tm-hub-wallet>svg:last-child {color:var(--tm-ink-secondary)}
+.tm-main .tm-trips-home .tm-trip-preview:not([data-featured=true]) .tm-primary img {
+  width:clamp(5.3rem,31%,9rem);
+  min-height:6.25rem;
+  border-radius:15px;
+}
+.tm-main .tm-trips-home .tm-trip-preview:not([data-featured=true]) .tm-primary>div {min-width:0}
+.tm-main .tm-trips-home .tm-trip-preview:not([data-featured=true]) .tm-primary h3 {
+  margin-block:5px;
+  line-height:1.28;
+}
+.tm-main .tm-trips-home .tm-trip-preview:not([data-featured=true]) .tm-hub-wallet {margin-top:10px;padding:10px 4px 0}
+
+.tm-main .tm-today-content .tm-today-layout {gap:clamp(18px,2.35vw,36px)}
+.tm-main .tm-today-content .tm-today-layout>.tm-stack {min-width:0}
+.tm-main .tm-today-content .tm-on-route:has(.tm-today-landscape),
+.tm-main .tm-today-content article.tm-today-hero {
+  border-radius:23px;
+  box-shadow:var(--logbook-shadow);
+}
+/* End the photo and its scrim inside the opaque action row so neither
+   layer shows through the antialiased bottom corners. */
+.tm-main .tm-today-content .tm-on-route:has(.tm-today-landscape) {background:var(--tm-surface-base)}
+.tm-main .tm-today-content .tm-on-route .tm-today-landscape {height:calc(100% - 36px)}
+.tm-main .tm-today-content .tm-on-route:has(.tm-today-landscape) .tm-next-stop {
+  position:relative;
+  gap:9px;
+  padding:clamp(6.3rem,10vw,9rem) var(--logbook-gutter) 0;
+  background:linear-gradient(transparent,#04172213 1.2rem,#041722b7 clamp(6.3rem,10vw,9rem),#041722f5) top/100% calc(100% - 36px) no-repeat;
+}
+.tm-main .tm-today-content .tm-on-route:has(.tm-today-landscape) .tm-next-description a {
+  position:absolute;
+  right:14px;
+  top:14px;
+  background:#061b26b8;
+  color:white;
+  border-color:#ffffff45;
+}
+.tm-main .tm-today-content .tm-on-route:has(.tm-today-landscape) .tm-next-description .tm-photo-eyebrow {
+  color:#fff;
+  font-weight:620;
+  text-shadow:none;
+  line-height:1.4;
+}
+.tm-main .tm-today-content .tm-on-route:has(.tm-today-landscape) .tm-photo-eyebrow::before {
+  content:"";
+  display:inline-block;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#ff9360;
+  margin-inline:2px 9px;
+  box-shadow:0 0 0 3px #ff9e6d38;
+  vertical-align:.07em;
+}
+.tm-main .tm-today-content .tm-on-route .tm-next-description h2 {
+  font-size:clamp(1.5rem,2.7vw,2.5rem);
+  max-width:32ch;
+  line-height:1.18;
+  letter-spacing:-.035em;
+  margin:6px 0;
+}
+.tm-main .tm-today-content .tm-on-route:has(.tm-today-landscape) .tm-day-progress {
+  margin-block:0 7px;
+  gap:5px;
+}
+.tm-main .tm-today-content .tm-on-route:has(.tm-today-landscape) .tm-next-stop>.tm-actions {
+  margin:0 calc(-1 * var(--logbook-gutter));
+  padding:12px var(--logbook-gutter);
+  background:var(--tm-surface-base);
+  color:var(--tm-ink-primary);
+  gap:8px;
+}
+.tm-main .tm-today-content .tm-on-route:has(.tm-today-landscape) .tm-next-stop .tm-actions .tm-button {
+  background:var(--tm-mist);
+  color:var(--tm-ink-primary);
+  border:0;
+  min-height:46px;
+  border-radius:14px;
+  padding-inline:clamp(8px,1.2vw,18px);
+}
+.tm-main .tm-today-content .tm-on-route:has(.tm-today-landscape) .tm-next-stop .tm-actions .tm-primary {
+  color:var(--tm-surface-base);
+  background:var(--tm-ink-primary);
+}
+.tm-main .tm-today-content .tm-today-shortcuts:empty {display:none}
+.tm-main .tm-today-content .tm-today-shortcuts :is(button.tm-inline-action,.tm-capture label) {
+  background:var(--tm-surface-base);
+  border:1px solid var(--logbook-edge);
+  color:var(--tm-ink-primary);
+  border-radius:16px;
+}
+.tm-main .tm-today-content .tm-today-shortcuts svg {color:var(--tm-accent-ink)}
+.tm-main .tm-today-content .tm-today-agenda {gap:10px}
+.tm-main .tm-today-content .tm-today-agenda .tm-today-timeline {margin-block:3px}
+.tm-main .tm-today-content .tm-today-rail {
+  margin-block-start:0;
+  border:1px solid var(--logbook-edge);
+  background:var(--tm-surface-base);
+  border-radius:22px;
+  padding:8px var(--logbook-gutter);
+  box-shadow:var(--logbook-shadow);
+  gap:8px;
+  align-self:start;
+}
+.tm-main .tm-today-content .tm-today-rail>section {border-color:var(--logbook-edge)}
+.tm-main .tm-today-content .tm-today-rail>section:first-child {border-top:0}
+.tm-main .tm-today-content .tm-today-rail .tm-today-links {padding-block:0}
+.tm-main .tm-today-content .tm-today-rail .tm-today-links a {
+  min-height:55px;
+  color:var(--tm-ink-primary);
+  font-weight:540;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+.tm-main .tm-today-content .tm-today-rail .tm-today-links a:last-child {border-bottom:0}
+.tm-main .tm-today-rail .tm-today-links svg:first-child {
+  background:var(--tm-accent-soft);
+  width:34px;
+  height:34px;
+  padding:8px;
+  flex:none;
+  border-radius:11px;
+}
+.tm-main .tm-today-rail .tm-today-links svg:last-child {color:var(--tm-ink-secondary);margin-inline-start:auto;flex:none}
+/* The photo link is positioned against the full cover, including during a
+   stop change. A transform on its text parent would move that origin. */
+@media(prefers-reduced-motion:no-preference) {
+  .tm-main .tm-today-content .tm-on-route:has(.tm-today-landscape) .tm-next-description {
+    animation:tm-cover-fade .18s ease-out;
+  }
+  @keyframes tm-cover-fade {from {opacity:.65}}
+}
+@media(max-width:26rem) {
+  .tm-main .tm-trips-home .tm-hub-tools>a {flex-direction:column;gap:5px;padding-block:7px}
+  .tm-main .tm-trips-home .tm-trip-preview:not([data-featured=true]) .tm-primary {gap:12px}
+  .tm-main .tm-today-content .tm-on-route:has(.tm-today-landscape) .tm-next-stop>.tm-actions {padding:10px;gap:5px}
+}
+@media(max-width:22rem) {
+  .tm-main .tm-page-header.tm-today-header .tm-local-time svg {display:none}
+  .tm-main .tm-today-content .tm-on-route:has(.tm-today-landscape) .tm-next-stop .tm-actions .tm-button {
+    padding-inline:6px;
+    font-size:.82rem;
+  }
+}
+@media(hover:hover) and (pointer:fine) {
+  .tm-main .tm-trips-home .tm-trip-preview .tm-hub-tools>a:hover {background:var(--tm-mist)}
+  .tm-main .tm-today-content .tm-today-rail .tm-today-links a:hover {color:var(--tm-accent-ink)}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .tm-main .tm-trips-home .tm-trip-preview[data-featured=true] .tm-primary img {transition:transform .45s cubic-bezier(.2,.7,.3,1)}
+  .tm-main .tm-trips-home .tm-trip-preview[data-featured=true] .tm-primary:hover img {transform:scale(1.024)}
+}

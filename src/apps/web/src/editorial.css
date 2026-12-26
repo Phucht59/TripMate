@@ -904,7 +904,9 @@
   .tm-main .tm-screen:has(.tm-community-header) {max-width:calc(752px + 8vw)}
 }
 .tm-post-meta .tm-byline-region {color:var(--tm-accent-ink);overflow-wrap:anywhere;font-weight:var(--tm-weight-medium)}
-.tm-post-meta :is(.tm-byline-region,.tm-byline-place)+time:before {content:'·';margin-inline-end:6px}
+.tm-post-meta .tm-post-when {display:inline-flex;align-items:center;gap:6px;min-width:0}
+.tm-post-meta .tm-post-when>[role=img] {display:inline-flex;flex-shrink:0}
+.tm-post-meta .tm-post-when time {min-width:0;overflow-wrap:anywhere}
 .tm-main .tm-community .tm-feed .tm-post .tm-post-body {line-height:1.53}
 .tm-main .tm-profile-heading .tm-profile-identity p {margin:3px 0 0;font-size:var(--tm-type-label)}
 .tm-main .tm-profile-feature>span>small {display:flex;align-items:center;gap:5px;line-height:var(--tm-leading-meta)}

@@ -1906,6 +1906,7 @@ export const english: Readonly<Record<string, string>> = {
   "Tìm trong bài viết…": "Search posts…",
   "Tìm cẩm nang…": "Search guides…",
   "Tìm kiếm…": "Search…",
+  "Tìm…": "Search…",
   "Tìm địa điểm…": "Search places…",
   "Điểm đến": "Destination",
   "Mọi điểm đến": "All destinations",

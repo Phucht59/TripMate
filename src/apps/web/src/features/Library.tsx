@@ -1,3 +1,4 @@
+import '../saved-polish.css';
 import './profileCover.css';
 import {SavedPlan} from './SavedPlan';
 import {savedGroups} from '@/lib/savedRoute';
@@ -16,7 +17,7 @@ import { ReadingPosition } from './ReadingPosition';
 import { useTranslate } from '@/lib/language';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Share2, ArrowLeft, ChevronRight, Pin, Images, MapPin, BookOpen, PenLine, Settings, Camera, Coffee, Footprints, Landmark, Plane, TreePine, Umbrella, Utensils, Bookmark, Check, Ellipsis, FolderPlus, LockKeyhole, Pencil, Search } from 'lucide-react';
+import { Share2, ArrowLeft, ChevronRight, Pin, Images, MapPin, BookOpen, PenLine, Settings, Camera, Coffee, Footprints, Landmark, Plane, TreePine, Umbrella, Utensils, Bookmark, Check, Ellipsis, Folder, FolderPlus, LockKeyhole, Pencil, Search } from 'lucide-react';
 import type { z } from 'zod';
 import { handle as profileHandle, travelTastes, type account, type guideDetail, type profile, type savedCollection, type savedItem } from '@tripmate/api-contract/social';
 import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
@@ -155,14 +156,16 @@ function SavedPreview({ row, places, selecting, checked, limitReached, change, d
   const alt = summary?.photo ? describePhoto(summary.author.displayName, 0, summary.photo.count, t,
     summary.photo.description, summary.photo.location) : post.data ? photoLabel(post.data, 0, t) : '';
   const publicPhoto = summary?.photo?.publicPost ?? (post.data?.visibility === 'public' && !post.data.groupId);
+  const KindIcon = row.kind === 'guide' ? BookOpen : row.kind === 'post' ? PenLine : MapPin;
   const preview = <>{media && visible
     ? <PrivatePhoto path={`/v1/posts/${row.id}/media/${media}`} alt={alt}
         key={direct ? 'fresh' : 'listed'} publicPost={!direct && publicPhoto}
         onFreshRead={direct ? () => setConfirmed(media) : undefined}
         onDenied={() => denyPhoto(row.id)} />
     : cover ? <SavedCover src={cover} /> : <Bookmark aria-hidden="true" />}
-    <div data-photo-caption={cover || media ? true : undefined}>
-    <strong>{row.title}</strong><small>{t(savedLabels[row.kind], 1)}{source && ' · ' + source}</small>
+    <div className="tm-saved-caption">
+      <strong>{row.title}</strong>
+      <small><KindIcon size={14} aria-hidden="true"/><span>{t(savedLabels[row.kind], 1)}{source && ' · ' + source}</span></small>
   </div></>;
   if (selecting && row.kind === 'place') return <label className="tm-saved-image-card tm-saved-check">
     <input type="checkbox" aria-label={row.title} checked={checked} disabled={limitReached && !checked} onChange={event => change(event.target.checked)} />
@@ -365,7 +368,7 @@ export function SavedPage() {
   useEffect(() => {
     if (searching && !entries.more.pending) void entries.more.run(undefined);
   }, [searching, entries.more]);
-  const groups = [{ id: 'default', title: 'Chưa phân loại' }, ...collections.items];
+  const groups = [{ id: 'default', title: t('Chưa phân loại') }, ...collections.items];
   const photos = places.data?.items ?? [];
   const [planning,plan] = useState<string>();
   const selectedPlace = planning && byId.get(planning);
@@ -383,27 +386,18 @@ export function SavedPage() {
   const currentCollection=collections.items.find(group=>group.id===collectionId);
   const collectionAction=renaming?t('Đổi tên bộ sưu tập'):t('Tạo bộ sưu tập');
   const root = useLibraryFocus(true, Boolean(entries.data || entries.error));
-  return <section ref={root} className="tm-screen">
+  return <section ref={root} className="tm-screen tm-library">
     <header className="tm-page-header tm-actions tm-page-with-actions">
       <h1>{t("Đã lưu")}</h1>
       <div className="tm-actions">
-        {!selecting && <button className="tm-button" type="button" onClick={() => {rename(undefined);setTitle('');setOperationId(operationKey());setCollection(true);}}><FolderPlus size={17} /> {t("Tạo bộ sưu tập")}</button>}
-        <button className="tm-button" type="button" aria-pressed={selecting} onClick={choose}>{selecting ? t("Hủy") : t("Chọn điểm dừng")}</button>
+        {!selecting && <button className="tm-button tm-collection-create" type="button" aria-label={t('Tạo bộ sưu tập')} title={t('Tạo bộ sưu tập')} onClick={() => {rename(undefined);setTitle('');setOperationId(operationKey());setCollection(true);}}><FolderPlus size={19} aria-hidden="true"/><span>{t("Tạo bộ sưu tập")}</span></button>}
+        <button className="tm-button tm-choose-stops" type="button" aria-pressed={selecting} onClick={choose}>{!selecting && <MapPin size={17} aria-hidden="true"/>}{selecting ? t("Hủy") : t("Chọn điểm dừng")}</button>
       </div>
     </header>
     <div className="tm-screen-body tm-stack tm-saved-body">
-      {!collectionId && !selecting && <PersonalIdeas/>}
-      <div className="tm-stack tm-saved-catalog">
-      <div className="tm-library-tools">
-        <label className="tm-search-field"><Search size={18} /><input type="search" value={query} onChange={event => search(event.target.value)}
-          aria-label={t("Tìm trong Đã lưu")} placeholder={selecting ? t("Tìm địa điểm đã lưu…") : t("Tìm trong Đã lưu…")} /></label>
-        {!selecting && <div className="tm-actions" role="group" aria-label={t("Loại nội dung đã lưu")}>
-          {([['', 'Tất cả'], ...Object.entries(savedLabels)] as [typeof kind, string][]).map(([value, label]) =>
-            <button key={value} type="button" className="tm-chip" aria-pressed={kind === value} onClick={() => setKind(value)}>{t(label)}</button>)}
-        </div>}
-      </div>
-      {!selecting && <section className="tm-stack">
-        <div className="tm-actions tm-page-with-actions"><h2 className="tm-saved-heading"><LockKeyhole size={16}/>{t("Bộ sưu tập của tôi")}</h2>
+      {!selecting && <section className="tm-stack tm-album-index">
+        {!collectionId && <PersonalIdeas/>}
+        <div className="tm-actions tm-page-with-actions"><h2 className="tm-saved-heading">{t("Bộ sưu tập của tôi")}</h2>
           <Link className="tm-inline-action" to={collectionId ? '/saved' : '/saved/default'}>
             {collectionId ? t("Tất cả bộ sưu tập") : t("Chưa phân loại")}
           </Link></div>
@@ -420,17 +414,27 @@ export function SavedPage() {
             const size = items.filter(row => row.collectionId === group.id).length;
             return <Link className="tm-saved-collection-card" aria-current={collectionId === group.id ? 'page' : undefined}
               key={group.id} to={'/saved/' + group.id}>
-              {photo ? <SavedCover src={photo} /> : <Bookmark aria-hidden="true" />}
-              <div><strong>{group.title}</strong>
+              {photo ? <SavedCover src={photo} /> : <Images aria-hidden="true" />}
+              <div><strong title={group.title}>{group.title}</strong>
                 {(!collectionId || collectionId === group.id) && entries.data && (!entries.cursor || size > 0) && <small>{size}{entries.cursor ? '+' : ''} {t("mục")}</small>}</div>
             </Link>;
           })}
         </nav>
         <MoreResults page={collections} />
       </section>}
+      <div className="tm-stack tm-saved-catalog">
+      <div className="tm-library-tools">
+        <label className="tm-search-field"><Search size={18} /><input type="search" value={query} onChange={event => search(event.target.value)}
+          aria-label={t("Tìm trong Đã lưu")} placeholder={selecting ? t("Tìm địa điểm đã lưu…") : t("Tìm trong Đã lưu…")} /></label>
+        {!selecting && <div className="tm-actions" role="group" aria-label={t("Loại nội dung đã lưu")}>
+          {([['', 'Tất cả'], ...Object.entries(savedLabels)] as [typeof kind, string][]).map(([value, label]) =>
+            <button key={value} type="button" className="tm-chip" aria-pressed={kind === value} onClick={() => setKind(value)}>{t(label)}</button>)}
+        </div>}
+      </div>
       {groupsToPlan.slice(0,2).map(group=><SavedPlan key={group.ids[0]} group={group} origin="saved"
         onPreview={()=>update('savedView',{key:entryKey,query,kind,depth:entries.depth,scrollTop:window.scrollY,selecting:true})}/>)}
-      <h2>{selecting ? t("Chọn địa điểm cho chuyến đi") : t("Mục đã lưu")}</h2>
+      <h2 className="tm-saved-title">{selecting ? t("Chọn địa điểm cho chuyến đi") :
+        currentCollection?.title ?? (collectionId === 'default' ? t('Chưa phân loại') : t("Mục đã lưu"))}</h2>
       {selecting && <small className="tm-muted">{t("Bước tiếp theo cho bạn xem lại thứ tự, tạo chuyến mới hoặc chọn chuyến có sẵn.")}</small>}
       <Message loading={entries.loading} error={entries.error} retry={entries.refresh} />
       <Message error={places.error} retry={places.refresh} />
@@ -466,10 +470,13 @@ export function SavedPage() {
             </button>}
           {!selecting && <ActionMenu className="tm-saved-item-menu" label={t('Thao tác với')+' ' + (row.available ? row.title : t(savedLabels[row.kind]))}
             trigger={<Ellipsis size={19} />}>
+            {row.available && groups.length > 0 && <small>{t("Chuyển vào")}</small>}
             {row.available && groups.map(group => <button key={group.id} type="button"
+              aria-label={t('Chuyển vào')+' '+group.title} data-current={row.collectionId === group.id}
               disabled={busy(row) || row.collectionId === group.id} onClick={async () => {
                 await change.run({ row, destination: group.id });
-              }}>{t("Chuyển vào")} {group.title}</button>)}
+              }}>{row.collectionId === group.id ? <Check aria-hidden="true" size={17}/> : <Folder aria-hidden="true" size={17}/>}
+              <span>{group.title}</span></button>)}
             <button type="button" disabled={busy(row)} onClick={async () => {
               await change.run({ row });
             }}><Bookmark size={16} /> {t("Bỏ lưu")}</button>

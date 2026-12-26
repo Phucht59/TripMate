@@ -1,0 +1,1074 @@
+{
+  "suite": "design",
+  "base": "3d14573998f8da62980330ac095dfd2692d613a5",
+  "date": "2026-12-26T19:23:14.768Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "name": "feed-390-dark",
+      "icons": {
+        "post": 0,
+        "create": 0,
+        "dock": 0.01,
+        "camera": 0
+      },
+      "contrast": 9.54,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          13,
+          135
+        ],
+        [
+          151,
+          138
+        ],
+        [
+          291,
+          86
+        ]
+      ],
+      "overflow": 0,
+      "top": 228,
+      "width": 370,
+      "theme": "dark",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "feed-390-light",
+      "icons": {
+        "post": 0,
+        "create": 0,
+        "dock": 0.01,
+        "camera": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          13,
+          135
+        ],
+        [
+          151,
+          138
+        ],
+        [
+          291,
+          86
+        ]
+      ],
+      "overflow": 0,
+      "top": 228,
+      "width": 370,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "feed-1440-dark",
+      "icons": {
+        "post": 0,
+        "create": 0,
+        "camera": 0
+      },
+      "contrast": 9.54,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          365,
+          125
+        ],
+        [
+          493,
+          128
+        ],
+        [
+          624,
+          75
+        ]
+      ],
+      "overflow": 0,
+      "top": 266,
+      "width": 692,
+      "theme": "dark",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "feed-1440-light",
+      "icons": {
+        "post": 0,
+        "create": 0,
+        "camera": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          365,
+          125
+        ],
+        [
+          493,
+          128
+        ],
+        [
+          624,
+          75
+        ]
+      ],
+      "overflow": 0,
+      "top": 266,
+      "width": 692,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "feed-320-light",
+      "icons": {
+        "post": 0,
+        "create": 0,
+        "dock": 0.01,
+        "camera": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          11,
+          111
+        ],
+        [
+          125,
+          113
+        ],
+        [
+          242,
+          67
+        ]
+      ],
+      "overflow": 0,
+      "top": 228,
+      "width": 304,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "feed-768-light",
+      "icons": {
+        "post": 0,
+        "create": 0,
+        "dock": 0,
+        "camera": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          195,
+          125
+        ],
+        [
+          323,
+          128
+        ],
+        [
+          453,
+          75
+        ]
+      ],
+      "overflow": 0,
+      "top": 240,
+      "width": 699,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "feed-1024-light",
+      "icons": {
+        "post": 0,
+        "create": 0,
+        "camera": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          197,
+          125
+        ],
+        [
+          325,
+          128
+        ],
+        [
+          455,
+          75
+        ]
+      ],
+      "overflow": 0,
+      "top": 266,
+      "width": 710,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "feed-1528-light",
+      "icons": {
+        "post": 0,
+        "create": 0,
+        "camera": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          411,
+          125
+        ],
+        [
+          539,
+          128
+        ],
+        [
+          669,
+          75
+        ]
+      ],
+      "overflow": 0,
+      "top": 266,
+      "width": 692,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "following-390-dark",
+      "icons": {
+        "create": 0,
+        "dock": 0.01,
+        "camera": 0
+      },
+      "contrast": 9.54,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          13,
+          135
+        ],
+        [
+          151,
+          138
+        ],
+        [
+          291,
+          86
+        ]
+      ],
+      "overflow": 0,
+      "top": 363,
+      "width": 338,
+      "theme": "dark",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "following-390-light",
+      "icons": {
+        "create": 0,
+        "dock": 0.01,
+        "camera": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          13,
+          135
+        ],
+        [
+          151,
+          138
+        ],
+        [
+          291,
+          86
+        ]
+      ],
+      "overflow": 0,
+      "top": 363,
+      "width": 338,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "following-1440-dark",
+      "icons": {
+        "create": 0,
+        "camera": 0
+      },
+      "contrast": 9.54,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          365,
+          125
+        ],
+        [
+          493,
+          128
+        ],
+        [
+          624,
+          75
+        ]
+      ],
+      "overflow": 0,
+      "top": 412,
+      "width": 646,
+      "theme": "dark",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "following-1440-light",
+      "icons": {
+        "create": 0,
+        "camera": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          365,
+          125
+        ],
+        [
+          493,
+          128
+        ],
+        [
+          624,
+          75
+        ]
+      ],
+      "overflow": 0,
+      "top": 412,
+      "width": 646,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "following-320-light",
+      "icons": {
+        "create": 0,
+        "dock": 0.01,
+        "camera": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          11,
+          111
+        ],
+        [
+          125,
+          113
+        ],
+        [
+          242,
+          67
+        ]
+      ],
+      "overflow": 0,
+      "top": 360,
+      "width": 278,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "following-768-light",
+      "icons": {
+        "create": 0,
+        "dock": 0,
+        "camera": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          195,
+          125
+        ],
+        [
+          323,
+          128
+        ],
+        [
+          453,
+          75
+        ]
+      ],
+      "overflow": 0,
+      "top": 379,
+      "width": 666,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "following-1024-light",
+      "icons": {
+        "create": 0,
+        "camera": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          197,
+          125
+        ],
+        [
+          325,
+          128
+        ],
+        [
+          455,
+          75
+        ]
+      ],
+      "overflow": 0,
+      "top": 410,
+      "width": 667,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "following-1528-light",
+      "icons": {
+        "create": 0,
+        "camera": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [
+        [
+          411,
+          125
+        ],
+        [
+          539,
+          128
+        ],
+        [
+          669,
+          75
+        ]
+      ],
+      "overflow": 0,
+      "top": 412,
+      "width": 646,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "trips-390-dark",
+      "icons": {
+        "create": 0,
+        "dock": 0.01
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 244,
+      "width": 366,
+      "theme": "dark",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "trips-390-light",
+      "icons": {
+        "create": 0,
+        "dock": 0.01
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 244,
+      "width": 366,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "trips-1440-dark",
+      "icons": {
+        "create": 0
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 276,
+      "width": 648,
+      "theme": "dark",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "trips-1440-light",
+      "icons": {
+        "create": 0
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 276,
+      "width": 648,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "trips-320-light",
+      "icons": {
+        "create": 0,
+        "dock": 0.01
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 244,
+      "width": 296,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "trips-768-light",
+      "icons": {
+        "create": 0,
+        "dock": 0
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 255,
+      "width": 356,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "trips-1024-light",
+      "icons": {
+        "create": 0
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 272,
+      "width": 485,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "trips-1528-light",
+      "icons": {
+        "create": 0
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 277,
+      "width": 646,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "today-390-dark",
+      "icons": {
+        "create": 0,
+        "dock": 0.01
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 1100,
+      "width": 366,
+      "theme": "dark",
+      "below": true,
+      "broken": 0
+    },
+    {
+      "name": "today-390-light",
+      "icons": {
+        "create": 0,
+        "dock": 0.01
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 1100,
+      "width": 366,
+      "theme": "light",
+      "below": true,
+      "broken": 0
+    },
+    {
+      "name": "today-1440-dark",
+      "icons": {
+        "create": 0
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 171,
+      "width": 445,
+      "theme": "dark",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "today-1440-light",
+      "icons": {
+        "create": 0
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 171,
+      "width": 445,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "today-320-light",
+      "icons": {
+        "create": 0,
+        "dock": 0.01
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 1114,
+      "width": 296,
+      "theme": "light",
+      "below": true,
+      "broken": 0
+    },
+    {
+      "name": "today-768-light",
+      "icons": {
+        "create": 0,
+        "dock": 0
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 1101,
+      "width": 737,
+      "theme": "light",
+      "below": true,
+      "broken": 0
+    },
+    {
+      "name": "today-1024-light",
+      "icons": {
+        "create": 0
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 171,
+      "width": 330,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "today-1528-light",
+      "icons": {
+        "create": 0
+      },
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 171,
+      "width": 472,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "explore-390-dark",
+      "icons": {
+        "create": 0,
+        "dock": 0.01
+      },
+      "contrast": 6.85,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 174,
+      "width": 358,
+      "theme": "dark",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "explore-390-light",
+      "icons": {
+        "create": 0,
+        "dock": 0.01
+      },
+      "contrast": 5.83,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 174,
+      "width": 358,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "explore-1440-dark",
+      "icons": {
+        "create": 0
+      },
+      "contrast": 6.85,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 221,
+      "width": 528,
+      "theme": "dark",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "explore-1440-light",
+      "icons": {
+        "create": 0
+      },
+      "contrast": 5.83,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 221,
+      "width": 528,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "explore-320-light",
+      "icons": {
+        "create": 0,
+        "dock": 0.01
+      },
+      "contrast": 5.83,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 174,
+      "width": 288,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "explore-768-light",
+      "icons": {
+        "create": 0,
+        "dock": 0
+      },
+      "contrast": 5.83,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 189,
+      "width": 486,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "explore-1024-light",
+      "icons": {
+        "create": 0
+      },
+      "contrast": 5.83,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 221,
+      "width": 473,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "explore-1528-light",
+      "icons": {
+        "create": 0
+      },
+      "contrast": 5.83,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 221,
+      "width": 560,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "saved-390-dark",
+      "icons": {
+        "saved": 0,
+        "create": 0,
+        "dock": 0.01
+      },
+      "contrast": 9.54,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 487,
+      "width": 175,
+      "theme": "dark",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "saved-390-light",
+      "icons": {
+        "saved": 0,
+        "create": 0,
+        "dock": 0.01
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 487,
+      "width": 175,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "saved-1440-dark",
+      "icons": {
+        "saved": 0,
+        "create": 0
+      },
+      "contrast": 9.54,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 267,
+      "width": 311,
+      "theme": "dark",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "saved-1440-light",
+      "icons": {
+        "saved": 0,
+        "create": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 267,
+      "width": 311,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "saved-320-light",
+      "icons": {
+        "saved": 0,
+        "create": 0,
+        "dock": 0.01
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 487,
+      "width": 140,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "saved-768-light",
+      "icons": {
+        "saved": 0,
+        "create": 0,
+        "dock": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 430,
+      "width": 350,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "saved-1024-light",
+      "icons": {
+        "saved": 0,
+        "create": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 250,
+      "width": 310,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "name": "saved-1528-light",
+      "icons": {
+        "saved": 0,
+        "create": 0
+      },
+      "contrast": 16.02,
+      "clippedAlbum": false,
+      "tabs": [],
+      "overflow": 0,
+      "top": 268,
+      "width": 332,
+      "theme": "light",
+      "below": false,
+      "broken": 0
+    },
+    {
+      "savedEscape": true,
+      "placeLink": true,
+      "failedImageFallback": true
+    },
+    {
+      "zoomed": "feed",
+      "root": "20px",
+      "overflow": 0,
+      "details": [
+        {
+          "tag": "H1",
+          "dx": 75,
+          "dy": 80,
+          "hiddenLabel": true,
+          "cropped": false,
+          "overflow": "hidden"
+        }
+      ]
+    },
+    {
+      "zoomed": "following",
+      "root": "20px",
+      "overflow": 0,
+      "details": [
+        {
+          "tag": "H1",
+          "dx": 75,
+          "dy": 80,
+          "hiddenLabel": true,
+          "cropped": false,
+          "overflow": "hidden"
+        }
+      ]
+    },
+    {
+      "zoomed": "trips",
+      "root": "20px",
+      "overflow": 0,
+      "details": [
+        {
+          "tag": "H1",
+          "dx": 0,
+          "dy": 2,
+          "hiddenLabel": false,
+          "cropped": false,
+          "overflow": "visible"
+        }
+      ]
+    },
+    {
+      "zoomed": "today",
+      "root": "20px",
+      "overflow": 0,
+      "details": [
+        {
+          "tag": "H1",
+          "dx": 0,
+          "dy": 2,
+          "hiddenLabel": false,
+          "cropped": false,
+          "overflow": "visible"
+        }
+      ]
+    },
+    {
+      "zoomed": "explore",
+      "root": "20px",
+      "overflow": 0,
+      "details": [
+        {
+          "tag": "H1",
+          "dx": 68,
+          "dy": 64,
+          "hiddenLabel": true,
+          "cropped": false,
+          "overflow": "hidden"
+        }
+      ]
+    },
+    {
+      "zoomed": "saved",
+      "root": "20px",
+      "overflow": 0,
+      "details": [
+        {
+          "tag": "H1",
+          "dx": 0,
+          "dy": 2,
+          "hiddenLabel": false,
+          "cropped": false,
+          "overflow": "visible"
+        }
+      ]
+    },
+    {
+      "failures": []
+    }
+  ]
+}

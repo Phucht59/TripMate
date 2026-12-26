@@ -1,0 +1,158 @@
+/* Explore keeps its masonry reading order. Only the lead carries type over a photo. */
+.tm-discover-page {
+  --explore-edge:color-mix(in srgb,var(--tm-ink-primary) 12%,transparent);
+  --explore-lift:0 2px 4px #14202406,0 6px 18px #14202405;
+}
+.tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-explore-header {background:var(--tm-paper)}
+.tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-explore-header label.tm-search-field,
+.tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-explore-header :is(.tm-filter-toggle,.tm-atlas-toggle,.tm-data-suggest) {
+  background:var(--tm-surface-base);
+  box-shadow:inset 0 0 0 1px var(--explore-edge),var(--explore-lift);
+  border-radius:16px;
+}
+.tm-main .tm-discover-page .tm-explore-header .tm-search-field>svg {color:var(--tm-ink-secondary)}
+.tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-explore-header :is(.tm-filter-toggle,.tm-atlas-toggle,.tm-data-suggest):is(:hover,[aria-expanded=true]) {
+  color:var(--tm-accent-ink);background:var(--tm-accent-soft);
+}
+.tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-filter-line .tm-explore-filters .tm-chip {
+  gap:7px;
+  border-radius:13px;
+  font-weight:600;
+}
+.tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-filter-line .tm-explore-filters .tm-chip[aria-pressed=true] {
+  background:transparent;
+  color:var(--tm-accent-ink);
+}
+.tm-discover-page[data-atlas=false] .tm-explore-filters .tm-chip .tm-selection {
+  background:var(--tm-accent-soft);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tm-accent-ink) 15%,transparent);
+}
+.tm-filter-symbol {display:none}
+@media (min-width:720px) {
+  .tm-discover-page[data-atlas=false] .tm-explore-filters .tm-filter-symbol {display:block}
+  .tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-filter-bar {margin-bottom:17px}
+  .tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-discovery-content {padding-top:14px}
+}
+@media (min-width:1024px) {
+  .tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-explore-header {padding-top:26px}
+  .tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-explore-header h1 {font-size:clamp(1.85rem,2.55vw,2.375rem)}
+}
+@media (max-width:360px) {
+  .tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-explore-header .tm-explore-search label.tm-search-field {
+    padding-inline:8px;
+    gap:4px;
+  }
+}
+@media (max-width:620px) {
+  .tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-filter-line .tm-explore-filters .tm-chip {
+    padding-inline:clamp(5px,2vw,11px);
+    font-size:clamp(.8125rem,3.58vw,.9375rem);
+  }
+}
+
+.tm-main .tm-discovery-content .tm-moments[data-edition=true] .tm-moment[data-featured] .tm-moment-photo {
+  aspect-ratio:1.34;
+  padding-top:4.75rem;
+  min-height:16.25rem;
+  border-radius:24px;
+}
+.tm-moment .tm-cover-copy {
+  position:relative;
+  padding:4.5rem clamp(17px,1.9vw,30px) clamp(17px,1.65vw,26px);
+  background:linear-gradient(transparent,rgba(4,16,23,.73) 48%,rgba(4,16,23,.94));
+  color:white;
+}
+.tm-main .tm-discover-page .tm-moment[data-featured] .tm-cover-copy .tm-cover-title {
+  padding:0;
+  font-size:clamp(1.65rem,3vw,2.6rem);
+  font-weight:720;
+  line-height:1.15;
+  letter-spacing:-.035em;
+  background:none;
+}
+.tm-main .tm-discover-page .tm-moments[data-edition=true] .tm-moment[data-featured] .tm-cover-copy .tm-place-hook {
+  margin:7px 0 0;
+  max-width:45ch;
+  font-size:clamp(.92rem,1.15vw,1.05rem);
+  line-height:1.43;
+  color:white;
+  text-wrap:pretty;
+}
+.tm-main .tm-discover-page .tm-moments[data-edition=true] .tm-moment[data-featured] .tm-moment-actions>button[aria-pressed=true] {
+  color:var(--tm-on-accent);background:var(--tm-accent);
+}
+.tm-main .tm-discover-page .tm-moments[data-edition=true]:not([data-lookup]) .tm-moment:not([data-featured]) a>strong {
+  font-size:clamp(1rem,1.35vw,1.25rem);
+  font-weight:685;
+  line-height:1.31;
+  text-wrap:pretty;
+  margin:11px 3px 0;
+}
+.tm-main .tm-discover-page .tm-moments[data-edition=true]:not([data-lookup]) .tm-moment :is(.tm-place-hook,.tm-match-quote) {
+  margin:5px 3px 0;
+  color:var(--tm-ink-secondary);
+  font-size:clamp(.875rem,1.07vw,.97rem);
+  line-height:1.48;
+  text-wrap:pretty;
+}
+.tm-main .tm-discover-page .tm-moment:not([data-featured]) .tm-moment-photo {
+  border-radius:clamp(17px,1.4vw,22px);
+  box-shadow:inset 0 0 0 1px var(--explore-edge),var(--explore-lift);
+}
+
+/* Travel prints fill missing editorial images without requesting extra media. */
+.tm-moment[data-topic] {
+  --sky:#b4d6e3;--haze:#f6e6b8;--ridge:#95b2a6;--foothill:#508583;--bay:#85bcab;
+}
+.tm-moment[data-topic="Cà phê"] {
+  --sky:#ffc38d;--haze:#ffdfae;--ridge:#db8c6b;--foothill:#ad6551;--bay:#925042;
+}
+.tm-moment[data-topic="Biển đảo"] {
+  --sky:#73caff;--haze:#d7f8ec;--ridge:#489d9c;--foothill:#27787c;--bay:#34bcb8;
+}
+.tm-moment[data-topic="Đi tự túc"] {
+  --sky:#a9b9ea;--haze:#ffc9ac;--ridge:#b196aa;--foothill:#7a708d;--bay:#ca9993;
+}
+.tm-moment[data-topic="Ẩm thực"] {
+  --sky:#f3ba92;--haze:#fff6ca;--ridge:#9fbe96;--foothill:#618e72;--bay:#437264;
+}
+.tm-main .tm-discover-page .tm-moments[data-edition=true] .tm-moment[data-topic][data-note=true] .tm-moment-photo[data-print] {
+  display:block;
+  min-height:8.75rem;
+  padding:10px;
+  aspect-ratio:1.42;
+  background:linear-gradient(var(--sky),var(--haze) 62%);
+}
+.tm-main .tm-discover-page .tm-moments[data-edition=true] .tm-moment-photo[data-print]::before {content:none}
+.tm-moment .tm-travel-print {position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+.tm-main .tm-discover-page .tm-moments[data-edition=true] .tm-moment .tm-moment-photo[data-print] small.tm-note-topic {
+  position:relative;
+  width:fit-content;
+  max-width:calc(100% - 43px);
+  padding:5px 8px;
+  border-radius:10px;
+  font-weight:640;
+  font-size:.79rem;
+  color:#18272c;
+  background:#fffcf4;
+}
+.tm-moment .tm-art-credit {
+  position:absolute;
+  bottom:8px;
+  left:9px;
+  padding:3px 7px;
+  border-radius:7px;
+  font-size:.7rem;
+  font-weight:560;
+  line-height:1.3;
+  background:#10222ad9;
+  color:white;
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  .tm-moment .tm-art-credit,.tm-moment .tm-cover-copy {background:#10222a}
+  .tm-moment .tm-cover-copy {padding-block:16px}
+}
+@media (forced-colors:active) {
+  .tm-moment .tm-cover-copy,.tm-moment .tm-art-credit {background:Canvas;color:CanvasText}
+  .tm-discover-page .tm-filter-line .tm-chip[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}
+}

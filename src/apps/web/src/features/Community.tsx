@@ -186,7 +186,7 @@ function SimilarTraveler({ handle, tastes }: { handle: string; tastes: string[] 
   return <>
     <div className="tm-rail-person">
       <Link to={'/u/' + handle}><Avatar handle={handle} name={person.data.displayName} />
-        <div><strong>@{handle}</strong><small>{t("Cùng gu:")} {t(sharedTaste)}</small></div>
+        <div><strong>{person.data.displayName || '@'+handle}</strong><small>{t("Cùng gu:")} {t(sharedTaste)}</small></div>
       </Link>
       <button type="button" className="tm-button" disabled={follow.pending}
         aria-label={person.data.following ? t("Bỏ theo dõi") : t("Theo dõi")}
@@ -1012,7 +1012,7 @@ export function CommunityPage() {
       {!pages.searching && !pages.failure && <More cursor={feed.cursor} pending={feed.more.pending} onMore={pages.next} />}
     </div>
   </section>;
-  return <section className="tm-screen">
+  return <section className="tm-screen tm-feed-page">
     <header className="tm-page-header tm-community-header">
       <h1>{t("Cộng đồng")}</h1>{state?.blocked && <p role="status">{t("Đã chặn người dùng.")} <Link to="/settings/privacy#blocks">{t('Danh sách đã chặn')}</Link></p>}
       <div className="tm-page-tabs" role="group" aria-label={t("Nguồn bài viết")} data-source={groups ? 2 : mode==='following' ? 1 : 0}>
@@ -1073,7 +1073,7 @@ export function CommunityPage() {
             </li>)}</ol>
           </section>}
         {!pages.denied && feed.items.map((item, index) => <div key={item.id} className="tm-feed-entry">
-          <FeedPost feedRefresh={refreshFeed} item={item} places={taggedPlaces.data?.items ?? noPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
+          <FeedPost placePreview={taggedPlaces.loading ? 'pending' : 'ready'} feedRefresh={refreshFeed} item={item} places={taggedPlaces.data?.items ?? noPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
           {index === 0 && user && !hasDraft && !restoring && !draftGroup &&
             <button type="button" className="tm-daily-question" onClick={()=>open('status',false,true)}>
               <span><small>{t('Chuyện hôm nay')}</small><strong>{question}</strong></span>

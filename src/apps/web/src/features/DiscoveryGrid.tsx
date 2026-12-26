@@ -187,6 +187,41 @@ const topicIcons:Record<string,typeof Compass>={
   'Ẩm thực':Utensils,'Cà phê':Coffee,'Đi bộ':Footprints,'Văn hóa':Landmark,'Thiên nhiên':Trees,
   'Biển đảo':Waves,'Lưu trú':BedDouble,'Nhiếp ảnh':Camera,'Đi nhóm':Users,'Đi tự túc':Compass
 };
+
+// An editorial note cannot borrow its parent venue's photograph. Draw a
+// decorative travel print locally, separate from the verified cover and pin.
+function TravelPrint({topic}:{topic:string}){
+  const coast=topic==='Biển đảo';
+  const coffee=topic==='Cà phê';
+  const food=topic==='Ẩm thực';
+  const river=topic==='Đi tự túc'||topic==='Đi nhóm';
+  return <svg className="tm-travel-print" aria-hidden="true" viewBox="0 0 300 188" preserveAspectRatio="xMidYMid slice">
+    <circle cx={coast?113:198} cy="77" r="33" fill="#fff6cf"/>
+    <path fill="var(--ridge)" d="M0 113 47 88Q56 80 69 86L108 101 158 76Q168 70 181 78L224 96 270 69 300 81V188H0Z"/>
+    <path fill="var(--foothill)" d="M0 89Q32 86 74 107T171 106Q208 95 239 103L300 83V188H0Z"/>
+    <path fill="var(--bay)" d="M0 121Q74 114 158 117T300 114V188H0Z"/>
+    <path fill="none" stroke="#fff8dd" strokeLinecap="round" opacity=".75" strokeWidth="2" d="M117 127h30m12 0h14m-42 8h35m-24 10h9m27-13h28m18-8h9m-1 19h17M41 137h22"/>
+    {coast?<g>
+      <path fill="#ffe5b7" d="M0 143Q84 140 128 162T300 180V188H0Z"/>
+      <path fill="#174f48" d="M13 189Q57 122 57 77Q55 118 24 189Z"/>
+      <path fill="#11544a" d="M56 87Q12 93 3 122Q3 86 40 83L0 71V56Q32 54 59 80Q62 51 99 43Q73 63 65 82Q100 67 131 99Q87 84 66 88Q91 93 86 131Q79 104 56 87"/>
+    </g>:river?<g fill="#473149">
+      <path d="M58 144Q134 154 207 141L189 155H79ZM134 144V57H131V144Z"/>
+      <path fill="#c95736" d="M126 64Q85 91 90 133L126 138ZM141 79Q174 110 172 133L141 138Z"/>
+      <path fill="#f49155" d="M126 64Q100 93 101 119L126 123Z"/>
+      <path fill="#6d4045" d="M300 130Q248 139 230 157T140 188H300Z"/>
+    </g>:food||coffee?<g>
+      <path fill="#803c32" d="M0 149 300 140V188H0Z"/>
+      <ellipse fill="#552c2d" cx="155" cy="161" rx="75" ry="9"/>
+      {coffee?<path fill="none" stroke="#fff3d9" strokeWidth="8" d="M181 112C232 89 218 146 181 140"/>:
+        <path fill="none" stroke="#502f28" strokeWidth="4" d="M164 127 221 57M154 125 211 53"/>}
+      <path fill="#fff3d9" d={coffee?'M102 100H191Q190 147 164 158H129Q101 139 102 100':'M74 114H211Q202 150 163 159H126Q88 149 74 114'}/>
+      <ellipse cx="146" cy={coffee?101:113} rx={coffee?43:68} ry="10" fill="#fff3d9"/>
+      <ellipse cx="146" cy={coffee?101:113} rx={coffee?36:59} ry="6" fill={coffee?'#693421':'#dc7040'}/>
+      <path stroke="#fff6e8" strokeWidth="3" fill="none" strokeLinecap="round" d="M135 80q5-6 0-13t2-15m13 33q6-6 0-12t2-11"/>
+    </g>:<path fill="#214e43" d="M0 112 43 130 60 94 66 130 90 75 103 132 194 160 257 113 278 64 300 117V188H0Z"/>}
+  </svg>;
+}
 function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,denied,cover,add}:{
   plan:React.ReactNode;
   suggestion?:Suggestion;explain?:Props['explain'];reason?:string;card:Item;query:string;index:number;active:boolean;focus:(id:string)=>void;denied:()=>void;cover?:string;add?:(place:CatalogPlace)=>void;
@@ -224,22 +259,28 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
   // personal recommendation or change the order of keyboard navigation.
   const drawing=!!photo?.startsWith('/assets/pins/');
   const featured=editionUI && !drawing && !!suggestion && !query && index===0 && !!place && !note && showPhoto && !add;
+  const print=editionUI && !query && !showPhoto && !!note?.topic && !add;
+  const hook=place?.lead && !note ? place.lead.split(/(?<=\.) /)[0] : undefined;
   return <article className="tm-moment" data-drawing={drawing || undefined} data-featured={featured || undefined} data-display={suggestion?.display} data-result={card.kind+'-'+(suggestion?.id??id)} data-illustrated={showPhoto} data-topic={note?.topic} data-feed-id={post?.id} data-kind={card.kind} data-note={!!place?.match} data-selected={active}
     style={{'--crop':w && h?w/h:[0.83,1.16,0.92,0.78,1.04,1.26,0.85][index%7]} as CSSProperties}>
     <div>
       <Link ref={tile} {...link}>
-        <div className="tm-moment-photo" data-text={!media && !showPhoto}>
+        <div className="tm-moment-photo" data-text={!media && !showPhoto} data-print={print || undefined}>
           {media && post ? visible && <PrivatePhoto tile={!!suggestion} key={media} path={'/v1/posts/'+id+'/media/'+media}
             onDenied={denied} publicPost={post.visibility==='public' && !post.groupId} alt={post.photoDescriptions?.[slide] ?? ''}/> :
             showPhoto ? <CatalogCover key={photo} src={photo} large={!!add || featured} priority={index<5} failed={()=>setFailed(photo)}/> :
-              <>{note?.topic?<small className="tm-note-topic"><TopicIcon aria-hidden="true" size={15}/>{t(note.topic)}</small>:<Icon size={22}/>}<strong>{label}</strong></>}
-          {featured && <strong className="tm-cover-title">{label}</strong>}
+              <>{print && <TravelPrint topic={note.topic!}/>}
+                {note?.topic?<small className="tm-note-topic"><TopicIcon aria-hidden="true" size={15}/>{t(note.topic)}</small>:<Icon size={22}/>}
+                {!print && <strong>{label}</strong>}</>}
+          {featured && <div className="tm-cover-copy"><strong className="tm-cover-title">{label}</strong>
+            {hook && <span className="tm-place-hook">{hook}</span>}</div>}
+          {(print || (drawing && showPhoto)) && <span className="tm-art-credit">{t('Minh họa')}</span>}
           {guide && showPhoto && <span><BookOpen size={14}/>{t('Cẩm nang')}</span>}
         </div>
-        {!featured && (media || showPhoto) && <strong>{label}</strong>}
+        {!featured && (media || showPhoto || print) && <strong>{label}</strong>}
         {place && !note && (query || drawing) && <small className="tm-venue-type">{t(place.category)}{place.aliases?.includes('miễn phí') && ' · '+t('Miễn phí')}</small>}
         {reason && <small className="tm-discovery-reason">{t('Bạn ưu tiên')} · {t(reason)}</small>}
-        {place?.lead && !place.match && <span className={query?'tm-match-quote':'tm-place-hook'}>{place.lead.split(/(?<=\.) /)[0]}</span>}
+        {!featured && hook && <span className={query?'tm-match-quote':'tm-place-hook'}>{hook}</span>}
         {note?.mention && <strong className="tm-mention">Có nhắc đến {note.mention}</strong>}
         {note && <span className="tm-match-quote">{note.mention?note.text.split(/(?<=[.!?]) /).find(sentence=>sentence.includes(note.mention!))??note.text:query?note.text:note.text.split(/(?<=[.!?]) /)[0]}</span>}
         {place?.match && query && <small>{t('Gợi ý theo nội dung')} · {new URL(place.match.source).hostname}</small>}

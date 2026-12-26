@@ -14,7 +14,8 @@ import { useTranslate } from '@/lib/language';
 import { createPortal, flushSync } from 'react-dom';
 import { AddPlaceToTrip, type StopSource } from './AddPlaceToTrip';
 import { Interaction, TaggedText } from './PostInteraction';
-import { CalendarPlus, MapPin, Search } from 'lucide-react';
+import catalogImages from './catalog-images.json';
+import { ArrowUpRight, CalendarPlus, Camera, MapPin, Search } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ellipsis, Globe2, LockKeyhole, MessageCircle, Route as RouteIcon, Share2, Trash2, UserCheck, Users } from 'lucide-react';
@@ -107,7 +108,32 @@ export function GuideAttachment({ title, cover, facts, children, className = '',
   </aside>;
 }
 
-function PostByline({ item, place }: { item: Post; place?: Pick<CatalogPlace, 'id' | 'name'> }) {
+// A catalogue link for a single tagged place. Keep this separate from the
+// author's photos and keep the link mounted while the directory resolves.
+const imageSizes:Record<string,number[]>=catalogImages;
+function PlacePostcard({id,name,place,postId,pending}:{id:string;name:string;place?:CatalogPlace;postId:string;pending:boolean}){
+  const t=useTranslate();
+  const {tile,visible}=useNearTile(typeof IntersectionObserver!=='undefined');
+  const src=place?.photo;
+  const [failed,fail]=useState<string>();
+  const [width,,thumb]=src?imageSizes[src]??[]:[];
+  const image=!!src && src!==failed && src.startsWith('/assets/catalog/');
+  return <Link ref={tile} className="tm-byline-place tm-post-place" to={'/places/'+id} state={{fromPostId:postId}}
+    data-image={image} data-pending={pending || undefined} aria-label={t('Xem địa điểm')+' · '+name}>
+    {image && (visible || typeof IntersectionObserver==='undefined') && <img alt="" src={src} decoding="async"
+      sizes="(max-width: 700px) 94vw, 640px"
+      srcSet={thumb && thumb<width ? src.replace('.webp','-thumb.webp')+' '+thumb+'w, '+src+' '+width+'w':undefined}
+      onError={()=>fail(src)}/>}
+    {image && <small><Camera aria-hidden="true" size={14}/>{t('Ảnh địa điểm')}</small>}
+    <span className="tm-post-place-copy">
+      <strong>{name}</strong>
+      {place && <span><MapPin aria-hidden="true" size={15}/>{place.destination} · {t(place.category)}</span>}
+    </span>
+    <ArrowUpRight aria-hidden="true" size={20}/>
+  </Link>;
+}
+
+function PostByline({ item, place, postcard }: { item: Post; postcard?:boolean; place?: Pick<CatalogPlace, 'id' | 'name'> }) {
   const { handle, displayName } = item.author;
   const t = useTranslate();
   const Audience = item.groupId ? Users : audienceIcons[item.visibility];
@@ -119,12 +145,14 @@ function PostByline({ item, place }: { item: Post; place?: Pick<CatalogPlace, 'i
     <div className="tm-post-identity">
       <Link to={`/u/${handle}`} title={displayName || handle}><strong>{displayName || `@${handle}`}</strong></Link>
       <div className="tm-post-meta">
-        {place && <Link className="tm-byline-place" to={`/places/${place.id}`} state={{fromPostId:item.id}}>
+        {!postcard && place && <Link className="tm-byline-place" to={`/places/${place.id}`} state={{fromPostId:item.id}}>
           <MapPin size={14} aria-hidden="true" />{place.name}
         </Link>}
         {!place && item.location?.trim() && <span className="tm-byline-region">{item.location.trim()}</span>}
-        <PostTimestamp createdAt={item.createdAt}/>
-        <span role="img" title={audience} aria-label={audience}><Audience size={13} /></span>
+        <span className="tm-post-when">
+          <PostTimestamp createdAt={item.createdAt}/>
+          <span role="img" title={audience} aria-label={audience}><Audience size={13} /></span>
+        </span>
         {item.editedAt && <span title={new Date(item.editedAt).toLocaleString(document.documentElement.lang)}>{t('Đã chỉnh sửa')}</span>}
         {item.canDelete && <span className="tm-own-audience">{audience}</span>}
       </div>
@@ -201,7 +229,7 @@ export function ReopenPost({ id, className, missing }: { id: string; className: 
   </Link>;
 }
 
-type CardProps = { menuTarget?:HTMLElement|null; feedRefresh?:()=>void; leadAlbum?: boolean; viewingPhoto?: boolean; item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean };
+type CardProps = { placePreview?: 'pending' | 'ready'; menuTarget?:HTMLElement|null; feedRefresh?:()=>void; leadAlbum?: boolean; viewingPhoto?: boolean; item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean };
 
 export function PostCard(props: CardProps) {
   const generation = useSession(state => state.generation);
@@ -256,7 +284,7 @@ function Caption({text, full, author}:{text:string;full:boolean;author?:Post["au
   </>;
 }
 
-function SessionCard({ menuTarget, leadAlbum, viewingPhoto, item: initial, places, detail = false, hideMedia = false, hideFromFeed, hiding }: CardProps & {hideFromFeed?:()=>void;hiding?:boolean}) {
+function SessionCard({ placePreview, menuTarget, leadAlbum, viewingPhoto, item: initial, places, detail = false, hideMedia = false, hideFromFeed, hiding }: CardProps & {hideFromFeed?:()=>void;hiding?:boolean}) {
   const [editing,setEditing]=useState(false);
   const [explain,setExplain]=useState(false);
   const [report,setReport]=useState(false);
@@ -294,6 +322,7 @@ function SessionCard({ menuTarget, leadAlbum, viewingPhoto, item: initial, place
   const [confirmDelete, setConfirmDelete] = useState(false);
   // Keep the same link and focus while the public directory resolves.
   const singleId = !detail && item.placeIds.length === 1 ? item.placeIds[0] : undefined;
+  const postcard=!!placePreview && !!singleId && !item.mediaIds.length && !item.trip && !item.sequence && !item.purpose && !item.location?.trim();
   const onlyPlace = singleId ? { id: singleId, name: tagged[0] ? placeLabel(tagged[0], places) : t('Địa điểm') } : undefined;
 
   const navigate = useNavigate();
@@ -446,7 +475,7 @@ function SessionCard({ menuTarget, leadAlbum, viewingPhoto, item: initial, place
     data-checking={!detail && checking ? t("Đang kiểm tra…") : undefined}
     className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-feed-id={detail ? undefined : item.id} data-component="social-post" data-kind={item.kind}>
     <header className="tm-post-heading">
-      <PostByline item={item} place={onlyPlace} />
+      <PostByline item={item} place={onlyPlace} postcard={postcard} />
       {person.data && <button type="button" className="tm-button tm-post-follow" disabled={follow.pending}
         aria-label={person.data.following ? t("Bỏ theo dõi") : t("Theo dõi")} title={person.data.following ? t("Bỏ theo dõi") : t("Theo dõi")}
         onClick={() => void follow.run(undefined)}>
@@ -484,6 +513,7 @@ function SessionCard({ menuTarget, leadAlbum, viewingPhoto, item: initial, place
     {adding && createPortal(<AddPlaceToTrip placeOrigin={{postId:item.id}} place={adding} close={() => setAdding(undefined)} />, document.body)}
     {caption.text && <Caption text={caption.text} author={!detail && item.mediaIds.length ? item.author : undefined}
       full={detail && !item.mediaIds.length}/>}
+    {postcard && onlyPlace && <PlacePostcard {...onlyPlace} place={tagged[0]} pending={placePreview==='pending'} postId={item.id}/>}
     {detail && item.purpose==='question' && tagged.length>=2 &&
       <QuestionComparison key={JSON.stringify([item.id,item.revision,tagged.map(place=>place.id)])} postId={item.id} places={tagged}/>}
     {caption.credit && <details className="tm-photo-credit"><summary>{t("Thông tin ảnh")}</summary><span>{caption.credit}</span></details>}
