@@ -1,3 +1,4 @@
+import {expiredGuideRights} from './guide-rights.ts';
 import {afterPlan} from './disc/feedback.ts';
 import {enabled as discEnabled,schedule} from './disc/outbox.ts';
 import {screen,searchPage} from './disc/feed.ts';
@@ -34,13 +35,10 @@ export function guideHistory(prior?: FirebaseFirestore.DocumentData) {
   return { withdrawnThrough: cutoff };
 }
 
-function expiredRights(row:FirebaseFirestore.DocumentData){
-  return !!row.editorialCode && !(row.coverExpires>Date.now());
-}
 export async function readGuide(store: Firestore, id: string, visitor?: string, version?: number, reader?: PageReader) {
   const ref = store.doc(`beta2Guides/${id}`);
   const main = (await (reader ? reader.get(ref) : ref.get())).data();
-  if (!main || expiredRights(main) || main.withdrawn || main.moderationUntil>Date.now() || (!visitor && main.visibility !== 'public')) return null;
+  if (!main || expiredGuideRights(main) || main.withdrawn || main.moderationUntil>Date.now() || (!visitor && main.visibility !== 'public')) return null;
   const requested = version ?? main.version;
   if (requested > main.version || (main.withdrawnThrough !== undefined &&
       (!Number.isSafeInteger(main.withdrawnThrough) || requested <= main.withdrawnThrough))) return null;
@@ -48,7 +46,7 @@ export async function readGuide(store: Firestore, id: string, visitor?: string, 
   if (!author) return null;
   const history = version !== undefined && version !== main.version ? ref.collection('versions').doc(String(version)) : null;
   const info = history ? (await (reader ? reader.get(history) : history.get())).data() : main;
-  if (!info || expiredRights(info) || info.withdrawn || info.version !== requested || info.ownerUid !== main.ownerUid || (!visitor && info.visibility !== 'public')) return null;
+  if (!info || expiredGuideRights(info) || info.withdrawn || info.version !== requested || info.ownerUid !== main.ownerUid || (!visitor && info.visibility !== 'public')) return null;
   return { republished: main.withdrawnThrough !== undefined, ownerUid: main.ownerUid as string, data: guideDetail.parse({ ...info, distribute:visitor===main.ownerUid?info.distribute:undefined, id, author }) };
 }
 
@@ -131,7 +129,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     const result = await store.runTransaction(async tx => {
       const eligible = (row: FirebaseFirestore.QueryDocumentSnapshot) => {
         const data = row.data();
-        if (expiredRights(data) || data.withdrawn || data.moderationUntil>Date.now() || (input.discovery && (data.visibility!=='public' || data.tier!=='explore' || data.distribute===false)) || (!uid && data.visibility !== 'public')) return false;
+        if (expiredGuideRights(data) || data.withdrawn || data.moderationUntil>Date.now() || (input.discovery && (data.visibility!=='public' || data.tier!=='explore' || data.distribute===false)) || (!uid && data.visibility !== 'public')) return false;
         const { destination, query: term } = input;
         if(input.placeId && !data.itinerary?.some((day:{placeIds:string[]})=>day.placeIds.includes(input.placeId!)))return false;
         if (!destination && !term) return true;

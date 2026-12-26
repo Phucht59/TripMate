@@ -97,7 +97,12 @@ export async function verifyAtlas({login,f,verify,db,shot,record,staff,reader}){
     page=user.tab;
     await page.setViewportSize({width:390,height:844});
     await page.goto('/places/da-lat');
-    await page.locator('.tm-place-entry').scrollIntoViewIfNeeded();
+    const landing=page.locator('[data-fact=entrance]').filter({hasText:'Bến thử nghiệm'});
+    await landing.scrollIntoViewIfNeeded();
+    assert.match(await landing.innerText(),/11[.]941, 108[.]445/);
+    assert.equal(await landing.getAttribute('data-state'),'checked');
+    const link=await page.locator('#practical a[href*="maps/search"]').getAttribute('href');
+    assert.equal(new URL(link).searchParams.get('query'),'11.941,108.445');
     await shot(page,'place-entrance-390');
     await proposal(await issue('da-lat'),1,{field:'undo',revision:1});
     assert.equal((await detail('da-lat')).entrance,undefined);

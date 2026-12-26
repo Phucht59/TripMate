@@ -113,7 +113,10 @@ export async function verifyContent({login,verify,db,shot,record,editor,reviewer
     const live=db.doc('beta2Guides/'+guideId);
     const expires=(await live.get()).get('coverExpires');
     assert.equal((await db.doc('discItems/guide_'+guideId).get()).get('expires'),expires);
+    const reportExpired=()=>analyst.tab.request.post('/v1/account/reports',{headers:analyst.headers,
+      data:{operationId:op(),type:'guide',targetId:guideId,reason:'Kiểm tra khi giấy phép ảnh đã hết hạn.'}});
     await live.update({coverExpires:Date.now()-1});
+    assert.equal((await reportExpired()).status(),404);
     assert.equal((await guest()).status(),404);
     assert.equal(await feed(),false);
     assert.equal((await quality()).counts.indexed,0);
@@ -125,7 +128,7 @@ export async function verifyContent({login,verify,db,shot,record,editor,reviewer
     assert.equal((await load()).state,'withdrawn');
     assert.equal(await feed(),false);
     await record({id:'AD-05',drafts:12,invalidRows:[2,3,4],selfApprove:403,stale:409,live:true,
-      authorCriteria:4,sourceVersion:4,expiry:404,withdrawn:404,feedRemoved:true,unchangedPolicy:true});
+      authorCriteria:4,sourceVersion:4,expiry:404,reportExpired:404,withdrawn:404,feedRemoved:true,unchangedPolicy:true});
     return {analyst,reviewer};
   }catch(error){await shot(page,'content-failure');throw error}
 }

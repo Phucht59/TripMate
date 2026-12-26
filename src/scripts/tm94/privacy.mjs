@@ -67,6 +67,16 @@ export async function verifyPrivacy({login,verify,db,shot,record,f,mail,advanceO
   assert.ok(row.requestCode && row.receiptId && row.status==='requested');
   const id=row.requestCode;
   assert.equal(await status(row.receiptId),'requested');
+  const lookup=async expected=>{
+    const box=user.locator('.tm-privacy-receipt');
+    if(!(await box.evaluate(node=>node.open)))await box.locator('summary').click();
+    const input=box.locator('input');
+    await input.fill(row.receiptId);
+    await button(box,'Kiểm tra yêu cầu').click();
+    await box.getByText(expected,{exact:true}).waitFor();
+    await input.fill('');await box.locator('summary').click();
+  };
+  await lookup('Đã gửi yêu cầu');
   const otpPost=(name,body)=>user.request.post('/v1/auth/otp/'+name+'-data-deletion',{data:{email:f.accounts[1],locale:'vi',...body}});
   advanceOtp();
   await payload(otpPost('request',{}));
@@ -98,6 +108,8 @@ export async function verifyPrivacy({login,verify,db,shot,record,f,mail,advanceO
   await payload(api(owner,'deletion/cancel',input));
   await payload(api(owner,'deletion/cancel',input));
   assert.equal(await status(row.receiptId),'cancelled');
+  await lookup('Đã hủy yêu cầu');
+  await record({id:'TM-093',lookupUi:['requested','cancelled'],keptReceiptPrivate:true});
   assert.ok(!(await request.get()).exists);
   await desk.reload();
   await desk.getByText('Đã hủy yêu cầu',{exact:true}).waitFor();

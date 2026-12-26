@@ -6,6 +6,7 @@ import {caseId,safetyAppeal,safetyFeed,safetyReceipt} from '@tripmate/api-contra
 import {ApiError,jsonBody,responses,type ApiScope} from '../http.ts';
 import {digest} from '../digest.ts';
 import {enabledAuthor,postVisible} from '../community.ts';
+import {expiredGuideRights} from '../guide-rights.ts';
 import {schedule} from '../disc/outbox.ts';
 import {staffOnly} from './access.ts';
 import type {WorkItem} from './policy.ts';
@@ -30,7 +31,7 @@ async function getSource(db:Firestore,tx:Transaction,uid:string,input:Report):Pr
   const row=doc?.data();
   const owner=type==='review'?doc?.id:type==='guide'?row?.ownerUid:row?.uid;
   if(!row || !owner || owner===uid || row.withdrawn || row.moderationUntil>Date.now() ||
-    (type==='profile' && row.groupId) || (type==='post' && !await postVisible(db,tx,row,uid)) ||
+    (type==='guide' && expiredGuideRights(row)) || (type==='profile' && row.groupId) || (type==='post' && !await postVisible(db,tx,row,uid)) ||
     !await enabledAuthor(db,owner,uid,tx))throw unavailable();
   return {type,targetId,...(placeId && {placeId}),owner,stamp:signature(row),
     revision:row.revision??row.version??row.updatedAt??1,media:type==='post'?(row.mediaIds??[]).slice(0,5):[]};
@@ -73,7 +74,7 @@ export async function readEvidence(db:Firestore,tx:Transaction,item:WorkItem){
   if(!data)return;
   const source=data as Source;
   const row=(await tx.get(targetRef(db,source))).data();
-  const current=!!row && !row.withdrawn && signature(row)===source.stamp;
+  const current=!!row && !row.withdrawn && (source.type!=='guide' || !expiredGuideRights(row)) && signature(row)===source.stamp;
   // No account identifiers, reporter text, private group attachments or storage URLs.
   const content=current && (source.type==='post'?row.visibility==='public' && !row.groupId && row.body:
     source.type==='profile'?row.displayName:source.type==='review'?row.text:row.visibility==='public' && row.title);
@@ -95,7 +96,7 @@ export async function applyModeration(db:Firestore,tx:Transaction,item:WorkItem)
   const route=db.doc('adminReportRoutes/'+routeKey(source));
   const [snap,index,resolution]=await tx.getAll(ref,route,status);
   const row=snap.data(),now=Date.now();
-  if(outcome!=='dismiss' && (!row || row.withdrawn || signature(row)!==source.stamp))throw conflict();
+  if(outcome!=='dismiss' && (!row || row.withdrawn || (source.type==='guide' && expiredGuideRights(row,now)) || signature(row)!==source.stamp))throw conflict();
   const appeal=item.kind==='appeal';
   if (appeal && (row?.moderationCase!==main || resolution.get('appeal')!==item.id))throw conflict();
   if(!appeal && outcome==='hold' && index.get('active')!==main)throw conflict();
