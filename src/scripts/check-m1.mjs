@@ -122,6 +122,17 @@ const seed=execFileSync(process.execPath,['--experimental-strip-types','scripts/
 const f=JSON.parse(seed.slice(seed.indexOf('{')));
 const root=before?process.env.TRIPMATE_REVIEW_BASE+'/apps/web':'apps/web';
 const config={root,mode:'device-review',envDir:false,logLevel:'error',build:{outDir:'../../.local/m1-build'}};
+if(previewCase && process.env.TRIPMATE_TM94==='today'){
+  // QA build only. Count adds/removals for all Zustand stores, without copying any state.
+  config.plugins=[{name:'qa-store-subscriptions',enforce:'pre',transform(code,id){
+    if(!id.replaceAll('\\','/').endsWith('/zustand/esm/vanilla.mjs'))return;
+    const instrumented=code.replace('listeners.add(listener);',
+      'const qa=globalThis.qaStore??={added:0,removed:0};qa.added++;listeners.add(listener);')
+      .replace('return () => listeners.delete(listener);','return () => {const ok=listeners.delete(listener);if(ok)qa.removed++;return ok};');
+    if(instrumented===code)throw new Error('Subscription probe needs updating');
+    return instrumented;
+  }}];
+}
 if(!process.argv.includes('--reuse'))await build(config);
 // Match build-cloud-web.mjs for generated, content-addressed static assets only.
 if(filmCase)config.plugins=[{name:'load-film-cache',configurePreviewServer(server){

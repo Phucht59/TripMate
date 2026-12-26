@@ -25,7 +25,8 @@ function observeTimers(){
     target.removeEventListener=(type,...args)=>{counters.removed++;return remove(type,...args)};
   }
   window.qatimers=()=>({timers:timers.size,intervals:[...timers.values()].filter(v=>v==='setInterval').length,
-    added:counters.added,removed:counters.removed});
+    added:counters.added,removed:counters.removed,subscribed:window.qaStore?.added,unsubscribed:window.qaStore?.removed,
+    subscriptions:window.qaStore?.added-window.qaStore?.removed});
 }
 
 const button='Chuẩn bị · Hành lý và đặt chỗ';
@@ -83,6 +84,7 @@ export async function run({p,login,shot,dir,wait,record,f}){
       events.push(row);peak=0;
       assert.equal(count,1,step+' DOM');
       assert.equal(ax,1,step+' AX');
+      assert.ok(row.subscriptions>0,step+' subscriptions');
       assert.equal(row.inflight,0,step+' requests');
       if(full)await flush();
     };
@@ -123,8 +125,11 @@ export async function run({p,login,shot,dir,wait,record,f}){
         await choose('Từ Đà Lạt');await sample('other-trip-'+i);
         await choose('Hai điểm bên hồ');await sample('return-'+i);
         await (role==='owner'?member:p).bringToFront();await wait(55);await tab.bringToFront();
-        await tab.clock.setFixedTime(new Date(+instant+(i+1)*60000));
+        // Align just before a minute, then let the real scheduled timeout advance the view.
+        await tab.clock.setFixedTime(new Date(+instant+(i+1)*60000-900));
         await tab.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+        await tab.clock.setFixedTime(new Date(+instant+(i+1)*60000));
+        await tab.locator('.tm-local-time').filter({hasText:'20:'+String(i+1).padStart(2,'0')}).waitFor({timeout:4000});
         await sample('minute-'+i);
         await tab.clock.setFixedTime(new Date(+instant+12*3600000));
         await tab.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
@@ -134,7 +139,7 @@ export async function run({p,login,shot,dir,wait,record,f}){
         await tab.locator('.tm-today-history').waitFor();await sample('cycle-'+i,true);
       }
       const stable=events.filter(e=>e.step.startsWith('cycle-'));
-      for(const key of ['height','listeners','timers','intervals']){
+      for(const key of ['height','listeners','timers','intervals','subscriptions']){
         const vals=stable.map(e=>e[key]);
         assert.ok(!vals.slice(1).every((n,i)=>n>vals[i]),key+' growing '+vals);
         assert.ok(vals.at(-1)<=vals[0]+(key==='listeners'?10:key==='timers'?4:0),key+' drift '+vals);
