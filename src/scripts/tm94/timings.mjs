@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {installMeter} from '../m6-meter.mjs';
 import {getFirebaseAdmin} from '../../services/api/lib/firebase-admin.mjs';
 import {invalidate} from '../../services/api/src/disc/feed.ts';
-export async function run({p,record,shot,cdp,wait}){
+export async function run({p,record,shot,cdp,wait,f}){
  const {db}=getFirebaseAdmin(),meter=installMeter({trackRepeated:true});
  const grid=p.locator('.tm-moment');
  const log=[];
@@ -91,6 +91,15 @@ export async function run({p,record,shot,cdp,wait}){
   },0);
   await record({id:'failure',samples:log.filter(row=>row.phase==='failure')});
   if(!process.env.TRIPMATE_TM94_REFERENCE)assert.ok(log.filter(x=>x.phase==='failure').every(x=>!x.cards));
+  // Capture before/after on the same seed after the measurement windows have ended.
+  await p.unroute('**/v1/account/discovery');
+  for(const [name,path] of [['today','/today'],['planner','/trips/'+f.tripId+'/planner'],['admin','/admin']]){
+   if(name==='admin' && !process.env.TRIPMATE_TM94_REFERENCE)continue;
+   await p.goto(path);await wait(1200);
+   for(const [width,height] of [[1440,900],[390,844]]){
+    await p.setViewportSize({width,height});await wait(490);await shot(p,name+'-'+width);
+   }
+  }
  }catch(error){await record({id:'interrupted',last:log.slice(-2)});await shot(p,'failure');throw error}
  finally{meter.close()}
 }
