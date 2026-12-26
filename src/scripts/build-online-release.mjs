@@ -19,7 +19,7 @@ const config=join(dir,'firebase.json');
 const settings=JSON.parse(await readFile(config,'utf8'));
 const policy=settings.hosting.headers.find(rule=>rule.source==='**').headers.find(h=>h.key==='Content-Security-Policy');
 const digest=(script,encoding)=>createHash('sha256').update(script).digest(encoding);
-for (const page of ['index','auth','workspace','community']) {
+for (const page of ['index','auth','workspace','community','explore','place']) {
   const path=join(dir,'public',page+'.html');
   const html=await readFile(path,'utf8');
   const [tag,code]=html.match(/<script>([^<]+)<\/script>/);

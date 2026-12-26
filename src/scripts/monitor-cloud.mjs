@@ -41,7 +41,31 @@ const tests={
     assert.equal(home.headers.get('x-content-type-options'),'nosniff');
     const shell=await home.text();
     assert.match(shell,/src="\/assets\/[^"]+\.js"/);
-    assert.equal(await (await probe(web,'/trips/route-check/planner')).text(),shell);
+    const planner=await probe(web,'/trips/route-check/planner');
+    assert.equal(planner.headers.get('content-security-policy'),home.headers.get('content-security-policy'));
+    assert.equal(planner.headers.get('x-content-type-options'),'nosniff');
+    // A split entry must match the direct route byte for byte apart from
+    // replacing its small stylesheet with the declared workspace stylesheet.
+    const styles=/href="(\/assets\/entry-[a-f0-9]{16}\.css)" data-workspace-css="(\/assets\/index-[\w-]+\.css)"/;
+    if(shell.includes('data-workspace-css')){
+      const match=shell.match(styles);
+      assert(match);
+      const css=await probe(web,match[1]);
+      assert.match(css.headers.get('content-type')??'',/text\/css/);
+      const body=await css.text();
+      assert.match(body,/\.tm-auth-form/);
+      assert.equal(match[1],'/assets/entry-'+createHash('sha256').update(body).digest('hex').slice(0,16)+'.css');
+      assert.equal(await (await probe(web,'/auth')).text(),shell);
+      for(const [path,feature] of [['/explore','Explore'],['/places/ha-long','PlaceDetail']]){
+        const route=await probe(web,path);
+        assert.equal(route.headers.get('content-security-policy'),home.headers.get('content-security-policy'));
+        const html=await route.text();
+        assert(html.includes('rel="modulepreload" crossorigin href="/assets/'+feature+'-'));
+        assert(html.includes('rel="stylesheet" crossorigin href="'+match[2]+'"'));
+        assert(!html.includes('data-workspace-css'));
+      }
+    }
+    assert.equal(await planner.text(),shell.replace(styles,'href="$2"'));
   },
   'Hosting release':async()=>{
     const obj=await (await probe(web,'/release.json')).json();

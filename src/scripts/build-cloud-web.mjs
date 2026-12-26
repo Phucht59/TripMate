@@ -58,20 +58,27 @@ const start = await entryShell(out, shell);
 await writeFile(entry,start);
 await writeFile(join(out,'auth.html'),start);
 await writeFile(join(out,'workspace.html'),shell);
-// Hosting cleanUrls serves community.html at /community. Load only its static
-// module graph, without running it or fetching posts ahead of authentication.
+// Start direct links alongside the app without importing modules or reading
+// account data. Keep separate sets so one page never preloads another page.
 const chunks = new Map(bundle.output.filter(file => file.type === 'chunk').map(file => [file.fileName,file]));
-const community = [...chunks.values()].find(file => file.facadeModuleId?.replaceAll('\\','/').endsWith('/features/Community.tsx'));
-assert(community);
-const modules = new Set();
-function collect(file) {
-  if (modules.has(file) || shell.includes(`"/${file}"`)) return;
-  modules.add(file);
-  for (const dependency of chunks.get(file).imports) collect(dependency);
+for (const [page,feature] of [['community','Community'], ['explore','Explore'], ['place','PlaceDetail']]) {
+  const route = [...chunks.values()].find(file => file.facadeModuleId?.replaceAll('\\','/').endsWith('/features/'+feature+'.tsx'));
+  assert(route, 'Missing direct route '+feature);
+  const modules = new Set(), sheets = new Set();
+  function collect(file) {
+    if (modules.has(file) || shell.includes('"/'+file+'"')) return;
+    modules.add(file);
+    const chunk = chunks.get(file);
+    for (const style of chunk.viteMetadata?.importedCss ?? []) sheets.add(style);
+    for (const dependency of chunk.imports) collect(dependency);
+  }
+  collect(route.fileName);
+  const hints = [
+    ...[...modules].map(file => '<link rel="modulepreload" crossorigin href="/'+file+'">'),
+    ...[...sheets].map(file => '<link rel="preload" as="style" crossorigin href="/'+file+'">'),
+  ].join('\n    ');
+  await writeFile(join(out,page+'.html'),shell.replace('</head>','  '+hints+'\n  </head>'));
 }
-collect(community.fileName);
-const hints = [...modules].map(file => `<link rel="modulepreload" crossorigin href="/${file}">`).join('\n    ');
-await writeFile(join(out,'community.html'),shell.replace('</head>',`  ${hints}\n  </head>`));
 for (const path of ['privacy.html','data-deletion.html','data-deletion.js']) {
   const file = join(out,path);
   await writeFile(file,(await readFile(file,'utf8')).replaceAll('https://api.heytripmate.me',api).replaceAll('https://heytripmate.me',web));
@@ -93,7 +100,11 @@ hosting.headers.push({
 const fallback = hosting.rewrites.find(rule => rule.source === '**');
 assert.equal(fallback?.destination,'/index.html');
 fallback.destination = '/workspace.html';
-hosting.rewrites.unshift({source:'/posts/*', destination:'/community.html'});
+hosting.rewrites.unshift(
+  {source:'/posts/*', destination:'/community.html'},
+  {source:'/places/*', destination:'/place.html'},
+  {source:'/search', destination:'/explore.html'},
+);
 const csp = hosting.headers.find(rule=>rule.source==='**').headers.find(h=>h.key==='Content-Security-Policy');
 assert(csp.value.includes("script-src 'self'"));
 if (existingPolicy) {
