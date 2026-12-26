@@ -1634,20 +1634,30 @@
   "action": "Đưa thao tác ít dùng vào menu. Để điểm tiếp theo và xử lý thiếu ghim lên trước.",
   "accept": "Từ trang lịch trình tìm được ngày, điểm tiếp theo và việc cần xử lý trước. Thu gọn thao tác phụ mà vẫn truy cập được bằng bàn phím. Chụp trước/sau ở màn thấp.",
   "route": "/trips, /trips/:tripId/planner",
-  "area": "Trips, Planner, DelayDay, OptimizeDay",
+  "area": "Lịch trình",
   "api": "trips, trips/{tripId}/apply",
   "data": "Chuyến, điểm dừng, phiên bản",
   "roles": "Chủ, biên tập, đồng hành, chỉ xem",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Màn 1528 × 643 chỉ còn 5 px cho hàng đầu. Sau sửa, phần tiếp theo ở y337, hàng đầu ở y530. Điện thoại thấy điểm tiếp theo ở y298. Enter, Tab, Space đi vào và đóng công cụ được.",
   "repro": "Từ trang lịch trình tìm được ngày, điểm tiếp theo và việc cần xử lý trước. Thu gọn thao tác phụ mà vẫn truy cập được bằng bàn phím. Chụp trước/sau ở màn thấp.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Công cụ tự bung trên màn rộng, dù không đủ chiều cao.",
+  "changes": [
+    "Thu gọn công cụ, ưu tiên giờ và điểm sắp đến, bổ sung ghim mở đúng trường."
+  ],
+  "test": "scripts/tm94/planner.mjs · TM-052",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite planner",
+  "evidence": [
+    "trips/planner.json",
+    "trips/planner-before-1528.png",
+    "trips/planner-after-1528.png",
+    "trips/planner-before-390.png",
+    "trips/planner-after-390.png",
+    "trips/planner-tools-1528.png",
+    "trips/planner-tools-390.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "d17fdc20"
 },{
   "id": "TM-053",
   "name": "Đổi ngày",
@@ -1658,20 +1668,27 @@
   "action": "Gợi ý một điểm đã lưu cùng khu vực nếu có.",
   "accept": "Chuyển Ngày 1 → Ngày 2 trống → thêm điểm đã lưu → quay lại. Chỉ ngày đích được cập nhật, không rò ghi chú giữa hai ngày.",
   "route": "/trips, /trips/:tripId/planner",
-  "area": "Trips, Planner, DelayDay, OptimizeDay",
+  "area": "Ngày trống",
   "api": "trips, trips/{tripId}/apply",
   "data": "Chuyến, điểm dừng, phiên bản",
   "roles": "Chủ, biên tập, đồng hành, chỉ xem",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Từ ngày 1 thêm Vườn hoa đã lưu ở Đà Lạt vào ngày 2, không chọn giờ. Quay lại thấy đủ hai điểm ngày 1, ghi chú không trộn.",
   "repro": "Chuyển Ngày 1 → Ngày 2 trống → thêm điểm đã lưu → quay lại. Chỉ ngày đích được cập nhật, không rò ghi chú giữa hai ngày.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Trình chọn mục đã lưu nằm sâu trong biểu mẫu.",
+  "changes": [
+    "Gợi ý địa điểm cùng nơi đến, loại nơi đã xếp. Mở nháp ở ngày đích."
+  ],
+  "test": "scripts/tm94/planner.mjs · TM-053",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite planner",
+  "evidence": [
+    "trips/planner.json",
+    "trips/planner-empty.png",
+    "trips/planner-added.png",
+    "trips/planner-returned.png"
+  ],
+  "risk": "Gợi ý nhanh đọc trang đầu. Có thể tìm tiếp trong biểu mẫu.",
+  "commit": "d17fdc20"
 },{
   "id": "TM-054",
   "name": "Tối ưu tuyến",
@@ -1682,20 +1699,27 @@
   "action": "Đây là mẫu tốt cho thông báo lỗi có đường xử lý.",
   "accept": "Thiếu ghim tại Ăn sáng phải chỉ ra chặng liên quan. Sửa đúng ghim, tính lại, hủy giữ nguyên lịch gốc. Không bịa thời gian hoặc bỏ mất hoạt động.",
   "route": "/trips, /trips/:tripId/planner",
-  "area": "Trips, Planner, DelayDay, OptimizeDay",
+  "area": "Tuyến thiếu ghim",
   "api": "trips, trips/{tripId}/apply",
   "data": "Chuyến, điểm dừng, phiên bản",
   "roles": "Chủ, biên tập, đồng hành, chỉ xem",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Ăn sáng → Hoa cẩm tú cầu hiện đúng chặng bị thiếu. Đóng rồi sửa đúng ghim, tính lại và đóng. Đủ 5 hoạt động, giữ giờ và thứ tự.",
   "repro": "Thiếu ghim tại Ăn sáng phải chỉ ra chặng liên quan. Sửa đúng ghim, tính lại, hủy giữ nguyên lịch gốc. Không bịa thời gian hoặc bỏ mất hoạt động.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cần xác minh không áp dụng tự động khi xem trước.",
+  "changes": [
+    "Thử đường sửa ghim trực tiếp và xác nhận hai lần hủy qua dữ liệu máy chủ."
+  ],
+  "test": "scripts/tm94/legs.mjs · TM-054",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite legs",
+  "evidence": [
+    "trips/legs.json",
+    "trips/legs-missing.png",
+    "trips/legs-repair.png",
+    "trips/legs-preview.png"
+  ],
+  "risk": "Đường đi mô phỏng, không đo giao thông thật.",
+  "commit": "d17fdc20"
 },{
   "id": "TM-055",
   "name": "Điều kiện tối ưu",
@@ -1706,20 +1730,26 @@
   "action": "Đánh dấu giả định ở từng hàng để người dùng không quên sau khi đóng.",
   "accept": "Tối ưu với điểm đầu, cuối, khóa giờ, phương tiện, vé cố định và giờ mở cửa chưa rõ. Nêu giả định 60 phút khi áp dụng. Nếu vô nghiệm hiển thị xung đột, không ghi đè.",
   "route": "/trips, /trips/:tripId/planner",
-  "area": "Trips, Planner, DelayDay, OptimizeDay",
+  "area": "Điều kiện tối ưu",
   "api": "trips, trips/{tripId}/apply",
   "data": "Chuyến, điểm dừng, phiên bản",
   "roles": "Chủ, biên tập, đồng hành, chỉ xem",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Giữ đầu, cuối, ưu tiên, 09:00 đã khóa, vé 10:30 và chặng đi bộ. Bốn mục mặc định, vé xung đột khóa áp dụng.",
   "repro": "Tối ưu với điểm đầu, cuối, khóa giờ, phương tiện, vé cố định và giờ mở cửa chưa rõ. Nêu giả định 60 phút khi áp dụng. Nếu vô nghiệm hiển thị xung đột, không ghi đè.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Giả định gom ở cuối hộp thoại, dễ nhầm thời lượng đã được xác nhận.",
+  "changes": [
+    "Nêu thời lượng dự tính và giờ mở cửa chưa rõ từng hàng trong lịch lẫn xem trước."
+  ],
+  "test": "scripts/tm94/legs.mjs · TM-055",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite legs",
+  "evidence": [
+    "trips/legs.json",
+    "trips/legs-assumptions.png",
+    "trips/legs-conflict.png"
+  ],
+  "risk": "Bộ thử tuyến ô tô và đi bộ dùng số đo giả lập.",
+  "commit": "d17fdc20"
 },{
   "id": "TM-056",
   "name": "Báo trễ giờ",
@@ -1730,20 +1760,28 @@
   "action": "Cần xem thay đổi trước và sau khi có nhiều thành viên. Chưa áp dụng.",
   "accept": "Thử trễ 45 phút, trễ qua ngày và vé không dời được. So sánh giờ cũ–mới, xem trước không ghi. Xác nhận một lần tạo một thay đổi nhóm và thông báo đúng người.",
   "route": "/trips, /trips/:tripId/planner",
-  "area": "Trips, Planner, DelayDay, OptimizeDay",
+  "area": "Dời giờ",
   "api": "trips, trips/{tripId}/apply",
   "data": "Chuyến, điểm dừng, phiên bản",
   "roles": "Chủ, biên tập, đồng hành, chỉ xem",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "07:30 → 08:15, giữ vé và chặn vượt ngày. Xem trước không ghi. Gửi trùng vẫn tăng một phiên bản, thông báo theo vai trò 0,1,0,1.",
   "repro": "Thử trễ 45 phút, trễ qua ngày và vé không dời được. So sánh giờ cũ–mới, xem trước không ghi. Xác nhận một lần tạo một thay đổi nhóm và thông báo đúng người.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cần đối chiếu lịch chung và nơi nhận khi xác nhận lại.",
+  "changes": [
+    "Thử nhóm bốn người, xung đột giờ khóa, báo trễ và gửi trùng."
+  ],
+  "test": "scripts/tm94/delay.mjs · TM-056",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite delay",
+  "evidence": [
+    "trips/delay.json",
+    "trips/delay-night.png",
+    "trips/delay-ticket.png",
+    "trips/delay-preview.png",
+    "trips/delay-confirmed.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "d17fdc20"
 },{
   "id": "TM-057",
   "name": "Thêm hoạt động",
@@ -1754,20 +1792,27 @@
   "action": "Ưu tiên nhóm không đổi thứ tự, giải thích ngay bên dưới là hợp lý.",
   "accept": "Thử ngày không hợp lệ, chưa chốt giờ, hoạt động qua nửa đêm và đã có vé. Thêm vào đúng ngày, không tự đổi thứ tự khi chọn ưu tiên.",
   "route": "/trips, /trips/:tripId/planner",
-  "area": "Trips, Planner, DelayDay, OptimizeDay",
+  "area": "Thêm hoạt động",
   "api": "trips, trips/{tripId}/apply",
   "data": "Chuyến, điểm dừng, phiên bản",
   "roles": "Chủ, biên tập, đồng hành, chỉ xem",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Chặn ngày ngoài chuyến ở cả hai lớp, API 422. Vé 10:30–11:30, 23:30 kết thúc 00:30. Ưu tiên không đổi thứ tự. Thử không chọn giờ ở TM-053.",
   "repro": "Thử ngày không hợp lệ, chưa chốt giờ, hoạt động qua nửa đêm và đã có vé. Thêm vào đúng ngày, không tự đổi thứ tự khi chọn ưu tiên.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Thiếu chỉ dẫn lúc thời lượng kéo qua ngày.",
+  "changes": [
+    "Nêu giờ kết thúc ngày tiếp theo trong bản nháp. Thử cửa sổ vé và chặn ngày sai."
+  ],
+  "test": "scripts/tm94/activities.mjs · TM-057",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite activities",
+  "evidence": [
+    "trips/activities.json",
+    "trips/activities-invalid.png",
+    "trips/activities-overnight.png",
+    "trips/activities-ticket.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "d17fdc20"
 },{
   "id": "TM-058",
   "name": "Chi tiết hoạt động",
@@ -1778,20 +1823,27 @@
   "action": "Tách thao tác xóa khỏi lưu. Không sửa lịch thật.",
   "accept": "Hai thành viên sửa đồng thời. Phiên cũ nhận cảnh báo và xem lại thay đổi. Kiểm soát khóa giờ theo vai trò, xóa có xác nhận và đường khôi phục phù hợp.",
   "route": "/trips, /trips/:tripId/planner",
-  "area": "Trips, Planner, DelayDay, OptimizeDay",
+  "area": "Sửa và xóa hoạt động",
   "api": "trips, trips/{tripId}/apply",
   "data": "Chuyến, điểm dừng, phiên bản",
   "roles": "Chủ, biên tập, đồng hành, chỉ xem",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Viewer và bạn đồng hành 403, Editor khóa được. Cố dời giờ khóa và lưu từ bản cũ đều 409. Gộp đúng ghi chú mới. Hủy giữ ba điểm, xóa còn hai, lưu nháp trở lại ba với ID mới.",
   "repro": "Hai thành viên sửa đồng thời. Phiên cũ nhận cảnh báo và xem lại thay đổi. Kiểm soát khóa giờ theo vai trò, xóa có xác nhận và đường khôi phục phù hợp.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Chủ động xóa không có cách khôi phục nội dung ngay trong phiên.",
+  "changes": [
+    "Mở lại nháp có nội dung chung sau xóa, yêu cầu xem trước, tách mã cũ và ghi chú riêng."
+  ],
+  "test": "scripts/tm94/activities.mjs · TM-058",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite activities",
+  "evidence": [
+    "trips/activities.json",
+    "trips/activities-conflict.png",
+    "trips/activities-confirm.png",
+    "trips/activities-restore.png"
+  ],
+  "risk": "Khôi phục trong màn hình hiện tại, không tự gắn lại lịch sử check-in hay ghi chú riêng.",
+  "commit": "d17fdc20"
 },{
   "id": "TM-059",
   "name": "Bình chọn nhóm",

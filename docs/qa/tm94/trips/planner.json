@@ -1,0 +1,45 @@
+{
+  "suite": "planner",
+  "base": "255a0d210907dae7cd33df2943d61339d8bf446a",
+  "date": "2026-12-26T17:30:18.395Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-052",
+      "width": 1528,
+      "expanded": false,
+      "firstY": 530.0625,
+      "overflow": false
+    },
+    {
+      "id": "TM-052",
+      "width": 1528,
+      "y": 336.5625,
+      "pin": "Ăn sáng",
+      "tab": true
+    },
+    {
+      "id": "TM-052",
+      "width": 390,
+      "expanded": false,
+      "firstY": 559.515625,
+      "overflow": false
+    },
+    {
+      "id": "TM-052",
+      "width": 390,
+      "y": 297.578125,
+      "pin": "Ăn sáng",
+      "tab": true
+    },
+    {
+      "id": "TM-053",
+      "savedSameCity": true,
+      "dayOneUnchanged": true,
+      "dayTwo": 1,
+      "notesIsolated": true,
+      "untimed": true,
+      "priority": true
+    }
+  ]
+}

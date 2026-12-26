@@ -1,0 +1,28 @@
+{
+  "suite": "delay",
+  "base": "255a0d210907dae7cd33df2943d61339d8bf446a",
+  "date": "2026-12-26T17:32:06.448Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-056",
+      "delay": 45,
+      "ticketProtected": true,
+      "overnightBlocked": true,
+      "previewWrites": 0,
+      "replayRevisions": 1,
+      "notificationDelta": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "roles": [
+        "actor",
+        "editor",
+        "viewer",
+        "companion"
+      ]
+    }
+  ]
+}
