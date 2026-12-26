@@ -521,20 +521,29 @@
   "action": "Làm rõ lựa chọn ảnh hưởng phân phối và lựa chọn chỉ đổi định dạng.",
   "accept": "Thử đủ năm loại, cả chuyển loại khi đã nhập. Giữ dữ liệu tương thích, hỏi trước khi bỏ dữ liệu. Xác minh trường hợp lệ ở máy chủ và loại hiển thị sau đăng.",
   "route": "/create, /community",
-  "area": "Community, PostEstimate, PostExperience",
+  "area": "Loại bài",
   "api": "community, places, profiles, media, trips",
   "data": "Bài, ảnh, địa điểm, chuyến",
   "roles": "Tác giả",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "5 loại đúng sau đăng, 5 tổ hợp sai bị chặn 422. Chuyển loại giữ tháng và nội dung, hỏi khi đổi sang loại không có ngày.",
   "repro": "Thử đủ năm loại, cả chuyển loại khi đã nhập. Giữ dữ liệu tương thích, hỏi trước khi bỏ dữ liệu. Xác minh trường hợp lệ ở máy chủ và loại hiển thị sau đăng.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Chuyển loại có thể làm mất tháng mà không hỏi.",
+  "changes": [
+    "Giữ trường tương thích và thêm xác nhận bỏ ngày. Nêu rõ ai chọn người xem, ảnh hưởng tới định dạng và gợi ý."
+  ],
+  "test": "scripts/tm94/publishing.mjs · TM-018",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite publishing",
+  "evidence": [
+    "community/publishing.json",
+    "community/publishing-composer-preview-0.png",
+    "community/publishing-composer-preview-1.png",
+    "community/publishing-composer-preview-2.png",
+    "community/publishing-composer-preview-3.png",
+    "community/publishing-composer-preview-4.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "5ac15e61"
 },{
   "id": "TM-019",
   "name": "Gắn địa điểm",
@@ -545,20 +554,26 @@
   "action": "Phân biệt tên gõ tay với điểm có ghim là một điểm tốt.",
   "accept": "So tên nhập tay với gợi ý có ID. Sửa tên sau chọn không giữ nhầm tọa độ. Việc chia sẻ đã ghé là tùy chọn rõ ràng, không tự ghi nhận.",
   "route": "/create, /community",
-  "area": "Community, PostEstimate, PostExperience",
+  "area": "Địa điểm bài viết",
   "api": "community, places, profiles, media, trips",
   "data": "Bài, ảnh, địa điểm, chuyến",
   "roles": "Tác giả",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Ghim Hạ Long, chọn đã ghé, chuyển sang tên tùy chỉnh. Bài chỉ có nhãn, 0 mã điểm, không có lượt ghé. Có ghim không tự bật đồng ý.",
   "repro": "So tên nhập tay với gợi ý có ID. Sửa tên sau chọn không giữ nhầm tọa độ. Việc chia sẻ đã ghé là tùy chọn rõ ràng, không tự ghi nhận.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Thiếu đường sửa tên riêng không giữ ghim cũ.",
+  "changes": [
+    "Cho sửa tên và bỏ ghim cùng lúc, đồng thời xóa đồng ý cũ."
+  ],
+  "test": "scripts/tm94/publishing.mjs · TM-019",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite publishing",
+  "evidence": [
+    "community/publishing.json",
+    "community/publishing-composer-text-only.png",
+    "community/publishing-composer-preview-1.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "5ac15e61"
 },{
   "id": "TM-020",
   "name": "Đánh giá dạng bài",
@@ -569,20 +584,27 @@
   "action": "Đổi tên thành Kể trải nghiệm, liên kết sang Chấm sao tại địa điểm.",
   "accept": "Đăng một trải nghiệm thử và đối chiếu tổng sao không đổi. Đi theo liên kết Chấm sao đến đúng điểm, chỉ đánh giá hợp lệ mới cập nhật thống kê.",
   "route": "/create, /community",
-  "area": "Community, PostEstimate, PostExperience",
+  "area": "Kể trải nghiệm",
   "api": "community, places, profiles, media, trips",
   "data": "Bài, ảnh, địa điểm, chuyến",
   "roles": "Tác giả",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Vịnh Hạ Long giữ 0 đánh giá sau bài. Chấm 6 sao bị từ chối 422. Chấm 4 sao qua giao diện có một đánh giá, tổng 4.",
   "repro": "Đăng một trải nghiệm thử và đối chiếu tổng sao không đổi. Đi theo liên kết Chấm sao đến đúng điểm, chỉ đánh giá hợp lệ mới cập nhật thống kê.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Tên cũ dễ nhầm với điểm sao.",
+  "changes": [
+    "Đổi tên và mở mục đánh giá đúng điểm trong thẻ mới để giữ nội dung đang viết."
+  ],
+  "test": "scripts/tm94/publishing.mjs · TM-020",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite publishing",
+  "evidence": [
+    "community/publishing.json",
+    "community/publishing-composer-experience.png",
+    "community/publishing-composer-rating.png",
+    "community/publishing-composer-preview-4.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "5ac15e61"
 },{
   "id": "TM-021",
   "name": "Nhắc tên",
@@ -593,20 +615,25 @@
   "action": "Giữ lời nhắc quyền ở sát thao tác.",
   "accept": "Nhắc một thành viên và một người ngoài trong bài kín. Chỉ người còn quyền nhận thông báo. Chỉnh cùng bài không phát lại thông báo trùng.",
   "route": "/create, /community",
-  "area": "Community, PostEstimate, PostExperience",
+  "area": "Nhắc tên trong nhóm",
   "api": "community, places, profiles, media, trips",
   "data": "Bài, ảnh, địa điểm, chuyến",
   "roles": "Tác giả",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Một thành viên, một người ngoài. 1 và 0 thông báo mở được trước và sau sửa, 0 sau thu hồi. URL cũ trả 404.",
   "repro": "Nhắc một thành viên và một người ngoài trong bài kín. Chỉ người còn quyền nhận thông báo. Chỉnh cùng bài không phát lại thông báo trùng.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cần chứng minh quyền tại lúc ghi, đọc lại và chống lặp.",
+  "changes": [
+    "Giữ kiểm tra theo nhóm, thêm tình huống sửa lại và người bị thu hồi."
+  ],
+  "test": "scripts/tm94/publishing.mjs · TM-021",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite publishing",
+  "evidence": [
+    "community/publishing.json",
+    "community/publishing-composer-preview-3.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "5ac15e61"
 },{
   "id": "TM-022",
   "name": "Gắn lịch trình",
@@ -738,20 +765,27 @@
   "action": "Viết tiếp giữ dữ liệu. Đổi Hủy bỏ thành Bỏ bản nháp cho rõ hậu quả.",
   "accept": "Nhập chữ và ảnh, đóng, viết tiếp, lưu nháp, mở lại rồi thử bỏ nháp. Kiểm 7 ngày, đăng xuất, tài khoản khác và thiếu dung lượng. Không báo đã lưu khi ghi thất bại.",
   "route": "/create, /community",
-  "area": "Community, PostEstimate, PostExperience",
+  "area": "Bản nháp có ảnh",
   "api": "community, places, profiles, media, trips",
   "data": "Bài, ảnh, địa điểm, chuyến",
   "roles": "Tác giả",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Tiếp tục, lưu, mở lại, bỏ. Lỗi lưu không đóng và không tạo bản ảnh giả. Hạn hai kho khoảng 604800000 ms. Hết hạn và đăng xuất xóa cả hai. Tài khoản kế tiếp trống.",
   "repro": "Nhập chữ và ảnh, đóng, viết tiếp, lưu nháp, mở lại rồi thử bỏ nháp. Kiểm 7 ngày, đăng xuất, tài khoản khác và thiếu dung lượng. Không báo đã lưu khi ghi thất bại.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Hủy bỏ không rõ hậu quả.",
+  "changes": [
+    "Nút Bỏ bản nháp. Kiểm cả hai kho trong cùng trình duyệt."
+  ],
+  "test": "scripts/tm94/publishing.mjs · TM-026",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite publishing",
+  "evidence": [
+    "community/publishing.json",
+    "community/publishing-drafts-leave.png",
+    "community/publishing-drafts-quota.png",
+    "community/publishing-drafts-restored.png"
+  ],
+  "risk": "Mô phỏng lỗi dung lượng khi ghi và dịch thời hạn của hai bản ghi trên máy.",
+  "commit": "5ac15e61"
 },{
   "id": "TM-027",
   "name": "Bản xem trước",
@@ -762,20 +796,30 @@
   "action": "Không đăng thật. Giữ màn xác nhận có phạm vi xem.",
   "accept": "Đối chiếu xem trước với bài đã lưu trong staging ở từng phạm vi. Nhấn Đăng hai lần khi mạng chậm chỉ tạo một bài. Thất bại giữ bản sửa.",
   "route": "/create, /community",
-  "area": "Community, PostEstimate, PostExperience",
+  "area": "Bản xem trước",
   "api": "community, places, profiles, media, trips",
   "data": "Bài, ảnh, địa điểm, chuyến",
   "roles": "Tác giả",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Đối chiếu công khai, chỉ mình, theo dõi và nhóm. Bấm đúp trong lúc chờ 520 ms chỉ gửi 1 lệnh mỗi bài. Lỗi 503 giữ nội dung, Esc quay lại.",
   "repro": "Đối chiếu xem trước với bài đã lưu trong staging ở từng phạm vi. Nhấn Đăng hai lần khi mạng chậm chỉ tạo một bài. Thất bại giữ bản sửa.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Thiếu kiểm chung mọi phạm vi sau thay đổi biểu mẫu.",
+  "changes": [
+    "So sánh màn hình, dữ liệu yêu cầu, dữ liệu đọc lại và nội dung hiển thị. Tắt Đăng nếu lịch trình đã bị gỡ."
+  ],
+  "test": "scripts/tm94/publishing.mjs · TM-027",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite publishing",
+  "evidence": [
+    "community/publishing.json",
+    "community/publishing-composer-preview-0.png",
+    "community/publishing-composer-preview-1.png",
+    "community/publishing-composer-preview-2.png",
+    "community/publishing-composer-preview-3.png",
+    "community/publishing-composer-preview-4.png",
+    "community/publishing-costs-withdrawn.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "5ac15e61"
 },{
   "id": "TM-028",
   "name": "Tất cả và làm mới",
