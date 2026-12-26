@@ -10,7 +10,7 @@ Muốn xem câu hỏi nghiệm thu cốt lõi, dùng `-Nine` thay cho `-Examples
 
 ## Có thể đi từ ảnh tới hoạt động cụ thể không?
 
-Có, trong hai phiên bằng tài khoản thử tắt cá nhân hóa trên kho chín nơi và không có bài cộng đồng. Từ thẻ trên lưới, chọn đoạn về kayak, xem vách đá ở ảnh 2/4, đóng ảnh, ghi chú rồi lưu riêng. Lịch lúc đó vẫn trống. Sau khi chọn chuyến, ngày và 09:00, tải lại chỉ có một hoạt động “Chèo kayak ở Hạ Long”. Đoạn ghi riêng không nằm trong lịch chung. Trên desktop, hành trình thứ hai kết thúc ở “Ăn cao lầu ở Hội An” lúc 07:30. [Xem từng ảnh theo thứ tự](UX.md) hoặc [xem bản ghi](journey/report.json).
+Có, trong hai phiên bằng tài khoản thử tắt cá nhân hóa trên kho chín nơi và không có bài cộng đồng. Từ thẻ trên lưới, chọn đoạn về kayak, xem vách đá ở ảnh 2/4, đóng ảnh, ghi chú rồi lưu riêng. Lịch lúc đó vẫn trống. Sau khi chọn chuyến, ngày và 09:00, tải lại chỉ có một hoạt động “Chèo kayak ở Hạ Long”. Đoạn ghi riêng không nằm trong lịch chung. Trên desktop, hành trình thứ hai kết thúc ở “Ăn cao lầu ở Hội An” lúc 07:30. Xem [video Hạ Long](film/journey-390.webm), [video Hội An](film/journey-1440.webm), [từng ảnh theo thứ tự](UX.md) và [kết quả khi tải lại](journey/report.json).
 
 ## Bốn kết luận
 

@@ -441,3 +441,9 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
   padding:10px 12px;font:inherit;font-weight:400;line-height:1.5
 }
 .tm-private-idea-note textarea:focus-visible {outline:2px solid var(--tm-accent);outline-offset:2px}
+
+@media (prefers-reduced-motion:no-preference) {
+  .tm-dialog.tm-dialog-sheet:has(.tm-disc-actions,.tm-chapter-links),
+  .tm-dialog.tm-dialog-sheet.tm-filter-sheet {--tm-sheet-enter:180ms}
+  .tm-dialog.tm-dialog-sheet:has(.tm-private-idea-note) {--tm-sheet-enter:160ms}
+}

@@ -64,3 +64,19 @@ Bây giờ thao tác mở ảnh ghi ID và khoảng cách của tiêu đề. Sau
 [Chọn Tùng](journey/coffee-tung.png) → [chọn Là Việt](journey/coffee-la-viet.png) → [chọn cả hai](journey/coffee-both.png). Sau khi gửi lại vẫn chỉ có hai ý tưởng cho mục cà phê. [Hoạt động 08:00](journey/calendar-tung.png) và [thêm hoạt động 14:00](journey/calendar-la-viet.png) giữ đúng tên và báo thiếu ghim. Không dùng tọa độ của hồ cho hai quán.
 
 Sau bước giao diện, dùng cùng phiên đăng nhập và API giả lập. [Biên bản](journey/report.json) kiểm cập nhật ở một tab và xóa bằng phiên bản cũ ở tab thứ hai, nhận 409. Gỡ một hoạt động và gửi lại để kiểm chỉ gỡ một lần. Tài khoản Viewer được cấp quyền xem trên kho thử không thể xóa hoạt động còn lại, nhận 403, danh sách ý tưởng riêng của tài khoản này vẫn trống.
+
+## Hai phiên ghi hình sau khi chỉnh chuyển động
+
+- [Kayak ở Hạ Long, 390 × 844, 24,12 giây](film/journey-390.webm). Mở giải thích, làm mới, vào đúng đoạn, chuyển ảnh 2/4 sang 3/4, đóng bằng Escape. Tiêu đề lệch 0 px. Lưu riêng rồi mới chọn chuyến và thêm vào lịch lúc 09:00.
+- [Cao lầu ở Hội An, 1440 × 900, 19,76 giây](film/journey-1440.webm). Làm mới, mở đúng đoạn bữa sáng, ghi ý tưởng cá nhân và thêm vào chuyến lúc 07:30. Cả hai phiên đều kiểm lịch trống sau khi lưu riêng và đúng một hoạt động sau khi xác nhận. Ghi chú riêng không xuất hiện trong dữ liệu chuyến.
+
+Đã xem lại hai video ở giao diện sáng, đối chiếu với ảnh chụp giao diện tối ở trên. [Lần đầu](film/before.json), menu và bảng lưu cùng dùng chuyển động 260 ms. [Sau khi điều chỉnh](film/report.json), trên cả hai khung, trình duyệt ghi nhận 180 ms cho menu giải thích, 160 ms cho bảng lưu riêng, 160 ms cho đổi màu nút và 200 ms cho nội dung chi tiết. Bảng chọn chuyến nhiều trường giữ 260 ms. Chế độ giảm chuyển động không áp dụng các giá trị mới.
+
+| Từ lúc bấm đến khung hình kế tiếp sau khi tìm thấy phần tử, ms | Menu | Chi tiết | Mở ảnh | Mở bảng lưu | Xác nhận lưu | Chọn chuyến |
+|---|---:|---:|---:|---:|---:|---:|
+| 390 | 39 | 103 | 21 | 11 | 76 | 101 |
+| 1440 | 31 | 111 | — | 11 | 82 | 70 |
+
+Cột thời gian dùng `paintBound` từ `requestAnimationFrame`, đo phản hồi gần đúng. Thời lượng hiệu ứng lấy riêng từ các chuyển động đang chạy. Mỗi ô chỉ có một lần ghi hình sau chỉnh sửa, chưa đo thời điểm điểm ảnh thực sự hiện lên màn hình hay p95.
+
+Ở khung 390, đã chặn lần tải lớp nền bản đồ đầu tiên. [Khi tải lỗi](film/map-offline.png), lối thử lại vẫn hiện. [Sau khi tải lại](film/map-restored.png), bản đồ vẽ lại và vẫn chọn Bãi Sao. Thử nghiệm mô phỏng lỗi tải riêng lớp nền.

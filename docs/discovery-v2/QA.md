@@ -90,4 +90,10 @@ Typecheck, lint, kiểm định OpenAPI và dựng web/API thành công. Sau s�
 
 Đã kiểm `-Examples`, `-Examples -Economy`, `-Nine`, `-Nine -GridOnly`, `-Legacy -Examples`, `-Examples -Selective`, `-Examples -Economy -Parallel`, `-Supply -Economy` và `-Nine -Draft -StandardRank` với `-Smoke`. Bản [nhiều tác giả](checks/preview-supply.json) có 54 bài tạo tải cùng cẩm nang và nhóm ví dụ ban đầu của bản xem thử. Mẫu ban đầu thiếu trạng thái xử lý cho màn quản trị. Sau khi thêm trạng thái sẵn sàng cho các hàng đã phân loại, cả ba cửa sổ mở được, thay đổi từ tác giả đã vào kho và không chạy mô hình ở cấu hình tiết kiệm. [Bản dùng tệp nháp với xếp cũ](checks/preview-draft.json) có 20 thẻ đầu, 0 bài cộng đồng.
 
-Bản [giao diện cũ với ví dụ và chế độ tiết kiệm](checks/preview-classic.json) chạy với `-ClassicUI -Examples -Economy` cũng mở đủ ba cửa sổ, cập nhật nội dung và không chạy nhận dạng. Tổng cộng 55 lượt có trạng thái thành công trong bảng ghi, gồm cả lượt đo trước, kiểm tương thích và cấu hình xem thử. Đây không phải 55 người đánh giá hoặc 55 bộ ca hoàn toàn độc lập.
+Bản [giao diện cũ với ví dụ và chế độ tiết kiệm](checks/preview-classic.json) chạy với `-ClassicUI -Examples -Economy` cũng mở đủ ba cửa sổ, cập nhật nội dung và không chạy nhận dạng. Tổng cộng 56 lượt có trạng thái thành công trong bảng ghi, gồm cả lượt đo trước, kiểm tương thích và cấu hình xem thử. Một số lượt dùng chung kịch bản và dữ liệu. Số phiếu độc lập vẫn là 0.
+
+### Ghi hình và khôi phục bản đồ
+
+Từ `src`, chạy `& ./scripts/verify-disc-v2.ps1 -Stages d2-film` với bộ ghi video FFmpeg của Playwright đã cài trên máy. [Kịch bản](../../src/scripts/disc/film-v2.mjs) ghi lại hai phiên, kiểm thời lượng chuyển động của menu và bảng lưu, lịch trước và sau xác nhận, ghi chú cá nhân và thử lại khi lớp bản đồ không tải được. [Kết quả đo](film/report.json) và [video kèm nhận xét](UX.md). Đã giải mã và xem lại 12 khung hình phân bố theo thời gian cho mỗi video.
+
+Sau lần chỉnh thời lượng, đã chạy lại hai phiên này, 178 kiểm thử web và dựng web cùng API thành công. Số 457 chỉ tính một lượt cho mỗi kiểm thử. Bảng đo hiệu năng lưới ở [COST](COST.md) được lập trước thay đổi cuối về thời lượng hộp thoại.

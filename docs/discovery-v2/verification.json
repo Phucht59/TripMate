@@ -20,6 +20,12 @@
   },
   "logs": [
     {
+      "case": "d2-film",
+      "completedLocal": "2026-12-26T13:02:18",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
       "case": "d2-before",
       "completedLocal": "2026-12-26T11:43:01",
       "exit": 0,
