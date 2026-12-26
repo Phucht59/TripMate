@@ -159,6 +159,20 @@ async function checkRoute(store: Firestore, tx: Transaction, uid: string, places
   }
 }
 
+// Reuse editable itinerary activities. No reservation numbers, coordinates
+// inferred from a city, or generated travel times enter the shared trip.
+function travelStop(id:string, leg:import('@tripmate/api-contract/journey').Transfer, to:string, start:string|null):PlanStop{
+  const origin=catalog.get(leg.from)?.destination;
+  const destination=catalog.get(to)?.destination;
+  if(!origin || !destination || origin===destination)throw new ApiError(422,'invalid-input');
+  const label={unknown:'Di chuyển',coach:'Xe khách',flight:'Máy bay',train:'Tàu hỏa',
+    car:'Ô tô',motorcycle:'Xe máy',boat:'Tàu thủy',other:'Phương tiện khác'}[leg.mode];
+  const note=leg.booked?'Đã có vé':leg.mode==='unknown'?'Chưa chốt phương tiện':'Phương tiện dự kiến';
+  return {id,title:(label+' · '+origin+' → '+destination).slice(0,120),placeId:null,
+    date:start?offsetDate(start,leg.day-1):null,dayIndex:start?null:leg.day,time:leg.time??null,
+    ...(leg.minutes && {visit:{minutes:leg.minutes}}),sharedNote:note};
+}
+
 function placeStop(id: string, placeId: string): PlanStop {
   return { id, title: catalog.get(placeId)!.name, placeId, date: null, time: null, dayIndex: null };
 }
@@ -801,12 +815,13 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
           ...(first ? [{ ...first, date: input.firstIdea?null:input.startDate, dayIndex: input.startDate || input.firstIdea ? null : 1 }] : []),
           ...(second?[{title:second.title,location:second.title,editorial:second.source,placeId:null,time:null,
             date:input.firstIdea?null:input.startDate,dayIndex:input.startDate || input.firstIdea?null:1}]:[]),
-          ...places.filter(placeId => placeId !== input.firstPlaceId).map(placeId => {
+          ...places.filter(placeId => placeId !== input.firstPlaceId).flatMap(placeId => {
             const stop = placeStop(id, placeId);
-            const day = input.savedSchedule?.find(entry => entry.placeId === placeId)?.day;
-            if (!day) return stop;
-            if (!input.startDate) return { ...stop, dayIndex: day };
-            return { ...stop, date: offsetDate(input.startDate, day - 1) };
+            const slot = input.savedSchedule?.find(entry => entry.placeId === placeId);
+            if (!slot) return [stop];
+            if (!input.startDate) stop.dayIndex=slot.day;
+            else stop.date=offsetDate(input.startDate,slot.day-1);
+            return slot.transfer?[travelStop(id,slot.transfer,placeId,input.startDate),stop]:[stop];
           }),
         ],
       });

@@ -54,6 +54,7 @@ export type PlannerDraft = PlannerFields & {
 type PlannerView = { day?: string; ideasOpen?: boolean; inspector?: PlannerDraft };
 
 export type TripDraft = {
+  transfers?:Record<string,import('@tripmate/api-contract/journey').Transfer>;
   agenda?:import('../features/ManualAgenda').Agenda;
   selection: string[]; choice: string; includeFirst: boolean; asIdea?:boolean; undated: boolean; inviteAfter?: boolean; roundAfter?:boolean;
   title?: string; destination?: string; start: string; end: string; timezone: string;

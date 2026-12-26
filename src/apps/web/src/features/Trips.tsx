@@ -1,3 +1,5 @@
+import { RegionTransfer, transferFor } from './RegionTransfer';
+import { transferIssue, type Transfer } from '@tripmate/api-contract/journey';
 import {sampleByKey,SampleTimeline} from './TripSamples';
 import {useTripClock} from './useTripClock';
 import {reviewEnabled} from './dayReview';
@@ -336,6 +338,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const [duration, setDuration] = useState(draft?.duration??suggested?.at(-1)?.day);
   const [moves, setMoves] = useState<Record<string, number>>(()=>draft?.moves ?? Object.fromEntries((suggested??[]).map(row=>[row.placeId,row.day!])));
   const [timezone, setTimezone] = useState(draft?.timezone ?? 'Asia/Ho_Chi_Minh');
+  const [transfers,setTransfers]=useState<Record<string,Transfer>>(draft?.transfers??{});
   const [mergeDays, setMergeDays] = useState<Record<string, number>>(draft?.mergeDays ?? {});
   // Keep only edits in this account's memory. Always resolve the source and permissions again.
   const latest = useRef<TripDraft | null>(null);
@@ -346,7 +349,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   }
   useLayoutEffect(() => {
     latest.current = {selection, choice, includeFirst, asIdea, inviteAfter, roundAfter, undated, title, destination, start, end,
-      planning, duration, moves, timezone, mergeDays,agenda};
+      planning, duration, moves, timezone, mergeDays,agenda,transfers};
   });
   useLayoutEffect(() => () => {
     const current = useWorkspace.getState();
@@ -361,6 +364,9 @@ function TripForm({ source }: { source?: RouteSource }) {
     place, day: moves[place.id] ?? day,
   })).sort((a, b) => a.day - b.day);
   const schedule = mode !== 'blank' && !target && planning && span > 0;
+  const legs=route.map((stop,i)=>transferFor(route[i-1],stop,transfers));
+  const invalidLeg=schedule && legs.some((leg,i)=>leg &&
+    transferIssue(leg.value,leg.from.day,route[i].day,undated?null:start,timezone));
   const invalidDay = schedule && route.some(stop => stop.day > span);
   const dayLabel = (day: number) => day === 0 ? t('Ý tưởng') : t('Ngày') + ' ' + day;
   const dateLabel = (day: number) => !day || undated ? '' :
@@ -400,7 +406,7 @@ function TripForm({ source }: { source?: RouteSource }) {
       firstLocation: selectedSample ? (selectedSample.pin?undefined:selectedSample.stops[0][3]) : includeFirst && mode === 'blank' && !firstStop?.id ? firstStop?.name : undefined,
       savedPlaceIds: mode !== 'saved' ? [] : schedule ? route.map(stop => stop.place.id) : selection,
       postPlaces: source ? { postId: source.id, placeIds: schedule ? route.map(stop => stop.place.id) : selection } : undefined,
-      savedSchedule: schedule && route.some(stop => stop.day) ? route.filter(stop => stop.day).map(stop => ({ placeId: stop.place.id, day: stop.day })) : undefined,
+      savedSchedule: schedule && route.some(stop => stop.day) ? route.flatMap((stop,i) => stop.day ? [{placeId:stop.place.id,day:stop.day,transfer:legs[i]?.value}] : []) : undefined,
       operationId: operationKey(),
     });
     if (!parsed.success) throw new Error('Kiểm tra lại tên chuyến, điểm đến và ngày đi.');
@@ -417,7 +423,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   }, mode==='saved' ? selection : undefined);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (target || tooLong) return;
+    if (target || tooLong || invalidLeg) return;
     const form = event.currentTarget;
     const result = await write.run({form: new FormData(form), createdAt: Date.now()});
     if (result && form.isConnected) {
@@ -593,7 +599,12 @@ function TripForm({ source }: { source?: RouteSource }) {
                 {Array.from({length: Math.max(30,span)}, (_,i) => <option key={i} value={i+1}>{i+1}</option>)}
               </select></label>}
               {invalidDay && <p role="alert">{t("Chuyến đi đã ngắn hơn. Chọn lại ngày cho các điểm ngoài lịch.")}</p>}
-              {route.map(({place,day}, index) => <div key={place.id}>
+              {route.map(({place,day}, index) => {
+                const leg=legs[index];
+                return <div key={place.id}>
+                {leg && <RegionTransfer from={leg.from} to={route[index]} value={leg.value} zone={timezone} start={undated?null:start}
+                  change={value=>setTransfers(previous=>({...previous,[leg.key]:value}))}
+                  idea={()=>setMoves(previous=>({...previous,[place.id]:0}))}/>}
                 {route[index-1]?.day !== day && <h3><span>{dayLabel(day)}</span><time>{dateLabel(day)}</time></h3>}
                 <div className="tm-route-line">
                   <img src={place.photo} alt="" loading="lazy" />
@@ -607,7 +618,7 @@ function TripForm({ source }: { source?: RouteSource }) {
                     </select>
                   </span>
                 </div>
-              </div>)}
+              </div>})}
               {Object.keys(moves).length > 0 && <button type="button" className="tm-inline-action" onClick={() => setMoves({})}>{t("Xếp lại theo gợi ý")}</button>}
             </>}
           </section>}
@@ -627,7 +638,7 @@ function TripForm({ source }: { source?: RouteSource }) {
         {target ? <RouteMerge key={target} fromPlan={!!plan} selection={selection} refreshSaved={saved.refresh} days={mergeDays} setDays={setMergeDays} onSaved={forget} target={target} postId={source?.id} places={chosen} complete={complete} showTitle={!!fromToday}/> : <>
           <Message error={write.error} />
           <div className="tm-create-footer">
-            <button className="tm-button tm-primary tm-create-submit" disabled={write.pending || tooShort || tooLong || !!agendaProblem || invalidDay || (mode !== 'blank' && !complete)}>
+            <button className="tm-button tm-primary tm-create-submit" disabled={write.pending || tooShort || tooLong || !!agendaProblem || invalidDay || invalidLeg || (mode !== 'blank' && !complete)}>
               {write.pending ? t("Đang tạo chuyến…") : inviteAfter && mode === 'blank' ? t("Tạo chuyến và chọn bạn") : t("Tạo chuyến đi")}<ArrowRight size={18}/>
             </button>
           </div>

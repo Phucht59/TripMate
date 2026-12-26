@@ -14359,6 +14359,52 @@
                           "type": "integer",
                           "minimum": 1,
                           "maximum": 366
+                        },
+                        "transfer": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                            },
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "unknown",
+                                "coach",
+                                "flight",
+                                "train",
+                                "car",
+                                "motorcycle",
+                                "boat",
+                                "other"
+                              ]
+                            },
+                            "booked": {
+                              "type": "boolean"
+                            },
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 366
+                            },
+                            "time": {
+                              "type": "string",
+                              "format": "time"
+                            },
+                            "minutes": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1440
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "mode",
+                            "booked",
+                            "day"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [

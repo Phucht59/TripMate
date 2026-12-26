@@ -1,3 +1,5 @@
+import {transfer,transferIssue} from './transfer.ts';
+export {transfer,transferIssue,transferModes,type Transfer} from './transfer.ts';
 export {alternativeIssue} from './alternative.ts';
 import {reservation} from './booking.ts';
 export {reservation,bookingAmounts,type Reservation} from './booking.ts';
@@ -64,7 +66,7 @@ export const tripCreate = z.object({
   ...dates, placeOrigin:placeOrigin.optional(), firstPlaceId: entityId.optional(), firstLocation: tripStop.shape.location, firstCoordinates:tripStop.shape.coordinates, savedPlaceIds: z.array(entityId).max(20),
   postPlaces: z.object({ postId: entityId, placeIds: z.array(entityId).min(1).max(8) }).strict().optional(),
   savedSchedule: z.array(z.object({
-    placeId: entityId, day: z.number().int().min(1).max(maxTripDays),
+    placeId: entityId, day: z.number().int().min(1).max(maxTripDays), transfer:transfer.optional(),
   }).strict()).min(1).max(20).optional(),
 }).strict().refine(row => {
   if(row.firstIdea && (!row.firstLocation && !row.firstPlaceId || row.agenda))return false;
@@ -82,6 +84,14 @@ export const tripCreate = z.object({
   if (!row.savedSchedule) return true;
   const days = row.startDate ? 1 + (Date.parse(row.endDate ?? row.startDate) - Date.parse(row.startDate)) / 86400000 : maxTripDays;
   const ids = new Set(row.savedSchedule.map(item => item.placeId));
+  const order=row.postPlaces?.placeIds ?? row.savedPlaceIds;
+  const scheduled=[...row.savedSchedule].sort((a,b)=>a.day-b.day || order.indexOf(a.placeId)-order.indexOf(b.placeId));
+  for(const [index,stop] of scheduled.entries()){
+    const leg=stop.transfer;
+    if(!leg)continue;
+    const previous=scheduled[index-1];
+    if(!previous || previous.placeId!==leg.from || transferIssue(leg,previous.day,stop.day,row.startDate,row.timezone))return false;
+  }
   return ids.size === row.savedSchedule.length && row.savedSchedule.every(item =>
     item.day <= days && item.placeId !== row.firstPlaceId && (row.postPlaces?.placeIds ?? row.savedPlaceIds).includes(item.placeId));
 }, { path: ['savedSchedule'], message: 'Schedule each saved place once within the trip dates.' }).refine(row => !(row.firstPlaceId && row.firstLocation), {
