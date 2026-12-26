@@ -1,0 +1,39 @@
+{
+  "suite": "inbox",
+  "base": "156d622e7edb2bddfa2ee569bddd7eb170de7526",
+  "date": "2026-12-26T17:44:26.240Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-083",
+      "pending": 1,
+      "repeatBeforeAccept": 403,
+      "declineProtected": 409,
+      "markedRead": true,
+      "retries": 2,
+      "uniqueSend": 1,
+      "ordered": 4,
+      "delivered": [
+        "text",
+        "text",
+        "place",
+        "trip"
+      ],
+      "noDuplicateNotice": true,
+      "tripRedacted": true
+    },
+    {
+      "id": "TM-084",
+      "createdAtOpen": 0,
+      "parallelOpen": 2,
+      "threads": 1,
+      "self": 404,
+      "unknown": 404,
+      "blockedBothWays": 404,
+      "afterLeavingGroup": [
+        404,
+        404
+      ]
+    }
+  ]
+}

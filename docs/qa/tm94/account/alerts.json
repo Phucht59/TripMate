@@ -1,0 +1,78 @@
+{
+  "suite": "alerts",
+  "base": "e1bc431a943a2a7a9a746149c0cbdffde0e25673",
+  "date": "2026-12-26T17:44:59.935Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-087",
+      "permission": "denied",
+      "twoDevices": true,
+      "persisted": true,
+      "localHour": "09:00",
+      "before": "10:00",
+      "after": "08:30",
+      "prioritized": true
+    },
+    {
+      "id": "TM-085",
+      "unique": 32,
+      "initialPage": 20,
+      "grouped": true,
+      "scheduleFirst": true,
+      "revisionAfterReplay": 1
+    },
+    {
+      "id": "TM-085",
+      "twoTabs": true,
+      "unreadBefore": 32,
+      "unreadAfter": 31
+    },
+    {
+      "id": "TM-085",
+      "kind": "comment",
+      "filtered": true,
+      "opened": true
+    },
+    {
+      "id": "TM-085",
+      "kind": "mention",
+      "filtered": true,
+      "opened": true
+    },
+    {
+      "id": "TM-085",
+      "kind": "invite",
+      "filtered": true,
+      "opened": true
+    },
+    {
+      "id": "TM-085",
+      "kind": "guide",
+      "filtered": true,
+      "opened": true
+    },
+    {
+      "id": "TM-085",
+      "kind": "message",
+      "filtered": true,
+      "opened": true
+    },
+    {
+      "id": "TM-085",
+      "kind": "schedule",
+      "filtered": true,
+      "opened": true
+    },
+    {
+      "id": "TM-086",
+      "states": [
+        "loading",
+        "503",
+        "all read",
+        "filter empty"
+      ],
+      "noFalseRead": true
+    }
+  ]
+}
