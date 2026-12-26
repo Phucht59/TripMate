@@ -238,8 +238,7 @@
   "evidence": [],
   "risk": null,
   "commit": null
-}
-,{
+},{
   "id": "TM-011",
   "name": "Xem ảnh",
   "priority": "P2",
@@ -277,16 +276,23 @@
   "api": "community, posts, account/questions, profiles",
   "data": "Bài, câu hỏi, liên hệ, bài đã ẩn",
   "roles": "Khách, tác giả, người theo dõi",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Trên nền tối, trống có gợi ý, theo dõi rồi tải lại có 3 bài, đổi tab 3 lần, bỏ theo dõi về gợi ý.",
   "repro": "Khi không theo dõi ai, gợi ý tác giả có bài hợp lệ. Theo dõi bằng tài khoản thử, tải lại thấy nội dung. Bỏ theo dõi cập nhật nguồn và quyền tương ứng.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Mốc b86dbe94 đã giữ nội dung ở đầu cột. Chưa tái hiện lại trang trắng ở bản này.",
+  "changes": [
+    "Community.tsx",
+    "kiểm hồi quy mới ở scripts/tm94/community.mjs"
+  ],
+  "test": "community",
+  "command": "pwsh -File scripts/tm94/check.ps1 -Suite community",
+  "evidence": [
+    "community/results.json",
+    "community/empty-desktop-dark.png",
+    "community/following-phone-dark.png"
+  ],
+  "risk": "Chưa kiểm tài khoản hay máy thật.",
+  "commit": "bbfee774"
 },{
   "id": "TM-013",
   "name": "Câu hỏi đang theo dõi",
@@ -479,8 +485,7 @@
   "evidence": [],
   "risk": null,
   "commit": null
-}
-,{
+},{
   "id": "TM-021",
   "name": "Nhắc tên",
   "priority": "P1",
@@ -720,8 +725,7 @@
   "evidence": [],
   "risk": null,
   "commit": null
-}
-,{
+},{
   "id": "TM-031",
   "name": "Lọc mở rộng",
   "priority": "P2",
@@ -807,18 +811,26 @@
   "api": "discovery, account/discovery, places, place-areas",
   "data": "Tùy chọn, ấn bản, địa điểm, nội dung",
   "roles": "Khách, người xem theo tài khoản",
-  "status": "REPRODUCED",
-  "observed": "Lỗi 503 làm hiện cảnh báo cho phép xem chủ đề đã ẩn.",
+  "status": "PASS",
+  "observed": "Chậm, 503, ngoại tuyến, 401, sai cấu trúc, quá hạn. Không hiện thẻ khi thiếu quyền loại trừ. Nhấn đúp chỉ phát một lần đọc, giữ Đà Lạt và loại Thiên nhiên.",
   "repro": "Mô phỏng chậm, timeout, lỗi rồi thành công. Không hiện chủ đề đã ẩn trong lúc chờ. Bấm lại giữ truy vấn, không tạo yêu cầu chồng. Kiểm tra cả Chỉ xem địa điểm.",
-  "cause": null,
-  "changes": [],
-  "test": "baseline",
-  "command": "pwsh -File scripts/tm94/check.ps1 -Suite baseline",
-  "evidence": [
-    "before/results.json"
+  "cause": "Nhánh temporaryCatalog bỏ qua điều kiện ẩn khi lỗi đọc tùy chọn.",
+  "changes": [
+    "Explore.tsx",
+    "DiscoveryChoices.tsx",
+    "english.ts"
   ],
-  "risk": null,
-  "commit": "b86dbe94"
+  "test": "reliability",
+  "command": "pwsh -File scripts/tm94/check.ps1 -Suite reliability",
+  "evidence": [
+    "reliability/results.json",
+    "before/choices.png",
+    "reliability/choices-error.png",
+    "reliability/choices-pending.png",
+    "reliability/choices-restored.png"
+  ],
+  "risk": "Không tái sử dụng tùy chọn cũ khi không kiểm tra được phiên hiện tại. Bộ giả lập chặn mạng theo yêu cầu.",
+  "commit": "cff04bee"
 },{
   "id": "TM-035",
   "name": "Tìm kiếm",
@@ -939,8 +951,7 @@
   "evidence": [],
   "risk": null,
   "commit": null
-}
-,{
+},{
   "id": "TM-040",
   "name": "Chi tiết bảo tàng",
   "priority": "P2",
@@ -1146,18 +1157,26 @@
   "api": "trips, saved, places",
   "data": "Chuyến, lịch, địa điểm",
   "roles": "Người tạo",
-  "status": "REPRODUCED",
-  "observed": "Nút Cuối tuần tới trả 26–27/12 vào thứ Bảy 26/12/2026.",
+  "status": "PASS",
+  "observed": "26 và 27 tháng 12 đều chỉ đúng tuần này, tuần tới và trong ngày. Kiểm năm nhuận, giao năm và hai múi giờ.",
   "repro": "Đặt đồng hồ thứ Bảy 26/12/2026 tại Việt Nam. Phân biệt cuối tuần này 26–27/12 và tuần sau 02–03/01/2027. Thử Chủ nhật, giao năm, ngày nhuận và múi giờ khác.",
-  "cause": null,
-  "changes": [],
-  "test": "baseline",
-  "command": "pwsh -File scripts/tm94/check.ps1 -Suite baseline",
-  "evidence": [
-    "before/results.json"
+  "cause": "Hàm cũ tìm thứ Bảy cùng tuần từ chỉ số Chủ nhật bằng 0, thiếu phân biệt tuần tới.",
+  "changes": [
+    "DepartureDates.tsx",
+    "civilDates.ts",
+    "Trips.tsx",
+    "trip-experience.css"
   ],
-  "risk": null,
-  "commit": "b86dbe94"
+  "test": "reliability",
+  "command": "pwsh -File scripts/tm94/check.ps1 -Suite reliability && npm run test -w @tripmate/web -- civilDates.test.ts transfer.test.ts",
+  "evidence": [
+    "reliability/results.json",
+    "before/weekend.png",
+    "reliability/dates-390.png",
+    "reliability/unit.txt"
+  ],
+  "risk": "Tuần bắt đầu thứ Hai theo lịch của biểu mẫu. Chủ nhật vẫn thuộc cuối tuần đang diễn ra.",
+  "commit": "cff04bee"
 },{
   "id": "TM-049",
   "name": "Trùng lịch",
@@ -1182,8 +1201,7 @@
   "evidence": [],
   "risk": null,
   "commit": null
-}
-,{
+},{
   "id": "TM-050",
   "name": "Xếp thử theo ngày",
   "priority": "P1",
@@ -1197,16 +1215,29 @@
   "api": "trips, saved, places",
   "data": "Chuyến, lịch, địa điểm",
   "roles": "Người tạo",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Đà Lạt – Hạ Long. Lúc đầu không có chặng, sau sửa hiện 1, chuyển được sang Ý tưởng. Chặn giờ đến sang ngày thứ 3, đổi sang ngày 1 và lưu được chặng có vé.",
   "repro": "Chọn Hồ Xuân Hương và Bảo tàng Quảng Ninh, xếp thử hai ngày. Hiện chặng cần tính, chọn phương tiện hoặc giữ làm ý tưởng. Không khẳng định lịch khả thi khi thiếu dữ liệu.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "savedSchedule cũ chỉ có điểm và ngày, thiếu dữ liệu di chuyển.",
+  "changes": [
+    "RegionTransfer.tsx",
+    "Trips.tsx",
+    "journey.ts",
+    "transfer.ts",
+    "services/api/src/trips.ts"
+  ],
+  "test": "reliability",
+  "command": "pwsh -File scripts/tm94/check.ps1 -Suite reliability && npm run test -w @tripmate/web -- civilDates.test.ts transfer.test.ts",
+  "evidence": [
+    "reliability/results.json",
+    "before/transfer-390.png",
+    "reliability/transfer-open-390.png",
+    "reliability/transfer-conflict-390.png",
+    "reliability/planner-with-transfer.png",
+    "reliability/unit.txt"
+  ],
+  "risk": "Thời gian do người dùng khai. Giới hạn một hoạt động là 1440 phút. Chưa tự tìm vé hoặc ước tính.",
+  "commit": "e0b7b402"
 },{
   "id": "TM-051",
   "name": "Danh sách",
@@ -1423,8 +1454,7 @@
   "evidence": [],
   "risk": null,
   "commit": null
-}
-,{
+},{
   "id": "TM-060",
   "name": "Ý tưởng và việc nhóm",
   "priority": "P1",
@@ -1664,8 +1694,7 @@
   "evidence": [],
   "risk": null,
   "commit": null
-}
-,{
+},{
   "id": "TM-070",
   "name": "Việc hiện tại",
   "priority": "P1",
@@ -1823,18 +1852,26 @@
   "api": "trips, trips/{tripId}/private, trips/{tripId}/preparation",
   "data": "Lịch, thay đổi, lượt ghé, nhắc việc",
   "roles": "Chủ, đồng hành, chỉ xem theo quyền",
-  "status": "REPRODUCED",
-  "observed": "Nút tăng từ 2 lên 35 sau 10 lượt tải lại.",
+  "status": "IN PROGRESS",
+  "observed": "107 điểm kiểm mỗi vai trò. Một nút DOM, một nút trong cây trợ năng, một hộp thoại. Không ghi nhầm sau phản hồi trễ.",
   "repro": "Chạy kịch bản bắt buộc ở mục 3. Đúng một nút trong giao diện và cây trợ năng ngay cả khi nhiều phản hồi về trái thứ tự. Một lần nhấn mở đúng một hộp thoại.",
-  "cause": null,
-  "changes": [],
-  "test": "baseline",
-  "command": "pwsh -File scripts/tm94/check.ps1 -Suite baseline",
-  "evidence": [
-    "before/results.json"
+  "cause": "Hai phần tử cùng cấp dùng cùng khóa chuyến. Khi không có tải ngoại tuyến, React không đối chiếu đúng nhánh cũ.",
+  "changes": [
+    "Trips.tsx",
+    "khóa theo chuyến tại aside"
   ],
-  "risk": null,
-  "commit": "b86dbe94"
+  "test": "today",
+  "command": "pwsh -File scripts/tm94/check.ps1 -Suite today",
+  "evidence": [
+    "today/results.json",
+    "before/results.json",
+    "before/today-refresh.png",
+    "today/owner.json",
+    "today/companion.json",
+    "today/owner-1440.png"
+  ],
+  "risk": "Có số listener và timer toàn trang, chưa tách riêng từng đăng ký của thư viện.",
+  "commit": "7a90ff6e"
 },{
   "id": "TM-077",
   "name": "Cột phụ",
@@ -1849,18 +1886,24 @@
   "api": "trips, trips/{tripId}/private, trips/{tripId}/preparation",
   "data": "Lịch, thay đổi, lượt ghé, nhắc việc",
   "roles": "Chủ, đồng hành, chỉ xem theo quyền",
-  "status": "REPRODUCED",
-  "observed": "Cột phụ cao 2383 px sau 10 lượt tải.",
+  "status": "PASS",
+  "observed": "Cột phụ ổn định 823 px cho chủ, 763 px cho thành viên. Nhắc riêng còn sau tải lại và không hiện ở tài khoản khác. Ba liên kết mở được.",
   "repro": "Sau nhiều lần tải, thêm và hoàn tất việc riêng thử. Các lối Bạn đồng hành, Ngân sách, Album vẫn tới được. Không trùng nút, không lộ việc riêng.",
-  "cause": null,
-  "changes": [],
-  "test": "baseline",
-  "command": "pwsh -File scripts/tm94/check.ps1 -Suite baseline",
-  "evidence": [
-    "before/results.json"
+  "cause": "Chung nguyên nhân TM-076. Số hàng tăng làm đẩy việc và liên kết xuống dưới.",
+  "changes": [
+    "Trips.tsx",
+    "cấu trúc cột phụ"
   ],
-  "risk": null,
-  "commit": "b86dbe94"
+  "test": "today",
+  "command": "pwsh -File scripts/tm94/check.ps1 -Suite today",
+  "evidence": [
+    "today/results.json",
+    "before/today-refresh.png",
+    "today/owner-390.png",
+    "today/companion-390.png"
+  ],
+  "risk": "Đo trên Edge mô phỏng với 2 hoạt động.",
+  "commit": "7a90ff6e"
 },{
   "id": "TM-078",
   "name": "Viết mới",
@@ -1909,8 +1952,7 @@
   "evidence": [],
   "risk": null,
   "commit": null
-}
-,{
+},{
   "id": "TM-080",
   "name": "Điều kiện vào Khám phá",
   "priority": "P1",
@@ -2092,16 +2134,23 @@
   "api": "notifications, trips/{tripId}/private",
   "data": "Thông báo, nhắc việc cá nhân",
   "roles": "Chủ tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "IN PROGRESS",
+  "observed": "Cài đặt có lối tới nhắc việc riêng. Lựa chọn giữ sau tải lại và tách biệt giữa hai ngữ cảnh trình duyệt của một tài khoản.",
   "repro": "Cung cấp lối trực tiếp từ Cài đặt. Thử bật và tắt ở hai thiết bị, quyền trình duyệt bị từ chối và thay đổi giờ nhắc. Kiểm tra đúng phạm vi thiết bị.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Trước đây công tắc chỉ nằm trong bộ lọc hộp thông báo.",
+  "changes": [
+    "useTaskNotices.ts",
+    "SettingsLayout.tsx",
+    "Notifications.tsx"
+  ],
+  "test": "navigation",
+  "command": "pwsh -File scripts/tm94/check.ps1 -Suite navigation",
+  "evidence": [
+    "navigation/results.json",
+    "navigation/preferences-390.png"
+  ],
+  "risk": "Còn kiểm từ chối quyền trình duyệt và đổi giờ nhắc.",
+  "commit": "74703e7a"
 },{
   "id": "TM-088",
   "name": "Đường về",
@@ -2116,18 +2165,27 @@
   "api": "notifications, trips/{tripId}/private",
   "data": "Thông báo, nhắc việc cá nhân",
   "roles": "Chủ tài khoản",
-  "status": "REPRODUCED",
-  "observed": "Esc từ thông báo mở tại Cài đặt trả về /community.",
+  "status": "PASS",
+  "observed": "Esc, nút đóng, Back, 7 trang gọi, bộ lọc và đường dẫn trực tiếp. Đúng URL, tiêu điểm và cuộn ở các ca đã chạy.",
   "repro": "Từ Cài đặt mở Thông báo rồi Esc, X hoặc Back. Trở về đúng mục, cuộn và focus. Mở chuông từ trang khác trở về trang đó. URL trực tiếp có đích dự phòng.",
-  "cause": null,
-  "changes": [],
-  "test": "baseline",
-  "command": "pwsh -File scripts/tm94/check.ps1 -Suite baseline",
-  "evidence": [
-    "before/results.json"
+  "cause": "Liên kết Cài đặt thiếu nguồn. Đóng hộp thay thế lịch sử bằng đường dẫn, mất mục và vị trí.",
+  "changes": [
+    "noticeReturn.ts",
+    "SettingsLayout.tsx",
+    "AdaptiveShell.tsx",
+    "Notifications.tsx",
+    "App.tsx"
   ],
-  "risk": null,
-  "commit": "b86dbe94"
+  "test": "navigation",
+  "command": "pwsh -File scripts/tm94/check.ps1 -Suite navigation",
+  "evidence": [
+    "navigation/results.json",
+    "before/results.json",
+    "navigation/settings-390.png",
+    "navigation/notices-1440.png"
+  ],
+  "risk": "Nguồn được xác minh trong tài liệu và phiên hiện hành. Sau tải lại dùng Cộng đồng dự phòng.",
+  "commit": "74703e7a"
 },{
   "id": "TM-089",
   "name": "Hồ sơ",
@@ -2152,8 +2210,7 @@
   "evidence": [],
   "risk": null,
   "commit": null
-}
-,{
+},{
   "id": "TM-090",
   "name": "Chỉnh sửa",
   "priority": "P2",
@@ -2388,8 +2445,7 @@
   "evidence": [],
   "risk": null,
   "commit": null
-}
-,{
+},{
   "id": "AD-06",
   "name": "Chất lượng Khám phá",
   "priority": "P1",

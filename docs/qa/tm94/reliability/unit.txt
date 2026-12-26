@@ -1,0 +1,11 @@
+> test
+> vitest run civilDates.test.ts transfer.test.ts
+
+
+ RUN  v5.1.2 apps/web
+
+
+ Test Files  2 passed (2)
+      Tests  22 passed (22)
+   Start at  21:12:10
+   Duration  717ms (import 69%, transform 21%, tests 8%, worker 2%)
