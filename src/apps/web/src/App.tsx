@@ -173,6 +173,12 @@ function prepareEntry(path: string) {
   }
 }
 
+// Start direct visits before React mounts and auth resolves. Only route code is
+// shared with SessionGate. No location parameters or account data are fetched.
+if (typeof window !== 'undefined' && /^\/(explore|search)(\/|$)/.test(window.location.pathname)) {
+  void exploreRoute.prepare().catch(() => {});
+}
+
 // The request and the route's code can run concurrently. The user gate
 // still decides whether that code is allowed to mount or fetch data.
 const StyledShell = lazy(async () => {

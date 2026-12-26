@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([ValidateSet('baseline','community','reliability','today','navigation','discovery','trips','guides','shell','keyboard','social','photos','daily','costs','composer','drafts','story','publishing','groups','supply','routes','explore','catalog','map','pin','visitor','ratings','library','collections','select','create','hub','planner','activities','legs','delay','votes','team','baggage','balance','quick','members','migration','inbox','alerts','profile','preferences','security','now','departure','memories','sharing','quota','throughput','skew','video','matrix','timings','journey','circle','restart','pixel','speech','admin')][string]$Suite='reliability',[switch]$ReuseWeb,[switch]$Interactive)
+param([ValidateSet('baseline','community','reliability','today','navigation','discovery','trips','guides','shell','keyboard','social','photos','daily','costs','composer','drafts','story','publishing','groups','supply','routes','explore','catalog','map','pin','visitor','ratings','library','collections','select','create','hub','planner','activities','legs','delay','votes','team','baggage','balance','quick','members','migration','inbox','alerts','profile','preferences','security','now','departure','memories','sharing','quota','throughput','skew','video','matrix','timings','startup','journey','circle','restart','pixel','speech','admin')][string]$Suite='reliability',[switch]$ReuseWeb,[switch]$Interactive)
 $ErrorActionPreference='Stop'
 if($Interactive -and $Suite -ne 'admin'){ throw 'Chế độ tương tác chỉ hỗ trợ -Suite admin.' }
 $env:TRIPMATE_TM94=$Suite
@@ -16,7 +16,7 @@ $env:TRIPMATE_DISC_PARALLEL='off'
 # An Admin preview and a member preview must never borrow one another's build.
 $stamp=Join-Path $PSScriptRoot '../../.local/tm94/web-kind.txt'
 $kind=if($Suite -eq 'admin'){'admin'}else{'member'}
-$matchesBuild=(Test-Path -LiteralPath $stamp) -and ((Get-Content -LiteralPath $stamp -Raw).Trim() -eq $kind)
+$matchesBuild=(Test-Path -LiteralPath (Join-Path $PSScriptRoot '../../.local/tm94/web-dist/index.html')) -and (Test-Path -LiteralPath $stamp) -and ((Get-Content -LiteralPath $stamp -Raw).Trim() -eq $kind)
 $env:TRIPMATE_DISC_REUSE=if($ReuseWeb -and !$Interactive -and $matchesBuild){'on'}else{'off'}
 if($env:TRIPMATE_DISC_REUSE -eq 'off'){
   New-Item -ItemType Directory -Force (Split-Path $stamp)|Out-Null

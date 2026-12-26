@@ -121,7 +121,13 @@ process.env.TRIPMATE_TODAY_INDEX??='on';
 const seed=execFileSync(process.execPath,['--experimental-strip-types','scripts/seed-beta2-demo.mjs'],{encoding:'utf8'});
 const f=JSON.parse(seed.slice(seed.indexOf('{')));
 const root=before?process.env.TRIPMATE_REVIEW_BASE+'/apps/web':'apps/web';
-const config={root,mode:'device-review',envDir:false,logLevel:'error',build:{outDir:'../../.local/m1-build'}};
+// Vite leaves old hashes in output directories outside the app root by default.
+// Its Windows preview checks filename case using a directory scan on each request.
+// Keep this disposable build separate from other review modes and existing data.
+const tm94Build=previewCase && !!process.env.TRIPMATE_TM94;
+const config={root,mode:'device-review',envDir:false,logLevel:'error',build:tm94Build
+  ?{outDir:'../../.local/tm94/web-dist',emptyOutDir:true}
+  :{outDir:'../../.local/m1-build'}};
 if(previewCase && process.env.TRIPMATE_TM94==='today'){
   // QA build only. Count adds/removals for all Zustand stores, without copying any state.
   config.plugins=[{name:'qa-store-subscriptions',enforce:'pre',transform(code,id){
@@ -135,11 +141,11 @@ if(previewCase && process.env.TRIPMATE_TM94==='today'){
 }
 if(!process.argv.includes('--reuse'))await build(config);
 // Match build-cloud-web.mjs for generated, content-addressed static assets only.
-if(filmCase || process.env.TRIPMATE_TM94==='timings')config.plugins=[{name:'load-film-cache',configurePreviewServer(server){
+if(filmCase || ['timings','startup'].includes(process.env.TRIPMATE_TM94))config.plugins=[{name:'load-film-cache',configurePreviewServer(server){
   server.middlewares.use((req,res,next)=>{
     const immutable=/^\/assets\/[^/]+-[\w-]{8,16}\.(js|css|woff2|ttf|wasm)$/.test(req.url);
     // Match the one-hour Hosting rule on public assets for both comparison builds.
-    if(immutable || (process.env.TRIPMATE_TM94==='timings' && req.url.startsWith('/assets/'))){
+    if(immutable || (['timings','startup'].includes(process.env.TRIPMATE_TM94) && req.url.startsWith('/assets/'))){
       const cache=immutable?'public, max-age=31536000, immutable':'public, max-age=3600';
       const original=res.setHeader.bind(res);
       res.setHeader=(key,value)=>original(key,key.toLowerCase()==='cache-control'?cache:value);

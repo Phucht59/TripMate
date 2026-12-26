@@ -17,7 +17,7 @@ export default defineConfig(({mode})=>({
     name: 'tripmate-preview-palette',
     transformIndexHtml(html, context) {
       if (mode === 'production' || !context.filename.endsWith('index.html')) return;
-      return html.replace('<head>', '<head><script src="/theme-start.js"></script>');
+      return html.replace('<head>', '<head><script async blocking="render" src="/theme-start.js"></script>');
     },
     async generateBundle() {
       if (mode === 'production') return;
@@ -76,6 +76,9 @@ export default defineConfig(({mode})=>({
             { name: 'firebase', test: /[\\/]node_modules[\\/]@firebase[\\/]/ },
             // Avoid a request per tiny icon shared across route boundaries.
             { name: 'icons', test: /[\\/]lucide-react[\\/].*[\\/]icons[\\/]/, minShareCount: 2 },
+            // These tiny modules are already statically imported by the navigation shell.
+            // Keep one request when several lazy screens need them too.
+            { name: 'navigation', test: /[\\/](muteKey|useTaskNotices|socialAccess|savedSignal)\.tsx?$/, includeDependenciesRecursively: false },
             // Shared save/heart state belongs to the media chunk. Pulling it from PostCard
             // creates a static cycle from the app entry through the lazy post route.
             { name: 'media', test: /[\\/](PrivatePhoto|visiblePhoto|useNearTile|useSharedAction|SaveButton|media)\.tsx?$/, includeDependenciesRecursively: false },
