@@ -1294,10 +1294,10 @@ export function TodayPage() {
             </li>)}</ol> : finished ? <Link className="tm-inline-action" to={`/trips/${plan.trip.id}/expenses`}>{t("Xem lại chi phí")}</Link> : <Link className="tm-inline-action" to="/explore">{t("Tìm nơi muốn ghé để thêm vào chuyến đi")}</Link>}
           </section>
         </div>
-        <aside className="tm-today-rail tm-stack">
+        <aside key={plan.trip.id} className="tm-today-rail tm-stack">
           {roadDemo && !finished && preview.some(stop=>stop.date) && plan.offlineGrant && <RoadDownload key={plan.trip.id+plan.offlineGrant} plan={plan}/>}
-          {!finished && !['week','tomorrow','planning'].includes(focus) && plan.preparation && <Preparation key={plan.trip.id} plan={plan} clock={clock}/>}
-          {personal.data && <TripReminders key={plan.trip.id} plan={plan} personal={personal.data} refresh={personal.refresh} reload={reloadPlan} />}
+          {!finished && !['week','tomorrow','planning'].includes(focus) && plan.preparation && <Preparation plan={plan} clock={clock}/>}
+          {personal.data && <TripReminders plan={plan} personal={personal.data} refresh={personal.refresh} reload={reloadPlan} />}
           <section className="tm-today-links">
             <Link to={`/trips/${plan.trip.id}/members`}><UserRoundPlus size={18}/>{t("Bạn đồng hành")}</Link>
 

@@ -135,6 +135,10 @@ async function seed() {
 
 const links = (await marker.get()).data()?.links ?? await seed();
 const visual = await seedVisualFixtures({ db, marker, owner, companion, viewer, links });
+if(process.env.TRIPMATE_TM94==='today'){
+  const {seedToday}=await import('./tm94/seedToday.mjs');
+  visual.todayId=await seedToday({owner,companion,operation,offset});
+}
 const group = await owner.call('/v1/inbox/' + links.threadId);
 const extra = process.env.TRIPMATE_UX_TEN === '1'
   ? await Promise.all(['Mai', 'Hà', 'Khôi', 'Lan', 'Dũng', 'Nga', 'Phúc'].map((name, i) => demoActor('ux' + (i + 4), name)))
