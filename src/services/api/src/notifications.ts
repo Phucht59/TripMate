@@ -10,7 +10,7 @@ import { blocked, resolveTripAccess, tripPermissions } from './trip-access.ts';
 import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, responses, type ApiScope } from './http.ts';
 import { readGuide } from './guides.ts';
-import { resolveChat } from './inbox.ts';
+import { resolveChat, visibleGroupNotice } from './inbox.ts';
 import { pageReader } from './page-reader.ts';
 import { recipientInvite } from './invites.ts';
 
@@ -99,7 +99,8 @@ export function registerNotifications({ app, db, member }: ApiScope) {
               href = `/invites/${row.targetId}`;
             }
           } else if (row.type === 'message') {
-            await resolveChat(store, tx, row.targetId, uid);
+            const room=await resolveChat(store, tx, row.targetId, uid);
+            if(room.kind==='trip' && !await visibleGroupNotice(store,tx,row.targetId,uid,row))return null;
             label = 'Bạn có tin nhắn mới.';
             href = `/inbox/${row.targetId}`;
           } else if (row.type === 'comment') {
@@ -136,10 +137,11 @@ export function registerNotifications({ app, db, member }: ApiScope) {
         } catch (error) {
           if (!(error instanceof ApiError && (error.status === 404 || error.status === 410))) throw error;
         }
+        if(mode==='unread' && row.type==='message' && !href)return null;
         return notification.parse({ ...root, label, href, ...(taskId && {taskId}), ...(schedule && {schedule}) });
       }));
     }, { readOnly: true }) : [];
-    return c.json({ items: items.sort((a, b) => b.createdAt - a.createdAt), nextCursor: page.nextCursor }, 200);
+    return c.json({ items: items.filter(row=>row!==null).sort((a, b) => b.createdAt - a.createdAt), nextCursor: page.nextCursor }, 200);
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/notifications/{id}/read', middleware: [member] as const, security: bearer,

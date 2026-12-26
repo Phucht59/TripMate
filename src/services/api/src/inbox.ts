@@ -56,13 +56,28 @@ async function startTripChat(store: Firestore, uid: string, tripId: string) {
   return id;
 }
 
+// A block can hide a sender without revoking either person's group membership.
+// Check the latest sender against the same snapshot as the unread badge.
+// Older notifications only stored a message pointer. Resolve it once, never
+// scan the room or send the private sender field in either public response.
+export async function visibleGroupNotice(store: Firestore, tx: PageReader, threadId: string, uid: string,
+  notice: Record<string,unknown>) {
+  let sender=notice.actor;
+  if (!sender && typeof notice.latest==='string' && /^[A-Za-z0-9_-]{1,128}$/.test(notice.latest)) {
+    sender=(await tx.get(store.doc('beta2Threads/'+threadId+'/messages/'+notice.latest))).get('uid');
+  }
+  return typeof sender==='string' && sender!==uid && /^[^/]+$/.test(sender) &&
+    (await eligibleRecipients(store,tx,uid,[sender])).length===1;
+}
+
 // Ask for a receipt only after resolving membership. Group and direct rows
 // share the same actor-owned notice key. Never return sender or message IDs.
 async function threadView(store: Firestore, tx: PageReader, id: string, uid: string, unread?: '1') {
   const thread = await authorizedThread(store, tx, id, uid);
   if (!unread || process.env.TRIPMATE_INBOX_RECEIPTS === 'off') return thread;
   const doc = await tx.get(store.doc('beta2Accounts/' + uid + '/notifications/' + writeKey(id, 'message')));
-  if (doc.updateTime && doc.get('type') === 'message' && doc.get('targetId') === id && doc.get('read') === false)
+  if (doc.updateTime && doc.get('type') === 'message' && doc.get('targetId') === id && doc.get('read') === false &&
+      (thread.kind!=='trip' || await visibleGroupNotice(store,tx,id,uid,doc.data()!)))
     thread.unreadNotice = { id: doc.id, version: noticeVersionOf(doc.updateTime) };
   return thread;
 }
@@ -202,7 +217,7 @@ export async function sendMessage(store: Firestore, uid: string, threadId: strin
     if (row.pendingRecipient) tx.update(base, { firstMessage: id });
     for (const recipient of recipients) {
       tx.set(store.doc(`beta2Accounts/${recipient}/notifications/${writeKey(threadId, 'message')}`), {
-        type: 'message', targetId: threadId, read: false, createdAt: now, latest: id,
+        type: 'message', targetId: threadId, read: false, createdAt: now, latest: id, ...(chat.kind==='trip' && {actor:uid}),
       });
     }
     return id;

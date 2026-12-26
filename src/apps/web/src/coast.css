@@ -116,7 +116,7 @@
 }
 
 .tm-search-field:focus-within { outline:2px solid var(--tm-accent-ink); outline-offset:2px }
-.tm-search-field input:focus-visible { outline:none }
+.tm-shell .tm-search-field:focus-within input:focus-visible { outline:none }
 .tm-empty > .tm-button { display:flex; margin:.75rem auto 0; width:fit-content; overflow-wrap:anywhere }
 
 .tm-profile-start {display:grid;justify-items:center;text-align:center;gap:var(--tm-space-lg);padding:clamp(1.5rem,6vw,3rem) 1rem}

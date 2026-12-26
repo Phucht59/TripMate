@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import {call} from '../m6-pilot.mjs';
+import {getFirebaseAdmin} from '../../services/api/lib/firebase-admin.mjs';
+import {ownerOf,newPlan,key} from './trip-fixture.mjs';
+
+export async function run({p,login,record,shot,wait}){
+ const owner=await ownerOf(p),author=await login(3),observer=await login(4);
+ const target='demo-ux4',profile='/v1/profiles/'+target,postBody='Ghé bên hồ lúc trời còn sương';
+ const thread='/v1/inbox/'+(await call(author,'/v1/inbox',{handle:'demo-owner'})).id;
+ const room=thread.slice(3);
+ const notice=async()=> (await call(owner,'/v1/notifications?mode=all')).items.some(n=>n.href===room);
+ const button=(name,scope=p)=>scope.getByRole('button',{name,exact:true}).first();
+ const feed=async actor=>(await call(actor,'/v1/community?mode=for-you')).items;
+ const list=async()=>{await p.goto('/inbox');await p.locator('.tm-inbox-list input').fill(target)};
+ const link=p.locator('.tm-thread-link[href="'+room+'"]');
+ p.setDefaultTimeout(8500);
+ try{
+  await call(author,thread+'/messages',{operationId:key(),messageId:key(),text:'QA',attachment:null});
+  await call(owner,thread+'/accept',{});
+  const {id}=await call(author,'/v1/community',{operationId:key(),kind:'status',placeIds:['da-lat'],mediaIds:[],guideId:null,body:postBody,visibility:'public'});
+  const visible=async(actor=owner)=>(await feed(actor)).some(x=>x.id===id);
+  const post=p.locator('.tm-post[data-feed-id="'+id+'"]');
+  await p.bringToFront();await p.setViewportSize({width:390,height:844});
+  await p.goto('/settings/privacy');await p.locator('.tm-privacy-defaults').waitFor();
+  assert.equal(await p.locator('.tm-privacy-defaults :is(button,input,select,a)').count(),0);
+  await p.getByRole('heading',{name:'Quản lý bài ẩn và tài khoản đã chặn'}).waitFor();
+  await shot(p,'settings');
+  await p.goto('/community');await post.waitFor();await post.getByLabel('Tùy chọn bài viết',{exact:true}).click();
+  await post.getByText('Ẩn khỏi bảng tin của tôi').click();await p.locator('.tm-hidden-feed').waitFor();
+  await p.reload();await p.locator('.tm-post').first().waitFor();assert.equal(await post.count(),0);
+  assert.equal(await visible(),false);assert.equal(await visible(observer),true);
+  assert.ok((await call(owner,'/v1/account/hidden-posts')).items.some(x=>x.id===id));
+  assert.equal((await call(observer,'/v1/account/hidden-posts')).items.length,0);
+  assert.ok((await call(owner,'/v1/community?handle='+target)).items.some(x=>x.id===id));
+  assert.equal((await call(owner,'/v1/posts/'+id)).id,id);
+  assert.ok(await notice());await list();await link.waitFor();
+  await p.goto('/settings/privacy#hidden-posts');await button('Hiện lại').waitFor();await shot(p,'hidden');await button('Hiện lại').click();
+  await p.getByText('Chưa ẩn bài nào.').waitFor();await p.reload();await p.getByText('Chưa ẩn bài nào.').waitFor();
+  assert.equal(await visible(),true);
+  const plan=await newPlan(owner);
+  const group='/v1/inbox/'+(await call(owner,'/v1/inbox',{tripId:plan.id})).id;
+  for(const participant of [target,'demo-ux5'])await call(owner,group+'/members/'+participant,{enabled:true,grantVersion:(await call(owner,group)).grantVersion},'PUT');
+  const ping=actor=>call(actor,group+'/messages',{operationId:key(),messageId:key(),text:'QA',attachment:null});
+  const groupBadge=async()=> (await call(owner,group+'?unread=1')).unreadNotice;
+  const groupBell=async()=> (await call(owner,'/v1/notifications?mode=unread')).items.find(item=>item.href===group.slice(3));
+  await ping(author);
+  const badge=await groupBadge();assert.equal(badge.id,(await groupBell()).id);
+  assert.equal((await groupBell()).actor,undefined);
+  const legacy=getFirebaseAdmin().db.doc('beta2Accounts/beta2-demo-owner/notifications/'+badge.id);
+  const pointer=(await legacy.get()).data();assert.ok(pointer.actor);delete pointer.actor;
+  await legacy.set(pointer);assert.ok(await groupBadge());assert.ok(await groupBell());
+  await p.goto('/u/'+target);await p.getByLabel('Tùy chọn hồ sơ',{exact:true}).click();await button('Chặn').click();
+  await button('Chặn',p.locator('.tm-confirm-removal')).click();await p.waitForURL('**/community');await p.reload();
+  await p.locator('.tm-post').first().waitFor();assert.equal(await post.count(),0);assert.equal(await visible(),false);
+  await call(owner,profile,undefined,'GET',404);await call(author,'/v1/profiles/demo-owner',undefined,'GET',404);
+  assert.equal((await call(owner,'/v1/community?handle='+target)).items.length,0);
+  await call(owner,'/v1/posts/'+id,undefined,'GET',404);
+  assert.equal(await visible(observer),true);
+  assert.equal(await notice(),false);await call(owner,thread+'/messages',undefined,'GET',404);await call(author,thread,undefined,'GET',404);
+  assert.equal(await groupBadge(),undefined);assert.equal(await groupBell(),undefined);
+  assert.equal((await call(owner,group+'/messages')).items.length,0);
+  await ping(author);
+  assert.equal(await groupBadge(),undefined);assert.equal(await groupBell(),undefined);
+  await ping(observer);
+  assert.equal((await groupBadge()).id,(await groupBell()).id);
+  assert.equal((await call(owner,group+'/messages')).items.length,1);
+  await list();await p.getByText('Không tìm thấy hội thoại.',{exact:true}).waitFor();assert.equal(await link.count(),0);await wait(300);
+  const rings=await p.locator('.tm-inbox-list input').evaluate(input=>[input.closest('.tm-search-field'),input].map(e=>{
+    const style=getComputedStyle(e);
+    return ['none','hidden'].includes(style.outlineStyle)?0:parseFloat(style.outlineWidth);
+  }));
+  assert.ok(rings[0]>=2 && !rings[1]);await shot(p,'blocked-search');
+  await p.goto('/settings/privacy#blocks');await button('Bỏ chặn').waitFor();await shot(p,'blocked');
+  await button('Bỏ chặn').click();await button('Bỏ chặn',p.locator('.tm-confirm-removal')).click();
+  await p.getByText('Bạn chưa chặn ai.').waitFor();await p.reload();await p.getByText('Bạn chưa chặn ai.').waitFor();
+  await call(owner,profile);await call(owner,thread);await call(author,thread);
+  assert.equal(await visible(),true);assert.equal(await notice(),true);
+  await list();await link.waitFor();
+  await ping(author);assert.equal((await call(owner,group+'/messages')).items.length,4);
+  const current=await groupBadge();assert.equal(current.id,(await groupBell()).id);
+  await call(owner,profile+'/block',{enabled:true},'PUT');assert.equal(await groupBadge(),undefined);assert.equal(await groupBell(),undefined);
+  await call(owner,profile+'/block',{enabled:false},'PUT');assert.ok(await groupBadge());assert.ok(await groupBell());
+  await record({id:'TM-092',searchFocusRings:rings,currentAndLegacyBadges:true,otherSenderVisible:true,blockedGroupMessagesHidden:true,explanationNoControls:true,hiddenOnFeed:true,unhidden:true,otherAccountUnaffected:true,directLinkAfterHide:true,inboxSearch:true,blockedProfile:[404,404],blockedMessages:[404,404],blockedPost:404,noticeWhileBlocked:false,restored:true});
+ }catch(e){if(!p.url().includes('/inbox'))await shot(p,'failure');throw e}
+ finally{await author.tab.context().close();await observer.tab.context().close()}
+}
