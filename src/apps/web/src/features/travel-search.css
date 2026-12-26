@@ -81,3 +81,15 @@
 .tm-main .tm-discovery-content .tm-pin-count+.tm-moments{margin-top:4px}
 .tm-main .tm-compare-sheet section>a:first-of-type{padding-block:4px}
 .tm-compare-sheet section>a img{flex:none}
+
+@container(max-width:38rem){
+  .tm-main .tm-discover-page .tm-moments[data-lookup] .tm-moment[data-note=true] .tm-moment-photo[data-text=true]{
+    min-height:0;aspect-ratio:auto;gap:6px;padding:14px 16px;border-radius:16px
+  }
+  .tm-main .tm-discover-page .tm-moments[data-lookup] .tm-moment[data-note=true] .tm-moment-photo[data-text=true] strong{
+    font-size:1.15rem;line-height:1.26
+  }
+  .tm-main .tm-discover-page .tm-moments[data-lookup] .tm-moment[data-note=true] .tm-moment-photo[data-text=false]{
+    aspect-ratio:1.86;max-height:15rem
+  }
+}

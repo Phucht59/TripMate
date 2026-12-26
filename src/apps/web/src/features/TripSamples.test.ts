@@ -16,3 +16,10 @@ it('keeps a named indoor, family or seaside alternative separate from exact matc
   expect(sampleFor('biển gần Sài Gòn')?.key).toBe('coast');
   expect(sampleFor('Đà Lạt dưới 2 triệu')?.key).toBe('dalat');
 });
+
+it('keeps party size when reading a compact itinerary without inventing availability',()=>{
+  expect(sampleFor('Đà Lạt 3n2đ 2 người')).toMatchObject({key:'dalat-3',party:2});
+  expect(sampleFor('Huế 2 ngày cho 4 người dưới 3 triệu')).toMatchObject({key:'hue-2',party:4});
+  expect(sampleFor('Đà Lạt 3n2đ 0 người')).toBeUndefined();
+  expect(sampleFor('Đà Lạt 3n2đ 2 người ăn chay')).toBeUndefined();
+});

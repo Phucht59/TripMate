@@ -8,7 +8,7 @@ import {tripIntent} from '@tripmate/api-contract/search';
 import {useTranslate} from '@/lib/language';
 import {Modal} from '@/components/tripmate/Controls';
 
-type Sample={key:string;mode?:'rain'|'family'|'coast';city:string;name:string;note:string;source:string;pin?:string;topics:(typeof discoveryTopics)[number][];places:string[];stops:Stop[]};
+type Sample={key:string;party?:number;mode?:'rain'|'family'|'coast';city:string;name:string;note:string;source:string;pin?:string;topics:(typeof discoveryTopics)[number][];places:string[];stops:Stop[]};
 const vn='https://vietnam.travel/';
 const samples:Sample[]=circuits.flatMap(({key,city,name,days,mode})=>days.map((_,i):Sample=>{
   const stops=days.slice(0,i+1).flat();
@@ -48,6 +48,12 @@ export function sampleFor(query:string){
   }
   if(subject==='cuoi tuan' && !days && !rain && max===undefined)
     return samples.find(s=>s.city===locations[0] && !s.mode && s.stops.at(-1)![0]===2);
+  const group=subject.match(/^(?:nhom |cho |di )?([1-9]|1[0-9]|20) nguoi$/);
+  if(group){
+    const schedule=samples.find(s=>s.city===locations[0] && s.mode===(rain?'rain':undefined) && s.stops.at(-1)![0]===(days??1));
+    if(!schedule)return;
+    return {...schedule,party:Number(group[1]),topics:[...new Set<Sample['topics'][number]>([...schedule.topics,'Đi nhóm'])]};
+  }
   if(subject && subject!=='gia dinh' || rain && subject)return;
   const mode=rain?'rain':subject==='gia dinh'?'family':undefined;
   return samples.find(s=>s.city===locations[0] && s.mode===mode && s.stops.at(-1)![0]===(days??1));
@@ -64,16 +70,17 @@ export function SampleCard({sample=defaultSample,compact=false,budget}:{sample?:
   const t=useTranslate();
   const [open,setOpen]=useState(false);
   const days=sample.stops.at(-1)![0];
-  const [people,setPeople]=useState(1);
+  const [people,setPeople]=useState(sample.party??1);
   return <div className={'tm-trip-sample'+(compact?' compact':'')}>
     <button type="button" onClick={()=>setOpen(true)} className="tm-sample-open">
       {sample.pin && !sample.pin.startsWith('vn-')?<img src={'/assets/catalog/'+sample.pin+'-thumb.webp'} alt=""/>:<Compass aria-hidden="true"/>}
-      <span><small>{t('Lịch mẫu')} · {sample.city} · {days} {t('ngày')}</small><strong>{sample.name}</strong>
+      <span><small>{t('Lịch mẫu')} · {sample.city} · {days} {t('ngày')}{sample.party && ' · '+sample.party+' '+t('người')}</small><strong>{sample.name}</strong>
       {!compact && <small>{budget!==undefined?t('Chưa xác minh tổng chi phí'):sample.note}</small>}</span>
       <ArrowRight size={18} aria-hidden="true"/>
     </button>
     {open && <Modal sheet title={sample.city+' · '+days+' '+t('ngày')} close={()=>setOpen(false)} className="tm-sample-sheet">
       <h3>{sample.name}</h3><p>{sample.note}</p>
+      {sample.party && <p>{sample.party} {t('người')} · {t('Lịch tham khảo cho nhóm. Chưa xác nhận chỗ trống và giá theo số người.')}</p>}
       {budget!==undefined && <section className="tm-sample-budget">
         <label>{t('Chia ngân sách cho nhóm')}
           <select value={people} onChange={e=>setPeople(Number(e.target.value))}>

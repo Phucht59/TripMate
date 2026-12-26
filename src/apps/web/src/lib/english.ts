@@ -1,4 +1,5 @@
 export const english: Readonly<Record<string, string>> = {
+  "Lịch tham khảo cho nhóm. Chưa xác nhận chỗ trống và giá theo số người.": "A sample group itinerary. Availability and prices for this group size are unverified.",
   "Trong 2 km tính từ ghim, theo đường thẳng.": "Within 2 km of the pin in a straight line.",
   "Đổi lịch mẫu": "Choose another itinerary",
   "Chọn điểm đến": "Choose a destination",

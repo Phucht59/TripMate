@@ -64,3 +64,10 @@ it('uses a unique public landmark for near searches and orders by distance',()=>
   expect(discoverPlaces('cà phê gần hồ Xuân Hương','Huế',true)).toEqual([]);
   expect(discoverPlaces('cà phê gần tôi',undefined,true)).toEqual([]);
 });
+
+it('returns beach locations only and makes no claim about conditions',()=>{
+  const list=discoverPlaces('đi tắm biển Đà Nẵng',undefined,true);
+  expect(list.map(p=>p.id)).toEqual(['vn-bai-bien-my-khe']);
+  expect(list[0].lead).toContain('chưa có thông tin');
+  expect(discoverPlaces('tắm biển Đà Lạt',undefined,true)).toEqual([]);
+});

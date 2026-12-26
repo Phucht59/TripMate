@@ -22,6 +22,7 @@ export function venueScore(place:Place,intent:Intent,query:string){
   if(intent.rain && !rainShelter.has(place.id) && !aliases.includes('trong nha'))return;
   if(intent.max!==undefined || intent.days!==undefined || intent.near)return;
   const subject=intent.subject;
+  if(/^(?:di )?tam bien$/.test(subject))return place.name.startsWith('Bãi biển ')?1:undefined;
   if(!subject)return intent.locations.length || intent.rain ? 3 : undefined;
   if(isMarket(query) && !isMarket(place.name) && !place.aliases?.some(isMarket))return;
   if(subject==='cho' && /chỗ\s+ở/iu.test(query))return;

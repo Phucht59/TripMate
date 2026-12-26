@@ -216,7 +216,9 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
       if(intent?score===undefined:!matchesVenueName(place,input))continue;
       // Exact venue names lead. Area tags follow focused editorial answers.
       const priority=score===undefined?2:score===0?-1:score+2;
-      hits.push({priority,value:includeNotes?{...place,lead:pinLeads.get(place.id)}:place});
+      const lead=intent && /^(?:di )?tam bien$/.test(intent.subject)
+        ?'Chỉ có vị trí bãi biển, chưa có thông tin về điều kiện tắm hôm nay.':pinLeads.get(place.id);
+      hits.push({priority,value:includeNotes?{...place,lead}:place});
       continue;
     }
     const names=[place.name,place.destination,...place.aliases??[]];

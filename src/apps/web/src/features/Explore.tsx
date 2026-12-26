@@ -645,7 +645,7 @@ export function ExplorePage() {
         intent.days!==undefined && <p>{t('Đối chiếu số ngày trong lịch mẫu. Số đêm và chỗ ở cần kiểm tra riêng.')}</p>}
       </div>}
       {showSample && !choicesBlocked && !choices.query.loading &&
-        <SampleCard sample={sample} budget={intent.max}/>}
+        <SampleCard key={query} sample={sample} budget={intent.max}/>}
       {dynamic && !hidden && !choicesBlocked && <>
         {undo && <div className="tm-actions tm-disc-refresh" role="status">
           <span>{t('Đã cập nhật gợi ý')}</span>
