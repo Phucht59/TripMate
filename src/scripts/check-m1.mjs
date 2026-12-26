@@ -167,6 +167,7 @@ if(accountCase){
   const {serve}=createRequire(new URL('../services/api/server.ts',import.meta.url))('@hono/node-server');
   const {createAuthority}=await import('../services/api/index.ts');
   if(previewCase)for(const flag of ['MEMBER_PRECONDITIONS','MANUAL_AGENDA','OFFLINE','RANKED_FEED','PLACE_OFFERS','QUESTION_PLACES','PROFILE_MAP'])process.env['TRIPMATE_'+flag]='on';
+  if(previewCase && process.env.TRIPMATE_TM94 && process.env.TRIPMATE_TM94_OFFLINE!=='on')process.env.TRIPMATE_OFFLINE='off';
   const app=previewCase && process.env.TRIPMATE_NEXT==='overnight'?createAuthority({visitClock:()=>Date.parse('2026-12-26T00:15:00+07:00')}):previewCase && !['delay','alternative','journey','solo'].includes(process.env.TRIPMATE_NEXT) &&
     !(process.env.TRIPMATE_NEXT==='disc' && process.env.TRIPMATE_STAGE==='d2-m12')?createAuthority():createAuthority({visitClock:()=>Date.parse('2026-12-26T07:40:00+07:00')});
   const parallel=previewCase && process.env.TRIPMATE_NEXT==='disc' && process.env.TRIPMATE_STAGE==='preview' &&
@@ -230,6 +231,9 @@ try{
  }else if(pilotCase){
    const {verifyPilot}=await import('./check-m5-pilot.mjs');
    await verifyPilot({p,go,shot,wait,c});
+ }else if(previewCase && process.env.TRIPMATE_TM94){
+   const {run}=await import('./tm94/run.mjs');
+   await run({p,login,f,cdp,baseURL,wait,browser});
  }else if(previewCase && process.env.TRIPMATE_NEXT){
    const {run}=await import('./check-next.mjs');
    await run({p,login,f,cdp,baseURL,wait});

@@ -1,0 +1,48 @@
+{
+  "suite": "baseline",
+  "base": "b86dbe946cdae3f84c28e7e8060d042680ac90a4",
+  "date": "2026-12-26T13:57:02.061Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "Community-following",
+      "text": "Cộng đồng\nDành cho bạn\nĐang theo dõi\nNhóm\nStory\nBạn vừa đi đâu?\nCâu hỏi đang theo dõi\nTìm bạn đường\n\nChưa có bài viết từ",
+      "top": 68
+    },
+    {
+      "id": "TM-076/077",
+      "samples": [
+        2,
+        5,
+        8,
+        11,
+        14,
+        17,
+        21,
+        25,
+        28,
+        31,
+        35
+      ],
+      "height": 2383
+    },
+    {
+      "id": "TM-088",
+      "returned": "/community"
+    },
+    {
+      "id": "TM-048",
+      "dates": [
+        "2026-12-26",
+        "2026-12-27"
+      ]
+    },
+    {
+      "id": "TM-034",
+      "alert": [
+        "Chưa tải được tùy chọn Khám phá. Danh sách tạm có thể hiện chủ đề bạn đã ẩn."
+      ],
+      "cards": 0
+    }
+  ]
+}
