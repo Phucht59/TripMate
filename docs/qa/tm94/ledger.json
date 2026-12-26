@@ -2809,20 +2809,33 @@
   "action": "Cẩm nang trống gợi “Nếu chỉ có một ngày, bạn sẽ dẫn bạn bè đi đâu?” kèm nút viết, tốt hơn ô trống chung.",
   "accept": "Mở cả năm tab, kiểm trạng thái tải, trống, lỗi và dữ liệu. Đối chiếu hồ sơ chủ và khách, không lộ nội dung riêng trong số đếm, ảnh hoặc bản đồ.",
   "route": "/profile, /u/:handle, /settings, /settings/privacy",
-  "area": "Account, Privacy, FeedSafety",
+  "area": "Library · hồ sơ và hồ sơ khách",
   "api": "account, profiles, account/reports",
   "data": "Hồ sơ, quyền riêng tư, báo cáo",
   "roles": "Khách, chủ, người báo",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Năm tab có trạng thái tải, trống, lỗi 503, thử lại và có dữ liệu. Khách chỉ thấy hai tab, số đếm đúng, không đọc tài nguyên riêng. Bài và ảnh riêng trả 404.",
   "repro": "Mở cả năm tab, kiểm trạng thái tải, trống, lỗi và dữ liệu. Đối chiếu hồ sơ chủ và khách, không lộ nội dung riêng trong số đếm, ảnh hoặc bản đồ.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Khách chỉ có quyền xem bài và cẩm nang thuộc phạm vi cho phép. Cần chứng minh độc lập từng trạng thái, không dựa vào việc ẩn tab.",
+  "changes": [
+    "Kiểm hồi quy hồ sơ của chủ và khách, bài riêng, ảnh và số đếm cho 5 tab."
+  ],
+  "test": "scripts/tm94/profile.mjs · TM-089",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite profile",
+  "evidence": [
+    "account/profile.json",
+    "account/profile-self-posts.png",
+    "account/profile-self-guides.png",
+    "account/profile-self-memories.png",
+    "account/profile-self-map.png",
+    "account/profile-self-private.png",
+    "account/profile-loading.png",
+    "account/profile-error.png",
+    "account/profile-empty-guides.png",
+    "account/profile-visitor.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "3e40c544"
 },{
   "id": "TM-090",
   "name": "Chỉnh sửa",
@@ -2833,20 +2846,26 @@
   "action": "Thêm mô tả cảnh và trạng thái được chọn để người nghe phân biệt được.",
   "accept": "Mỗi lựa chọn ảnh bìa cùng thành phố có tên truy cập phân biệt được và trạng thái chọn. Thử hủy, lưu, lỗi tải ảnh, tải lại và truy cập bằng bàn phím.",
   "route": "/profile, /u/:handle, /settings, /settings/privacy",
-  "area": "Account, Privacy, FeedSafety",
+  "area": "Library, profileCover.css",
   "api": "account, profiles, account/reports",
   "data": "Hồ sơ, quyền riêng tư, báo cáo",
   "roles": "Khách, chủ, người báo",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "148 tên truy cập duy nhất, 13 ảnh cùng thành phố. Hủy, lưu, tải lại và thử lại sau lỗi ảnh đều được kiểm. Không cắt vòng chọn trên 320 và 390 px.",
   "repro": "Mỗi lựa chọn ảnh bìa cùng thành phố có tên truy cập phân biệt được và trạng thái chọn. Thử hủy, lưu, lỗi tải ảnh, tải lại và truy cập bằng bàn phím.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Chỉ tên thành phố không phân biệt được ảnh. Tab tới ảnh ở mép phải có thể cắt mất vòng chọn.",
+  "changes": [
+    "Gắn thành phố cùng tên điểm, trạng thái chọn và dấu kiểm. Tự đưa trọn ảnh được chọn hoặc lấy nét vào vùng nhìn thấy."
+  ],
+  "test": "scripts/tm94/profile.mjs · TM-090",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite profile",
+  "evidence": [
+    "account/profile.json",
+    "account/profile-cover-choice.png",
+    "account/profile-cover-retry.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "3e40c544"
 },{
   "id": "TM-091",
   "name": "Giao diện và tài khoản",
@@ -2857,20 +2876,29 @@
   "action": "Chưa đổi ngôn ngữ hay đăng xuất.",
   "accept": "Chuyển Việt ↔ Anh ở các luồng chính và khi có lỗi, không lẫn khóa dịch. Đăng xuất tài khoản thử xóa dữ liệu phiên theo cam kết, Back không khôi phục trang riêng.",
   "route": "/profile, /u/:handle, /settings, /settings/privacy",
-  "area": "Account, Privacy, FeedSafety",
+  "area": "Cài đặt, Community, language, english",
   "api": "account, profiles, account/reports",
   "data": "Hồ sơ, quyền riêng tư, báo cáo",
   "roles": "Khách, chủ, người báo",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Đổi Việt → Anh → Việt, 3 chế độ màu và 10 màn hình chính. Kiểm thử lỗi 503 hai ngôn ngữ. Đăng xuất xóa nháp và Back trở lại đăng nhập.",
   "repro": "Chuyển Việt ↔ Anh ở các luồng chính và khi có lỗi, không lẫn khóa dịch. Đăng xuất tài khoản thử xóa dữ liệu phiên theo cam kết, Back không khôi phục trang riêng.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Gu du lịch trong gợi ý tác giả từng giữ nhãn tiếng Việt khi giao diện là tiếng Anh.",
+  "changes": [
+    "Dịch gu dùng chung và kiểm lại nhãn, thông báo lỗi, lưu cài đặt và hết phiên."
+  ],
+  "test": "scripts/tm94/preferences.mjs · TM-091",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite preferences",
+  "evidence": [
+    "account/preferences.json",
+    "account/preferences-english.png",
+    "account/preferences-vietnamese.png",
+    "account/preferences-error-en.png",
+    "account/preferences-error-vi.png",
+    "account/preferences-logged-out.png"
+  ],
+  "risk": "Kiểm nhãn và nhóm khóa ở 10 màn hình. Nội dung người dùng và tên điểm giữ nguyên ngôn ngữ gốc.",
+  "commit": "3e40c544"
 },{
   "id": "TM-092",
   "name": "Quyền riêng tư",
