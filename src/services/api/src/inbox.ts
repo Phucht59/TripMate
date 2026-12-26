@@ -143,7 +143,7 @@ async function resolveTripAttachment(store: Firestore, tx: PageReader, uid: stri
 
 export async function sendMessage(store: Firestore, uid: string, threadId: string, input: MessageInput) {
   const attachment = input.attachment;
-  if (attachment && attachment.type !== 'post' && attachment.type !== 'guide' && !(await resolveAttachment(store, uid, attachment)).available) {
+  if (attachment?.type === 'place' && !(await resolveAttachment(store, uid, attachment)).available) {
     throw new ApiError(404, 'unavailable');
   }
   const now = Date.now();
@@ -154,6 +154,10 @@ export async function sendMessage(store: Firestore, uid: string, threadId: strin
     const post = attachment?.type === 'post'
       ? await readAttachedPost(store, attachment.id, uid, reader, 'reference') : null;
     if (attachment?.type === 'post' && !post) throw new ApiError(404, 'post-unavailable');
+    // Keep a trip sender's live grant in the same transaction as message creation.
+    // Recipient access is never conferred by this attachment and is checked at read time.
+    if (attachment?.type==='trip' && !(await resolveTripAttachment(store,reader,uid,attachment.id)).available)
+      throw new ApiError(404,'unavailable');
     const chat = await resolveChat(store, reader, threadId, uid);
     const { row } = chat;
     // Group posts stay in the source room or go directly to a current

@@ -26604,6 +26604,21 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "privatePin": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "type": "number",
+                                "minimum": -85,
+                                "maximum": 85
+                              },
+                              {
+                                "type": "number",
+                                "minimum": -180,
+                                "maximum": 180
+                              }
+                            ]
+                          },
                           "role": {
                             "type": "string",
                             "enum": [
@@ -33385,6 +33400,21 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "privatePin": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": -85,
+                          "maximum": 85
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -180,
+                          "maximum": 180
+                        }
+                      ]
+                    },
                     "role": {
                       "type": "string",
                       "enum": [
@@ -33560,6 +33590,210 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "privatePin": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": -85,
+                          "maximum": 85
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -180,
+                          "maximum": 180
+                        }
+                      ]
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "OWNER",
+                        "EDITOR",
+                        "COMPANION"
+                      ]
+                    },
+                    "canDetach": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "tripId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "stopId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "placeId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "visitedAt": {
+                      "type": "integer"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "default": 1
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "mediaIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "maxItems": 20
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "tripId",
+                    "stopId",
+                    "title",
+                    "placeId",
+                    "timezone",
+                    "visitedAt",
+                    "note",
+                    "mediaIds"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/memories/{memoryId}/pin": {
+      "put": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "memoryId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "baseRevision": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "privatePin": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": -85,
+                        "maximum": 85
+                      },
+                      {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "baseRevision",
+                  "privatePin"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Set or remove a coordinate on my private album entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "privatePin": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": -85,
+                          "maximum": 85
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -180,
+                          "maximum": 180
+                        }
+                      ]
+                    },
                     "role": {
                       "type": "string",
                       "enum": [
@@ -39223,6 +39457,33 @@
                           "taskId": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "schedule": {
+                            "type": "object",
+                            "properties": {
+                              "tripId": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "zone": {
+                                "type": "string"
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "time": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "tripId",
+                              "title",
+                              "zone"
+                            ]
                           }
                         },
                         "required": [

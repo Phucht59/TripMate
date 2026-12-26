@@ -1,3 +1,5 @@
+import './memoryPrivacy.css';
+import {MemoryPin} from './MemoryPin';
 import {VisitList} from './VisitedPlaces';
 import {sharingWarning} from './sharingWarning';
 import {TripRecap} from './TripRecap';
@@ -338,7 +340,7 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
   // Disable previous projections while suspended. Re-open the summary
   // only once the check settles, even if the album has to be closed.
   const suspended = hidden || lost || grant.loading || !!grant.error;
-  const entries = usePaged<Memory>(suspended ? null : endpoint('/v1/memories', { tripId }));
+  const entries = usePaged<Memory>(suspended ? null : endpoint('/v1/memories', { tripId }), 'checked');
   useAlbumRefresh(entries.refresh);
   const trips = useResource<Page<TripEntry>>(!suspended && !tripId && !footprint ? '/v1/trips' : null);
   function closeRevokedAlbum() {
@@ -348,6 +350,7 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
   }
   if (lost && openAlbum) setOpenAlbum(null);
   const [selectedPin, setSelectedPin] = useState('');
+  const [editingPin,editPin]=useState('');
   const mapPanel = useRef<HTMLDivElement>(null);
   // A media denial may be a missing file or a lost trip grant. Check the
   // private entry itself, which requires the same contribution permission.
@@ -371,14 +374,22 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
     retry={() => { setDismissed(false); setEditing(null); setCheck(undefined); setOpenAlbum(null);
       entries.refresh(); posts.refresh(); trips.refresh(); }} />;
   const catalog = new Map(places.data?.items.map(place => [place.id, place]));
-  const visited = new Set(entries.items.map(item => item.placeId));
-  // The album is ordered by visit, while catalog order is unrelated to this itinerary.
-  const pins = [...visited].map(id => id ? catalog.get(id) : undefined)
-    .filter((place): place is Pin & { coordinates: [number, number] } => !!place && hasCoordinates(place.coordinates));
-  const pin = pins.find(place => place.id === selectedPin) ?? pins[0];
-  const selectedVisits = footprint && pin ? entries.items.filter(row => row.placeId === pin.id) : [];
+  // A personal coordinate is keyed by the private visit, never by a public place.
+  const markerId=(item:Memory)=>item.privatePin?'custom:memory:'+item.id:item.placeId;
+  const visited = new Set(entries.items.map(markerId));
+  const markers=new Map<string,Pin>();
+  if(footprint)for(const item of entries.items){
+    const id=markerId(item);
+    if(!id || markers.has(id))continue;
+    const marker=item.privatePin?{id,name:item.title,destination:t('Ghim riêng'),coordinates:item.privatePin,photo:'',region:'',category:''}:catalog.get(id);
+    if(marker && hasCoordinates(marker.coordinates))markers.set(id,marker);
+  }
+  const pinEntry=footprint && entries.items.find(item=>item.id===editingPin);
+  const pins=[...markers.values()];
+  const pin=markers.get(selectedPin)??pins[0];
+  const selectedVisits = footprint && pin ? entries.items.filter(row => markerId(row) === pin.id) : [];
   const displayed = selectedVisits.length
-    ? [...selectedVisits, ...entries.items.filter(row => row.placeId !== pin?.id)]
+    ? [...selectedVisits, ...entries.items.filter(row => markerId(row) !== pin?.id)]
     : entries.items;
   const chosen = picked.flatMap(id=>entries.items.filter(row=>row.id===id && row.tripId===tripId))
     .map(item=>({id:item.id,title:item.title,placeId:item.placeId,day:localDate(item.timezone,new Date(item.visitedAt))}))
@@ -479,7 +490,7 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
           const last=chosen[index+1]?.day!==row.day;
           return <li key={row.id}>
             {first && <time dateTime={row.day}>{new Date(row.day).toLocaleDateString(document.documentElement.lang,{timeZone:'UTC',dateStyle:'medium'})}</time>}
-            <span>{row.title}</span>
+            <span>{row.title}{row.placeId && catalog.get(row.placeId) && <small className="tm-muted"> · {catalog.get(row.placeId)?.name}</small>}</span>
             {(!first || !last) && <>
               <button type="button" className="tm-icon-button" aria-label={t('Đưa lên')+' · '+row.title}
                 aria-disabled={first} onClick={()=>moveVisit(index,-1)}><ArrowUp size={18}/></button>
@@ -517,23 +528,27 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
         guidePath={trip?.available && trip.role === 'OWNER' ? '/trips/' + id + '/memories' : undefined} />;
     }) : displayed.map(item => {
       const place = item.placeId ? catalog.get(item.placeId) : undefined;
-      return <article className="tm-card tm-stack tm-memory-card" data-selected={footprint && !!pin && item.placeId === pin.id || undefined} key={item.id}>
+      const marker=markers.get(markerId(item)??'');
+      return <article className="tm-card tm-stack tm-memory-card" data-selected={footprint && !!pin && marker?.id === pin.id || undefined} key={item.id}>
         {!footprint && place?.photo && item.mediaIds.length === 0 &&
           <CatalogCover key={place.photo} src={place.photo} caption={t("Ảnh địa điểm ·") + ' ' + place.name} />}
         <div className="tm-actions tm-page-with-actions"><h3>{item.title}</h3>{(!footprint || !pin) && <span className="tm-muted"><LockKeyhole size={15} /> {item.mediaIds.length?t("Ghi chú riêng"):t("Chỉ mình tôi")}</span>}</div>
         <time className="tm-muted" dateTime={new Date(item.visitedAt).toISOString()}>{new Date(item.visitedAt).toLocaleDateString(document.documentElement.lang, { timeZone: item.timezone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>
         {footprint ? <div className="tm-visit-links">
           {place && <Link className="tm-inline-action" to={`/places/${place.id}`}><MapPin size={16} /> {place.name}</Link>}
-          {place && hasCoordinates(place.coordinates) ? <>
+          {marker && hasCoordinates(marker.coordinates) ? <>
             <button type="button" className="tm-visit-locate" onClick={() => {
-              setSelectedPin(place.id);
+              setSelectedPin(marker.id);
               mapPanel.current?.querySelector('select')?.focus({preventScroll:true});
               mapPanel.current?.scrollIntoView({block:'center'});
             }}>{t("Xem trên bản đồ")}</button>
-            <a target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${place.coordinates[0]}&mlon=${place.coordinates[1]}`}>
-              {t("Mở OpenStreetMap")}<ArrowUpRight size={16}/>
-            </a>
+            {item.privatePin ? <small><LockKeyhole size={13} aria-hidden="true"/> {t('Ghim riêng')}</small> :
+              <a target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${marker.coordinates[0]}&mlon=${marker.coordinates[1]}`}>
+                {t("Mở OpenStreetMap")}<ArrowUpRight size={16}/>
+              </a>}
           </> : !places.loading && !places.error && <span className="tm-muted">{t("Chưa có tọa độ.")}</span>}
+          {(item.privatePin || !marker) && !places.loading && <button type="button" className="tm-text-button tm-memory-locate"
+            onClick={()=>editPin(item.id)}><MapPinned size={17} aria-hidden="true"/>{t(item.privatePin?'Sửa ghim':'Thêm ghim riêng')}</button>}
         </div> : <>
           {tripId && !hasGuide && <div className="tm-journal-pick"><label className="tm-check"><input type="checkbox" checked={picked.includes(item.id)}
             onChange={event=>pick(event.target.checked ? [...picked,item.id] : picked.filter(id=>id!==item.id))}/>
@@ -551,6 +566,9 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
       </article>;
     })}</div>
     <More cursor={entries.cursor} pending={entries.more.pending} onMore={() => void entries.more.run(undefined)} />
+    {pinEntry && <MemoryPin key={pinEntry.id+':'+pinEntry.revision} entry={pinEntry} catalog={catalog}
+      close={()=>editPin('')} refresh={()=>{editPin('');entries.refresh()}}
+      saved={row=>{setSelectedPin(markerId(row)??'');editPin('');entries.refresh();announceAlbumChange()}}/>}
     {editing && <EditMemory item={editing} close={() => setEditing(null)} saved={entries.refresh} />}
     {openAlbum && <Modal title={grant.data?.trip.title ?? openAlbum.title} close={() => setOpenAlbum(null)} sheet wide>
       <MemoryAlbum tripId={openAlbum.id} onRevoked={closeRevokedAlbum} />
@@ -698,7 +716,12 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
           <span className="tm-share-label">{t(label)}</span><span className="tm-share-label-short">{t(short)}</span>
         </button>)}
     </div>
-    {tab === 'dm' && <div className="tm-stack"><p>{t("Người nhận chỉ mở được chuyến đi khi có quyền truy cập.")}</p>
+    {tab === 'dm' && <div className="tm-stack tm-share-by-message"><p>{t("Người nhận chỉ mở được chuyến đi khi có quyền truy cập.")}</p>
+      <div className="tm-stack tm-trip-link-preview">
+        <div><small className="tm-muted">{t('Người có quyền xem')}</small><span><strong>{data.trip.title}</strong> · {t('Chuyến đi',1)}</span></div>
+        <div><small className="tm-muted">{t('Người chưa có quyền hoặc đã bị thu hồi')}</small>
+          <span className="tm-hidden-trip"><LockKeyhole size={15} aria-hidden="true"/> {t('Nội dung này hiện không khả dụng.')} {t('Nhờ người gửi kiểm tra quyền chia sẻ.')}</span></div>
+      </div>
       <Link className="tm-button tm-primary" to={`/inbox?trip=${data.trip.id}`}>{t("Chọn cuộc trò chuyện")}</Link>
       {data.role === 'OWNER' && <button type="button" className="tm-button" disabled={group.pending} onClick={async () => {
         const result = await group.run(undefined);

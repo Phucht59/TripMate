@@ -32,13 +32,13 @@ it('serializes manually ordered places, optional times and free text without UI 
 });
 
 it('groups selected visits by local day without copying private memory fields',()=>{
-  const row={title:'Hội An',placeId:'hoi-an',day:'2027-01-03',note:'private',mediaIds:['secret'],visitedAt:123};
+  const row={title:'Hội An',placeId:'hoi-an',day:'2027-01-03',note:'private',mediaIds:['secret'],visitedAt:123,privatePin:[11.94317,108.45583]};
   const draft=visitedDraft([row,{...row,title:'First',day:'2027-01-01'},{...row,title:'Last',placeId:null}]);
   const payload=guidePayload({...draft,title:'Hai ngày',destination:'Hội An'});
   expect(guideInput.safeParse(payload).success).toBe(true);
   expect(payload.itinerary.flatMap(day=>day.stops.map(stop=>stop.title))).toEqual(['First','Hội An','Last']);
   expect(payload.itinerary[1].stops[0]).toEqual({title:'Hội An',placeId:'hoi-an',time:null});
-  expect(JSON.stringify(payload)).not.toMatch(/private|secret|visitedAt|2027-01/);
+  expect(JSON.stringify([draft,payload])).not.toMatch(/private|secret|visitedAt|2027-01|11\.94317|108\.45583/);
 });
 
 it('distinguishes publishing a guide from being eligible for Explore',()=>{

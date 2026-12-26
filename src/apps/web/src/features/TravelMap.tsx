@@ -484,7 +484,7 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
       </div> : <>
       {route && choose && pins.length>1 && <button type="button" aria-label={t('Điểm trước')} onClick={()=>choose?.(pins[(index+pins.length-1)%pins.length].id)}><ChevronLeft size={18}/></button>}
       {current.photo && <img key={current.id} alt="" src={current.photo} onError={event=>event.currentTarget.hidden=true}/>}
-      {custom?<a href={'https://www.openstreetmap.org/?mlat='+lat[index]+'&mlon='+lon[index]} target="_blank" rel="noreferrer">{label}<ArrowUpRight size={16}/></a>:
+      {custom && localOnly?<div aria-live="polite">{label}</div>:custom?<a href={'https://www.openstreetmap.org/?mlat='+lat[index]+'&mlon='+lon[index]} target="_blank" rel="noreferrer">{label}<ArrowUpRight size={16}/></a>:
       <Link to={'/places/'+current.id} state={onOffset?{fromExplore:true}:undefined} aria-live="polite" aria-atomic="true">{label}<ArrowUpRight size={16}/></Link>}
       {actions}
       {route && choose && pins.length>1 && <button type="button" aria-label={t('Điểm tiếp theo')} onClick={()=>choose?.(pins[(index+1)%pins.length].id)}><ChevronRight size={18}/></button>}

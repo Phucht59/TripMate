@@ -1,0 +1,36 @@
+.tm-main .tm-memory-home .tm-journal-selection {
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+}
+.tm-main .tm-memory-home .tm-journal-selection > strong,
+.tm-main .tm-memory-home .tm-journal-selection > small {
+  max-width: 100%;
+}
+.tm-main .tm-memory-home .tm-journal-pick {
+  width: 100%;
+  column-gap: 12px;
+}
+.tm-memory-pin > small:first-of-type,
+.tm-visit-links > small,
+.tm-trip-link-preview .tm-hidden-trip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.tm-memory-pin > small:first-of-type > svg,
+.tm-visit-links > small > svg,
+.tm-trip-link-preview .tm-hidden-trip > svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.tm-share-by-message {padding-top: 8px;}
+.tm-trip-link-preview {
+  border-block: 1px solid var(--tm-hairline);
+  padding-block: 12px;
+  overflow-wrap: anywhere;
+}
+.tm-trip-link-preview > div {display: grid;gap: 4px;}
+.tm-trip-link-preview small {font-size: .84rem;line-height: 1.4;}
+.tm-memory-pin select {max-width: 100%;text-overflow: ellipsis;}

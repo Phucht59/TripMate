@@ -210,7 +210,11 @@ export const privateTrip = z.object({
   stopNotes: z.record(entityId, z.string()), visited: z.array(entityId) });
 export const suggestion = z.object({ editorial:editorialOrigin.optional(), coordinates:tripStop.shape.coordinates, hasPhoto: z.literal(true).optional(), id: entityId, placeId: entityId.nullable(), title: z.string(), status: z.enum(['pending', 'accepted','skipped']),
   votes: z.number().int().nonnegative(), supported: z.boolean(), stop: tripStop.pick({ id:true, title:true, date:true, dayIndex:true, time:true }).optional() });
+export const memoryPin = z.object({
+  baseRevision: revision, privatePin: tripStop.shape.coordinates.unwrap().nullable(),
+}).strict();
 export const memory = z.object({
+  privatePin: tripStop.shape.coordinates,
   role: z.enum(['OWNER','EDITOR','COMPANION']).optional(),
   canDetach: z.literal(true).optional(),
   id: entityId, tripId: entityId, stopId: entityId, title: z.string(), placeId: entityId.nullable(),

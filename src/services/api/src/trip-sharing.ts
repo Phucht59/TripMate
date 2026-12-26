@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, maxTripDays } from '@tripmate/api-contract';
-import { guideSelection, guidePreview, guidePublish, memory, memoryEdit, tripParams } from '@tripmate/api-contract/journey';
+import { guideSelection, guidePreview, guidePublish, memory, memoryEdit, memoryPin, tripParams } from '@tripmate/api-contract/journey';
 import { created, publishedGuide } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
 import { catalog } from './catalog.ts';
@@ -146,6 +146,26 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
     const { memoryId } = c.req.valid('param');
     const current = await store.runTransaction(tx => readMemory(store, tx, uid, memoryId), { readOnly: true });
     return c.json(current, 200);
+  });
+  app.openapi(createRoute({
+    method: 'put', path: '/v1/memories/{memoryId}/pin', middleware: [member] as const, security: bearer,
+    request: { params: memoryParams, body: jsonBody(memoryPin) },
+    responses: responses(memory, 'Set or remove a coordinate on my private album entry'),
+  }), async c => {
+    const {memoryId}=c.req.valid('param');
+    const {privatePin,baseRevision}=c.req.valid('json');
+    const uid=c.get('actor').uid,store=db();
+    const result=await store.runTransaction(async tx=>{
+      // Recheck both the user-owned memory and the trip grant, even for retries.
+      const row=await readMemory(store,tx,uid,memoryId);
+      if(isDeepStrictEqual(row.privatePin??null,privatePin))return row;
+      if(row.revision!==baseRevision)throw new ApiError(409,'conflict',{currentRevision:row.revision});
+      const revision=row.revision+1;
+      tx.update(store.collection('beta2Accounts').doc(uid).collection('memories').doc(memoryId),
+        {revision,privatePin:privatePin??FieldValue.delete()});
+      return {...row,revision,privatePin:privatePin??undefined};
+    });
+    return c.json(result,200);
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/memories/{memoryId}', middleware: [member] as const, security: bearer,
