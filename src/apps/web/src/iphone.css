@@ -106,3 +106,17 @@
 }
 
 .tm-sample-budget{display:grid;gap:.4rem;background:var(--tm-mist);padding:.9rem;border-radius:16px;line-height:1.45}
+
+/* Topic cues keep text-only suggestions legible in light and dark mode. */
+.tm-moment:is([data-topic="Ẩm thực"],[data-topic="Cà phê"]){--topic-tint:#ef914d}
+.tm-moment:is([data-topic="Thiên nhiên"],[data-topic="Đi bộ"]){--topic-tint:#81b959}
+.tm-moment:is([data-topic="Biển đảo"],[data-topic="Đi tự túc"]){--topic-tint:#479ad7}
+.tm-moment:is([data-topic="Lưu trú"],[data-topic="Văn hóa"]){--topic-tint:#9f86d6}
+.tm-moment:is([data-topic="Nhiếp ảnh"],[data-topic="Đi nhóm"]){--topic-tint:#e28789}
+.tm-main .tm-moments[data-edition=true] .tm-moment[data-topic] .tm-moment-photo[data-text=true]{
+  background:color-mix(in srgb,var(--topic-tint,#37ab92) 16%,var(--tm-surface-base))
+}
+.tm-main .tm-moments[data-edition=true] .tm-moment .tm-moment-photo[data-text=true] small.tm-note-topic{
+  display:flex;gap:5px;align-items:center;line-height:1.35;font-size:.8rem;color:var(--tm-ink-primary)
+}
+.tm-main .tm-moment[data-note=true] .tm-moment-photo[data-text=true] .tm-note-topic svg{flex-shrink:0;color:currentColor}

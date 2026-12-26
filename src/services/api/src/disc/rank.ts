@@ -67,6 +67,12 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
   // A soft reserve never outranks an unseen card, block or adjacent-author penalty.
   const pinned=new Set<string>(profile.personalized?profile.prefer:[]);
   const preferred=pinned.size>0;
+  // Long editorial feeds otherwise spend most covers on page one. Pace
+  // existing covers only, without borrowing images or reordering after scoring.
+  const pace=rerank && !areaIntent && remaining.length>=2*width &&
+    remaining.some(e=>e.item.kind==='place' && e.item.id.includes('__'));
+  const photoShare=pace?new Set(remaining.flatMap(e=>e.item.image?[e.item.image]:[])).size/remaining.length:0;
+  let photosShown=0;
   const output:(typeof eligible[number]&{adjusted:number})[]=[];
   const seen=new Set<string>(),counts=new Map<string,number>();
   // Compare each pair only once and discard matches outside the five-card window.
@@ -87,6 +93,8 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
     const n=output.length%width;
     const cursor=output.length%5;
     const preferenceGap=preferred && (counts.get('preferred')??0)<Math.ceil((n+1)*.55);
+    const ahead=photosShown>Math.ceil(output.length*photoShare);
+    const behind=photosShown<Math.ceil(output.length*photoShare);
     let best=-Infinity,index=-1;
     for(let i=0;i<remaining.length;i++){
       const entry=remaining[i];
@@ -123,7 +131,8 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
       const spread=rerank?((authorFull && !reserve?2.8:0)+(placeFull && !reserve?2.7:0)+(repeatedOrigin?.8:0)+
         (repeats?2:0)-(reserve?.22:0)-(n<10 && !counts.has(entry.kind)?.14:0)-(n<10 && entry.topic && !counts.has(entry.topic)?.10:0)
         -(!areaIntent && entry.place && !counts.has(entry.place) && n>0?.065:0)):0;
-      const adjusted=row.score-spread-config.diversity*penalty-(overflow?.14:0)-(adjacent?.55:0)-(crowded?.5:0)+
+      const pacing=photoShare && a.image?(ahead && !row.affinity?-.23:behind?.09:0):0;
+      const adjusted=row.score+pacing-spread-config.diversity*penalty-(overflow?.14:0)-(adjacent?.55:0)-(crowded?.5:0)+
         (bonus?.08:0)+entry.jitter;
       if(adjusted>best){best=adjusted;index=i}
     }
@@ -135,7 +144,7 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
     if(tail.length>5)tail.shift();
     const {image,fingerprint}=row.item;
     seen.add(chosen.id);
-    if(image)seen.add('i'+image);
+    if(image){seen.add('i'+image);photosShown++}
     if(fingerprint)seen.add('f'+fingerprint);
     counts.set(role,(counts.get(role)??0)+1);
     if(rerank)for(const key of [chosen.author,chosen.place,chosen.kind,chosen.topic])

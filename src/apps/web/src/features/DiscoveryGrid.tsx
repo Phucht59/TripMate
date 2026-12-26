@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { NoteActions } from './PersonalIdeas';
 import { discoveryLab,discoveryCloud } from './Distribution';
 import { useSession } from '@/lib/session';
-import { BookmarkPlus, Ellipsis, ArrowRight, BookOpen, Camera, MapPin, CircleHelp } from 'lucide-react';
+import { BookmarkPlus, Ellipsis, ArrowRight, BookOpen, Camera, MapPin, CircleHelp, Utensils, Coffee, Footprints, Landmark, Trees, Waves, BedDouble, Users, Compass } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { z } from 'zod';
 import type { guideDetail } from '@tripmate/api-contract/social';
@@ -144,6 +144,10 @@ export function DiscoveryGrid(props:Props) {
   </div></>;
 }
 
+const topicIcons:Record<string,typeof Compass>={
+  'Ẩm thực':Utensils,'Cà phê':Coffee,'Đi bộ':Footprints,'Văn hóa':Landmark,'Thiên nhiên':Trees,
+  'Biển đảo':Waves,'Lưu trú':BedDouble,'Nhiếp ảnh':Camera,'Đi nhóm':Users,'Đi tự túc':Compass
+};
 function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,denied,cover,add,albumCovers}:{
   plan:React.ReactNode;albumCovers:Set<string>;
   suggestion?:Suggestion;explain?:Props['explain'];reason?:string;card:Item;query:string;index:number;active:boolean;focus:(id:string)=>void;denied:()=>void;cover?:string;add?:(place:CatalogPlace)=>void;
@@ -168,6 +172,7 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
   const [saving,showSave]=useState(false);
   const signedIn=useSession(session=>session.verified && !!session.user);
   const note=place?.match;
+  const TopicIcon=topicIcons[note?.topic??'']??Compass;
   const photo=place?.match ? place.match.photoSrc??thumbnail?.replace('-thumb.webp','.webp') : place?.photo || cover;
   const [w,h]=dimensions[photo??'']??[];
   const showPhoto=!!photo && failed!==photo && !albumCovers.has(photo);
@@ -197,7 +202,7 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
           {media && post ? visible && <PrivatePhoto tile={!!suggestion} key={media} path={'/v1/posts/'+id+'/media/'+media}
             onDenied={denied} publicPost={post.visibility==='public' && !post.groupId} alt={post.photoDescriptions?.[slide] ?? ''}/> :
             showPhoto ? <CatalogCover key={photo} src={photo} large={!!add} priority={index<5} failed={()=>setFailed(photo)}/> :
-              <>{note?.topic?<small>{note.topic}</small>:<Icon size={22}/>}<strong>{label}</strong></>}
+              <>{note?.topic?<small className="tm-note-topic"><TopicIcon aria-hidden="true" size={15}/>{t(note.topic)}</small>:<Icon size={22}/>}<strong>{label}</strong></>}
           {guide && showPhoto && <span><BookOpen size={14}/>{t('Cẩm nang')}</span>}
         </div>
         {(media || showPhoto) && <strong>{label}</strong>}

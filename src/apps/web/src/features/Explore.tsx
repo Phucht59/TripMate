@@ -1013,7 +1013,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 {user ? <><button className="tm-button tm-primary" type="button" onClick={()=>setAdding(true)}>
                   <Plus size={17}/>{t('Thêm vào chuyến đi')}</button>
                   <SaveButton short kind="place" id={place.data.id}/></> :
-                  <Link to="/auth" className="tm-button tm-primary" state={{returnTo:pathname+search,saveName:place.data.name}}>{t('Đăng nhập để lưu')}</Link>}
+                  <Link to="/auth" className="tm-button tm-primary" state={{returnTo:pathname+search,saveName:requestedNote && note ? note.subject+' · '+place.data.destination:place.data.name}}>{t('Đăng nhập để lưu')}</Link>}
                 {hasMap && <button type="button" className="tm-button tm-place-map-toggle" aria-expanded={detailMap}
                   aria-label={t(detailMap?'Ẩn bản đồ':'Xem bản đồ')} title={t('Xem bản đồ')}
                   onClick={()=>showDetailMap(!detailMap)}><MapIcon size={19}/></button>}

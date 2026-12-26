@@ -80,6 +80,22 @@ it('serves each reviewed idea once and resolves its exact underlying note, optio
   expect(editorial({session:'rollback'}).size).toBe(9);
 });
 
+it('paces authentic images across three refreshes without duplicating or borrowing a cover',()=>{
+  enable();
+  const cards=[...editorial({session:'mobile'})].map(([key,row])=>venue(row,key));
+  for(const session of ['travelguest26','apple','saigon','guest_1','cold-session']){
+    const order=diversify(cards,discoveryState(),session,now,undefined,false,undefined,12);
+    expect(new Set(order.map(row=>row.item.id)).size).toBe(order.length);
+    const images=order.flatMap(row=>row.item.image?[row.item.image]:[]);
+    expect(new Set(images).size).toBe(images.length);
+    for(const start of [0,12,24]){
+      const page=order.slice(start,start+12);
+      expect(page.filter(row=>row.item.image).length).toBeGreaterThanOrEqual(3);
+      expect(new Set(page.map(row=>row.item.place)).size).toBeGreaterThanOrEqual(6);
+    }
+  }
+});
+
 it('fails closed for a wrong source, duplicate, orphan or photo borrowed from another note',()=>{
   for(const change of [{place:'orphan'},{id:'other'},{photo:'cao-lau'},{source:'https://example.org/blog'},{checkedAt:'2027-01-01'}]){
     const draft=raw();
@@ -93,7 +109,7 @@ it('ranks main subjects before side mentions with and without Vietnamese marks',
   enable();
   for(const [term,id,mention] of [
     ['banh mi hoi an','banh-mi'],['bánh mì Hội An','banh-mi'],
-    ['cao lau hoi an','buoi-sang'],['ca phe tung da lat','ca-phe'],['la viet da lat','ca-phe'],
+    ['cao lau hoi an','buoi-sang'],['ca phe tung da lat','ca-phe'],['la viet da lat','la-viet'],['Là Việt Coffee','la-viet'],
     ['cheo kayak ha long','tren-vinh'],['bánh căn Đà Lạt','an-sang'],
   ]){
     const hit=discoverPlaces(term,undefined,true)[0];

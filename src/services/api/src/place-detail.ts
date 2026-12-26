@@ -187,12 +187,16 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
       const main=[n.subject,n.idea??'',...n.options?.map(o=>o.name)??[]];
       const exact=!!subject && main.some(s=>travelText(s)===subject);
       const primary=exact || matchesTravelSubject(subject,...main);
+      // A dedicated venue article carries its own address. Prefer it over
+      // a list that contains the same venue as just one of several options.
+      const dedicated=!!subject && !n.options?.length && (travelText(n.subject)===subject ||
+        travelText(n.subject).startsWith(subject+' ') && matchesTravelSubject(subject,n.idea??''));
       if(!primary && !matchesSearch(input,n.subject,n.text) && !matchesTravelSubject(subject,n.text,...main))return [];
       const words=n.text.match(/[\p{L}\p{N}]+/gu)??[];
       const length=subject.split(' ').length;
       const index=words.findIndex((_,i)=>travelText(words.slice(i,i+length).join(' '))===subject);
       const mention=!primary && index>=0?words.slice(index,index+length).join(' '):undefined;
-      return [{note:mention?{...n,mention}:n,priority:exact?0:primary?1:2}];
+      return [{note:mention?{...n,mention}:n,priority:dedicated?-1:exact?0:primary?1:2}];
     }).sort((a,b)=>a.priority-b.priority || a.note.id.localeCompare(b.note.id)):[];
     const match=candidates[0]?.note;
     if(!direct && !match)continue;
