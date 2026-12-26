@@ -11,7 +11,9 @@ import { useSession } from '@/lib/session';
 import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
 import { readNotice, useReadSignal } from '@/lib/noticeRead';
 import { postLink } from '@/lib/postOpen';
-import { muteKey, isMuted, setMute } from '@/lib/muteKey';
+import { closeNotices } from '@/lib/noticeReturn';
+import { muteKey, isMuted } from '@/lib/muteKey';
+import { useTaskNotices } from '@/lib/useTaskNotices';
 
 type Notice = z.infer<typeof notification>;
 
@@ -106,15 +108,9 @@ export function NotificationsPage() {
     next.set(key, value);
     setParams(next, { replace: true, state });
   };
-  const uid = useSession(state => state.user?.uid ?? '');
-  const taskKey=muteKey(uid,'notice:tasks');
-  const [,redrawTasks]=useState(0);
-  const muteTasks=isMuted(taskKey);
-  useEffect(()=>{
-    const sync=(event:StorageEvent)=>{if(!event.key || event.key===taskKey)redrawTasks(n=>n+1)};
-    window.addEventListener('storage',sync);
-    return ()=>window.removeEventListener('storage',sync);
-  },[taskKey]);
+  const uid=useSession(state=>state.user?.uid ?? '');
+  const tasks=useTaskNotices();
+  const muteTasks=!tasks.enabled;
   const generation = useSession(state => state.generation);
   const visit = JSON.stringify([generation,key,mode,filter]);
   const [bookmark, setBookmark] = useState(() => ({ visit, position: positions.get(visit) }));
@@ -217,7 +213,7 @@ export function NotificationsPage() {
     {(filter==='schedule' || (filter==='all' && muteTasks)) &&
       <label className="tm-check tm-task-notices">
         <input type="checkbox" checked={!muteTasks} onChange={event=>{
-          setMute(taskKey,!event.target.checked);redrawTasks(n=>n+1);
+          tasks.change(event.target.checked);
         }}/>
         {t('Hiện nhắc việc nhóm trên thiết bị này')}
       </label>}
@@ -240,8 +236,10 @@ export function NotificationsPage() {
     <Message error={more.error} retry={() => void more.run(undefined)} />
     <More cursor={more.error ? null : notices.cursor} pending={notices.more.pending} onMore={() => void notices.more.run(undefined)} />
   </div>;
-  if (desktop) return <Modal title={t("Thông báo")} preset="inspector-panel" drawer close={() => navigate(state?.from ?? '/community', { replace: true })}>{content}</Modal>;
-  return <section className="tm-screen"><header className="tm-page-header"><h1>{t("Thông báo")}</h1></header><div className="tm-screen-body">{content}</div></section>;
+  if (desktop) return <Modal title={t("Thông báo")} preset="inspector-panel" drawer close={() => closeNotices(navigate,state)}>{content}</Modal>;
+  return <section className="tm-screen"><header className="tm-page-header">
+    <button type="button" className="tm-icon-button" aria-label={t('Đóng thông báo')} onClick={()=>closeNotices(navigate,state)}><ChevronLeft size={21}/></button>
+    <h1>{t("Thông báo")}</h1></header><div className="tm-screen-body">{content}</div></section>;
 }
 
 function NotificationRow({ item, changed, refresh, remember, retire, position }: { position:number; item: Notice; retire:()=>void; changed:boolean; refresh: (changedId?:string, read?:boolean) => void; remember:(row:HTMLElement)=>void }) {

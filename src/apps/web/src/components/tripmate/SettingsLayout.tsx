@@ -1,6 +1,8 @@
+import { noticeLink } from '@/lib/noticeReturn';
+import { useTaskNotices } from '@/lib/useTaskNotices';
 import { useTranslate } from '@/lib/language';
 import type { ReactNode } from 'react';
-import { ArrowLeft, Bell, Flag, Palette, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Bell, BellRing, Flag, Palette, ShieldCheck } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSession } from '@/lib/session';
 import { usePreferences } from '@/state/workspace';
@@ -19,14 +21,16 @@ export function ThemePicker() {
 export function SettingsLayout({ title, children }: { title: string; children: ReactNode }) {
   const t = useTranslate();
   const user = useSession(state => state.verified ? state.user : null);
-  const detail = useLocation().pathname !== '/settings';
+  const location=useLocation();
+  const detail = location.pathname !== '/settings';
   return <section className="tm-screen tm-settings-shell" data-detail={detail}>
     <aside className="tm-settings-nav">
       {!detail && <h1 className="tm-settings-nav-title">{title}</h1>}
       <nav aria-label={t("Mục cài đặt")}>
         <NavLink to="/settings" end><Palette size={19} />{t("Giao diện và tài khoản")}</NavLink>
         <NavLink to="/settings/privacy"><ShieldCheck size={19} />{t("Quyền riêng tư và dữ liệu")}</NavLink>
-        {user && <><Link to="/notifications"><Bell size={19} />{t("Thông báo")}</Link>
+        {user && <><Link to="/notifications" {...noticeLink(location,'settings')}><Bell size={19} />{t("Xem thông báo")}</Link>
+        <NavLink to="/settings/notifications"><BellRing size={19}/>{t("Tùy chỉnh thông báo")}</NavLink>
         <Link to="/settings/privacy#reports"><Flag size={19} />{t("Báo cáo vi phạm")}</Link></>}
       </nav>
     </aside>
@@ -36,4 +40,18 @@ export function SettingsLayout({ title, children }: { title: string; children: R
       {!detail && <details><summary>{t("Thông tin bản quyền")}</summary>    <small>{t("Địa danh từ")} <a href="https://www.geonames.org/export/" rel="noreferrer" target="_blank">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer" target="_blank">CC BY 4.0</a> {t("· Đã chọn lọc và chuẩn hóa")}</small></details>}
     </div>
   </section>;
+}
+
+export function NotificationSettings(){
+  const t=useTranslate();
+  const tasks=useTaskNotices();
+  return <SettingsLayout title={t('Tùy chỉnh thông báo')}>
+    <div className="tm-stack">
+      <label className="tm-check tm-task-notices">
+        <input type="checkbox" checked={tasks.enabled} onChange={event=>tasks.change(event.target.checked)}/>
+        {t('Hiện nhắc việc nhóm trên thiết bị này')}
+      </label>
+      <p className="tm-muted">{t('Chỉ áp dụng cho hộp thông báo của tài khoản này trên trình duyệt đang dùng.')}</p>
+    </div>
+  </SettingsLayout>;
 }

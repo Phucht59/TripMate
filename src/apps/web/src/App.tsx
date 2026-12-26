@@ -1,3 +1,4 @@
+import { noticeBackground, useNoticeReturn } from '@/lib/noticeReturn';
 import { LanguagePicker } from '@/components/tripmate/LanguagePicker';
 import { useTranslate } from '@/lib/language';
 import { prepareWorkspaceStyle, workspaceStyleLink } from '@/lib/workspaceStyle';
@@ -8,7 +9,7 @@ import { PostOutbox } from '@/components/tripmate/PostOutbox';
 import { CommunityRoute, OpeningFeed, createFeedEntry, type FirstFeed } from '@/features/CommunityRoute';
 import { SavedRoute } from '@/features/SavedRoute';
 import { AdaptiveShell, CreateLinks } from '@/components/tripmate/AdaptiveShell';
-import { SettingsLayout, ThemePicker } from '@/components/tripmate/SettingsLayout';
+import { SettingsLayout, ThemePicker, NotificationSettings } from '@/components/tripmate/SettingsLayout';
 import { usePreferences, useWorkspace } from '@/state/workspace';
 import { Message } from '@/components/tripmate/Controls';
 import { api, useResource } from '@/lib/api';
@@ -244,6 +245,7 @@ function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
 export function WorkspaceRoutes() {
   const t = useTranslate();
   const location = useLocation();
+  useNoticeReturn(location);
   const desktop = useDesktop();
   const user = useSession(state => state.verified ? state.user : null);
   const verified = useSession(state => state.verified);
@@ -283,7 +285,7 @@ export function WorkspaceRoutes() {
   const profile = <ProfilePostOverlay value={detail?.params.postId}><ProfilePage /></ProfilePostOverlay>;
   // Only a desktop notice drawer has a mounted page to keep behind the post.
   const keepPage = notices || (detail && (!location.state?.fromNotices || desktop));
-  const background = keepPage ? location.state?.background : undefined;
+  const background = notices ? noticeBackground(location.state) : keepPage ? location.state?.background : undefined;
   // Preserve the real source of an overlay. A standalone post link has
   // no feed to restore. Keep the shell while the dialog reads the post
   // independently of the profile, once the active session is known.
@@ -333,6 +335,7 @@ export function WorkspaceRoutes() {
             <nav className="tm-create-options" aria-label={t("Tạo nội dung")}><CreateLinks /></nav>
           </Screen>} />
           <Route path="/inbox/:threadId?" element={<InboxPage />} />
+          <Route path="/settings/notifications" element={<NotificationSettings />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/invites/:token" element={<InvitePage />} />
         </Route>

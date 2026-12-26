@@ -1,0 +1,113 @@
+{
+  "suite": "navigation",
+  "base": "cff04bee3d231c2367d592a781e3d15eb53ef82a",
+  "date": "2026-12-26T14:10:38.757Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-088",
+      "method": "escape",
+      "width": 1440,
+      "top": 0,
+      "focus": true,
+      "scroll": 0
+    },
+    {
+      "id": "TM-088",
+      "method": "close",
+      "width": 1440,
+      "top": 0,
+      "focus": true,
+      "scroll": 0
+    },
+    {
+      "id": "TM-088",
+      "method": "back",
+      "width": 1440,
+      "top": 0,
+      "focus": true,
+      "scroll": 0
+    },
+    {
+      "id": "TM-087",
+      "width": 1440,
+      "persistent": true,
+      "isolated": true
+    },
+    {
+      "id": "TM-088",
+      "method": "close",
+      "width": 390,
+      "top": 0,
+      "focus": true,
+      "scroll": 0
+    },
+    {
+      "id": "TM-088",
+      "method": "back",
+      "width": 390,
+      "top": 0,
+      "focus": true,
+      "scroll": 0
+    },
+    {
+      "id": "TM-087",
+      "width": 390,
+      "persistent": true,
+      "isolated": true
+    },
+    {
+      "id": "TM-088",
+      "source": "/community?feed=following",
+      "top": 260,
+      "focus": true,
+      "scroll": 260
+    },
+    {
+      "id": "TM-088",
+      "source": "/explore",
+      "top": 285,
+      "focus": true,
+      "scroll": 285
+    },
+    {
+      "id": "TM-088",
+      "source": "/today",
+      "top": 172,
+      "focus": true,
+      "scroll": 172
+    },
+    {
+      "id": "TM-088",
+      "source": "/saved",
+      "top": 285,
+      "focus": true,
+      "scroll": 285
+    },
+    {
+      "id": "TM-088",
+      "source": "/trips",
+      "top": 0,
+      "focus": true,
+      "scroll": 0
+    },
+    {
+      "id": "TM-088",
+      "source": "/trips/:tripId/planner",
+      "top": 265,
+      "focus": true,
+      "scroll": 265
+    },
+    {
+      "id": "TM-088",
+      "source": "/settings/privacy#reports",
+      "top": 285,
+      "focus": true,
+      "scroll": 285
+    },
+    {
+      "id": "TM-088",
+      "direct": "community"
+    }
+  ]
+}

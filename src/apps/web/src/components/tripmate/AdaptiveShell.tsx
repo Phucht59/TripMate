@@ -1,3 +1,4 @@
+import { noticeLink } from '@/lib/noticeReturn';
 import { SavedNotice } from './SavedNotice';
 import { usePageVisibility } from '@/lib/pageVisibility';
 import { useDesktop } from '@/lib/useDesktop';
@@ -66,8 +67,7 @@ const NavItem = memo(function NavItem({ item, tooltip, onClick, expanded }: {
   );
   return (
     <NavLink className="tm-nav-link" to={target} aria-label={t(item.label)}
-      state={item.href === '/notifications' && location.pathname !== '/notifications'
-        ? { from: location.pathname + location.search, background: location } : undefined}>
+      {...(item.href === '/notifications' ? noticeLink(location,'bell') : {})}>
       {({ isActive }) => <>
         {tooltip && isActive && <div className="tm-desktop-active" aria-hidden="true" />}
         <item.Icon size={23} strokeWidth={isActive ? 2.35 : 1.85} aria-hidden="true" />
