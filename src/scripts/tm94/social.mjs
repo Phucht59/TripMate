@@ -26,6 +26,7 @@ export async function run({p,login,shot,record,wait}){
     if(before){
       await shot(p,'before-empty-questions');await p.goto('/posts/'+id);
     }else{
+      await panel.getByRole('link',{name:ask}).waitFor();await wait(350);await shot(p,'questions');
       await panel.getByRole('link',{name:ask}).click();
       await p.waitForURL('**/posts/'+id);
     }
@@ -79,6 +80,18 @@ async function authorMix({me,writer,visitor,p,login,shot,record,before,wait}){
   if(!before)assert.ok(mixed.firstThree>1);
   await p.goto('/community');await p.locator('.tm-post-body').first().waitFor();await wait(400);
   await shot(p,before?'before-mixed':'mixed');
+  if(!before){
+    for(let i=0;i<18;i++)await create(me,'Ở khu phố cổ, bạn thường ghé quán nào sau khi đi bộ? Lần '+(i+1));
+    const firstPage=await sample(me,'full-page-own');
+    assert.equal(firstPage.own,20);
+    await p.reload();
+    await p.locator('.tm-feed-entry .tm-post-identity a[href="/u/demo-viewer"], .tm-feed-entry .tm-post-identity a[href="/u/demo-companion"]').first().waitFor({timeout:5000});
+    const authors=await p.locator('.tm-feed-entry .tm-post-identity').evaluateAll(ns=>ns.map(n=>n.querySelector('a[href^="/u/"]')?.getAttribute('href')));
+    assert.ok(authors[0]!==authors[1] && authors[1]);
+    const ids=await p.locator('.tm-feed-entry [data-feed-id]').evaluateAll(ns=>ns.map(n=>n.dataset.feedId));
+    assert.equal(new Set(ids).size,ids.length);
+    await record({id:'TM-008',firstPageOnlySelf:true,visibleAuthors:new Set(authors.slice(0,3)).size,unique:ids.length});
+  }
   for(const actor of [writer,visitor]){
     const profile=(await call(actor,'/v1/account')).profile;
     await call(me,'/v1/profiles/'+profile.handle+'/block',{enabled:true},'PUT');

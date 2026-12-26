@@ -1,3 +1,6 @@
+import {useFeedVisibilitySignal} from '@/lib/feedVisibility';
+import type {Post} from './PostCard';
+import type {Page} from '@/lib/api';
 import type {z} from 'zod';
 import type {watchState,watchedQuestion} from '@tripmate/api-contract/social';
 import {Link,useSearchParams} from 'react-router-dom';
@@ -32,12 +35,24 @@ export function QuestionWatch({id}:{id:string}){
     <Message error={state.error??change.error} retry={state.refresh}/>
   </div>;
 }
+function RecentQuestions(){
+  const t=useTranslate();
+  const recent=useResource<Page<Post>>('/v1/community?mode=for-you');
+  const questions=recent.data?.items.filter(post=>post.purpose==='question' && post.body.trim() &&
+    post.visibility==='public' && !post.groupId && !post.canDelete).slice(0,3);
+  if(!questions?.length)return null;
+  return <div className="tm-question-suggestions">
+    <h3>{t('Câu hỏi từ cộng đồng')}</h3>
+    {questions.map(post=><Link key={post.id} to={'/posts/'+post.id}>{post.body}</Link>)}
+  </div>;
+}
 export function WatchedQuestions(){
   const t=useTranslate();
   const [params,setParams]=useSearchParams();
   const open=params.get('questions')==='1';
   const page=usePaged<z.infer<typeof watchedQuestion>>(open?'/v1/account/questions':null,'checked');
   const change=useWatchChange();
+  useFeedVisibilitySignal(open,()=>{page.discard();page.refresh()},true);
   const unavailable=page.items.filter(row=>!row.question);
   const clear=useMutation(async()=>{
     // Only remove the pointers missing on the pages the reader has opened.
@@ -58,7 +73,10 @@ export function WatchedQuestions(){
     </header>
     {open && <>
       <Message loading={page.loading} error={page.error??change.error} retry={page.refresh}/>
-      {page.data && !page.items.length && <p>{t('Mở một câu hỏi và chọn theo dõi để xem phản hồi ở đây.')}</p>}
+      {page.data && !page.items.length && !page.error && <>
+        <p>{t('Mở một câu hỏi và chọn theo dõi để xem phản hồi ở đây.')}</p>
+        <RecentQuestions/>
+      </>}
       {page.items.map(({id,version,question,reply})=>question && <article key={id}>
         <Link to={'/posts/'+id}>
           <small>@{question.author.handle}</small>

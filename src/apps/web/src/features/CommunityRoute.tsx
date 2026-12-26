@@ -45,6 +45,14 @@ export function createFeedEntry() {
 }
 export const OpeningFeed = createContext<ReturnType<typeof createFeedEntry> | null>(null);
 
+// Preserve cursor order on the wire. Only promote one already authorized
+// post in the opening viewport, including after a partial page of own posts.
+export function mixOpening<T extends {canDelete?:boolean}>(items:T[]){
+  const other=items.findIndex(post=>!post.canDelete);
+  if(other<3)return items;
+  return [items[0],items[other],...items.slice(1,other),...items.slice(other+1)];
+}
+
 // Inside SessionGate, outside the lazy page. The visit owns the request even
 // when the module is still loading. No speculative read or cross-visit cache.
 function useFeedVisit(photoPost?: string) {
@@ -88,7 +96,8 @@ function useFeedVisit(photoPost?: string) {
       refresh();
     });
   }, [items, discard, refresh]);
-  return { groupId, groups, mode, feedKey, feed, photoPost, hidden };
+  const mixed=user && feedKey==='/community' ? mixOpening(items) : items;
+  return { groupId, groups, mode, feedKey, feed:{...feed,items:mixed}, photoPost, hidden };
 }
 
 const Visit = createContext<ReturnType<typeof useFeedVisit> | null>(null);

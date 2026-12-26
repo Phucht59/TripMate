@@ -789,22 +789,31 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     method:'get',path:'/v1/account/questions',middleware:[member] as const,security:bearer,
     request:{query:pageQuery},responses:responses(pageOf(watchedQuestion),'My questions with a recent visible reply'),
   }),async c=>{
-    const uid=c.get('actor').uid,store=db(),reader=pageReader(store);
-    const page=await readPage(watching(store,uid),c.req.valid('query').cursor,8);
-    // References only. Read a bounded sample after checking access to the parent.
-    const items=await Promise.all(page.rows.map(async doc=>{
-      const id=doc.id;
-      const question=await visibleQuestion(store,uid,id,reader);
-      const version=watchVersion(doc);
-      if(!question)return {id,version};
-      const sample=await readPage(store.collection('beta2Posts/'+id+'/comments'),undefined,3);
-      const active=sample.rows.filter(r=>!r.get('withdrawn'));
-      const authors=await enabledAuthors(store,active.map(r=>r.get('uid')),uid,reader);
-      const index=authors.findIndex(Boolean);
-      const reply=index<0?undefined:comment.parse({...active[index].data(),id:active[index].id,author:authors[index]});
-      return watchedQuestion.parse({id,version,question,reply});
-    }));
-    return c.json({items,nextCursor:page.nextCursor},200);
+    const uid=c.get('actor').uid,store=db(),{cursor}=c.req.valid('query');
+    const result=await store.runTransaction(async tx=>{
+      const reader=pageReader(tx);
+      const page=await readPage(watching(store,uid),cursor,8,tx);
+      // One preference query per page. A hidden post can still be opened
+      // directly, but neither its question nor a reply belongs in this list.
+      const hidden=page.rows.length ? await tx.get(store.collection('beta2Accounts/'+uid+'/hiddenPosts')
+        .where(FieldPath.documentId(),'in',page.rows.map(row=>row.id)).select()) : null;
+      const omitted=new Set(hidden?.docs.map(row=>row.id));
+      // References only. Read a bounded sample after checking access to the parent.
+      const items=await Promise.all(page.rows.map(async doc=>{
+        const id=doc.id;
+        const question=omitted.has(id)?null:await visibleQuestion(store,uid,id,reader);
+        const version=watchVersion(doc);
+        if(!question)return {id,version};
+        const sample=await readPage(store.collection('beta2Posts/'+id+'/comments'),undefined,3,tx);
+        const active=sample.rows.filter(r=>!r.get('withdrawn'));
+        const authors=await enabledAuthors(store,active.map(r=>r.get('uid')),uid,reader);
+        const index=authors.findIndex(Boolean);
+        const reply=index<0?undefined:comment.parse({...active[index].data(),id:active[index].id,author:authors[index]});
+        return watchedQuestion.parse({id,version,question,reply});
+      }));
+      return {items,nextCursor:page.nextCursor};
+    },{readOnly:true});
+    return c.json(result,200);
   });
 
   app.openapi(createRoute({

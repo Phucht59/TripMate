@@ -846,7 +846,10 @@ export function CommunityPage() {
   const guides = useResource(!hidden && (rail || shelf) ? '/v1/guides' : null, loadShelf);
   const account = useCommunityProfile(rail && !!user);
   const generation = useSession(state => state.generation);
-  const pages = useVisiblePages(feed, !feed.items.length && (!groupId || Boolean(user)));
+  const ownOnly=Boolean(user && feedKey==='/community' && feed.items.length && feed.items.every(item=>item.canDelete));
+  // Stop after the same bounded look-ahead as sparse/empty pages. Leave
+  // the cursor available to the reader if no other author has appeared.
+  const pages = useVisiblePages(feed, ownOnly || (!feed.items.length && (!groupId || Boolean(user))));
   // Empty pages have no reading position to restore. Replaying their depth
   // can hide a newly visible post behind an unrelated later-page denial.
   const bookmark = !hidden && <ReadingPosition scope="feedViews" key={generation + ':' + feedKey} feedKey={feedKey} ready={groups || Boolean(feed.data)} depth={feed.items.length && !pages.denied ? feed.depth : 0} atEnd={!feed.cursor} />;
@@ -990,8 +993,9 @@ export function CommunityPage() {
         {feed.data && !feed.items.length && feed.cursor && !pages.searching && !pages.failure &&
           <Empty>{t("Chưa có bài phù hợp trên trang này.")}</Empty>}
         {!hidden && !groups && !groupId && mode==='for-you' && !pages.denied && !!feed.data && !feed.error &&
-          !feed.cursor && feed.items.length<=2 && <section className="tm-sparse-feed">
-            <CommunityTrips signedIn={!!user}/>
+          !pages.searching && (ownOnly || (!feed.cursor && feed.items.length<=2)) && <section className="tm-sparse-feed">
+            {ownOnly ? <p>{t(feed.cursor?'Các bài vừa tải đều do bạn đăng.':'Hiện chỉ có bài của bạn trong bảng tin.')}</p>
+              : <CommunityTrips signedIn={!!user}/>}
             <Link className="tm-inline-action" to="/explore">{t('Khám phá thêm điểm đến')} <ChevronRight size={16}/></Link>
           </section>}
         {inspiration && <>
