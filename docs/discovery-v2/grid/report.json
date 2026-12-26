@@ -1,0 +1,213 @@
+{
+  "stage": "d2-grid",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "explore-320",
+      "width": 320,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        296,
+        7060
+      ]
+    },
+    {
+      "name": "explore-390",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        366,
+        3064
+      ]
+    },
+    {
+      "name": "explore-1440",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        43,
+        266,
+        1354,
+        1488
+      ]
+    },
+    {
+      "name": "breakfast",
+      "width": 1440,
+      "overflow": 0,
+      "hero": [
+        96,
+        -706,
+        703,
+        469
+      ],
+      "bar": [
+        96,
+        0,
+        1248,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "baseCommit": "db4df45fdc6da09bc611b2d8e645fdd8e09e1afc",
+  "runLabel": "d2-grid",
+  "localChanges": true,
+  "grid": [
+    {
+      "width": 320,
+      "layout": [
+        "place-hoi-an"
+      ],
+      "requests": 49,
+      "api": 6,
+      "transfer": 928860,
+      "images": 115192,
+      "shiftSum": 0.0018678691007653063,
+      "lcp": 936,
+      "items": [
+        "/places/hoi-an",
+        "/places/ha-long",
+        "/places/da-lat?note=ben-ho",
+        "/places/hoi-an?note=ben-do",
+        "/places/dinh-doc-lap",
+        "/places/ha-long?note=tren-vinh",
+        "/places/hoa-lo",
+        "/places/da-lat",
+        "/places/hoi-an?note=buoi-sang",
+        "/places/ha-long?note=banh-cuon-cha-muc",
+        "/places/thien-mu",
+        "/places/son-tra",
+        "/places/da-lat?note=ca-phe",
+        "/places/dai-noi",
+        "/places/bai-sao",
+        "/places/thien-mu?note=thuyen-song-huong",
+        "/places/son-tra?note=dong-dinh",
+        "/places/dai-noi?note=dau-tich-trieu-nguyen",
+        "/places/dinh-doc-lap?note=ben-trong-dinh",
+        "/places/bai-sao?note=phia-nam-dao"
+      ]
+    },
+    {
+      "width": 390,
+      "layout": [
+        "place-hoi-an",
+        "place-da-lat__ben-ho"
+      ],
+      "requests": 59,
+      "api": 7,
+      "transfer": 965870,
+      "images": 149170,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 792,
+      "items": [
+        "/places/hoi-an",
+        "/places/da-lat?note=ben-ho",
+        "/places/ha-long?note=tren-vinh",
+        "/places/hoi-an?note=ben-do",
+        "/places/hoa-lo",
+        "/places/da-lat",
+        "/places/ha-long?note=banh-cuon-cha-muc",
+        "/places/hoi-an?note=buoi-sang",
+        "/places/dinh-doc-lap",
+        "/places/ha-long",
+        "/places/dai-noi",
+        "/places/bai-sao",
+        "/places/da-lat?note=ca-phe",
+        "/places/thien-mu",
+        "/places/son-tra",
+        "/places/dai-noi?note=dau-tich-trieu-nguyen",
+        "/places/bai-sao?note=phia-nam-dao",
+        "/places/dinh-doc-lap?note=phim-tu-lieu",
+        "/places/thien-mu?note=thuyen-song-huong",
+        "/places/son-tra?note=ho-xanh"
+      ]
+    },
+    {
+      "width": 1440,
+      "layout": [
+        "place-hoi-an",
+        "place-ha-long",
+        "place-da-lat__ben-ho",
+        "place-hoi-an__ben-do",
+        "place-hoa-lo",
+        "place-dinh-doc-lap",
+        "place-da-lat"
+      ],
+      "requests": 66,
+      "api": 13,
+      "transfer": 1851629,
+      "images": 892490,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 664,
+      "items": [
+        "/places/hoi-an",
+        "/places/ha-long",
+        "/places/da-lat?note=ben-ho",
+        "/places/hoi-an?note=ben-do",
+        "/places/hoa-lo",
+        "/places/ha-long?note=tren-vinh",
+        "/places/dinh-doc-lap",
+        "/places/da-lat",
+        "/places/hoi-an?note=buoi-sang",
+        "/places/ha-long?note=banh-cuon-cha-muc",
+        "/places/dai-noi",
+        "/places/son-tra",
+        "/places/da-lat?note=ca-phe",
+        "/places/thien-mu",
+        "/places/bai-sao",
+        "/places/dai-noi?note=dau-tich-trieu-nguyen",
+        "/places/dinh-doc-lap?note=phim-tu-lieu",
+        "/places/son-tra?note=duong-ven-bien",
+        "/places/thien-mu?note=thuyen-song-huong",
+        "/places/hoa-lo?note=lich-su-dia-diem"
+      ]
+    }
+  ],
+  "ideas": [
+    "/places/hoi-an",
+    "/places/ha-long",
+    "/places/da-lat?note=ben-ho",
+    "/places/hoi-an?note=ben-do",
+    "/places/hoa-lo",
+    "/places/ha-long?note=tren-vinh",
+    "/places/dinh-doc-lap",
+    "/places/da-lat",
+    "/places/hoi-an?note=buoi-sang",
+    "/places/ha-long?note=banh-cuon-cha-muc",
+    "/places/dai-noi",
+    "/places/son-tra",
+    "/places/da-lat?note=ca-phe",
+    "/places/thien-mu",
+    "/places/bai-sao",
+    "/places/dai-noi?note=dau-tich-trieu-nguyen",
+    "/places/dinh-doc-lap?note=phim-tu-lieu",
+    "/places/son-tra?note=duong-ven-bien",
+    "/places/thien-mu?note=thuyen-song-huong",
+    "/places/hoa-lo?note=lich-su-dia-diem",
+    "/places/ha-long?note=cua-van",
+    "/places/hoi-an?note=den-long",
+    "/places/da-lat?note=an-sang",
+    "/places/bai-sao?note=doc-bo-cat",
+    "/places/son-tra?note=ho-xanh",
+    "/places/hoi-an?note=cho-o",
+    "/places/bai-sao?note=phia-nam-dao",
+    "/places/hoi-an?note=di-bo",
+    "/places/thien-mu?note=ben-song-huong",
+    "/places/da-lat?note=san-may",
+    "/places/dinh-doc-lap?note=ben-trong-dinh",
+    "/places/son-tra?note=dong-dinh",
+    "/places/dai-noi?note=cuu-dinh",
+    "/places/da-lat?note=cho-o",
+    "/places/ha-long?note=tien-ong",
+    "/places/hoa-lo?note=cachot",
+    "/places/hoi-an?note=ca-phe"
+  ],
+  "focus": true,
+  "freshVsFirst": 2,
+  "freshVsServed": 0
+}

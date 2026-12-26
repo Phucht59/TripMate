@@ -1,0 +1,88 @@
+{
+  "stage": "admin",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "review",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "audit": [
+    {
+      "pages": 2,
+      "items": 37
+    },
+    {
+      "pages": 2,
+      "items": 38
+    },
+    {
+      "pages": 2,
+      "items": 37
+    },
+    {
+      "pages": 5,
+      "items": 37
+    },
+    {
+      "pages": 2,
+      "items": 38
+    }
+  ],
+  "admin": {
+    "opaqueCursor": true,
+    "operatorOnly": true,
+    "rejected": {
+      "score": 85,
+      "confidence": 0.6285,
+      "status": 422
+    },
+    "score": 93,
+    "confidence": 0.6942,
+    "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+    "preview": [
+      {
+        "scenario": "new",
+        "first": 20,
+        "second": 8
+      },
+      {
+        "scenario": "sea",
+        "first": 20,
+        "second": 8
+      },
+      {
+        "scenario": "mountain",
+        "first": 20,
+        "second": 8
+      },
+      {
+        "scenario": "cafe",
+        "first": 6,
+        "second": 6
+      },
+      {
+        "scenario": "indoor",
+        "first": 20,
+        "second": 8
+      },
+      {
+        "scenario": "off",
+        "first": 20,
+        "second": 8
+      }
+    ],
+    "expires": true,
+    "appeal": true,
+    "configurationRestored": true,
+    "history": [
+      "rollback",
+      "configure"
+    ],
+    "sourceBlock": true,
+    "revoked": true,
+    "originalCommunity": true
+  }
+}

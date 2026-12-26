@@ -1,0 +1,163 @@
+{
+  "stage": "d2-search",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "posts-empty",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "guides-empty",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "explain",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        366,
+        3052
+      ]
+    },
+    {
+      "name": "north",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        430,
+        366,
+        802
+      ]
+    },
+    {
+      "name": "lake",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        16,
+        698,
+        358,
+        1440
+      ]
+    },
+    {
+      "name": "hue",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        16,
+        698,
+        358,
+        1440
+      ]
+    },
+    {
+      "name": "manual",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "experiences",
+      "width": 320,
+      "overflow": 0,
+      "hero": [
+        16,
+        -676,
+        288,
+        192
+      ],
+      "bar": [
+        16,
+        0,
+        288,
+        51
+      ]
+    },
+    {
+      "name": "reviews",
+      "width": 320,
+      "overflow": 0,
+      "hero": [
+        16,
+        -3065,
+        288,
+        192
+      ],
+      "bar": [
+        16,
+        0,
+        288,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "baseCommit": "c2f4448f97287fbf264f19a6317eb8a4c81e30a1",
+  "runLabel": "d2-search",
+  "localChanges": true,
+  "checks": {
+    "Bài viết": "empty-returned",
+    "Cẩm nang": "empty-returned",
+    "undo": {
+      "identity": "place-ha-long__tren-vinh",
+      "isolated": true
+    },
+    "all": [
+      "place-bai-sao",
+      "place-da-lat",
+      "place-dai-noi",
+      "place-dinh-doc-lap",
+      "place-ha-long",
+      "place-hoa-lo",
+      "place-hoi-an",
+      "place-son-tra",
+      "place-thien-mu"
+    ],
+    "nature": [
+      "place-bai-sao",
+      "place-da-lat",
+      "place-ha-long",
+      "place-son-tra"
+    ],
+    "north": [
+      "place-ha-long"
+    ],
+    "individualClear": [
+      4,
+      9
+    ],
+    "map": [
+      "/places/da-lat",
+      "/places/dai-noi"
+    ],
+    "search": [
+      "da-lat?note=an-sang",
+      "da-lat?note=an-sang",
+      "ha-long?note=banh-cuon-cha-muc",
+      "da-lat?note=ca-phe",
+      "hoi-an?note=buoi-sang",
+      "ha-long?note=tren-vinh",
+      "ha-long?note=tren-vinh"
+    ],
+    "backFocus": true,
+    "manual": true,
+    "chapters": [
+      {
+        "id": "experiences",
+        "y": 65.1875,
+        "stickyBottom": 51
+      },
+      {
+        "id": "reviews",
+        "y": 324.890625,
+        "stickyBottom": 51
+      }
+    ],
+    "neutralFeedback": 0
+  }
+}

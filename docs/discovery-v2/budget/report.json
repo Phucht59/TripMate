@@ -1,0 +1,60 @@
+{
+  "stage": "d2-budget",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "baseCommit": "d03148f59a23b08f3cc767b1cdf94be235b5190c",
+  "runLabel": "d2-budget",
+  "localChanges": true,
+  "quota": {
+    "singleAuthor": 24,
+    "anotherAuthor": true,
+    "lastSlot": [
+      true,
+      false
+    ],
+    "cap": 240,
+    "reset": true
+  },
+  "selection": {
+    "skip": {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 35124,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 1215
+    },
+    "rich": {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 35124,
+      "reused": 0,
+      "attempted": 1,
+      "queueMs": 2742
+    },
+    "again": {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 1,
+      "attempted": 0,
+      "queueMs": 944
+    },
+    "retained": {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 1,
+      "attempted": 0,
+      "queueMs": 1130
+    },
+    "duplicated": {
+      "result": "skipped"
+    }
+  }
+}

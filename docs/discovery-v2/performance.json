@@ -1,0 +1,1649 @@
+{
+  "browser": [
+    {
+      "stage": "before",
+      "width": 390,
+      "pass": "cold",
+      "story": 10,
+      "transfer": {
+        "n": 10,
+        "min": 1506910,
+        "median": 1506910,
+        "max": 1506910
+      },
+      "grid": {
+        "n": 10,
+        "min": 600,
+        "median": 1088,
+        "max": 1145
+      },
+      "firstImage": {
+        "n": 10,
+        "min": 544,
+        "median": 856,
+        "max": 909
+      },
+      "detail": {
+        "n": 10,
+        "min": 93,
+        "median": 109,
+        "max": 186
+      },
+      "imageTransfer": {
+        "n": 10,
+        "min": 338888,
+        "median": 338888,
+        "max": 338888
+      },
+      "shiftSum": {
+        "n": 10,
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "lcp": {
+        "n": 10,
+        "min": 572,
+        "median": 886,
+        "max": 932
+      },
+      "firstApi": {
+        "n": 10,
+        "min": 98,
+        "median": 132,
+        "max": 151
+      },
+      "keys": {
+        "n": 10,
+        "min": 51,
+        "median": 82,
+        "max": 83
+      },
+      "writes": {
+        "n": 10,
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "imageShare": {
+        "n": 10,
+        "min": 0.22488934309281908,
+        "median": 0.22488934309281908,
+        "max": 0.22488934309281908
+      }
+    },
+    {
+      "stage": "before",
+      "width": 390,
+      "pass": "warm",
+      "story": 10,
+      "transfer": {
+        "n": 10,
+        "min": 88469,
+        "median": 88469,
+        "max": 88469
+      },
+      "grid": {
+        "n": 10,
+        "min": 474,
+        "median": 536,
+        "max": 608
+      },
+      "firstImage": {
+        "n": 10,
+        "min": 403,
+        "median": 446.5,
+        "max": 499
+      },
+      "detail": {
+        "n": 10,
+        "min": 69,
+        "median": 86,
+        "max": 115
+      },
+      "imageTransfer": {
+        "n": 10,
+        "min": 60360,
+        "median": 60360,
+        "max": 60360
+      },
+      "shiftSum": {
+        "n": 10,
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "lcp": {
+        "n": 10,
+        "min": 432,
+        "median": 486,
+        "max": 540
+      },
+      "firstApi": {
+        "n": 10,
+        "min": 76,
+        "median": 106,
+        "max": 127
+      },
+      "keys": {
+        "n": 10,
+        "min": 82,
+        "median": 84,
+        "max": 84
+      },
+      "writes": {
+        "n": 10,
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "imageShare": {
+        "n": 10,
+        "min": 0.6822728865478304,
+        "median": 0.6822728865478304,
+        "max": 0.6822728865478304
+      }
+    },
+    {
+      "stage": "before",
+      "width": 1440,
+      "pass": "cold",
+      "story": 10,
+      "transfer": {
+        "n": 10,
+        "min": 2043173,
+        "median": 2043173,
+        "max": 2043173
+      },
+      "grid": {
+        "n": 10,
+        "min": 590,
+        "median": 653.5,
+        "max": 805
+      },
+      "firstImage": {
+        "n": 10,
+        "min": 545,
+        "median": 626.5,
+        "max": 730
+      },
+      "detail": {
+        "n": 10,
+        "min": 75,
+        "median": 123,
+        "max": 148
+      },
+      "imageTransfer": {
+        "n": 10,
+        "min": 873162,
+        "median": 873162,
+        "max": 873162
+      },
+      "shiftSum": {
+        "n": 10,
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "lcp": {
+        "n": 10,
+        "min": 592,
+        "median": 686,
+        "max": 788
+      },
+      "firstApi": {
+        "n": 10,
+        "min": 92,
+        "median": 108,
+        "max": 141
+      },
+      "keys": {
+        "n": 10,
+        "min": 69,
+        "median": 105.5,
+        "max": 118
+      },
+      "writes": {
+        "n": 10,
+        "min": 0,
+        "median": 0,
+        "max": 1
+      },
+      "imageShare": {
+        "n": 10,
+        "min": 0.42735588224785664,
+        "median": 0.42735588224785664,
+        "max": 0.42735588224785664
+      }
+    },
+    {
+      "stage": "before",
+      "width": 1440,
+      "pass": "warm",
+      "story": 10,
+      "transfer": {
+        "n": 10,
+        "min": 90458,
+        "median": 90458,
+        "max": 90458
+      },
+      "grid": {
+        "n": 10,
+        "min": 493,
+        "median": 535.5,
+        "max": 604
+      },
+      "firstImage": {
+        "n": 10,
+        "min": 388,
+        "median": 428,
+        "max": 482
+      },
+      "detail": {
+        "n": 10,
+        "min": 61,
+        "median": 72,
+        "max": 97
+      },
+      "imageTransfer": {
+        "n": 10,
+        "min": 60360,
+        "median": 60360,
+        "max": 60360
+      },
+      "shiftSum": {
+        "n": 10,
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "lcp": {
+        "n": 10,
+        "min": 460,
+        "median": 500,
+        "max": 568
+      },
+      "firstApi": {
+        "n": 10,
+        "min": 67,
+        "median": 98,
+        "max": 115
+      },
+      "keys": {
+        "n": 10,
+        "min": 69,
+        "median": 106.5,
+        "max": 114
+      },
+      "writes": {
+        "n": 10,
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "imageShare": {
+        "n": 10,
+        "min": 0.6672709986955272,
+        "median": 0.6672709986955272,
+        "max": 0.6672709986955272
+      }
+    },
+    {
+      "stage": "after",
+      "width": 390,
+      "pass": "cold",
+      "story": 10,
+      "transfer": {
+        "n": 10,
+        "min": 1563004,
+        "median": 1570890,
+        "max": 1570911
+      },
+      "grid": {
+        "n": 10,
+        "min": 1070,
+        "median": 1118.5,
+        "max": 1280
+      },
+      "firstImage": {
+        "n": 10,
+        "min": 826,
+        "median": 921.5,
+        "max": 1060
+      },
+      "detail": {
+        "n": 10,
+        "min": 95,
+        "median": 117.5,
+        "max": 138
+      },
+      "imageTransfer": {
+        "n": 10,
+        "min": 385354,
+        "median": 393248,
+        "max": 393248
+      },
+      "shiftSum": {
+        "n": 10,
+        "min": 0.0010542485100664106,
+        "median": 0.0010542485100664106,
+        "max": 0.0010542485100664106
+      },
+      "lcp": {
+        "n": 10,
+        "min": 792,
+        "median": 890,
+        "max": 1024
+      },
+      "firstApi": {
+        "n": 10,
+        "min": 126,
+        "median": 142,
+        "max": 173
+      },
+      "keys": {
+        "n": 10,
+        "min": 38,
+        "median": 74,
+        "max": 76
+      },
+      "writes": {
+        "n": 10,
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "imageShare": {
+        "n": 10,
+        "min": 0.24653536163902248,
+        "median": 0.25033133661391127,
+        "max": 0.2503346830998244
+      }
+    },
+    {
+      "stage": "after",
+      "width": 390,
+      "pass": "warm",
+      "story": 10,
+      "transfer": {
+        "n": 10,
+        "min": 66981,
+        "median": 67087,
+        "max": 96828
+      },
+      "grid": {
+        "n": 10,
+        "min": 494,
+        "median": 531.5,
+        "max": 630
+      },
+      "firstImage": {
+        "n": 10,
+        "min": 401,
+        "median": 438.5,
+        "max": 543
+      },
+      "detail": {
+        "n": 10,
+        "min": 88,
+        "median": 109,
+        "max": 196
+      },
+      "imageTransfer": {
+        "n": 10,
+        "min": 30550,
+        "median": 30550,
+        "max": 60242
+      },
+      "shiftSum": {
+        "n": 10,
+        "min": 0.0010542485100664106,
+        "median": 0.0010542485100664106,
+        "max": 0.0010542485100664106
+      },
+      "lcp": {
+        "n": 10,
+        "min": 436,
+        "median": 488,
+        "max": 600
+      },
+      "firstApi": {
+        "n": 10,
+        "min": 85,
+        "median": 94,
+        "max": 122
+      },
+      "keys": {
+        "n": 10,
+        "min": 40,
+        "median": 76,
+        "max": 76
+      },
+      "writes": {
+        "n": 10,
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "imageShare": {
+        "n": 10,
+        "min": 0.45536526107111447,
+        "median": 0.4558308370099995,
+        "max": 0.6225469426560708
+      }
+    },
+    {
+      "stage": "after",
+      "width": 1440,
+      "pass": "cold",
+      "story": 10,
+      "transfer": {
+        "n": 10,
+        "min": 2092646,
+        "median": 2092797.5,
+        "max": 2092965
+      },
+      "grid": {
+        "n": 10,
+        "min": 542,
+        "median": 657.5,
+        "max": 932
+      },
+      "firstImage": {
+        "n": 10,
+        "min": 537,
+        "median": 643,
+        "max": 923
+      },
+      "detail": {
+        "n": 10,
+        "min": 98,
+        "median": 111.5,
+        "max": 124
+      },
+      "imageTransfer": {
+        "n": 10,
+        "min": 912388,
+        "median": 912388,
+        "max": 912388
+      },
+      "shiftSum": {
+        "n": 10,
+        "min": 0.00015693687575017148,
+        "median": 0.00015693687575017148,
+        "max": 0.00015693687575017148
+      },
+      "lcp": {
+        "n": 10,
+        "min": 596,
+        "median": 708,
+        "max": 1036
+      },
+      "firstApi": {
+        "n": 10,
+        "min": 86,
+        "median": 119.5,
+        "max": 127
+      },
+      "keys": {
+        "n": 10,
+        "min": 69,
+        "median": 101.5,
+        "max": 104
+      },
+      "writes": {
+        "n": 10,
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "imageShare": {
+        "n": 10,
+        "min": 0.4359308445196169,
+        "median": 0.43596573526104987,
+        "max": 0.43599729720172453
+      }
+    },
+    {
+      "stage": "after",
+      "width": 1440,
+      "pass": "warm",
+      "story": 10,
+      "transfer": {
+        "n": 10,
+        "min": 69957,
+        "median": 70224.5,
+        "max": 70363
+      },
+      "grid": {
+        "n": 10,
+        "min": 496,
+        "median": 522.5,
+        "max": 667
+      },
+      "firstImage": {
+        "n": 10,
+        "min": 384,
+        "median": 413.5,
+        "max": 493
+      },
+      "detail": {
+        "n": 10,
+        "min": 74,
+        "median": 95.5,
+        "max": 130
+      },
+      "imageTransfer": {
+        "n": 10,
+        "min": 30850,
+        "median": 30850,
+        "max": 30850
+      },
+      "shiftSum": {
+        "n": 10,
+        "min": 0.00015693687575017148,
+        "median": 0.00015693687575017148,
+        "max": 0.00015693687575017148
+      },
+      "lcp": {
+        "n": 10,
+        "min": 532,
+        "median": 588,
+        "max": 700
+      },
+      "firstApi": {
+        "n": 10,
+        "min": 69,
+        "median": 88,
+        "max": 112
+      },
+      "keys": {
+        "n": 10,
+        "min": 67,
+        "median": 103,
+        "max": 112
+      },
+      "writes": {
+        "n": 10,
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "imageShare": {
+        "n": 10,
+        "min": 0.43844065773204666,
+        "median": 0.4393055240540168,
+        "max": 0.44098517660848807
+      }
+    }
+  ],
+  "comparison": [
+    {
+      "width": 390,
+      "pass": "cold",
+      "deltaPercent": {
+        "transfer": 4.25,
+        "grid": 2.8,
+        "imageTransfer": 16.04,
+        "detail": 7.8
+      }
+    },
+    {
+      "width": 390,
+      "pass": "warm",
+      "deltaPercent": {
+        "transfer": -24.17,
+        "grid": -0.84,
+        "imageTransfer": -49.39,
+        "detail": 26.74
+      }
+    },
+    {
+      "width": 1440,
+      "pass": "cold",
+      "deltaPercent": {
+        "transfer": 2.43,
+        "grid": 0.61,
+        "imageTransfer": 4.49,
+        "detail": -9.35
+      }
+    },
+    {
+      "width": 1440,
+      "pass": "warm",
+      "deltaPercent": {
+        "transfer": -22.37,
+        "grid": -2.43,
+        "imageTransfer": -48.89,
+        "detail": 32.64
+      }
+    }
+  ],
+  "reference": [
+    {
+      "pages": 9000,
+      "images": 1200,
+      "ceiling": 1200,
+      "coverage": 1,
+      "GB60": 5.4,
+      "GB40": 3.6
+    },
+    {
+      "pages": 120000,
+      "images": 15000,
+      "ceiling": 7200,
+      "coverage": 0.48,
+      "GB60": 72,
+      "GB40": 48
+    },
+    {
+      "pages": 1500000,
+      "images": 150000,
+      "ceiling": 7200,
+      "coverage": 0.048,
+      "GB60": 900,
+      "GB40": 600
+    }
+  ],
+  "scenarios": [
+    {
+      "stress": "base",
+      "mode": "A",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 15000,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 0,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "base",
+      "mode": "B",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 7800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "base",
+      "mode": "C",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 7800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 720,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "double",
+      "mode": "A",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 30000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 15000,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 0,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "double",
+      "mode": "B",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 30000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 7800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "double",
+      "mode": "C",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 30000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 7800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 720,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "cold",
+      "mode": "A",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 15000,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 0,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "cold",
+      "mode": "B",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 7800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "cold",
+      "mode": "C",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 7800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 720,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "comments",
+      "mode": "A",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 150000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 15000,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 0,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "comments",
+      "mode": "B",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 150000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 7800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "comments",
+      "mode": "C",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 150000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 7800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 720,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "revoke",
+      "mode": "A",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 1000,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 15000,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 0,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "revoke",
+      "mode": "B",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 1000,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 7800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "revoke",
+      "mode": "C",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 1000,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 7800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 720,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "backfill",
+      "mode": "A",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 3000,
+        "eligible": 30000,
+        "reused": 0,
+        "selected": 30000,
+        "attempts": 30000,
+        "unserved": 30000,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 0,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "backfill",
+      "mode": "B",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 3000,
+        "eligible": 30000,
+        "reused": 0,
+        "selected": 30000,
+        "attempts": 30000,
+        "unserved": 22800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "backfill",
+      "mode": "C",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 3000,
+        "eligible": 30000,
+        "reused": 0,
+        "selected": 30000,
+        "attempts": 30000,
+        "unserved": 22800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 720,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "peak",
+      "mode": "A",
+      "activity": {
+        "returned": 156000,
+        "seen": 936000,
+        "added": 3900,
+        "photos": 19500,
+        "comments": 19500,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 19500,
+        "reused": 0,
+        "selected": 19500,
+        "attempts": 19500,
+        "unserved": 19500,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 0,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 93.6,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "peak",
+      "mode": "B",
+      "activity": {
+        "returned": 156000,
+        "seen": 936000,
+        "added": 3900,
+        "photos": 19500,
+        "comments": 19500,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 19500,
+        "reused": 0,
+        "selected": 19500,
+        "attempts": 19500,
+        "unserved": 12300,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 93.6,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "peak",
+      "mode": "C",
+      "activity": {
+        "returned": 156000,
+        "seen": 936000,
+        "added": 3900,
+        "photos": 19500,
+        "comments": 19500,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 19500,
+        "reused": 0,
+        "selected": 19500,
+        "attempts": 19500,
+        "unserved": 12300,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 720,
+      "commercialRequests": 0,
+      "transferGB": 93.6,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "retry",
+      "mode": "A",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 30000,
+        "unserved": 30000,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 0,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "retry",
+      "mode": "B",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 30000,
+        "unserved": 22800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "retry",
+      "mode": "C",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 30000,
+        "unserved": 22800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 720,
+      "commercialRequests": 0,
+      "transferGB": 72,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "doubleTransfer",
+      "mode": "A",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 15000,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 0,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 144,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "doubleTransfer",
+      "mode": "B",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 7800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 0,
+      "commercialRequests": 0,
+      "transferGB": 144,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    },
+    {
+      "stress": "doubleTransfer",
+      "mode": "C",
+      "activity": {
+        "returned": 120000,
+        "seen": 720000,
+        "added": 3000,
+        "photos": 15000,
+        "comments": 15000,
+        "revoked": 0,
+        "backlog": 0,
+        "eligible": 15000,
+        "reused": 0,
+        "selected": 15000,
+        "attempts": 15000,
+        "unserved": 7800,
+        "kept": "UNKNOWN"
+      },
+      "modelImages": 7200,
+      "simulated": 720,
+      "commercialRequests": 0,
+      "transferGB": 144,
+      "usd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      },
+      "vnd": {
+        "per1000Seen": "UNKNOWN",
+        "per1000Pages": "UNKNOWN",
+        "per1000Images": "UNKNOWN",
+        "per100Posts": "UNKNOWN",
+        "perKept": "UNKNOWN"
+      }
+    }
+  ]
+}

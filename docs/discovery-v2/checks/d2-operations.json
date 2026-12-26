@@ -1,0 +1,311 @@
+{
+  "stage": "d2-operations",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "baseCommit": "c2f4448f97287fbf264f19a6317eb8a4c81e30a1",
+  "runLabel": "d2-operations",
+  "localChanges": true,
+  "ops": {
+    "enable": {
+      "ms": 67.01339999999982,
+      "keys": 2,
+      "queries": 0,
+      "results": 0,
+      "found": 1,
+      "missing": 1,
+      "writes": 1
+    },
+    "page": {
+      "ms": 94.22389999999723,
+      "keys": 61,
+      "queries": 0,
+      "results": 0,
+      "found": 35,
+      "missing": 26,
+      "writes": 0
+    },
+    "feedback": {
+      "ms": 104.9922000000006,
+      "keys": 11,
+      "queries": 0,
+      "results": 0,
+      "found": 7,
+      "missing": 4,
+      "writes": 2
+    },
+    "replay": {
+      "ms": 88.67240000000311,
+      "keys": 10,
+      "queries": 0,
+      "results": 0,
+      "found": 7,
+      "missing": 3,
+      "writes": 0
+    },
+    "save": {
+      "ms": 156.9314000000013,
+      "keys": 17,
+      "queries": 0,
+      "results": 0,
+      "found": 11,
+      "missing": 6,
+      "writes": 3
+    },
+    "compact": {
+      "ms": 50.35369999999966,
+      "keys": 1,
+      "queries": 1,
+      "results": 1,
+      "found": 1,
+      "missing": 0,
+      "writes": 4
+    },
+    "undo": {
+      "ms": 103.07900000000154,
+      "keys": 5,
+      "queries": 0,
+      "results": 0,
+      "found": 4,
+      "missing": 1,
+      "writes": 3
+    },
+    "afterUndo": {
+      "ms": 44.16790000000037,
+      "keys": 1,
+      "queries": 1,
+      "results": 1,
+      "found": 1,
+      "missing": 0,
+      "writes": 2
+    },
+    "disableAndPurge": {
+      "ms": 47.22040000000197,
+      "keys": 2,
+      "queries": 0,
+      "results": 0,
+      "found": 2,
+      "missing": 0,
+      "writes": 3
+    },
+    "staleAfterOptOut": {
+      "ms": 60.16489999999976,
+      "keys": 4,
+      "queries": 0,
+      "results": 0,
+      "found": 3,
+      "missing": 1,
+      "writes": 0
+    },
+    "optedOut": {
+      "ms": 66.42659999999887,
+      "keys": 4,
+      "queries": 0,
+      "results": 0,
+      "found": 3,
+      "missing": 1,
+      "writes": 0
+    },
+    "sweep": {
+      "ms": 38.75730000000112,
+      "keys": 0,
+      "queries": 2,
+      "results": 1,
+      "found": 0,
+      "missing": 0,
+      "writes": 1
+    }
+  },
+  "phases": {
+    "cold": {
+      "keys": {
+        "n": 12,
+        "min": 59,
+        "median": 60,
+        "max": 60
+      },
+      "queries": {
+        "n": 12,
+        "min": 3,
+        "median": 3,
+        "max": 3
+      },
+      "results": {
+        "n": 12,
+        "min": 48,
+        "median": 48,
+        "max": 48
+      },
+      "found": {
+        "n": 12,
+        "min": 32,
+        "median": 32,
+        "max": 32
+      },
+      "missing": {
+        "n": 12,
+        "min": 27,
+        "median": 28,
+        "max": 28
+      },
+      "writes": {
+        "n": 12,
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "ms": {
+        "n": 12,
+        "min": 79.94740000000093,
+        "median": 116.60670000000027,
+        "max": 174.9961000000003
+      },
+      "posts": {
+        "n": 12,
+        "min": 8,
+        "median": 8,
+        "max": 9
+      },
+      "authors": {
+        "n": 12,
+        "min": 7,
+        "median": 8,
+        "max": 8
+      },
+      "hits": 0
+    },
+    "warm": {
+      "keys": {
+        "n": 60,
+        "min": 53,
+        "median": 60,
+        "max": 60,
+        "p95": 60
+      },
+      "queries": {
+        "n": 60,
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "p95": 0
+      },
+      "results": {
+        "n": 60,
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "p95": 0
+      },
+      "found": {
+        "n": 60,
+        "min": 28,
+        "median": 32,
+        "max": 32,
+        "p95": 32
+      },
+      "missing": {
+        "n": 60,
+        "min": 25,
+        "median": 28,
+        "max": 28,
+        "p95": 28
+      },
+      "writes": {
+        "n": 60,
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "p95": 0
+      },
+      "ms": {
+        "n": 60,
+        "min": 53.55080000000089,
+        "median": 86.86699999999837,
+        "max": 103.1140000000014,
+        "p95": 97.43920000000071
+      },
+      "posts": {
+        "n": 60,
+        "min": 7,
+        "median": 8,
+        "max": 9,
+        "p95": 8
+      },
+      "authors": {
+        "n": 60,
+        "min": 7,
+        "median": 8,
+        "max": 8,
+        "p95": 8
+      },
+      "hits": 60
+    }
+  },
+  "sources": {
+    "posts": 54,
+    "authors": 15
+  },
+  "sessions": {
+    "staleUpdate": 409,
+    "oneHidden": true,
+    "wholePlaceHidden": true,
+    "restored": true
+  },
+  "saved": {
+    "eligible": 1,
+    "useful": 1,
+    "usefulRate": 1,
+    "saveIdea": 0,
+    "savePost": 1,
+    "saveGuide": 0,
+    "firstActionMs": 254,
+    "actionSamples": 1,
+    "converted": 0,
+    "rate": 0,
+    "people": 1,
+    "convertedPeople": 0,
+    "repeatPeople": 0,
+    "savePlace": 0,
+    "saveOther": 1,
+    "idea": 0,
+    "schedule": 0,
+    "copy": 0,
+    "openedPlace": 0,
+    "trialSessions": 1,
+    "distinctPlaces": 0,
+    "firstSaveMs": 254,
+    "saveSamples": 1
+  },
+  "undone": {
+    "eligible": 1,
+    "useful": 0,
+    "usefulRate": 0,
+    "saveIdea": 0,
+    "savePost": 0,
+    "saveGuide": 0,
+    "firstActionMs": null,
+    "actionSamples": 0,
+    "converted": 0,
+    "rate": 0,
+    "people": 1,
+    "convertedPeople": 0,
+    "repeatPeople": 0,
+    "savePlace": 0,
+    "saveOther": 0,
+    "idea": 0,
+    "schedule": 0,
+    "copy": 0,
+    "openedPlace": 0,
+    "trialSessions": 1,
+    "distinctPlaces": 0,
+    "firstSaveMs": null,
+    "saveSamples": 0
+  },
+  "jsonBytes": 569,
+  "optOut": {
+    "erased": true,
+    "staleReplayRejected": true,
+    "renewed": true
+  },
+  "modelCalls": 0
+}

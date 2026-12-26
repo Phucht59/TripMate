@@ -1,0 +1,74 @@
+{
+  "stage": "preview",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "reader",
+      "width": 1280,
+      "overflow": 0,
+      "grid": [
+        38,
+        266,
+        1203,
+        1416
+      ]
+    },
+    {
+      "name": "operator",
+      "width": 1280,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "supply": {
+    "prompts": 54,
+    "guide": true
+  },
+  "preview": {
+    "pages": [
+      "/explore",
+      "/community",
+      "/settings/discovery-review"
+    ],
+    "vision": false,
+    "images": 0,
+    "refreshed": true,
+    "initial": [
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready"
+    ]
+  },
+  "sessions": {
+    "eligible": 0,
+    "useful": 0,
+    "usefulRate": null,
+    "saveIdea": 0,
+    "savePost": 0,
+    "saveGuide": 0,
+    "firstActionMs": null,
+    "actionSamples": 0,
+    "converted": 0,
+    "rate": null,
+    "people": 0,
+    "convertedPeople": 0,
+    "repeatPeople": 0,
+    "savePlace": 0,
+    "saveOther": 0,
+    "idea": 0,
+    "schedule": 0,
+    "copy": 0,
+    "openedPlace": 0,
+    "trialSessions": 0,
+    "distinctPlaces": 0,
+    "firstSaveMs": null,
+    "saveSamples": 0
+  }
+}

@@ -1,0 +1,1197 @@
+{
+  "stage": "d2-bench",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "pilot-390",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        366,
+        3204
+      ]
+    },
+    {
+      "name": "pilot-1440",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        43,
+        266,
+        1354,
+        1460
+      ]
+    }
+  ],
+  "errors": [],
+  "commit": "d03148f59a23b08f3cc767b1cdf94be235b5190c",
+  "seed": "d2-nine-01",
+  "ingest": [
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 14529
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 14471
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 13231
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 13268
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 13362
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 13495
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 918440,
+      "reused": 0,
+      "attempted": 3,
+      "queueMs": 4736
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 4855
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 4782
+    }
+  ],
+  "runs": [
+    {
+      "width": 390,
+      "i": 0,
+      "pass": "cold",
+      "grid": 604,
+      "sdk": {
+        "keys": 43,
+        "queries": 3,
+        "results": 12,
+        "found": 28,
+        "missing": 15,
+        "writes": 0
+      },
+      "apiMs": [
+        149
+      ],
+      "firstImage": 573,
+      "imageTransfer": 423658,
+      "requests": 57,
+      "api": 7,
+      "transfer": 1601292,
+      "images": 420058,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 548,
+      "storyPresent": true,
+      "detail": 127
+    },
+    {
+      "width": 390,
+      "i": 0,
+      "pass": "warm",
+      "grid": 544,
+      "sdk": {
+        "keys": 40,
+        "queries": 0,
+        "results": 0,
+        "found": 26,
+        "missing": 14,
+        "writes": 0
+      },
+      "apiMs": [
+        102
+      ],
+      "firstImage": 430,
+      "imageTransfer": 60960,
+      "requests": 57,
+      "api": 7,
+      "transfer": 97569,
+      "images": 401918,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 476,
+      "storyPresent": true,
+      "detail": 73
+    },
+    {
+      "width": 390,
+      "i": 1,
+      "pass": "cold",
+      "grid": 1134,
+      "sdk": {
+        "keys": 76,
+        "queries": 6,
+        "results": 22,
+        "found": 45,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        140
+      ],
+      "firstImage": 808,
+      "imageTransfer": 405518,
+      "requests": 57,
+      "api": 7,
+      "transfer": 1583177,
+      "images": 401918,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 856,
+      "storyPresent": true,
+      "detail": 133
+    },
+    {
+      "width": 390,
+      "i": 1,
+      "pass": "warm",
+      "grid": 507,
+      "sdk": {
+        "keys": 76,
+        "queries": 3,
+        "results": 10,
+        "found": 45,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        91
+      ],
+      "firstImage": 429,
+      "imageTransfer": 60960,
+      "requests": 57,
+      "api": 7,
+      "transfer": 97546,
+      "images": 57360,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 472,
+      "storyPresent": true,
+      "detail": 110
+    },
+    {
+      "width": 390,
+      "i": 2,
+      "pass": "cold",
+      "grid": 1084,
+      "sdk": {
+        "keys": 40,
+        "queries": 3,
+        "results": 12,
+        "found": 26,
+        "missing": 14,
+        "writes": 0
+      },
+      "apiMs": [
+        132
+      ],
+      "firstImage": 836,
+      "imageTransfer": 415764,
+      "requests": 57,
+      "api": 7,
+      "transfer": 1593402,
+      "images": 412164,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 800,
+      "storyPresent": true,
+      "detail": 125
+    },
+    {
+      "width": 390,
+      "i": 2,
+      "pass": "warm",
+      "grid": 548,
+      "sdk": {
+        "keys": 74,
+        "queries": 3,
+        "results": 10,
+        "found": 43,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        81
+      ],
+      "firstImage": 448,
+      "imageTransfer": 90652,
+      "requests": 58,
+      "api": 7,
+      "transfer": 127202,
+      "images": 86752,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 496,
+      "storyPresent": true,
+      "detail": 93
+    },
+    {
+      "width": 390,
+      "i": 3,
+      "pass": "cold",
+      "grid": 1111,
+      "sdk": {
+        "keys": 75,
+        "queries": 6,
+        "results": 22,
+        "found": 44,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        161
+      ],
+      "firstImage": 928,
+      "imageTransfer": 423658,
+      "requests": 57,
+      "api": 7,
+      "transfer": 1601226,
+      "images": 420058,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 900,
+      "storyPresent": true,
+      "detail": 158
+    },
+    {
+      "width": 390,
+      "i": 3,
+      "pass": "warm",
+      "grid": 623,
+      "sdk": {
+        "keys": 75,
+        "queries": 3,
+        "results": 10,
+        "found": 44,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        115
+      ],
+      "firstImage": 504,
+      "imageTransfer": 82458,
+      "requests": 57,
+      "api": 7,
+      "transfer": 119042,
+      "images": 394024,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 536,
+      "storyPresent": true,
+      "detail": 87
+    },
+    {
+      "width": 390,
+      "i": 4,
+      "pass": "cold",
+      "grid": 1186,
+      "sdk": {
+        "keys": 75,
+        "queries": 6,
+        "results": 22,
+        "found": 44,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        143
+      ],
+      "firstImage": 1036,
+      "imageTransfer": 423658,
+      "requests": 57,
+      "api": 7,
+      "transfer": 1601366,
+      "images": 420058,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 972,
+      "storyPresent": true,
+      "detail": 131
+    },
+    {
+      "width": 390,
+      "i": 4,
+      "pass": "warm",
+      "grid": 570,
+      "sdk": {
+        "keys": 76,
+        "queries": 3,
+        "results": 10,
+        "found": 45,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        88
+      ],
+      "firstImage": 474,
+      "imageTransfer": 60960,
+      "requests": 57,
+      "api": 7,
+      "transfer": 97472,
+      "images": 57360,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 520,
+      "storyPresent": true,
+      "detail": 98
+    },
+    {
+      "width": 390,
+      "i": 5,
+      "pass": "cold",
+      "grid": 1171,
+      "sdk": {
+        "keys": 75,
+        "queries": 6,
+        "results": 22,
+        "found": 44,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        124
+      ],
+      "firstImage": 948,
+      "imageTransfer": 423658,
+      "requests": 57,
+      "api": 7,
+      "transfer": 1601307,
+      "images": 420058,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 900,
+      "storyPresent": true,
+      "detail": 124
+    },
+    {
+      "width": 390,
+      "i": 5,
+      "pass": "warm",
+      "grid": 581,
+      "sdk": {
+        "keys": 76,
+        "queries": 3,
+        "results": 10,
+        "found": 45,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        114
+      ],
+      "firstImage": 480,
+      "imageTransfer": 82758,
+      "requests": 58,
+      "api": 7,
+      "transfer": 119315,
+      "images": 78858,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 552,
+      "storyPresent": true,
+      "detail": 118
+    },
+    {
+      "width": 390,
+      "i": 6,
+      "pass": "cold",
+      "grid": 1108,
+      "sdk": {
+        "keys": 74,
+        "queries": 6,
+        "results": 22,
+        "found": 43,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        147
+      ],
+      "firstImage": 906,
+      "imageTransfer": 415764,
+      "requests": 57,
+      "api": 7,
+      "transfer": 1593400,
+      "images": 412164,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 876,
+      "storyPresent": true,
+      "detail": 144
+    },
+    {
+      "width": 390,
+      "i": 6,
+      "pass": "warm",
+      "grid": 736,
+      "sdk": {
+        "keys": 76,
+        "queries": 3,
+        "results": 10,
+        "found": 45,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        110
+      ],
+      "firstImage": 586,
+      "imageTransfer": 90352,
+      "requests": 57,
+      "api": 7,
+      "transfer": 126875,
+      "images": 401918,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 636,
+      "storyPresent": true,
+      "detail": 83
+    },
+    {
+      "width": 390,
+      "i": 7,
+      "pass": "cold",
+      "grid": 620,
+      "sdk": {
+        "keys": 74,
+        "queries": 6,
+        "results": 22,
+        "found": 43,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        111
+      ],
+      "firstImage": 568,
+      "imageTransfer": 423658,
+      "requests": 57,
+      "api": 7,
+      "transfer": 1601285,
+      "images": 420058,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 544,
+      "storyPresent": true,
+      "detail": 122
+    },
+    {
+      "width": 390,
+      "i": 7,
+      "pass": "warm",
+      "grid": 471,
+      "sdk": {
+        "keys": 76,
+        "queries": 3,
+        "results": 10,
+        "found": 45,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        81
+      ],
+      "firstImage": 381,
+      "imageTransfer": 82758,
+      "requests": 58,
+      "api": 7,
+      "transfer": 119342,
+      "images": 78858,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 424,
+      "storyPresent": true,
+      "detail": 103
+    },
+    {
+      "width": 390,
+      "i": 8,
+      "pass": "cold",
+      "grid": 1099,
+      "sdk": {
+        "keys": 74,
+        "queries": 6,
+        "results": 22,
+        "found": 43,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        127
+      ],
+      "firstImage": 850,
+      "imageTransfer": 423658,
+      "requests": 57,
+      "api": 7,
+      "transfer": 1601330,
+      "images": 420058,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 820,
+      "storyPresent": true,
+      "detail": 138
+    },
+    {
+      "width": 390,
+      "i": 8,
+      "pass": "warm",
+      "grid": 464,
+      "sdk": {
+        "keys": 76,
+        "queries": 3,
+        "results": 10,
+        "found": 45,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        61
+      ],
+      "firstImage": 368,
+      "imageTransfer": 82758,
+      "requests": 58,
+      "api": 7,
+      "transfer": 119270,
+      "images": 78858,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 412,
+      "storyPresent": true,
+      "detail": 100
+    },
+    {
+      "width": 390,
+      "i": 9,
+      "pass": "cold",
+      "grid": 1094,
+      "sdk": {
+        "keys": 74,
+        "queries": 6,
+        "results": 22,
+        "found": 43,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        120
+      ],
+      "firstImage": 866,
+      "imageTransfer": 415764,
+      "requests": 57,
+      "api": 7,
+      "transfer": 1593411,
+      "images": 412164,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 832,
+      "storyPresent": true,
+      "detail": 130
+    },
+    {
+      "width": 390,
+      "i": 9,
+      "pass": "warm",
+      "grid": 581,
+      "sdk": {
+        "keys": 76,
+        "queries": 3,
+        "results": 10,
+        "found": 45,
+        "missing": 31,
+        "writes": 0
+      },
+      "apiMs": [
+        105
+      ],
+      "firstImage": 485,
+      "imageTransfer": 60960,
+      "requests": 57,
+      "api": 7,
+      "transfer": 97472,
+      "images": 394024,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 520,
+      "storyPresent": true,
+      "detail": 80
+    },
+    {
+      "width": 1440,
+      "i": 0,
+      "pass": "cold",
+      "grid": 695,
+      "sdk": {
+        "keys": 116,
+        "queries": 8,
+        "results": 26,
+        "found": 70,
+        "missing": 46,
+        "writes": 0
+      },
+      "apiMs": [
+        124
+      ],
+      "firstImage": 680,
+      "imageTransfer": 942798,
+      "requests": 67,
+      "api": 16,
+      "transfer": 2123359,
+      "images": 938898,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 804,
+      "storyPresent": true,
+      "detail": 146
+    },
+    {
+      "width": 1440,
+      "i": 0,
+      "pass": "warm",
+      "grid": 607,
+      "sdk": {
+        "keys": 103,
+        "queries": 4,
+        "results": 12,
+        "found": 62,
+        "missing": 41,
+        "writes": 0
+      },
+      "apiMs": [
+        109
+      ],
+      "firstImage": 479,
+      "imageTransfer": 61260,
+      "requests": 66,
+      "api": 15,
+      "transfer": 100288,
+      "images": 57360,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 636,
+      "storyPresent": true,
+      "detail": 106
+    },
+    {
+      "width": 1440,
+      "i": 1,
+      "pass": "cold",
+      "grid": 813,
+      "sdk": {
+        "keys": 103,
+        "queries": 7,
+        "results": 24,
+        "found": 61,
+        "missing": 42,
+        "writes": 0
+      },
+      "apiMs": [
+        101
+      ],
+      "firstImage": 804,
+      "imageTransfer": 942798,
+      "requests": 67,
+      "api": 16,
+      "transfer": 2123408,
+      "images": 938898,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 896,
+      "storyPresent": true,
+      "detail": 126
+    },
+    {
+      "width": 1440,
+      "i": 1,
+      "pass": "warm",
+      "grid": 637,
+      "sdk": {
+        "keys": 102,
+        "queries": 4,
+        "results": 12,
+        "found": 61,
+        "missing": 41,
+        "writes": 0
+      },
+      "apiMs": [
+        127
+      ],
+      "firstImage": 511,
+      "imageTransfer": 61260,
+      "requests": 66,
+      "api": 15,
+      "transfer": 100380,
+      "images": 57360,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 676,
+      "storyPresent": true,
+      "detail": 82
+    },
+    {
+      "width": 1440,
+      "i": 2,
+      "pass": "cold",
+      "grid": 664,
+      "sdk": {
+        "keys": 102,
+        "queries": 7,
+        "results": 24,
+        "found": 61,
+        "missing": 41,
+        "writes": 0
+      },
+      "apiMs": [
+        125
+      ],
+      "firstImage": 638,
+      "imageTransfer": 942798,
+      "requests": 66,
+      "api": 15,
+      "transfer": 2123044,
+      "images": 938898,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 716,
+      "storyPresent": true,
+      "detail": 128
+    },
+    {
+      "width": 1440,
+      "i": 2,
+      "pass": "warm",
+      "grid": 564,
+      "sdk": {
+        "keys": 103,
+        "queries": 4,
+        "results": 12,
+        "found": 62,
+        "missing": 41,
+        "writes": 0
+      },
+      "apiMs": [
+        85
+      ],
+      "firstImage": 440,
+      "imageTransfer": 61260,
+      "requests": 66,
+      "api": 15,
+      "transfer": 100371,
+      "images": 57360,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 604,
+      "storyPresent": true,
+      "detail": 124
+    },
+    {
+      "width": 1440,
+      "i": 3,
+      "pass": "cold",
+      "grid": 616,
+      "sdk": {
+        "keys": 101,
+        "queries": 7,
+        "results": 24,
+        "found": 60,
+        "missing": 41,
+        "writes": 0
+      },
+      "apiMs": [
+        99
+      ],
+      "firstImage": 595,
+      "imageTransfer": 942798,
+      "requests": 66,
+      "api": 15,
+      "transfer": 2122952,
+      "images": 938898,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 668,
+      "storyPresent": true,
+      "detail": 119
+    },
+    {
+      "width": 1440,
+      "i": 3,
+      "pass": "warm",
+      "grid": 559,
+      "sdk": {
+        "keys": 104,
+        "queries": 4,
+        "results": 12,
+        "found": 62,
+        "missing": 42,
+        "writes": 0
+      },
+      "apiMs": [
+        93
+      ],
+      "firstImage": 445,
+      "imageTransfer": 61260,
+      "requests": 67,
+      "api": 16,
+      "transfer": 100674,
+      "images": 57360,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 592,
+      "storyPresent": true,
+      "detail": 118
+    },
+    {
+      "width": 1440,
+      "i": 4,
+      "pass": "cold",
+      "grid": 701,
+      "sdk": {
+        "keys": 103,
+        "queries": 7,
+        "results": 24,
+        "found": 61,
+        "missing": 42,
+        "writes": 0
+      },
+      "apiMs": [
+        89
+      ],
+      "firstImage": 658,
+      "imageTransfer": 942798,
+      "requests": 67,
+      "api": 16,
+      "transfer": 2123349,
+      "images": 938898,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 768,
+      "storyPresent": true,
+      "detail": 117
+    },
+    {
+      "width": 1440,
+      "i": 4,
+      "pass": "warm",
+      "grid": 576,
+      "sdk": {
+        "keys": 103,
+        "queries": 4,
+        "results": 12,
+        "found": 62,
+        "missing": 41,
+        "writes": 0
+      },
+      "apiMs": [
+        107
+      ],
+      "firstImage": 439,
+      "imageTransfer": 61260,
+      "requests": 67,
+      "api": 16,
+      "transfer": 100674,
+      "images": 920758,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 608,
+      "storyPresent": true,
+      "detail": 111
+    },
+    {
+      "width": 1440,
+      "i": 5,
+      "pass": "cold",
+      "grid": 677,
+      "sdk": {
+        "keys": 102,
+        "queries": 7,
+        "results": 24,
+        "found": 61,
+        "missing": 41,
+        "writes": 0
+      },
+      "apiMs": [
+        125
+      ],
+      "firstImage": 639,
+      "imageTransfer": 942798,
+      "requests": 66,
+      "api": 15,
+      "transfer": 2123044,
+      "images": 938898,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 748,
+      "storyPresent": true,
+      "detail": 123
+    },
+    {
+      "width": 1440,
+      "i": 5,
+      "pass": "warm",
+      "grid": 508,
+      "sdk": {
+        "keys": 105,
+        "queries": 4,
+        "results": 12,
+        "found": 63,
+        "missing": 42,
+        "writes": 0
+      },
+      "apiMs": [
+        101
+      ],
+      "firstImage": 395,
+      "imageTransfer": 61260,
+      "requests": 67,
+      "api": 16,
+      "transfer": 100746,
+      "images": 57360,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 552,
+      "storyPresent": true,
+      "detail": 94
+    },
+    {
+      "width": 1440,
+      "i": 6,
+      "pass": "cold",
+      "grid": 724,
+      "sdk": {
+        "keys": 110,
+        "queries": 7,
+        "results": 24,
+        "found": 66,
+        "missing": 44,
+        "writes": 0
+      },
+      "apiMs": [
+        116
+      ],
+      "firstImage": 691,
+      "imageTransfer": 942798,
+      "requests": 67,
+      "api": 16,
+      "transfer": 2123381,
+      "images": 938898,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 884,
+      "storyPresent": true,
+      "detail": 126
+    },
+    {
+      "width": 1440,
+      "i": 6,
+      "pass": "warm",
+      "grid": 641,
+      "sdk": {
+        "keys": 105,
+        "queries": 4,
+        "results": 12,
+        "found": 63,
+        "missing": 42,
+        "writes": 0
+      },
+      "apiMs": [
+        105
+      ],
+      "firstImage": 505,
+      "imageTransfer": 61260,
+      "requests": 67,
+      "api": 16,
+      "transfer": 100674,
+      "images": 920758,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 668,
+      "storyPresent": true,
+      "detail": 78
+    },
+    {
+      "width": 1440,
+      "i": 7,
+      "pass": "cold",
+      "grid": 722,
+      "sdk": {
+        "keys": 67,
+        "queries": 4,
+        "results": 14,
+        "found": 43,
+        "missing": 24,
+        "writes": 0
+      },
+      "apiMs": [
+        139
+      ],
+      "firstImage": 718,
+      "imageTransfer": 942798,
+      "requests": 66,
+      "api": 15,
+      "transfer": 2123029,
+      "images": 938898,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 772,
+      "storyPresent": true,
+      "detail": 169
+    },
+    {
+      "width": 1440,
+      "i": 7,
+      "pass": "warm",
+      "grid": 584,
+      "sdk": {
+        "keys": 102,
+        "queries": 4,
+        "results": 12,
+        "found": 61,
+        "missing": 41,
+        "writes": 0
+      },
+      "apiMs": [
+        122
+      ],
+      "firstImage": 459,
+      "imageTransfer": 61260,
+      "requests": 66,
+      "api": 15,
+      "transfer": 100360,
+      "images": 57360,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 600,
+      "storyPresent": true,
+      "detail": 76
+    },
+    {
+      "width": 1440,
+      "i": 8,
+      "pass": "cold",
+      "grid": 635,
+      "sdk": {
+        "keys": 102,
+        "queries": 7,
+        "results": 24,
+        "found": 61,
+        "missing": 41,
+        "writes": 0
+      },
+      "apiMs": [
+        99
+      ],
+      "firstImage": 616,
+      "imageTransfer": 942798,
+      "requests": 66,
+      "api": 15,
+      "transfer": 2123031,
+      "images": 938898,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 720,
+      "storyPresent": true,
+      "detail": 111
+    },
+    {
+      "width": 1440,
+      "i": 8,
+      "pass": "warm",
+      "grid": 535,
+      "sdk": {
+        "keys": 105,
+        "queries": 4,
+        "results": 12,
+        "found": 63,
+        "missing": 42,
+        "writes": 0
+      },
+      "apiMs": [
+        107
+      ],
+      "firstImage": 437,
+      "imageTransfer": 61260,
+      "requests": 67,
+      "api": 16,
+      "transfer": 100674,
+      "images": 57360,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 588,
+      "storyPresent": true,
+      "detail": 113
+    },
+    {
+      "width": 1440,
+      "i": 9,
+      "pass": "cold",
+      "grid": 640,
+      "sdk": {
+        "keys": 105,
+        "queries": 7,
+        "results": 24,
+        "found": 63,
+        "missing": 42,
+        "writes": 0
+      },
+      "apiMs": [
+        82
+      ],
+      "firstImage": 619,
+      "imageTransfer": 942798,
+      "requests": 67,
+      "api": 16,
+      "transfer": 2123408,
+      "images": 938898,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 704,
+      "storyPresent": true,
+      "detail": 145
+    },
+    {
+      "width": 1440,
+      "i": 9,
+      "pass": "warm",
+      "grid": 460,
+      "sdk": {
+        "keys": 67,
+        "queries": 1,
+        "results": 2,
+        "found": 43,
+        "missing": 24,
+        "writes": 0
+      },
+      "apiMs": [
+        82
+      ],
+      "firstImage": 361,
+      "imageTransfer": 61260,
+      "requests": 66,
+      "api": 15,
+      "transfer": 100475,
+      "images": 57360,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 492,
+      "storyPresent": true,
+      "detail": 89
+    }
+  ],
+  "inferences": 0
+}

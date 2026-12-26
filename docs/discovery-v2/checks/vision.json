@@ -1,0 +1,201 @@
+{
+  "stage": "vision",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "A": [
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 14231
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 14201
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 12855
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 12836
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 12994
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 13132
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 918440,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 2873
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 2995
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 2968
+    }
+  ],
+  "control": {
+    "publishedFirst": true,
+    "saved": true,
+    "hidden": true,
+    "undo": true,
+    "other": true,
+    "privateNoJob": true
+  },
+  "concurrent": [
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 3,
+      "attempted": 0,
+      "queueMs": 3608
+    },
+    {
+      "result": "skipped"
+    }
+  ],
+  "sea": {
+    "result": "ready",
+    "degraded": false,
+    "pressure": "normal",
+    "bytes": 90072,
+    "reused": 0,
+    "attempted": 1,
+    "queueMs": 2539,
+    "state": "recommended",
+    "scene": "sea"
+  },
+  "vision": {
+    "metrics": [
+      {
+        "startupMs": 1166,
+        "inferenceMs": 387,
+        "cpuMs": 1703,
+        "peakBytes": 192536576,
+        "images": 1,
+        "warm": false
+      },
+      {
+        "startupMs": 2,
+        "inferenceMs": 660,
+        "cpuMs": 1312,
+        "peakBytes": 208400384,
+        "images": 3,
+        "warm": true
+      },
+      {
+        "startupMs": 1,
+        "inferenceMs": 246,
+        "cpuMs": 500,
+        "peakBytes": 208400384,
+        "images": 1,
+        "warm": true
+      }
+    ],
+    "upgraded": {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 918440,
+      "reused": 0,
+      "attempted": 3,
+      "queueMs": 1749
+    },
+    "same": {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 3,
+      "attempted": 0,
+      "queueMs": 739
+    }
+  },
+  "race": {
+    "failure": {
+      "result": "partial",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 90072,
+      "reused": 0,
+      "attempted": 1,
+      "queueMs": 912
+    },
+    "late": {
+      "result": "superseded",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 90072,
+      "reused": 0,
+      "attempted": 1,
+      "queueMs": 1479
+    },
+    "revoked": true
+  },
+  "revoked": true,
+  "backfill": [
+    {
+      "done": false,
+      "queued": 0
+    },
+    {
+      "done": false,
+      "queued": 0
+    }
+  ],
+  "legacyRead": true
+}

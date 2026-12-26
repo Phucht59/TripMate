@@ -1,0 +1,353 @@
+{
+  "baseline": "d03148f59a23b08f3cc767b1cdf94be235b5190c",
+  "local": true,
+  "node": "v24.19.0",
+  "branch": "Tripmate_beta2",
+  "web": 178,
+  "api": 223,
+  "apiNode": 8,
+  "rules": 10,
+  "offline": 38,
+  "total": 457,
+  "failed": 0,
+  "skipped": 0,
+  "independentLabels": 0,
+  "tools": {
+    "typecheck": 0,
+    "lint": 0,
+    "build": 0,
+    "openapi": 0
+  },
+  "logs": [
+    {
+      "case": "d2-before",
+      "completedLocal": "2026-12-26T11:43:01",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "bench-before",
+      "completedLocal": "2026-12-26T11:44:51",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "scale-before",
+      "completedLocal": "2026-12-26T11:48:15",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "d2-after",
+      "completedLocal": "2026-12-26T11:54:54",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "d2-grid",
+      "completedLocal": "2026-12-26T12:09:55",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "d2-story",
+      "completedLocal": "2026-12-26T12:10:30",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "d2-supply",
+      "completedLocal": "2026-12-26T12:09:19",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "d2-viewport",
+      "completedLocal": "2026-12-26T12:14:41",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "d2-extended",
+      "completedLocal": "2026-12-26T12:13:45",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "d2-album",
+      "completedLocal": "2026-12-26T12:15:31",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "d2-budget",
+      "completedLocal": "2026-12-26T12:07:09",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "d2-editor",
+      "completedLocal": "2026-12-26T12:16:01",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "d2-bench",
+      "completedLocal": "2026-12-26T12:04:11",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "scale",
+      "completedLocal": "2026-12-26T12:18:17",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "d2-mobile",
+      "completedLocal": "2026-12-26T12:39:32",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "d2-search",
+      "completedLocal": "2026-12-26T12:47:30",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "d2-route",
+      "completedLocal": "2026-12-26T12:48:20",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "d2-m12",
+      "completedLocal": "2026-12-26T12:41:40",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "d2-operations",
+      "completedLocal": "2026-12-26T12:42:19",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "album",
+      "completedLocal": "2026-12-26T12:21:50",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "mixed",
+      "completedLocal": "2026-12-26T12:22:30",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "measure-b",
+      "completedLocal": "2026-12-26T12:23:10",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "vision",
+      "completedLocal": "2026-12-26T12:23:59",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "composition",
+      "completedLocal": "2026-12-26T12:24:46",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "consent",
+      "completedLocal": "2026-12-26T12:42:53",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "privacy",
+      "completedLocal": "2026-12-26T12:43:34",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "restore",
+      "completedLocal": "2026-12-26T12:34:44",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "limits",
+      "completedLocal": "2026-12-26T12:27:14",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "market",
+      "completedLocal": "2026-12-26T12:27:47",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "thread",
+      "completedLocal": "2026-12-26T12:28:28",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "trial",
+      "completedLocal": "2026-12-26T12:44:08",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "admin",
+      "completedLocal": "2026-12-26T12:44:45",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "policy",
+      "completedLocal": "2026-12-26T12:45:20",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "feedback",
+      "completedLocal": "2026-12-26T12:31:01",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "tung",
+      "completedLocal": "2026-12-26T12:31:43",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "coverage",
+      "completedLocal": "2026-12-26T12:32:48",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "related",
+      "completedLocal": "2026-12-26T12:33:27",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "intent",
+      "completedLocal": "2026-12-26T12:34:01",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "marketing",
+      "completedLocal": "2026-12-26T12:35:16",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "orphans",
+      "completedLocal": "2026-12-26T12:36:07",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "retention",
+      "completedLocal": "2026-12-26T12:48:46",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "policy-legacy",
+      "completedLocal": "2026-12-26T12:37:50",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "admin-legacy",
+      "completedLocal": "2026-12-26T12:38:37",
+      "exit": 0,
+      "reusedBuild": true
+    },
+    {
+      "case": "parallel",
+      "completedLocal": "2026-12-26T12:51:57",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "exchange",
+      "completedLocal": "2026-12-26T12:46:44",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "preview-examples",
+      "completedLocal": "2026-12-26T11:57:41",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "preview-cheap",
+      "completedLocal": "2026-12-26T11:58:23",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "preview-nine",
+      "completedLocal": "2026-12-26T11:58:51",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "preview-grid",
+      "completedLocal": "2026-12-26T11:59:21",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "preview-legacy",
+      "completedLocal": "2026-12-26T12:00:15",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "preview-supply",
+      "completedLocal": "2026-12-26T12:54:38",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "preview-selected",
+      "completedLocal": "2026-12-26T12:50:24",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "preview-parallel",
+      "completedLocal": "2026-12-26T12:51:08",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "preview-draft",
+      "completedLocal": "2026-12-26T12:55:07",
+      "exit": 0,
+      "reusedBuild": false
+    },
+    {
+      "case": "preview-classic",
+      "completedLocal": "2026-12-26T12:55:47",
+      "exit": 0,
+      "reusedBuild": false
+    }
+  ]
+}

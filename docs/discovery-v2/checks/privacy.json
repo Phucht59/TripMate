@@ -1,0 +1,42 @@
+{
+  "stage": "privacy",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "audit": [
+    {
+      "pages": 3,
+      "items": 41
+    },
+    {
+      "pages": 3,
+      "items": 41
+    },
+    {
+      "pages": 3,
+      "items": 41
+    },
+    {
+      "pages": 2,
+      "items": 40
+    }
+  ],
+  "privacy": {
+    "cleanupDuringRollback": true,
+    "lateUndoDay": 8,
+    "processing": true,
+    "repeat": true,
+    "readerDenied": true,
+    "blockedBeforeDisable": true,
+    "orphanRestrictions": 23,
+    "otherRestrictionIntact": true,
+    "projectionRemoved": true,
+    "feedbackRemoved": true,
+    "learningRemoved": true,
+    "trialRemoved": true,
+    "pendingRemoved": true,
+    "sharedSourceIntact": true,
+    "commentRecounted": true,
+    "backfillSkipped": true
+  }
+}

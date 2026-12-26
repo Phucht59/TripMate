@@ -1,0 +1,77 @@
+{
+  "sharp": "0.35.6",
+  "results": [
+    {
+      "name": "m6-boat",
+      "original": 234086,
+      "sizes": [
+        {
+          "width": 480,
+          "quality": 82,
+          "n": 12,
+          "cpuMs": 36.5,
+          "wallMs": 35.52332499999999,
+          "eligible": true,
+          "bytes": 57360
+        },
+        {
+          "width": 360,
+          "quality": 74,
+          "n": 12,
+          "cpuMs": 44.25,
+          "wallMs": 37.033824999999986,
+          "eligible": true,
+          "bytes": 26950
+        }
+      ]
+    },
+    {
+      "name": "m6-rock",
+      "original": 635454,
+      "sizes": [
+        {
+          "width": 480,
+          "quality": 82,
+          "n": 12,
+          "cpuMs": 79.41666666666667,
+          "wallMs": 67.61092500000001,
+          "eligible": true,
+          "bytes": 67878
+        },
+        {
+          "width": 360,
+          "quality": 74,
+          "n": 12,
+          "cpuMs": 57.25,
+          "wallMs": 52.62653333333333,
+          "eligible": true,
+          "bytes": 31386
+        }
+      ]
+    },
+    {
+      "name": "ha-long",
+      "original": 48900,
+      "sizes": [
+        {
+          "width": 480,
+          "quality": 82,
+          "n": 12,
+          "cpuMs": 28.583333333333332,
+          "wallMs": 15.843716666666674,
+          "eligible": true,
+          "bytes": 10572
+        },
+        {
+          "width": 360,
+          "quality": 74,
+          "n": 12,
+          "cpuMs": 18.25,
+          "wallMs": 12.18099166666669,
+          "eligible": true,
+          "bytes": 4130
+        }
+      ]
+    }
+  ]
+}

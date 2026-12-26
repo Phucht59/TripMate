@@ -1,0 +1,63 @@
+{
+  "stage": "d2-m12",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "breakfast",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -1187,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "locked",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "guide",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "copy",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "independent",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "baseCommit": "c2f4448f97287fbf264f19a6317eb8a4c81e30a1",
+  "runLabel": "d2-m12",
+  "localChanges": true,
+  "steps": [
+    "private breakfast from search",
+    "pinned idea, three votes, budget and locked ticket",
+    "delay applied, locked ticket kept",
+    "lost check-in response, offline retry, one visit after reconnect",
+    "two-party settlement after leaving, replay unchanged",
+    "revocation blocks stale recap, filtered version shared",
+    "new WebKit 27.2 session, two-stop copy preserved after withdrawal"
+  ],
+  "searchToSaveMs": 2224,
+  "mobile": {
+    "browser": "WebKit 27.2",
+    "copied": 2,
+    "ledgerEmpty": true,
+    "originalWithdrawn": true
+  }
+}

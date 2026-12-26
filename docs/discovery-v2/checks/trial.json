@@ -1,0 +1,42 @@
+{
+  "stage": "trial",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "readerOptIn": true,
+  "audit": [
+    {
+      "pages": 3,
+      "items": 41
+    },
+    {
+      "pages": 2,
+      "items": 40
+    },
+    {
+      "pages": 3,
+      "items": 41
+    },
+    {
+      "pages": 3,
+      "items": 41
+    },
+    {
+      "pages": 3,
+      "items": 41
+    },
+    {
+      "pages": 3,
+      "items": 41
+    }
+  ],
+  "trial": {
+    "legacyRetained": true,
+    "trialViews": 1,
+    "repeatIgnored": true,
+    "editRetained": true,
+    "repostRetained": true,
+    "differentIntroContinuationEligible": true,
+    "community": true
+  }
+}

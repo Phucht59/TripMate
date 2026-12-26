@@ -1,0 +1,48 @@
+{
+  "stage": "marketing",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "marketing": [
+    {
+      "kind": "guide",
+      "pending": {
+        "grid": false,
+        "search": false,
+        "place": false
+      },
+      "limited": {
+        "grid": false,
+        "search": false,
+        "place": false
+      },
+      "bytes": 0,
+      "appeal": true,
+      "restored": {
+        "grid": true,
+        "search": true,
+        "place": true
+      }
+    },
+    {
+      "kind": "post",
+      "pending": {
+        "grid": false,
+        "search": false,
+        "place": false
+      },
+      "limited": {
+        "grid": false,
+        "search": false,
+        "place": false
+      },
+      "bytes": 0,
+      "appeal": true,
+      "restored": {
+        "grid": true,
+        "search": true,
+        "place": true
+      }
+    }
+  ]
+}

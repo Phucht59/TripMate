@@ -1,0 +1,59 @@
+{
+  "stage": "d2-editor",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "amended",
+      "width": 754,
+      "overflow": 0,
+      "hero": [
+        16,
+        -887,
+        722,
+        481
+      ],
+      "bar": [
+        16,
+        0,
+        722,
+        51
+      ]
+    },
+    {
+      "name": "withdrawn",
+      "width": 754,
+      "overflow": 0,
+      "hero": [
+        16,
+        166,
+        722,
+        481
+      ],
+      "bar": [
+        16,
+        1007,
+        722,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "baseCommit": "db4df45fdc6da09bc611b2d8e645fdd8e09e1afc",
+  "runLabel": "d2-editor",
+  "localChanges": true,
+  "review": {
+    "before": 1,
+    "after": 2,
+    "restored": 4,
+    "duplicateImportIgnored": true,
+    "staleDigestRejected": true,
+    "withdrawal": {
+      "search": true,
+      "detail": true,
+      "discovery": true,
+      "saved": true,
+      "newSaveDenied": true,
+      "privateNoteRetained": true
+    }
+  }
+}

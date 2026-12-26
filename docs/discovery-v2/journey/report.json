@@ -1,0 +1,309 @@
+{
+  "stage": "d2-route",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "390-home",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        366,
+        3088
+      ]
+    },
+    {
+      "name": "390-choice",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        -2871,
+        366,
+        5664
+      ]
+    },
+    {
+      "name": "390-open",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -670,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "390-album",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -670,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "390-back",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -670,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "390-keep",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -670,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "390-saved",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "390-plan",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "390-added",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "1440-home",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        43,
+        266,
+        1354,
+        1468
+      ]
+    },
+    {
+      "name": "1440-choice",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        43,
+        -1576,
+        1354,
+        2424
+      ]
+    },
+    {
+      "name": "1440-open",
+      "width": 1440,
+      "overflow": 0,
+      "hero": [
+        96,
+        -706,
+        703,
+        469
+      ],
+      "bar": [
+        96,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "1440-keep",
+      "width": 1440,
+      "overflow": 0,
+      "hero": [
+        96,
+        -706,
+        703,
+        469
+      ],
+      "bar": [
+        96,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "1440-saved",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "name": "1440-plan",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "name": "1440-added",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "name": "coffee-tung",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -1470,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "coffee-la-viet",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -1470,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "coffee-both",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -1470,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "calendar-tung",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "calendar-la-viet",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "baseCommit": "c2f4448f97287fbf264f19a6317eb8a4c81e30a1",
+  "runLabel": "d2-route",
+  "localChanges": true,
+  "sessions": [
+    {
+      "width": 390,
+      "place": "ha-long",
+      "id": "tren-vinh",
+      "title": "Chèo kayak ở Hạ Long",
+      "time": "09:00",
+      "reloaded": true,
+      "activities": 1,
+      "privateNoteKeptOut": true
+    },
+    {
+      "width": 1440,
+      "place": "hoi-an",
+      "id": "buoi-sang",
+      "title": "Ăn cao lầu ở Hội An",
+      "time": "07:30",
+      "reloaded": true,
+      "activities": 1,
+      "privateNoteKeptOut": true
+    }
+  ],
+  "rollback": {
+    "records": [
+      {
+        "flag": "TRIPMATE_DISC_EDITION",
+        "unchanged": true
+      },
+      {
+        "flag": "TRIPMATE_DISC_RERANK",
+        "unchanged": true
+      },
+      {
+        "flag": "TRIPMATE_DISC",
+        "unchanged": true
+      }
+    ],
+    "restored": true,
+    "activities": 1,
+    "receipts": 7,
+    "ideas": 2
+  },
+  "coffee": {
+    "viewer": 403,
+    "choices": [
+      [
+        "tung",
+        "Cà phê Tùng",
+        "08:00"
+      ],
+      [
+        "la-viet",
+        "Là Việt",
+        "14:00"
+      ]
+    ],
+    "combined": 2,
+    "afterReplay": 2,
+    "staleDelete": 409,
+    "afterUndo": 1,
+    "privateIdeas": 2
+  }
+}

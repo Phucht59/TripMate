@@ -1,0 +1,112 @@
+{
+  "stage": "exchange",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "cluster",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "large",
+      "width": 320,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "enabled": true,
+  "cost": {
+    "keys": 4,
+    "queries": 1,
+    "results": 4,
+    "found": 4,
+    "missing": 0,
+    "writes": 16
+  },
+  "batch": {
+    "viewers": 4,
+    "targets": 4,
+    "flushed": 12
+  },
+  "exchange": [
+    {
+      "counts": {
+        "views": 3,
+        "opens": 0,
+        "kept": 3,
+        "planned": 0,
+        "converted": 3
+      },
+      "matched": 3,
+      "raw": 0.71,
+      "adjusted": 0.565
+    },
+    {
+      "counts": {
+        "views": 3,
+        "opens": 0,
+        "kept": 3,
+        "planned": 0,
+        "converted": 3
+      },
+      "matched": 3,
+      "raw": 0.8064935064935065,
+      "adjusted": 0.6132467532467533
+    },
+    {
+      "counts": {
+        "views": 3,
+        "opens": 0,
+        "kept": 3,
+        "planned": 0,
+        "converted": 3
+      },
+      "matched": 3,
+      "raw": 0.8064935064935065,
+      "adjusted": 0.6132467532467533
+    },
+    {
+      "counts": {
+        "views": 3,
+        "opens": 0,
+        "kept": 3,
+        "planned": 0,
+        "converted": 3
+      },
+      "matched": 3,
+      "raw": 0.71,
+      "adjusted": 0.565
+    }
+  ],
+  "reviewCost": {
+    "keys": 13,
+    "queries": 1,
+    "results": 5,
+    "found": 9,
+    "missing": 4,
+    "writes": 0
+  },
+  "reports": {
+    "requests": 6,
+    "queued": 5,
+    "distinct": 4,
+    "grouped": true,
+    "partial": true,
+    "unchanged": true,
+    "blocked": true,
+    "staleDenied": true
+  },
+  "undo": {
+    "counts": {
+      "views": 3,
+      "opens": 0,
+      "kept": 2,
+      "planned": 0,
+      "converted": 2
+    },
+    "matched": 2,
+    "raw": 0.6534782608695653,
+    "adjusted": 0.6534782608695653
+  },
+  "stable": true
+}

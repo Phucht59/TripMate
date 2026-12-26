@@ -1,0 +1,59 @@
+{
+  "stage": "policy",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "comparison",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "large",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "wide",
+      "width": 1280,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "comparison": {
+    "checks": {
+      "muted": true,
+      "ranked": true,
+      "fresh": true,
+      "warning": true,
+      "duplicate": true
+    },
+    "cost": {
+      "keys": 38,
+      "queries": 4,
+      "results": 49,
+      "found": 22,
+      "missing": 16,
+      "writes": 0
+    },
+    "ordersMatched": [
+      20,
+      8
+    ],
+    "restored": true,
+    "limits": [
+      {
+        "queries": 4,
+        "results": 88,
+        "model": 0
+      },
+      {
+        "queries": 3,
+        "results": 57,
+        "model": 0
+      }
+    ],
+    "blocked": true,
+    "withdrawn": true,
+    "staleDiscarded": true
+  }
+}

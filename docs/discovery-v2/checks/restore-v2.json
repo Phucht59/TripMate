@@ -1,0 +1,160 @@
+{
+  "stage": "restore",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "indexing": {
+    "restored": true,
+    "unchanged": true,
+    "queued": 0,
+    "additionalEncoderCalls": 0,
+    "photos": 3
+  },
+  "inspection": {
+    "seed": [
+      {
+        "result": "skipped",
+        "attempted": 0,
+        "bytes": 0,
+        "queueMs": 18093
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 123004,
+        "reused": 0,
+        "attempted": 1,
+        "queueMs": 1290
+      }
+    ],
+    "work": [
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 1561
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 3,
+        "attempted": 0,
+        "queueMs": 1482
+      }
+    ],
+    "initial": [
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": true,
+        "queued": 1
+      }
+    ],
+    "steps": [
+      {
+        "done": false,
+        "queued": 1
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 1
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": true,
+        "queued": 0
+      }
+    ]
+  },
+  "textPolicy": {
+    "held": true,
+    "queued": 1,
+    "reused": 3,
+    "additionalEncoderCalls": 0,
+    "bytes": 0,
+    "restored": true
+  },
+  "preprocess": {
+    "held": true,
+    "queued": 1,
+    "renewed": 3,
+    "restored": true,
+    "repeat": 0
+  },
+  "restore": {
+    "initial": 7,
+    "resumed": 8,
+    "work": [
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 1561
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 3,
+        "attempted": 0,
+        "queueMs": 1482
+      }
+    ],
+    "duplicateJobs": 0,
+    "additionalEncoderCalls": 0,
+    "bookmark": true,
+    "order": true,
+    "trip": true
+  }
+}

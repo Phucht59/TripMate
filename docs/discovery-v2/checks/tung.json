@@ -1,0 +1,103 @@
+{
+  "stage": "tung",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "choice",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -1369,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "sessions": {
+    "session": {
+      "eligible": 1,
+      "useful": 1,
+      "usefulRate": 1,
+      "saveIdea": 1,
+      "savePost": 0,
+      "saveGuide": 0,
+      "firstActionMs": 1305,
+      "actionSamples": 1,
+      "converted": 1,
+      "rate": 1,
+      "people": 1,
+      "convertedPeople": 1,
+      "repeatPeople": 0,
+      "savePlace": 1,
+      "saveOther": 0,
+      "idea": 1,
+      "schedule": 1,
+      "copy": 0,
+      "openedPlace": 1,
+      "trialSessions": 0,
+      "distinctPlaces": 1,
+      "firstSaveMs": 1305,
+      "saveSamples": 1
+    },
+    "afterUndo": {
+      "eligible": 1,
+      "useful": 1,
+      "usefulRate": 1,
+      "saveIdea": 1,
+      "savePost": 0,
+      "saveGuide": 0,
+      "firstActionMs": null,
+      "actionSamples": 0,
+      "converted": 1,
+      "rate": 1,
+      "people": 1,
+      "convertedPeople": 1,
+      "repeatPeople": 0,
+      "savePlace": 0,
+      "saveOther": 0,
+      "idea": 1,
+      "schedule": 1,
+      "copy": 0,
+      "openedPlace": 1,
+      "trialSessions": 0,
+      "distinctPlaces": 1,
+      "firstSaveMs": null,
+      "saveSamples": 0
+    }
+  },
+  "tung": {
+    "preexisting": true,
+    "source": {
+      "place": "da-lat",
+      "note": "ca-phe",
+      "choice": "tung"
+    },
+    "bookmarkedParent": true,
+    "funnel": {
+      "views": 1,
+      "opens": 1,
+      "kept": 1,
+      "planned": 1,
+      "converted": 1
+    },
+    "undo": {
+      "views": 1,
+      "opens": 1,
+      "kept": 0,
+      "planned": 1,
+      "converted": 1
+    },
+    "retry": true,
+    "duplicateDenied": true,
+    "scheduled": 1,
+    "privateNotesIsolated": true
+  }
+}

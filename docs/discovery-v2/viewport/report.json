@@ -1,0 +1,384 @@
+{
+  "stage": "d2-viewport",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "light-320",
+      "width": 320,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        296,
+        7040
+      ]
+    },
+    {
+      "name": "zoom-light-320",
+      "width": 320,
+      "overflow": 0,
+      "grid": [
+        12,
+        184,
+        296,
+        7568
+      ]
+    },
+    {
+      "name": "dark-320",
+      "width": 320,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        296,
+        7040
+      ]
+    },
+    {
+      "name": "zoom-dark-320",
+      "width": 320,
+      "overflow": 0,
+      "grid": [
+        12,
+        184,
+        296,
+        7596
+      ]
+    },
+    {
+      "name": "light-360",
+      "width": 360,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        336,
+        3028
+      ]
+    },
+    {
+      "name": "dark-360",
+      "width": 360,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        336,
+        3080
+      ]
+    },
+    {
+      "name": "light-390",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        366,
+        3064
+      ]
+    },
+    {
+      "name": "dark-390",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        366,
+        3084
+      ]
+    },
+    {
+      "name": "light-768",
+      "width": 768,
+      "overflow": 0,
+      "grid": [
+        23,
+        242,
+        722,
+        2296
+      ]
+    },
+    {
+      "name": "zoom-light-768",
+      "width": 768,
+      "overflow": 0,
+      "grid": [
+        23,
+        258,
+        722,
+        2448
+      ]
+    },
+    {
+      "name": "dark-768",
+      "width": 768,
+      "overflow": 0,
+      "grid": [
+        23,
+        242,
+        722,
+        2256
+      ]
+    },
+    {
+      "name": "zoom-dark-768",
+      "width": 768,
+      "overflow": 0,
+      "grid": [
+        23,
+        258,
+        722,
+        2396
+      ]
+    },
+    {
+      "name": "light-1280",
+      "width": 1280,
+      "overflow": 0,
+      "grid": [
+        38,
+        266,
+        1203,
+        1468
+      ]
+    },
+    {
+      "name": "dark-1280",
+      "width": 1280,
+      "overflow": 0,
+      "grid": [
+        38,
+        266,
+        1203,
+        1388
+      ]
+    },
+    {
+      "name": "light-1440",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        43,
+        266,
+        1354,
+        1492
+      ]
+    },
+    {
+      "name": "dark-1440",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        43,
+        266,
+        1354,
+        1492
+      ]
+    },
+    {
+      "name": "light-1528",
+      "width": 1528,
+      "overflow": 0,
+      "grid": [
+        46,
+        266,
+        1436,
+        1480
+      ]
+    },
+    {
+      "name": "dark-1528",
+      "width": 1528,
+      "overflow": 0,
+      "grid": [
+        46,
+        266,
+        1436,
+        1500
+      ]
+    },
+    {
+      "name": "no-image",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        366,
+        2780
+      ]
+    },
+    {
+      "name": "slow",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        366,
+        3080
+      ]
+    },
+    {
+      "name": "loaded",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        366,
+        3080
+      ]
+    }
+  ],
+  "errors": [],
+  "baseCommit": "db4df45fdc6da09bc611b2d8e645fdd8e09e1afc",
+  "runLabel": "d2-viewport",
+  "localChanges": true,
+  "layout": [
+    {
+      "width": 320,
+      "colorScheme": "light",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "width": 320,
+      "colorScheme": "dark",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "width": 360,
+      "colorScheme": "light",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "width": 360,
+      "colorScheme": "dark",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "colorScheme": "light",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "colorScheme": "dark",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "colorScheme": "light",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "colorScheme": "dark",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "colorScheme": "light",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "colorScheme": "dark",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "width": 1440,
+      "colorScheme": "light",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "width": 1440,
+      "colorScheme": "dark",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "width": 1528,
+      "colorScheme": "light",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "width": 1528,
+      "colorScheme": "dark",
+      "sizes": [
+        44,
+        44
+      ],
+      "restored": true,
+      "overflow": 0
+    }
+  ],
+  "imagesLeft": 1
+}

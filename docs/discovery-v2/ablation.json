@@ -1,0 +1,2310 @@
+{
+  "seed": "ablation-041",
+  "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+  "metrics": [
+    {
+      "startupMs": 1212,
+      "inferenceMs": 1287,
+      "cpuMs": 3453,
+      "peakBytes": 208957440,
+      "images": 5,
+      "warm": false
+    },
+    {
+      "startupMs": 3,
+      "inferenceMs": 1070,
+      "cpuMs": 2125,
+      "peakBytes": 211410944,
+      "images": 5,
+      "warm": true
+    }
+  ],
+  "independentLabels": 0,
+  "syntheticResponses": true,
+  "reference": {
+    "disabled": "none",
+    "uses": 15,
+    "uniqueAssets": 10,
+    "controlsShown": [],
+    "outcomes": [
+      {
+        "id": "beach",
+        "state": "recommended",
+        "q": 88,
+        "cover": "bai-sao",
+        "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+      },
+      {
+        "id": "lake",
+        "state": "recommended",
+        "q": 85,
+        "cover": "m6-morning",
+        "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+      },
+      {
+        "id": "boat",
+        "state": "recommended",
+        "q": 93,
+        "cover": "m6-boat",
+        "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+      },
+      {
+        "id": "food",
+        "state": "testing",
+        "q": 68,
+        "cover": "m6-cao-lau",
+        "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+      },
+      {
+        "id": "street",
+        "state": "recommended",
+        "q": 74,
+        "cover": "hoi-an-cho",
+        "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+      },
+      {
+        "id": "wrong",
+        "state": "limited",
+        "q": 88,
+        "cover": "bai-sao",
+        "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+      },
+      {
+        "id": "sale",
+        "state": "limited",
+        "q": 75,
+        "cover": "cau-dat",
+        "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+      },
+      {
+        "id": "morning",
+        "state": "recommended",
+        "q": 78,
+        "cover": "cau-dat",
+        "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+      },
+      {
+        "id": "mixed",
+        "state": "testing",
+        "q": 64,
+        "cover": "bai-sao",
+        "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+      },
+      {
+        "id": "palace",
+        "state": "recommended",
+        "q": 80,
+        "cover": "dinh-doc-lap",
+        "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+      }
+    ],
+    "qualified": 8,
+    "withinTrialLimits": 6,
+    "page": [
+      {
+        "id": "beach",
+        "score": 0.55377,
+        "final": 0.63378
+      },
+      {
+        "id": "street",
+        "score": 0.4615,
+        "final": 0.4615
+      },
+      {
+        "id": "boat",
+        "score": 0.44948,
+        "final": 0.42699
+      },
+      {
+        "id": "palace",
+        "score": 0.50254,
+        "final": 0.52255
+      },
+      {
+        "id": "morning",
+        "score": 0.48585,
+        "final": 0.25585
+      },
+      {
+        "id": "lake",
+        "score": 0.40498,
+        "final": -0.52802
+      }
+    ]
+  },
+  "profiles": [
+    {
+      "session": "ablation-041",
+      "name": "off",
+      "page": [
+        {
+          "id": "palace",
+          "score": 0.70423,
+          "final": 0.94424
+        },
+        {
+          "id": "morning",
+          "score": 0.67641,
+          "final": 0.73142
+        },
+        {
+          "id": "boat",
+          "score": 0.61581,
+          "final": 0.57081
+        },
+        {
+          "id": "street",
+          "score": 0.63583,
+          "final": 0.72583
+        },
+        {
+          "id": "beach",
+          "score": 0.54795,
+          "final": 0.35171
+        },
+        {
+          "id": "lake",
+          "score": 0.54163,
+          "final": -2.53157
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-041",
+      "name": "neutral",
+      "page": [
+        {
+          "id": "palace",
+          "score": 0.70423,
+          "final": 0.94424
+        },
+        {
+          "id": "morning",
+          "score": 0.67641,
+          "final": 0.73142
+        },
+        {
+          "id": "boat",
+          "score": 0.61581,
+          "final": 0.57081
+        },
+        {
+          "id": "street",
+          "score": 0.63583,
+          "final": 0.72583
+        },
+        {
+          "id": "beach",
+          "score": 0.54795,
+          "final": 0.35171
+        },
+        {
+          "id": "lake",
+          "score": 0.54163,
+          "final": -2.53157
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-041",
+      "name": "food",
+      "page": [
+        {
+          "id": "street",
+          "score": 0.6065,
+          "final": 0.9265
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.55755
+        },
+        {
+          "id": "boat",
+          "score": 0.44948,
+          "final": 0.54949
+        },
+        {
+          "id": "morning",
+          "score": 0.48585,
+          "final": 0.49085
+        },
+        {
+          "id": "beach",
+          "score": 0.40877,
+          "final": 0.17878
+        },
+        {
+          "id": "lake",
+          "score": 0.40498,
+          "final": -2.72942
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-041",
+      "name": "nature",
+      "page": [
+        {
+          "id": "morning",
+          "score": 0.63085,
+          "final": 0.95085
+        },
+        {
+          "id": "boat",
+          "score": 0.59448,
+          "final": 0.62949
+        },
+        {
+          "id": "beach",
+          "score": 0.55377,
+          "final": 0.58878
+        },
+        {
+          "id": "street",
+          "score": 0.4615,
+          "final": 0.5965
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.35005
+        },
+        {
+          "id": "lake",
+          "score": 0.54998,
+          "final": -2.49262
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-042",
+      "name": "off",
+      "page": [
+        {
+          "id": "palace",
+          "score": 0.70423,
+          "final": 0.94424
+        },
+        {
+          "id": "morning",
+          "score": 0.67641,
+          "final": 0.73141
+        },
+        {
+          "id": "boat",
+          "score": 0.61581,
+          "final": 0.57081
+        },
+        {
+          "id": "street",
+          "score": 0.63583,
+          "final": 0.72583
+        },
+        {
+          "id": "beach",
+          "score": 0.54795,
+          "final": 0.35171
+        },
+        {
+          "id": "lake",
+          "score": 0.54163,
+          "final": -2.53157
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-042",
+      "name": "neutral",
+      "page": [
+        {
+          "id": "palace",
+          "score": 0.70423,
+          "final": 0.94424
+        },
+        {
+          "id": "morning",
+          "score": 0.67641,
+          "final": 0.73141
+        },
+        {
+          "id": "boat",
+          "score": 0.61581,
+          "final": 0.57081
+        },
+        {
+          "id": "street",
+          "score": 0.63583,
+          "final": 0.72583
+        },
+        {
+          "id": "beach",
+          "score": 0.54795,
+          "final": 0.35171
+        },
+        {
+          "id": "lake",
+          "score": 0.54163,
+          "final": -2.53157
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-042",
+      "name": "food",
+      "page": [
+        {
+          "id": "street",
+          "score": 0.6065,
+          "final": 0.9265
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.55755
+        },
+        {
+          "id": "boat",
+          "score": 0.44948,
+          "final": 0.54949
+        },
+        {
+          "id": "morning",
+          "score": 0.48585,
+          "final": 0.49085
+        },
+        {
+          "id": "beach",
+          "score": 0.40877,
+          "final": 0.17878
+        },
+        {
+          "id": "lake",
+          "score": 0.40498,
+          "final": -2.72942
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-042",
+      "name": "nature",
+      "page": [
+        {
+          "id": "morning",
+          "score": 0.63085,
+          "final": 0.95085
+        },
+        {
+          "id": "boat",
+          "score": 0.59448,
+          "final": 0.62949
+        },
+        {
+          "id": "beach",
+          "score": 0.55377,
+          "final": 0.58878
+        },
+        {
+          "id": "street",
+          "score": 0.4615,
+          "final": 0.5965
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.35005
+        },
+        {
+          "id": "lake",
+          "score": 0.54998,
+          "final": -2.49262
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-043",
+      "name": "off",
+      "page": [
+        {
+          "id": "palace",
+          "score": 0.70423,
+          "final": 0.94424
+        },
+        {
+          "id": "morning",
+          "score": 0.67641,
+          "final": 0.73142
+        },
+        {
+          "id": "boat",
+          "score": 0.61581,
+          "final": 0.57081
+        },
+        {
+          "id": "street",
+          "score": 0.63583,
+          "final": 0.72584
+        },
+        {
+          "id": "beach",
+          "score": 0.54795,
+          "final": 0.35171
+        },
+        {
+          "id": "lake",
+          "score": 0.54163,
+          "final": -2.53157
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-043",
+      "name": "neutral",
+      "page": [
+        {
+          "id": "palace",
+          "score": 0.70423,
+          "final": 0.94424
+        },
+        {
+          "id": "morning",
+          "score": 0.67641,
+          "final": 0.73142
+        },
+        {
+          "id": "boat",
+          "score": 0.61581,
+          "final": 0.57081
+        },
+        {
+          "id": "street",
+          "score": 0.63583,
+          "final": 0.72584
+        },
+        {
+          "id": "beach",
+          "score": 0.54795,
+          "final": 0.35171
+        },
+        {
+          "id": "lake",
+          "score": 0.54163,
+          "final": -2.53157
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-043",
+      "name": "food",
+      "page": [
+        {
+          "id": "street",
+          "score": 0.6065,
+          "final": 0.9265
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.55754
+        },
+        {
+          "id": "boat",
+          "score": 0.44948,
+          "final": 0.54948
+        },
+        {
+          "id": "morning",
+          "score": 0.48585,
+          "final": 0.49085
+        },
+        {
+          "id": "beach",
+          "score": 0.40877,
+          "final": 0.17877
+        },
+        {
+          "id": "lake",
+          "score": 0.40498,
+          "final": -2.72942
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-043",
+      "name": "nature",
+      "page": [
+        {
+          "id": "morning",
+          "score": 0.63085,
+          "final": 0.95085
+        },
+        {
+          "id": "boat",
+          "score": 0.59448,
+          "final": 0.62948
+        },
+        {
+          "id": "beach",
+          "score": 0.55377,
+          "final": 0.58877
+        },
+        {
+          "id": "street",
+          "score": 0.4615,
+          "final": 0.5965
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.35004
+        },
+        {
+          "id": "lake",
+          "score": 0.54998,
+          "final": -2.49262
+        }
+      ],
+      "controlsShown": []
+    }
+  ],
+  "variants": [
+    {
+      "disabled": "none",
+      "uses": 15,
+      "uniqueAssets": 10,
+      "controlsShown": [],
+      "outcomes": [
+        {
+          "id": "beach",
+          "state": "recommended",
+          "q": 88,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "lake",
+          "state": "recommended",
+          "q": 85,
+          "cover": "m6-morning",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "boat",
+          "state": "recommended",
+          "q": 93,
+          "cover": "m6-boat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "food",
+          "state": "testing",
+          "q": 68,
+          "cover": "m6-cao-lau",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "street",
+          "state": "recommended",
+          "q": 74,
+          "cover": "hoi-an-cho",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "wrong",
+          "state": "limited",
+          "q": 88,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "sale",
+          "state": "limited",
+          "q": 75,
+          "cover": "cau-dat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "morning",
+          "state": "recommended",
+          "q": 78,
+          "cover": "cau-dat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "mixed",
+          "state": "testing",
+          "q": 64,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "palace",
+          "state": "recommended",
+          "q": 80,
+          "cover": "dinh-doc-lap",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        }
+      ],
+      "qualified": 8,
+      "withinTrialLimits": 6,
+      "page": [
+        {
+          "id": "beach",
+          "score": 0.55377,
+          "final": 0.87378
+        },
+        {
+          "id": "street",
+          "score": 0.4615,
+          "final": 0.5615
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.51255
+        },
+        {
+          "id": "boat",
+          "score": 0.44948,
+          "final": 0.51449
+        },
+        {
+          "id": "morning",
+          "score": 0.48585,
+          "final": 0.25585
+        },
+        {
+          "id": "lake",
+          "score": 0.40498,
+          "final": -4.12802
+        }
+      ]
+    },
+    {
+      "disabled": "encoder",
+      "uses": 0,
+      "uniqueAssets": 0,
+      "controlsShown": [],
+      "outcomes": [
+        {
+          "id": "beach",
+          "state": "community_only",
+          "q": 35,
+          "cover": "bai-sao",
+          "model": null
+        },
+        {
+          "id": "lake",
+          "state": "community_only",
+          "q": 33,
+          "cover": "m6-morning",
+          "model": null
+        },
+        {
+          "id": "boat",
+          "state": "community_only",
+          "q": 47,
+          "cover": "m6-boat",
+          "model": null
+        },
+        {
+          "id": "food",
+          "state": "testing",
+          "q": 59,
+          "cover": "m6-cao-lau",
+          "model": null
+        },
+        {
+          "id": "street",
+          "state": "recommended",
+          "q": 72,
+          "cover": "hoi-an-cho",
+          "model": null
+        },
+        {
+          "id": "wrong",
+          "state": "community_only",
+          "q": 35,
+          "cover": "bai-sao",
+          "model": null
+        },
+        {
+          "id": "sale",
+          "state": "limited",
+          "q": 38,
+          "cover": "cau-dat",
+          "model": null
+        },
+        {
+          "id": "morning",
+          "state": "recommended",
+          "q": 72,
+          "cover": "cau-dat",
+          "model": null
+        },
+        {
+          "id": "mixed",
+          "state": "community_only",
+          "q": 44,
+          "cover": "hoi-an-cho",
+          "model": null
+        },
+        {
+          "id": "palace",
+          "state": "recommended",
+          "q": 71,
+          "cover": "dinh-doc-lap",
+          "model": null
+        }
+      ],
+      "qualified": 4,
+      "withinTrialLimits": 3,
+      "page": [
+        {
+          "id": "palace",
+          "score": 0.47298,
+          "final": 0.71298
+        },
+        {
+          "id": "morning",
+          "score": 0.47064,
+          "final": 0.52565
+        },
+        {
+          "id": "street",
+          "score": 0.45528,
+          "final": -0.12972
+        }
+      ]
+    },
+    {
+      "disabled": "photo",
+      "uses": 0,
+      "uniqueAssets": 0,
+      "controlsShown": [],
+      "outcomes": [
+        {
+          "id": "beach",
+          "state": "community_only",
+          "q": 15,
+          "cover": null,
+          "model": null
+        },
+        {
+          "id": "lake",
+          "state": "community_only",
+          "q": 15,
+          "cover": null,
+          "model": null
+        },
+        {
+          "id": "boat",
+          "state": "community_only",
+          "q": 31,
+          "cover": null,
+          "model": null
+        },
+        {
+          "id": "food",
+          "state": "community_only",
+          "q": 52,
+          "cover": null,
+          "model": null
+        },
+        {
+          "id": "street",
+          "state": "testing",
+          "q": 65,
+          "cover": null,
+          "model": null
+        },
+        {
+          "id": "wrong",
+          "state": "community_only",
+          "q": 15,
+          "cover": null,
+          "model": null
+        },
+        {
+          "id": "sale",
+          "state": "limited",
+          "q": 15,
+          "cover": null,
+          "model": null
+        },
+        {
+          "id": "morning",
+          "state": "testing",
+          "q": 65,
+          "cover": null,
+          "model": null
+        },
+        {
+          "id": "mixed",
+          "state": "community_only",
+          "q": 37,
+          "cover": null,
+          "model": null
+        },
+        {
+          "id": "palace",
+          "state": "testing",
+          "q": 63,
+          "cover": null,
+          "model": null
+        }
+      ],
+      "qualified": 3,
+      "withinTrialLimits": 0,
+      "page": []
+    },
+    {
+      "disabled": "caption",
+      "uses": 15,
+      "uniqueAssets": 10,
+      "controlsShown": [
+        "sale"
+      ],
+      "outcomes": [
+        {
+          "id": "beach",
+          "state": "recommended",
+          "q": 88,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "lake",
+          "state": "recommended",
+          "q": 85,
+          "cover": "m6-morning",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "boat",
+          "state": "recommended",
+          "q": 93,
+          "cover": "m6-boat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "food",
+          "state": "recommended",
+          "q": 80,
+          "cover": "m6-cao-lau",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "street",
+          "state": "community_only",
+          "q": 38,
+          "cover": "hoi-an-cho",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "wrong",
+          "state": "limited",
+          "q": 88,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "sale",
+          "state": "recommended",
+          "q": 75,
+          "cover": "cau-dat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "morning",
+          "state": "recommended",
+          "q": 75,
+          "cover": "cau-dat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "mixed",
+          "state": "recommended",
+          "q": 92,
+          "cover": "hai-cafe",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "palace",
+          "state": "recommended",
+          "q": 83,
+          "cover": "dinh-doc-lap",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        }
+      ],
+      "qualified": 8,
+      "withinTrialLimits": 8,
+      "page": [
+        {
+          "id": "mixed",
+          "score": 0.58511,
+          "final": 0.90512
+        },
+        {
+          "id": "palace",
+          "score": 0.44004,
+          "final": 0.49505
+        },
+        {
+          "id": "morning",
+          "score": 0.41397,
+          "final": 0.49148
+        },
+        {
+          "id": "beach",
+          "score": 0.55377,
+          "final": 0.44278
+        },
+        {
+          "id": "boat",
+          "score": 0.41823,
+          "final": 0.21074
+        },
+        {
+          "id": "lake",
+          "score": 0.40498,
+          "final": 0.11918
+        },
+        {
+          "id": "food",
+          "score": 0.40453,
+          "final": -2.59847
+        },
+        {
+          "id": "sale",
+          "score": 0.41386,
+          "final": -3.28854
+        }
+      ]
+    },
+    {
+      "disabled": "comments",
+      "uses": 15,
+      "uniqueAssets": 10,
+      "controlsShown": [],
+      "outcomes": [
+        {
+          "id": "beach",
+          "state": "recommended",
+          "q": 88,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "lake",
+          "state": "recommended",
+          "q": 85,
+          "cover": "m6-morning",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "boat",
+          "state": "recommended",
+          "q": 93,
+          "cover": "m6-boat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "food",
+          "state": "testing",
+          "q": 68,
+          "cover": "m6-cao-lau",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "street",
+          "state": "recommended",
+          "q": 74,
+          "cover": "hoi-an-cho",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "wrong",
+          "state": "limited",
+          "q": 88,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "sale",
+          "state": "limited",
+          "q": 75,
+          "cover": "cau-dat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "morning",
+          "state": "recommended",
+          "q": 78,
+          "cover": "cau-dat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "mixed",
+          "state": "testing",
+          "q": 64,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "palace",
+          "state": "recommended",
+          "q": 80,
+          "cover": "dinh-doc-lap",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        }
+      ],
+      "qualified": 8,
+      "withinTrialLimits": 6,
+      "page": [
+        {
+          "id": "beach",
+          "score": 0.56334,
+          "final": 0.88335
+        },
+        {
+          "id": "street",
+          "score": 0.47859,
+          "final": 0.57859
+        },
+        {
+          "id": "palace",
+          "score": 0.53199,
+          "final": 0.542
+        },
+        {
+          "id": "boat",
+          "score": 0.46486,
+          "final": 0.52987
+        },
+        {
+          "id": "morning",
+          "score": 0.51292,
+          "final": 0.28292
+        },
+        {
+          "id": "lake",
+          "score": 0.42049,
+          "final": -4.1125
+        }
+      ]
+    },
+    {
+      "disabled": "author",
+      "uses": 15,
+      "uniqueAssets": 10,
+      "controlsShown": [],
+      "outcomes": [
+        {
+          "id": "beach",
+          "state": "recommended",
+          "q": 88,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "lake",
+          "state": "recommended",
+          "q": 85,
+          "cover": "m6-morning",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "boat",
+          "state": "recommended",
+          "q": 93,
+          "cover": "m6-boat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "food",
+          "state": "testing",
+          "q": 68,
+          "cover": "m6-cao-lau",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "street",
+          "state": "recommended",
+          "q": 74,
+          "cover": "hoi-an-cho",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "wrong",
+          "state": "limited",
+          "q": 88,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "sale",
+          "state": "limited",
+          "q": 75,
+          "cover": "cau-dat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "morning",
+          "state": "recommended",
+          "q": 78,
+          "cover": "cau-dat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "mixed",
+          "state": "testing",
+          "q": 64,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "palace",
+          "state": "recommended",
+          "q": 80,
+          "cover": "dinh-doc-lap",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        }
+      ],
+      "qualified": 8,
+      "withinTrialLimits": 6,
+      "page": [
+        {
+          "id": "beach",
+          "score": 0.55441,
+          "final": 0.87442
+        },
+        {
+          "id": "street",
+          "score": 0.46214,
+          "final": 0.56214
+        },
+        {
+          "id": "palace",
+          "score": 0.50098,
+          "final": 0.51098
+        },
+        {
+          "id": "boat",
+          "score": 0.45012,
+          "final": 0.51513
+        },
+        {
+          "id": "morning",
+          "score": 0.48428,
+          "final": 0.25429
+        },
+        {
+          "id": "lake",
+          "score": 0.40341,
+          "final": -4.12958
+        }
+      ]
+    },
+    {
+      "disabled": "actions",
+      "uses": 15,
+      "uniqueAssets": 10,
+      "controlsShown": [],
+      "outcomes": [
+        {
+          "id": "beach",
+          "state": "recommended",
+          "q": 88,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "lake",
+          "state": "recommended",
+          "q": 85,
+          "cover": "m6-morning",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "boat",
+          "state": "recommended",
+          "q": 93,
+          "cover": "m6-boat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "food",
+          "state": "testing",
+          "q": 68,
+          "cover": "m6-cao-lau",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "street",
+          "state": "recommended",
+          "q": 74,
+          "cover": "hoi-an-cho",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "wrong",
+          "state": "limited",
+          "q": 88,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "sale",
+          "state": "limited",
+          "q": 75,
+          "cover": "cau-dat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "morning",
+          "state": "recommended",
+          "q": 78,
+          "cover": "cau-dat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "mixed",
+          "state": "testing",
+          "q": 64,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "palace",
+          "state": "recommended",
+          "q": 80,
+          "cover": "dinh-doc-lap",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        }
+      ],
+      "qualified": 8,
+      "withinTrialLimits": 8,
+      "page": [
+        {
+          "id": "mixed",
+          "score": 0.67519,
+          "final": 0.9952
+        },
+        {
+          "id": "palace",
+          "score": 0.59218,
+          "final": 0.64718
+        },
+        {
+          "id": "morning",
+          "score": 0.58028,
+          "final": 0.63529
+        },
+        {
+          "id": "boat",
+          "score": 0.54731,
+          "final": 0.55232
+        },
+        {
+          "id": "beach",
+          "score": 0.62572,
+          "final": 0.43748
+        },
+        {
+          "id": "street",
+          "score": 0.55278,
+          "final": 0.33178
+        },
+        {
+          "id": "lake",
+          "score": 0.47809,
+          "final": -3.16311
+        },
+        {
+          "id": "food",
+          "score": 0.5455,
+          "final": -2.5709
+        }
+      ]
+    },
+    {
+      "disabled": "place",
+      "uses": 15,
+      "uniqueAssets": 10,
+      "controlsShown": [],
+      "outcomes": [
+        {
+          "id": "beach",
+          "state": "testing",
+          "q": 67,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "lake",
+          "state": "testing",
+          "q": 64,
+          "cover": "m6-morning",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "boat",
+          "state": "recommended",
+          "q": 72,
+          "cover": "m6-boat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "food",
+          "state": "testing",
+          "q": 55,
+          "cover": "m6-cao-lau",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "street",
+          "state": "testing",
+          "q": 60,
+          "cover": "hoi-an-cho",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "wrong",
+          "state": "testing",
+          "q": 67,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "sale",
+          "state": "limited",
+          "q": 54,
+          "cover": "cau-dat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "morning",
+          "state": "testing",
+          "q": 64,
+          "cover": "cau-dat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "mixed",
+          "state": "community_only",
+          "q": 50,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "palace",
+          "state": "testing",
+          "q": 68,
+          "cover": "dinh-doc-lap",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        }
+      ],
+      "qualified": 8,
+      "withinTrialLimits": 1,
+      "page": [
+        {
+          "id": "boat",
+          "score": 0.43012,
+          "final": 0.67013
+        }
+      ]
+    },
+    {
+      "disabled": "selective",
+      "uses": 12,
+      "uniqueAssets": 9,
+      "controlsShown": [],
+      "outcomes": [
+        {
+          "id": "beach",
+          "state": "recommended",
+          "q": 88,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "lake",
+          "state": "recommended",
+          "q": 85,
+          "cover": "m6-morning",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "boat",
+          "state": "recommended",
+          "q": 93,
+          "cover": "m6-boat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "food",
+          "state": "testing",
+          "q": 68,
+          "cover": "m6-cao-lau",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "street",
+          "state": "recommended",
+          "q": 72,
+          "cover": "hoi-an-cho",
+          "model": null
+        },
+        {
+          "id": "wrong",
+          "state": "limited",
+          "q": 88,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "sale",
+          "state": "limited",
+          "q": 38,
+          "cover": "cau-dat",
+          "model": null
+        },
+        {
+          "id": "morning",
+          "state": "recommended",
+          "q": 72,
+          "cover": "cau-dat",
+          "model": null
+        },
+        {
+          "id": "mixed",
+          "state": "testing",
+          "q": 64,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "palace",
+          "state": "recommended",
+          "q": 80,
+          "cover": "dinh-doc-lap",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        }
+      ],
+      "qualified": 8,
+      "withinTrialLimits": 6,
+      "page": [
+        {
+          "id": "beach",
+          "score": 0.55377,
+          "final": 0.87378
+        },
+        {
+          "id": "street",
+          "score": 0.45528,
+          "final": 0.55528
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.51255
+        },
+        {
+          "id": "boat",
+          "score": 0.44948,
+          "final": 0.51449
+        },
+        {
+          "id": "morning",
+          "score": 0.47064,
+          "final": 0.24065
+        },
+        {
+          "id": "lake",
+          "score": 0.40498,
+          "final": -4.12802
+        }
+      ]
+    },
+    {
+      "disabled": "spread",
+      "uses": 15,
+      "uniqueAssets": 10,
+      "controlsShown": [],
+      "outcomes": [
+        {
+          "id": "beach",
+          "state": "recommended",
+          "q": 88,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "lake",
+          "state": "recommended",
+          "q": 85,
+          "cover": "m6-morning",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "boat",
+          "state": "recommended",
+          "q": 93,
+          "cover": "m6-boat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "food",
+          "state": "testing",
+          "q": 68,
+          "cover": "m6-cao-lau",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "street",
+          "state": "recommended",
+          "q": 74,
+          "cover": "hoi-an-cho",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "wrong",
+          "state": "limited",
+          "q": 88,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "sale",
+          "state": "limited",
+          "q": 75,
+          "cover": "cau-dat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "morning",
+          "state": "recommended",
+          "q": 78,
+          "cover": "cau-dat",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "mixed",
+          "state": "testing",
+          "q": 64,
+          "cover": "bai-sao",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        },
+        {
+          "id": "palace",
+          "state": "recommended",
+          "q": 80,
+          "cover": "dinh-doc-lap",
+          "model": "siglip2-dedd1e3500-int8-single-d9760b114d"
+        }
+      ],
+      "qualified": 8,
+      "withinTrialLimits": 6,
+      "page": [
+        {
+          "id": "beach",
+          "score": 0.55377,
+          "final": 0.87378
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.74255
+        },
+        {
+          "id": "morning",
+          "score": 0.48585,
+          "final": 0.72585
+        },
+        {
+          "id": "street",
+          "score": 0.4615,
+          "final": 0.7015
+        },
+        {
+          "id": "boat",
+          "score": 0.44948,
+          "final": 0.68949
+        },
+        {
+          "id": "lake",
+          "score": 0.40498,
+          "final": 0.64498
+        }
+      ]
+    }
+  ],
+  "reading": [
+    {
+      "session": "ablation-041",
+      "mode": "both",
+      "page": [
+        {
+          "id": "street",
+          "score": 0.5965,
+          "final": 0.9165
+        },
+        {
+          "id": "boat",
+          "score": 0.55948,
+          "final": 0.73949
+        },
+        {
+          "id": "morning",
+          "score": 0.59585,
+          "final": 0.58585
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.63755
+        },
+        {
+          "id": "beach",
+          "score": 0.51877,
+          "final": -0.21497
+        },
+        {
+          "id": "lake",
+          "score": 0.51498,
+          "final": -2.57082
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-041",
+      "mode": "noRecent",
+      "page": [
+        {
+          "id": "morning",
+          "score": 0.59585,
+          "final": 0.91585
+        },
+        {
+          "id": "boat",
+          "score": 0.55948,
+          "final": 0.59449
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.58005
+        },
+        {
+          "id": "street",
+          "score": 0.4615,
+          "final": 0.5665
+        },
+        {
+          "id": "beach",
+          "score": 0.51877,
+          "final": 0.36878
+        },
+        {
+          "id": "lake",
+          "score": 0.51498,
+          "final": -2.54202
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-041",
+      "mode": "noSaved",
+      "page": [
+        {
+          "id": "street",
+          "score": 0.5965,
+          "final": 0.9165
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.55755
+        },
+        {
+          "id": "boat",
+          "score": 0.44948,
+          "final": 0.54949
+        },
+        {
+          "id": "morning",
+          "score": 0.48585,
+          "final": 0.49085
+        },
+        {
+          "id": "beach",
+          "score": 0.40877,
+          "final": 0.17878
+        },
+        {
+          "id": "lake",
+          "score": 0.40498,
+          "final": -2.72942
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-041",
+      "mode": "neither",
+      "page": [
+        {
+          "id": "palace",
+          "score": 0.70423,
+          "final": 0.94424
+        },
+        {
+          "id": "morning",
+          "score": 0.67641,
+          "final": 0.73142
+        },
+        {
+          "id": "boat",
+          "score": 0.61581,
+          "final": 0.57081
+        },
+        {
+          "id": "street",
+          "score": 0.63583,
+          "final": 0.72583
+        },
+        {
+          "id": "beach",
+          "score": 0.54795,
+          "final": 0.35171
+        },
+        {
+          "id": "lake",
+          "score": 0.54163,
+          "final": -2.53157
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-041",
+      "mode": "off",
+      "page": [
+        {
+          "id": "palace",
+          "score": 0.70423,
+          "final": 0.94424
+        },
+        {
+          "id": "morning",
+          "score": 0.67641,
+          "final": 0.73142
+        },
+        {
+          "id": "boat",
+          "score": 0.61581,
+          "final": 0.57081
+        },
+        {
+          "id": "street",
+          "score": 0.63583,
+          "final": 0.72583
+        },
+        {
+          "id": "beach",
+          "score": 0.54795,
+          "final": 0.35171
+        },
+        {
+          "id": "lake",
+          "score": 0.54163,
+          "final": -2.53157
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-042",
+      "mode": "both",
+      "page": [
+        {
+          "id": "street",
+          "score": 0.5965,
+          "final": 0.9165
+        },
+        {
+          "id": "boat",
+          "score": 0.55948,
+          "final": 0.73949
+        },
+        {
+          "id": "morning",
+          "score": 0.59585,
+          "final": 0.58585
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.63755
+        },
+        {
+          "id": "beach",
+          "score": 0.51877,
+          "final": -0.21497
+        },
+        {
+          "id": "lake",
+          "score": 0.51498,
+          "final": -2.57082
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-042",
+      "mode": "noRecent",
+      "page": [
+        {
+          "id": "morning",
+          "score": 0.59585,
+          "final": 0.91585
+        },
+        {
+          "id": "boat",
+          "score": 0.55948,
+          "final": 0.59449
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.58005
+        },
+        {
+          "id": "street",
+          "score": 0.4615,
+          "final": 0.5665
+        },
+        {
+          "id": "beach",
+          "score": 0.51877,
+          "final": 0.36878
+        },
+        {
+          "id": "lake",
+          "score": 0.51498,
+          "final": -2.54202
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-042",
+      "mode": "noSaved",
+      "page": [
+        {
+          "id": "street",
+          "score": 0.5965,
+          "final": 0.9165
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.55755
+        },
+        {
+          "id": "boat",
+          "score": 0.44948,
+          "final": 0.54949
+        },
+        {
+          "id": "morning",
+          "score": 0.48585,
+          "final": 0.49085
+        },
+        {
+          "id": "beach",
+          "score": 0.40877,
+          "final": 0.17878
+        },
+        {
+          "id": "lake",
+          "score": 0.40498,
+          "final": -2.72942
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-042",
+      "mode": "neither",
+      "page": [
+        {
+          "id": "palace",
+          "score": 0.70423,
+          "final": 0.94424
+        },
+        {
+          "id": "morning",
+          "score": 0.67641,
+          "final": 0.73141
+        },
+        {
+          "id": "boat",
+          "score": 0.61581,
+          "final": 0.57081
+        },
+        {
+          "id": "street",
+          "score": 0.63583,
+          "final": 0.72583
+        },
+        {
+          "id": "beach",
+          "score": 0.54795,
+          "final": 0.35171
+        },
+        {
+          "id": "lake",
+          "score": 0.54163,
+          "final": -2.53157
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-042",
+      "mode": "off",
+      "page": [
+        {
+          "id": "palace",
+          "score": 0.70423,
+          "final": 0.94424
+        },
+        {
+          "id": "morning",
+          "score": 0.67641,
+          "final": 0.73141
+        },
+        {
+          "id": "boat",
+          "score": 0.61581,
+          "final": 0.57081
+        },
+        {
+          "id": "street",
+          "score": 0.63583,
+          "final": 0.72583
+        },
+        {
+          "id": "beach",
+          "score": 0.54795,
+          "final": 0.35171
+        },
+        {
+          "id": "lake",
+          "score": 0.54163,
+          "final": -2.53157
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-043",
+      "mode": "both",
+      "page": [
+        {
+          "id": "street",
+          "score": 0.5965,
+          "final": 0.9165
+        },
+        {
+          "id": "boat",
+          "score": 0.55948,
+          "final": 0.73948
+        },
+        {
+          "id": "morning",
+          "score": 0.59585,
+          "final": 0.58585
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.63754
+        },
+        {
+          "id": "beach",
+          "score": 0.51877,
+          "final": -0.21498
+        },
+        {
+          "id": "lake",
+          "score": 0.51498,
+          "final": -2.57082
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-043",
+      "mode": "noRecent",
+      "page": [
+        {
+          "id": "morning",
+          "score": 0.59585,
+          "final": 0.91585
+        },
+        {
+          "id": "boat",
+          "score": 0.55948,
+          "final": 0.59448
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.58004
+        },
+        {
+          "id": "street",
+          "score": 0.4615,
+          "final": 0.5665
+        },
+        {
+          "id": "beach",
+          "score": 0.51877,
+          "final": 0.36877
+        },
+        {
+          "id": "lake",
+          "score": 0.51498,
+          "final": -2.54202
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-043",
+      "mode": "noSaved",
+      "page": [
+        {
+          "id": "street",
+          "score": 0.5965,
+          "final": 0.9165
+        },
+        {
+          "id": "palace",
+          "score": 0.50254,
+          "final": 0.55754
+        },
+        {
+          "id": "boat",
+          "score": 0.44948,
+          "final": 0.54948
+        },
+        {
+          "id": "morning",
+          "score": 0.48585,
+          "final": 0.49085
+        },
+        {
+          "id": "beach",
+          "score": 0.40877,
+          "final": 0.17877
+        },
+        {
+          "id": "lake",
+          "score": 0.40498,
+          "final": -2.72942
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-043",
+      "mode": "neither",
+      "page": [
+        {
+          "id": "palace",
+          "score": 0.70423,
+          "final": 0.94424
+        },
+        {
+          "id": "morning",
+          "score": 0.67641,
+          "final": 0.73142
+        },
+        {
+          "id": "boat",
+          "score": 0.61581,
+          "final": 0.57081
+        },
+        {
+          "id": "street",
+          "score": 0.63583,
+          "final": 0.72584
+        },
+        {
+          "id": "beach",
+          "score": 0.54795,
+          "final": 0.35171
+        },
+        {
+          "id": "lake",
+          "score": 0.54163,
+          "final": -2.53157
+        }
+      ],
+      "controlsShown": []
+    },
+    {
+      "session": "ablation-043",
+      "mode": "off",
+      "page": [
+        {
+          "id": "palace",
+          "score": 0.70423,
+          "final": 0.94424
+        },
+        {
+          "id": "morning",
+          "score": 0.67641,
+          "final": 0.73142
+        },
+        {
+          "id": "boat",
+          "score": 0.61581,
+          "final": 0.57081
+        },
+        {
+          "id": "street",
+          "score": 0.63583,
+          "final": 0.72584
+        },
+        {
+          "id": "beach",
+          "score": 0.54795,
+          "final": 0.35171
+        },
+        {
+          "id": "lake",
+          "score": 0.54163,
+          "final": -2.53157
+        }
+      ],
+      "controlsShown": []
+    }
+  ],
+  "comparisons": [
+    {
+      "disabled": "none",
+      "missingVsB": [],
+      "extraVsB": [],
+      "moved": 0,
+      "emptySlots": 14
+    },
+    {
+      "disabled": "encoder",
+      "missingVsB": [
+        "beach",
+        "boat",
+        "lake"
+      ],
+      "extraVsB": [],
+      "moved": 3,
+      "emptySlots": 17
+    },
+    {
+      "disabled": "photo",
+      "missingVsB": [
+        "beach",
+        "street",
+        "palace",
+        "boat",
+        "morning",
+        "lake"
+      ],
+      "extraVsB": [],
+      "moved": 0,
+      "emptySlots": 20
+    },
+    {
+      "disabled": "caption",
+      "missingVsB": [
+        "street"
+      ],
+      "extraVsB": [
+        "mixed",
+        "food",
+        "sale"
+      ],
+      "moved": 4,
+      "emptySlots": 12
+    },
+    {
+      "disabled": "comments",
+      "missingVsB": [],
+      "extraVsB": [],
+      "moved": 0,
+      "emptySlots": 14
+    },
+    {
+      "disabled": "author",
+      "missingVsB": [],
+      "extraVsB": [],
+      "moved": 0,
+      "emptySlots": 14
+    },
+    {
+      "disabled": "actions",
+      "missingVsB": [],
+      "extraVsB": [
+        "mixed",
+        "food"
+      ],
+      "moved": 5,
+      "emptySlots": 12
+    },
+    {
+      "disabled": "place",
+      "missingVsB": [
+        "beach",
+        "street",
+        "palace",
+        "morning",
+        "lake"
+      ],
+      "extraVsB": [],
+      "moved": 1,
+      "emptySlots": 19
+    },
+    {
+      "disabled": "selective",
+      "missingVsB": [],
+      "extraVsB": [],
+      "moved": 0,
+      "emptySlots": 14
+    },
+    {
+      "disabled": "spread",
+      "missingVsB": [],
+      "extraVsB": [],
+      "moved": 4,
+      "emptySlots": 14
+    }
+  ]
+}

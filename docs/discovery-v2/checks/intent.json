@@ -1,0 +1,47 @@
+{
+  "stage": "intent",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "island",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        286,
+        366,
+        440
+      ]
+    },
+    {
+      "name": "bay",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        286,
+        366,
+        822
+      ]
+    }
+  ],
+  "errors": [],
+  "intent": {
+    "beach": [
+      "place-bai-sao"
+    ],
+    "bay": [
+      "place-ha-long"
+    ],
+    "control": [
+      "place-bai-sao"
+    ],
+    "prefer": [
+      "Đi bộ",
+      "Thiên nhiên"
+    ],
+    "controlPersonalized": false,
+    "preferencesUnchanged": true,
+    "learnedFromQuery": false
+  }
+}

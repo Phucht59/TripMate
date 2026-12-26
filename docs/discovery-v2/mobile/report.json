@@ -1,0 +1,93 @@
+{
+  "stage": "d2-mobile",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "android",
+      "width": 412,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        387,
+        3084
+      ]
+    },
+    {
+      "name": "android-query",
+      "width": 412,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        387,
+        3084
+      ]
+    },
+    {
+      "name": "android-note",
+      "width": 412,
+      "overflow": 0,
+      "hero": [
+        16,
+        -684,
+        380,
+        253
+      ],
+      "bar": [
+        16,
+        0,
+        380,
+        51
+      ]
+    },
+    {
+      "name": "android-album",
+      "width": 412,
+      "overflow": 0,
+      "hero": [
+        16,
+        -684,
+        380,
+        253
+      ],
+      "bar": [
+        16,
+        0,
+        380,
+        51
+      ]
+    },
+    {
+      "name": "android-return",
+      "width": 412,
+      "overflow": 0,
+      "hero": [
+        16,
+        -684,
+        380,
+        253
+      ],
+      "bar": [
+        16,
+        0,
+        380,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "baseCommit": "c2f4448f97287fbf264f19a6317eb8a4c81e30a1",
+  "runLabel": "d2-mobile",
+  "localChanges": true,
+  "device": {
+    "release": "15",
+    "size": "Physical size: 1080x2400",
+    "browser": "Chrome/124.0.6367.219",
+    "kayak": {
+      "start": 354.4940490722656,
+      "end": 354.4940490722656,
+      "focus": true
+    }
+  }
+}

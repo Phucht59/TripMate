@@ -1,0 +1,43 @@
+{
+  "stage": "preview",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "nine",
+      "width": 754,
+      "overflow": 0,
+      "grid": [
+        23,
+        242,
+        709,
+        2324
+      ]
+    }
+  ],
+  "errors": [],
+  "nine": {
+    "ids": [
+      "place-hoi-an",
+      "place-ha-long__tren-vinh",
+      "place-da-lat",
+      "place-hoi-an__ben-do",
+      "place-hoa-lo",
+      "place-ha-long__banh-cuon-cha-muc",
+      "place-dinh-doc-lap",
+      "place-da-lat__ben-ho",
+      "place-hoi-an__buoi-sang",
+      "place-ha-long",
+      "place-dai-noi",
+      "place-bai-sao",
+      "place-ha-long__cua-van",
+      "place-da-lat__ca-phe",
+      "place-son-tra",
+      "place-thien-mu",
+      "place-hoi-an__den-long",
+      "place-bai-sao__phia-nam-dao",
+      "place-dai-noi__dau-tich-trieu-nguyen",
+      "place-da-lat__cho-o"
+    ],
+    "postCount": 0
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "stage": "retention",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "interrupted": {
+    "result": {
+      "expired": 20,
+      "profiles": 0,
+      "skipped": 20,
+      "batches": 1,
+      "more": true
+    },
+    "sdk": {
+      "keys": 0,
+      "queries": 2,
+      "results": 40,
+      "found": 0,
+      "missing": 0,
+      "writes": 20
+    }
+  },
+  "cleanup": {
+    "result": {
+      "expired": 28,
+      "profiles": 48,
+      "skipped": 1,
+      "batches": 3,
+      "more": false
+    },
+    "sdk": {
+      "keys": 0,
+      "queries": 5,
+      "results": 77,
+      "found": 0,
+      "missing": 0,
+      "writes": 76
+    }
+  },
+  "backlog": {
+    "stale": 0,
+    "retained": 0
+  },
+  "repeat": {
+    "result": {
+      "expired": 0,
+      "profiles": 0,
+      "skipped": 21,
+      "batches": 2,
+      "more": false
+    },
+    "sdk": {
+      "keys": 0,
+      "queries": 3,
+      "results": 21,
+      "found": 0,
+      "missing": 0,
+      "writes": 0
+    }
+  },
+  "checks": {
+    "optOut": 23,
+    "kept": 24,
+    "unrelated": 21,
+    "mixedReceipt": true,
+    "repairedDeadline": true
+  }
+}

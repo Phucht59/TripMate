@@ -1,0 +1,380 @@
+{
+  "stage": "d2-after",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "explore-320",
+      "width": 320,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        296,
+        7040
+      ]
+    },
+    {
+      "name": "explore-390",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        366,
+        3044
+      ]
+    },
+    {
+      "name": "explore-1440",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        43,
+        266,
+        1354,
+        1516
+      ]
+    },
+    {
+      "name": "kayak",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -630,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "return",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -630,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "commit": "d03148f59a23b08f3cc767b1cdf94be235b5190c",
+  "seed": "d2-nine-01",
+  "grid": [
+    {
+      "width": 320,
+      "layout": [
+        "place-hoi-an"
+      ],
+      "requests": 48,
+      "api": 5,
+      "transfer": 975624,
+      "images": 162542,
+      "shiftSum": 0.0018678691007653063,
+      "lcp": 860,
+      "items": [
+        "/places/hoi-an",
+        "/places/ha-long?note=tren-vinh",
+        "/places/da-lat?note=ben-ho",
+        "/places/hoi-an?note=ben-do",
+        "/places/hoa-lo",
+        "/places/ha-long",
+        "/places/dinh-doc-lap",
+        "/places/da-lat",
+        "/places/hoi-an?note=buoi-sang",
+        "/places/ha-long?note=banh-cuon-cha-muc",
+        "/places/dai-noi",
+        "/places/bai-sao",
+        "/places/da-lat?note=ca-phe",
+        "/places/thien-mu",
+        "/places/son-tra",
+        "/places/dai-noi?note=dau-tich-trieu-nguyen",
+        "/places/bai-sao?note=phia-nam-dao",
+        "/places/dinh-doc-lap?note=phim-tu-lieu",
+        "/places/thien-mu?note=thuyen-song-huong",
+        "/places/son-tra?note=ho-xanh"
+      ]
+    },
+    {
+      "width": 390,
+      "layout": [
+        "place-hoi-an",
+        "place-da-lat__ben-ho"
+      ],
+      "requests": 59,
+      "api": 7,
+      "transfer": 1042244,
+      "images": 225912,
+      "shiftSum": 0.0010542485100664106,
+      "lcp": 860,
+      "items": [
+        "/places/hoi-an",
+        "/places/da-lat?note=ben-ho",
+        "/places/ha-long?note=tren-vinh",
+        "/places/hoi-an?note=ben-do",
+        "/places/dinh-doc-lap",
+        "/places/da-lat",
+        "/places/ha-long?note=banh-cuon-cha-muc",
+        "/places/hoi-an?note=buoi-sang",
+        "/places/hoa-lo",
+        "/places/ha-long",
+        "/places/dai-noi",
+        "/places/bai-sao",
+        "/places/da-lat?note=ca-phe",
+        "/places/thien-mu",
+        "/places/son-tra",
+        "/places/dai-noi?note=dau-tich-trieu-nguyen",
+        "/places/bai-sao?note=phia-nam-dao",
+        "/places/dinh-doc-lap?note=ben-trong-dinh",
+        "/places/thien-mu?note=thuyen-song-huong",
+        "/places/son-tra?note=duong-ven-bien"
+      ]
+    },
+    {
+      "width": 1440,
+      "layout": [
+        "place-hoi-an",
+        "place-da-lat",
+        "place-ha-long__tren-vinh",
+        "place-hoi-an__ben-do",
+        "place-hoa-lo",
+        "place-da-lat__ben-ho"
+      ],
+      "requests": 68,
+      "api": 15,
+      "transfer": 2077370,
+      "images": 892490,
+      "shiftSum": 0.00015693687575017148,
+      "lcp": 528,
+      "items": [
+        "/places/hoi-an",
+        "/places/da-lat",
+        "/places/ha-long?note=tren-vinh",
+        "/places/hoi-an?note=ben-do",
+        "/places/hoa-lo",
+        "/places/da-lat?note=ben-ho",
+        "/places/ha-long?note=banh-cuon-cha-muc",
+        "/places/hoi-an?note=buoi-sang",
+        "/places/dinh-doc-lap",
+        "/places/ha-long",
+        "/places/dai-noi",
+        "/places/son-tra",
+        "/places/da-lat?note=ca-phe",
+        "/places/thien-mu",
+        "/places/bai-sao",
+        "/places/dai-noi?note=dau-tich-trieu-nguyen",
+        "/places/hoa-lo?note=lich-su-dia-diem",
+        "/places/son-tra?note=duong-ven-bien",
+        "/places/thien-mu?note=thuyen-song-huong",
+        "/places/dinh-doc-lap?note=phim-tu-lieu"
+      ]
+    }
+  ],
+  "album": [
+    {
+      "mode": "Escape",
+      "moved": false,
+      "before": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "",
+        "restored": false,
+        "top": 238.65625
+      },
+      "after": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "tm-note-photo",
+        "restored": true,
+        "top": 238.65625
+      },
+      "late": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "tm-note-photo",
+        "restored": true,
+        "top": 238.65625
+      },
+      "delta": 0
+    },
+    {
+      "mode": "Escape",
+      "moved": true,
+      "before": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "",
+        "restored": false,
+        "top": 238.65625
+      },
+      "after": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "tm-note-photo",
+        "restored": true,
+        "top": 238.65625
+      },
+      "late": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "tm-note-photo",
+        "restored": true,
+        "top": 238.65625
+      },
+      "delta": 0
+    },
+    {
+      "mode": "Back",
+      "moved": false,
+      "before": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "",
+        "restored": false,
+        "top": 238.65625
+      },
+      "after": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "tm-note-photo",
+        "restored": true,
+        "top": 238.65625
+      },
+      "late": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "tm-note-photo",
+        "restored": true,
+        "top": 238.65625
+      },
+      "delta": 0
+    },
+    {
+      "mode": "Back",
+      "moved": true,
+      "before": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "",
+        "restored": false,
+        "top": 238.65625
+      },
+      "after": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "tm-note-photo",
+        "restored": true,
+        "top": 238.65625
+      },
+      "late": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "tm-note-photo",
+        "restored": true,
+        "top": 238.65625
+      },
+      "delta": 0
+    },
+    {
+      "mode": "button",
+      "moved": false,
+      "before": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "",
+        "restored": false,
+        "top": 238.65625
+      },
+      "after": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "tm-note-photo",
+        "restored": true,
+        "top": 238.65625
+      },
+      "late": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "tm-note-photo",
+        "restored": true,
+        "top": 238.65625
+      },
+      "delta": 0
+    },
+    {
+      "mode": "button",
+      "moved": true,
+      "before": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "",
+        "restored": false,
+        "top": 238.65625
+      },
+      "after": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "tm-note-photo",
+        "restored": true,
+        "top": 238.65625
+      },
+      "late": {
+        "id": "note-tren-vinh",
+        "y": 377.1875,
+        "sticky": 51,
+        "scroll": 701,
+        "focus": "tm-note-photo",
+        "restored": true,
+        "top": 238.65625
+      },
+      "delta": 0
+    }
+  ]
+}

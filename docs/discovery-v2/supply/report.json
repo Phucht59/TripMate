@@ -1,0 +1,796 @@
+{
+  "stage": "d2-supply",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "first",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        43,
+        266,
+        1354,
+        1468
+      ]
+    },
+    {
+      "name": "deep",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        43,
+        -1841,
+        1354,
+        2716
+      ]
+    },
+    {
+      "name": "back",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        43,
+        -1841,
+        1354,
+        2716
+      ]
+    },
+    {
+      "name": "bread",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        43,
+        250,
+        1354,
+        588
+      ]
+    }
+  ],
+  "errors": [],
+  "baseCommit": "d03148f59a23b08f3cc767b1cdf94be235b5190c",
+  "runLabel": "d2-supply",
+  "localChanges": true,
+  "supply": {
+    "community": 54,
+    "authors": 15,
+    "places": 9,
+    "guideId": "eb5248557ed8739e23cdcf74737da4b4",
+    "topics": [
+      "Văn hóa",
+      "Đi bộ",
+      "Ẩm thực",
+      "Biển đảo",
+      "Nhiếp ảnh",
+      "Đi nhóm",
+      "Cà phê",
+      "Thiên nhiên",
+      "Lưu trú",
+      "Đi tự túc"
+    ],
+    "pages": [
+      {
+        "cards": [
+          {
+            "id": "hoi-an",
+            "kind": "place",
+            "topic": "Ẩm thực",
+            "place": "hoi-an",
+            "image": "/assets/catalog/hoi-an.webp"
+          },
+          {
+            "id": "demo-trip-09",
+            "kind": "post",
+            "topic": "Thiên nhiên",
+            "place": "da-lat",
+            "author": "demo-review-12"
+          },
+          {
+            "id": "eb5248557ed8739e23cdcf74737da4b4",
+            "kind": "guide",
+            "topic": "Ẩm thực",
+            "author": "demo-companion"
+          },
+          {
+            "id": "ha-long__tren-vinh",
+            "kind": "place",
+            "topic": "Biển đảo",
+            "place": "ha-long",
+            "image": "/assets/catalog/m6-rock.webp"
+          },
+          {
+            "id": "hoi-an__ben-do",
+            "kind": "place",
+            "topic": "Nhiếp ảnh",
+            "place": "hoi-an",
+            "image": "/assets/catalog/m6-thu-bon.webp"
+          },
+          {
+            "id": "demo-trip-43",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "dinh-doc-lap",
+            "author": "demo-review-14"
+          },
+          {
+            "id": "da-lat__ben-ho",
+            "kind": "place",
+            "topic": "Đi bộ",
+            "place": "da-lat",
+            "image": "/assets/catalog/m6-morning.webp"
+          },
+          {
+            "id": "demo-trip-06",
+            "kind": "post",
+            "topic": "Cà phê",
+            "place": "hoi-an",
+            "author": "demo-review-6"
+          },
+          {
+            "id": "ha-long__banh-cuon-cha-muc",
+            "kind": "place",
+            "topic": "Ẩm thực",
+            "place": "ha-long",
+            "image": "/assets/catalog/m6-cha-muc.webp"
+          },
+          {
+            "id": "demo-trip-41",
+            "kind": "post",
+            "topic": "Thiên nhiên",
+            "place": "bai-sao",
+            "author": "demo-review-15"
+          },
+          {
+            "id": "hoa-lo",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "hoa-lo",
+            "image": "/assets/catalog/hoa-lo.webp"
+          },
+          {
+            "id": "da-lat",
+            "kind": "place",
+            "topic": "Thiên nhiên",
+            "place": "da-lat",
+            "image": "/assets/catalog/da-lat.webp"
+          },
+          {
+            "id": "ha-long",
+            "kind": "place",
+            "topic": "Thiên nhiên",
+            "place": "ha-long",
+            "image": "/assets/catalog/ha-long.webp"
+          },
+          {
+            "id": "dinh-doc-lap",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "dinh-doc-lap",
+            "image": "/assets/catalog/dinh-doc-lap.webp"
+          },
+          {
+            "id": "bai-sao",
+            "kind": "place",
+            "topic": "Thiên nhiên",
+            "place": "bai-sao",
+            "image": "/assets/catalog/bai-sao.webp"
+          },
+          {
+            "id": "dai-noi",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "dai-noi",
+            "image": "/assets/catalog/dai-noi.webp"
+          },
+          {
+            "id": "demo-trip-50",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "thien-mu",
+            "author": "demo-review-5"
+          },
+          {
+            "id": "demo-trip-20",
+            "kind": "post",
+            "topic": "Thiên nhiên",
+            "place": "son-tra",
+            "author": "demo-review-1"
+          },
+          {
+            "id": "demo-trip-48",
+            "kind": "post",
+            "topic": "Ẩm thực",
+            "place": "dinh-doc-lap",
+            "author": "demo-review-6"
+          },
+          {
+            "id": "demo-trip-32",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "hoa-lo",
+            "author": "demo-review-12"
+          }
+        ],
+        "vsAll": 20,
+        "vsSeen": 20,
+        "vsLast": 20,
+        "seen": [
+          "hoi-an",
+          "demo-trip-09",
+          "eb5248557ed8739e23cdcf74737da4b4",
+          "ha-long__tren-vinh",
+          "hoi-an__ben-do",
+          "demo-trip-43",
+          "da-lat__ben-ho",
+          "demo-trip-06",
+          "ha-long__banh-cuon-cha-muc",
+          "demo-trip-41",
+          "hoa-lo",
+          "da-lat",
+          "ha-long",
+          "dinh-doc-lap",
+          "bai-sao",
+          "dai-noi",
+          "demo-trip-50",
+          "demo-trip-20",
+          "demo-trip-48",
+          "demo-trip-32"
+        ],
+        "maxAuthor": 2,
+        "maxPlace": 3,
+        "topics": 7,
+        "places": 9,
+        "sources": 3,
+        "adjacent": []
+      },
+      {
+        "cards": [
+          {
+            "id": "hoi-an__buoi-sang",
+            "kind": "place",
+            "topic": "Ẩm thực",
+            "place": "hoi-an",
+            "image": "/assets/catalog/m6-cao-lau.webp"
+          },
+          {
+            "id": "demo-trip-13",
+            "kind": "post",
+            "topic": "Thiên nhiên",
+            "place": "ha-long",
+            "author": "demo-review-10"
+          },
+          {
+            "id": "demo-trip-49",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "thien-mu",
+            "author": "demo-review-13"
+          },
+          {
+            "id": "da-lat__ca-phe",
+            "kind": "place",
+            "topic": "Cà phê",
+            "place": "da-lat"
+          },
+          {
+            "id": "bai-sao__phia-nam-dao",
+            "kind": "place",
+            "topic": "Đi tự túc",
+            "place": "bai-sao"
+          },
+          {
+            "id": "demo-trip-05",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "hoi-an",
+            "author": "demo-review-14"
+          },
+          {
+            "id": "dai-noi__dau-tich-trieu-nguyen",
+            "kind": "place",
+            "topic": "Đi bộ",
+            "place": "dai-noi"
+          },
+          {
+            "id": "demo-trip-15",
+            "kind": "post",
+            "topic": "Thiên nhiên",
+            "place": "ha-long",
+            "author": "demo-review-9"
+          },
+          {
+            "id": "thien-mu",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "thien-mu",
+            "image": "/assets/catalog/thien-mu.webp"
+          },
+          {
+            "id": "da-lat__an-sang",
+            "kind": "place",
+            "topic": "Ẩm thực",
+            "place": "da-lat"
+          },
+          {
+            "id": "son-tra",
+            "kind": "place",
+            "topic": "Thiên nhiên",
+            "place": "son-tra",
+            "image": "/assets/catalog/son-tra.webp"
+          },
+          {
+            "id": "ha-long__cua-van",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "ha-long",
+            "image": "/assets/catalog/m6-boat.webp"
+          },
+          {
+            "id": "demo-trip-34",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "hoa-lo",
+            "author": "demo-review-11"
+          },
+          {
+            "id": "demo-trip-37",
+            "kind": "post",
+            "topic": "Thiên nhiên",
+            "place": "bai-sao",
+            "author": "demo-review-2"
+          },
+          {
+            "id": "demo-trip-26",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "dai-noi",
+            "author": "demo-review-13"
+          },
+          {
+            "id": "demo-trip-23",
+            "kind": "post",
+            "topic": "Thiên nhiên",
+            "place": "son-tra",
+            "author": "demo-review-7"
+          },
+          {
+            "id": "demo-trip-02",
+            "kind": "post",
+            "topic": "Ẩm thực",
+            "place": "hoi-an",
+            "author": "demo-review-8"
+          },
+          {
+            "id": "demo-trip-44",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "dinh-doc-lap",
+            "author": "demo-review-6"
+          },
+          {
+            "id": "demo-trip-11",
+            "kind": "post",
+            "topic": "Thiên nhiên",
+            "place": "da-lat",
+            "author": "demo-review-11"
+          },
+          {
+            "id": "demo-trip-31",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "hoa-lo",
+            "author": "demo-review-5"
+          }
+        ],
+        "vsAll": 20,
+        "vsSeen": 20,
+        "vsLast": 20,
+        "seen": [
+          "hoi-an__buoi-sang",
+          "demo-trip-13",
+          "demo-trip-49",
+          "da-lat__ca-phe",
+          "bai-sao__phia-nam-dao",
+          "demo-trip-05",
+          "dai-noi__dau-tich-trieu-nguyen",
+          "demo-trip-15",
+          "thien-mu",
+          "da-lat__an-sang",
+          "son-tra",
+          "ha-long__cua-van",
+          "demo-trip-34",
+          "demo-trip-37",
+          "demo-trip-26",
+          "demo-trip-23",
+          "demo-trip-02",
+          "demo-trip-44",
+          "demo-trip-11",
+          "demo-trip-31"
+        ],
+        "maxAuthor": 2,
+        "maxPlace": 3,
+        "topics": 6,
+        "places": 9,
+        "sources": 2,
+        "adjacent": []
+      },
+      {
+        "cards": [
+          {
+            "id": "demo-trip-25",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "dai-noi",
+            "author": "demo-review-6"
+          },
+          {
+            "id": "bai-sao__doc-bo-cat",
+            "kind": "place",
+            "topic": "Biển đảo",
+            "place": "bai-sao"
+          },
+          {
+            "id": "demo-trip-18",
+            "kind": "post",
+            "topic": "Thiên nhiên",
+            "place": "ha-long",
+            "author": "demo-review-2"
+          },
+          {
+            "id": "da-lat__cho-o",
+            "kind": "place",
+            "topic": "Lưu trú",
+            "place": "da-lat"
+          },
+          {
+            "id": "hoi-an__den-long",
+            "kind": "place",
+            "topic": "Nhiếp ảnh",
+            "place": "hoi-an"
+          },
+          {
+            "id": "demo-trip-12",
+            "kind": "post",
+            "topic": "Cà phê",
+            "place": "da-lat",
+            "author": "demo-review-3"
+          },
+          {
+            "id": "demo-trip-27",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "dai-noi",
+            "author": "demo-review-5"
+          },
+          {
+            "id": "thien-mu__thuyen-song-huong",
+            "kind": "place",
+            "topic": "Đi tự túc",
+            "place": "thien-mu"
+          },
+          {
+            "id": "demo-trip-14",
+            "kind": "post",
+            "topic": "Ẩm thực",
+            "place": "ha-long",
+            "author": "demo-review-2"
+          },
+          {
+            "id": "hoi-an__di-bo",
+            "kind": "place",
+            "topic": "Đi bộ",
+            "place": "hoi-an"
+          },
+          {
+            "id": "demo-trip-07",
+            "kind": "post",
+            "topic": "Thiên nhiên",
+            "place": "da-lat",
+            "author": "demo-review-13"
+          },
+          {
+            "id": "son-tra__duong-ven-bien",
+            "kind": "place",
+            "topic": "Biển đảo",
+            "place": "son-tra"
+          },
+          {
+            "id": "demo-trip-47",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "dinh-doc-lap",
+            "author": "demo-review-14"
+          },
+          {
+            "id": "demo-trip-51",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "thien-mu",
+            "author": "demo-review-12"
+          },
+          {
+            "id": "hoi-an__cho-o",
+            "kind": "place",
+            "topic": "Lưu trú",
+            "place": "hoi-an"
+          },
+          {
+            "id": "demo-trip-21",
+            "kind": "post",
+            "topic": "Thiên nhiên",
+            "place": "son-tra",
+            "author": "demo-review-8"
+          },
+          {
+            "id": "hoa-lo__cachot",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "hoa-lo"
+          },
+          {
+            "id": "dinh-doc-lap__phim-tu-lieu",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "dinh-doc-lap"
+          },
+          {
+            "id": "demo-trip-52",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "thien-mu",
+            "author": "demo-review-4"
+          },
+          {
+            "id": "demo-trip-24",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "son-tra",
+            "author": "demo-review-14"
+          }
+        ],
+        "vsAll": 20,
+        "vsSeen": 20,
+        "vsLast": 20,
+        "seen": [
+          "demo-trip-25",
+          "bai-sao__doc-bo-cat",
+          "demo-trip-18",
+          "da-lat__cho-o",
+          "hoi-an__den-long",
+          "demo-trip-12",
+          "demo-trip-27",
+          "thien-mu__thuyen-song-huong",
+          "demo-trip-14",
+          "hoi-an__di-bo",
+          "demo-trip-07",
+          "son-tra__duong-ven-bien",
+          "demo-trip-47",
+          "demo-trip-51",
+          "hoi-an__cho-o",
+          "demo-trip-21",
+          "hoa-lo__cachot",
+          "dinh-doc-lap__phim-tu-lieu",
+          "demo-trip-52",
+          "demo-trip-24"
+        ],
+        "maxAuthor": 2,
+        "maxPlace": 3,
+        "topics": 9,
+        "places": 9,
+        "sources": 2,
+        "adjacent": []
+      },
+      {
+        "cards": [
+          {
+            "id": "demo-trip-53",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "thien-mu",
+            "author": "demo-review-11"
+          },
+          {
+            "id": "son-tra__ho-xanh",
+            "kind": "place",
+            "topic": "Thiên nhiên",
+            "place": "son-tra"
+          },
+          {
+            "id": "hoi-an__ca-phe",
+            "kind": "place",
+            "topic": "Cà phê",
+            "place": "hoi-an"
+          },
+          {
+            "id": "demo-trip-08",
+            "kind": "post",
+            "topic": "Ẩm thực",
+            "place": "da-lat",
+            "author": "demo-review-5"
+          },
+          {
+            "id": "dai-noi__cuu-dinh",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "dai-noi"
+          },
+          {
+            "id": "demo-trip-54",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "thien-mu",
+            "author": "demo-review-3"
+          },
+          {
+            "id": "demo-trip-01",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "hoi-an",
+            "author": "demo-review-1"
+          },
+          {
+            "id": "son-tra__dong-dinh",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "son-tra"
+          },
+          {
+            "id": "demo-trip-10",
+            "kind": "post",
+            "topic": "Thiên nhiên",
+            "place": "da-lat",
+            "author": "demo-review-4"
+          },
+          {
+            "id": "hoa-lo__lich-su-dia-diem",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "hoa-lo"
+          },
+          {
+            "id": "thien-mu__ben-song-huong",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "thien-mu"
+          },
+          {
+            "id": "demo-trip-03",
+            "kind": "post",
+            "topic": "Văn hóa",
+            "place": "hoi-an",
+            "author": "demo-review-15"
+          },
+          {
+            "id": "ha-long__tien-ong",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "ha-long"
+          },
+          {
+            "id": "da-lat__san-may",
+            "kind": "place",
+            "topic": "Thiên nhiên",
+            "place": "da-lat"
+          },
+          {
+            "id": "dinh-doc-lap__ben-trong-dinh",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "dinh-doc-lap"
+          },
+          {
+            "id": "eb5248557ed8739e23cdcf74737da4b4",
+            "kind": "guide",
+            "topic": "Ẩm thực",
+            "author": "demo-companion"
+          },
+          {
+            "id": "ha-long",
+            "kind": "place",
+            "topic": "Thiên nhiên",
+            "place": "ha-long",
+            "image": "/assets/catalog/ha-long.webp"
+          },
+          {
+            "id": "hoa-lo",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "hoa-lo",
+            "image": "/assets/catalog/hoa-lo.webp"
+          },
+          {
+            "id": "dinh-doc-lap",
+            "kind": "place",
+            "topic": "Văn hóa",
+            "place": "dinh-doc-lap",
+            "image": "/assets/catalog/dinh-doc-lap.webp"
+          },
+          {
+            "id": "ha-long__banh-cuon-cha-muc",
+            "kind": "place",
+            "topic": "Ẩm thực",
+            "place": "ha-long",
+            "image": "/assets/catalog/m6-cha-muc.webp"
+          }
+        ],
+        "vsAll": 15,
+        "vsSeen": 15,
+        "vsLast": 20,
+        "seen": [
+          "demo-trip-53",
+          "son-tra__ho-xanh",
+          "hoi-an__ca-phe",
+          "demo-trip-08",
+          "dai-noi__cuu-dinh",
+          "demo-trip-54",
+          "demo-trip-01",
+          "son-tra__dong-dinh",
+          "demo-trip-10",
+          "hoa-lo__lich-su-dia-diem",
+          "thien-mu__ben-song-huong",
+          "demo-trip-03",
+          "ha-long__tien-ong",
+          "da-lat__san-may",
+          "dinh-doc-lap__ben-trong-dinh",
+          "eb5248557ed8739e23cdcf74737da4b4",
+          "ha-long",
+          "hoa-lo",
+          "dinh-doc-lap",
+          "ha-long__banh-cuon-cha-muc"
+        ],
+        "maxAuthor": 1,
+        "maxPlace": 3,
+        "topics": 4,
+        "places": 8,
+        "sources": 3,
+        "adjacent": []
+      }
+    ],
+    "seed": "disc-test-supply-071",
+    "stable": [
+      "hoi-an",
+      "demo-trip-41",
+      "eb5248557ed8739e23cdcf74737da4b4",
+      "ha-long__tren-vinh",
+      "hoi-an__ben-do",
+      "demo-trip-43",
+      "da-lat__ben-ho",
+      "demo-trip-06",
+      "ha-long__banh-cuon-cha-muc",
+      "demo-trip-20",
+      "hoa-lo",
+      "da-lat",
+      "ha-long",
+      "dinh-doc-lap",
+      "bai-sao",
+      "dai-noi",
+      "da-lat__an-sang",
+      "demo-trip-50",
+      "demo-trip-23",
+      "demo-trip-48"
+    ],
+    "back": {
+      "href": "/places/dinh-doc-lap?post=demo-trip-44",
+      "shift": 0,
+      "focus": true
+    },
+    "eligible": 92,
+    "bread": {
+      "before": [
+        "post-demo-trip-02",
+        "place-hoi-an"
+      ],
+      "banh mi": [
+        "post-8201738246629-963a2f4d3ccb86608a0facba262ebf40",
+        "post-demo-trip-02",
+        "place-hoi-an"
+      ],
+      "bánh mì": [
+        "post-8201738246629-963a2f4d3ccb86608a0facba262ebf40",
+        "post-demo-trip-02",
+        "place-hoi-an"
+      ],
+      "revoked": true
+    }
+  }
+}
