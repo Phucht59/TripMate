@@ -1,0 +1,37 @@
+{
+  "suite": "migration",
+  "base": "e82d85dc8c422b2310ecb6ddf3a5604e63d3f056",
+  "date": "2026-12-26T18:12:14.331Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "M7",
+      "first": {
+        "seen": 40,
+        "updated": 36
+      },
+      "resumed": {
+        "seen": 46,
+        "updated": 45,
+        "resumed": true
+      },
+      "repeat": {
+        "seen": 86,
+        "updated": 0,
+        "resumed": false
+      },
+      "updatedTotal": 81,
+      "concurrentEditPreserved": true,
+      "foreignRowsChanged": 0,
+      "sharedVND": 120001,
+      "privateRowsByActor": [
+        1,
+        0
+      ],
+      "planDenied": 404,
+      "ledgerDenied": 404,
+      "rollback": true,
+      "rollForward": true
+    }
+  ]
+}
