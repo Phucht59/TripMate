@@ -13,6 +13,9 @@ import { readNotice, useReadSignal } from '@/lib/noticeRead';
 import { postLink } from '@/lib/postOpen';
 import { closeNotices } from '@/lib/noticeReturn';
 import { muteKey, isMuted } from '@/lib/muteKey';
+import { useTripClock } from './useTripClock';
+import { orderNotices } from '@/lib/noticePriority';
+import './noticePriority.css';
 import { useTaskNotices } from '@/lib/useTaskNotices';
 
 type Notice = z.infer<typeof notification>;
@@ -139,7 +142,9 @@ export function NotificationsPage() {
     if (item.type === 'message' && item.href?.startsWith('/inbox/') && isMuted(muteKey(uid, item.href.slice(7)))) return false;
     return true;
   });
-  const rows = visible.filter(item => filter === 'all' || filter === item.type);
+  const clock=useTripClock();
+  const ordered=orderNotices(visible.filter(item => filter === 'all' || filter === item.type),clock,tasks.time);
+  const rows=ordered.map(row=>row.item);
   const { cursor, more, depth } = notices;
   useEffect(() => {
     if (!rows.length && cursor && depth < 3 && !more.pending && !more.error) void more.run(undefined);
@@ -222,12 +227,12 @@ export function NotificationsPage() {
     </div>
     {disconnected && <p role="status">{t('Mất kết nối')}</p>}
     <Message loading={notices.loading} error={notices.error} retry={notices.refresh} />
-    {notices.data && !cursor && !rows.length && <Empty>{t(filter !== 'all' ? "Chưa có thông báo trong nhóm này." :
+    {notices.data && !notices.loading && !notices.error && !more.error && !cursor && !rows.length && <Empty>{t(filter !== 'all' ? "Chưa có thông báo trong nhóm này." :
       mode === 'unread' ? 'Bạn đã đọc hết thông báo.' : 'Bạn chưa có thông báo.')}</Empty>}
     {rows.length > 0 && <div ref={list} className="tm-notice-items">
       {rows.map((item,index) => {
         const key = JSON.stringify([generation,item.id,item.version]);
-        return <NotificationRow position={index+1} remember={row=>remember(index,row)} key={key}
+        return <NotificationRow group={ordered[index].title} priority={ordered[index].priority} position={index+1} remember={row=>remember(index,row)} key={key}
           item={retired.includes(key) ? {...item, href:null} : item}
           retire={() => setRetired(ids => ids.includes(key) ? ids : [...ids,key])}
           changed={changed===item.id} refresh={refresh} />;
@@ -242,7 +247,7 @@ export function NotificationsPage() {
     <h1>{t("Thông báo")}</h1></header><div className="tm-screen-body">{content}</div></section>;
 }
 
-function NotificationRow({ item, changed, refresh, remember, retire, position }: { position:number; item: Notice; retire:()=>void; changed:boolean; refresh: (changedId?:string, read?:boolean) => void; remember:(row:HTMLElement)=>void }) {
+function NotificationRow({ item, changed, refresh, remember, retire, position, group, priority }: { group?:string; priority?:'schedule'|'task'; position:number; item: Notice; retire:()=>void; changed:boolean; refresh: (changedId?:string, read?:boolean) => void; remember:(row:HTMLElement)=>void }) {
   const t = useTranslate();
   const english = useLanguage(store => store.language === 'en');
   const navigate = useNavigate();
@@ -281,6 +286,8 @@ function NotificationRow({ item, changed, refresh, remember, retire, position }:
   }} className="tm-notice-row" data-unread={!item.read} data-kind={item.href ? item.type : undefined}>
         <span className="tm-notice-symbol" aria-hidden="true"><Icon size={19}/></span>
         <div>
+          {item.href && group && <strong className="tm-notice-trip">{group}</strong>}
+          {item.href && priority && <span className="tm-notice-priority" data-priority={priority}>{t(priority==='schedule'?'Đổi lịch hôm nay':'Việc đến hạn')}</span>}
           {item.href ? <Link className="tm-inline-action" to={item.href} state={{ fromNotices: true,...(item.taskId && {taskId:item.taskId}) }} onClick={event => {
             if (!item.read) void mark.run(item);
             post?.onClick(event);

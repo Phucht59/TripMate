@@ -51,6 +51,11 @@ export function NotificationSettings(){
         <input type="checkbox" checked={tasks.enabled} onChange={event=>tasks.change(event.target.checked)}/>
         {t('Hiện nhắc việc nhóm trên thiết bị này')}
       </label>
+      <label className="tm-form">{t('Giờ ưu tiên việc đến hạn')}
+        <input type="time" name="taskReminderTime" value={tasks.time} disabled={!tasks.enabled}
+          onChange={event=>tasks.reschedule(event.target.value)}/>
+      </label>
+      <p className="tm-muted">{t('Theo múi giờ chuyến đi. Việc đến hạn được đưa lên đầu khi mở hộp thông báo. Không cần quyền thông báo của trình duyệt.')}</p>
       <p className="tm-muted">{t('Chỉ áp dụng cho hộp thông báo của tài khoản này trên trình duyệt đang dùng.')}</p>
     </div>
   </SettingsLayout>;

@@ -53,6 +53,7 @@ export function registerNotifications({ app, db, member }: ApiScope) {
         const root = { id: doc.id, version: noticeVersionOf(doc.updateTime), type: row.type, read: row.read, createdAt: row.createdAt };
         let href: string | null = null;
         let taskId:string|undefined;
+        let schedule:z.infer<typeof notification>['schedule'];
         let label = 'Nội dung này hiện không khả dụng.';
         try {
           if (row.type === 'schedule') {
@@ -61,6 +62,7 @@ export function registerNotifications({ app, db, member }: ApiScope) {
               const plan=(await tx.get(store.doc('beta2Trips/'+row.targetId+'/plans/current'))).data();
               if (plan && plan.revision===access.trip.revision) {
                 const stop=plan.activities.find((item:{id:string})=>item.id===row.stopId);
+                let due:string|undefined;
                 if (row.taskId) {
                   const task=(await tx.get(store.doc('beta2Trips/'+row.targetId+'/teamTasks/'+row.taskId))).data();
                   const memberId=taskMember(access.ownerUid,access.trip.ownerEpoch,uid,access.grantVersion);
@@ -68,7 +70,8 @@ export function registerNotifications({ app, db, member }: ApiScope) {
                   if(stop && task && !task.done && (task.member===memberId || handoff)){
                     href='/trips/'+row.targetId+'/planner?tasks=1';
                     taskId=row.taskId;
-                    label=(handoff?'Đề nghị bàn giao · ':'Việc nhóm · ')+task.title+(stop.date?' · '+offsetDate(stop.date,-task.daysBefore):'');
+                    due=stop.date?offsetDate(stop.date,-task.daysBefore)??undefined:undefined;
+                    label=(handoff?'Đề nghị bàn giao · ':'Việc nhóm · ')+task.title+(due?' · '+due:'');
                   }
                 } else if (row.roundId) {
                   href='/trips/'+row.targetId+'/planner?round=1';
@@ -77,6 +80,13 @@ export function registerNotifications({ app, db, member }: ApiScope) {
                   href='/trips/'+row.targetId+'/planner?stop='+row.stopId;
                   label='Lịch đã đổi · '+[stop.title,stop.date || (stop.dayIndex ? 'Ngày '+stop.dayIndex : ''),stop.time].filter(Boolean).join(' · ');
                 } else label='Hoạt động này không còn trong lịch trình.';
+                // Derive priority only from this fresh, authorized plan. Never attach trip
+                // details to a redacted, completed or reassigned notice.
+                if(href){
+                  const date=taskId ? due : stop?.date;
+                  schedule={tripId:row.targetId,title:access.trip.title,zone:access.trip.timezone,
+                    ...(date && {date}),...(!taskId && stop?.time && {time:stop.time})};
+                }
               }
             }
           } else if (row.type === 'invite') {
@@ -126,7 +136,7 @@ export function registerNotifications({ app, db, member }: ApiScope) {
         } catch (error) {
           if (!(error instanceof ApiError && (error.status === 404 || error.status === 410))) throw error;
         }
-        return notification.parse({ ...root, label, href, ...(taskId && {taskId}) });
+        return notification.parse({ ...root, label, href, ...(taskId && {taskId}), ...(schedule && {schedule}) });
       }));
     }, { readOnly: true }) : [];
     return c.json({ items: items.sort((a, b) => b.createdAt - a.createdAt), nextCursor: page.nextCursor }, 200);
