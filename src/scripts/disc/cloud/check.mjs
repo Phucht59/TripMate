@@ -7,7 +7,7 @@ import {waitUntil} from '@vercel/functions';
 import {encode,version} from '../../../services/api/src/disc/native.ts';
 
 assert.equal(typeof waitUntil,'function');
-// The API has no public assets. Keep model files outside Vercel's static output.
+// Publish just the model identifier in the required static output directory.
 await mkdir('public',{recursive:true});
 // Fetch only public weights at build time if the release did not supply them.
 if(!existsSync('vision/model.onnx')){
@@ -29,4 +29,5 @@ const frame=await sharp({create:{width:224,height:224,channels:3,background:'#69
 const [row]=await encode([frame]);
 assert.equal(row.model,version);
 assert(row.scene && Number.isFinite(row.travel));
+await writeFile('public/discovery-model.txt',version+'\n');
 console.log('CPU inference verified with synthetic input:',version,process.platform,process.arch);
