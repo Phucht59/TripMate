@@ -51,6 +51,21 @@ export async function run({p,shot,record,wait,f}){
     }
    }
    await inspect(route.replace(f.tripId,':trip'));
+   if(route==='/explore'){
+    const filters=p.locator('.tm-explore-filters');
+    const search=p.getByRole('searchbox',{name:'Search TripMate',exact:true});
+    await filters.getByRole('button',{name:'Guides',exact:true}).click();
+    await search.fill('tmqzxnonexistentguide');
+    await search.press('Enter');
+    const empty=p.locator('.tm-empty').filter({hasText:'No matching guides.'});
+    const refine=empty.getByRole('button',{name:'Change search term',exact:true});
+    await refine.waitFor();
+    await inspect('explore-empty-guides');
+    await shot(p,'empty-guides-en');
+    await refine.click();
+    await p.waitForFunction(()=>document.activeElement?.matches('.tm-explore-search input') && document.activeElement.value==='');
+    await filters.getByRole('button',{name:'All',exact:true}).click();
+   }
   }
   await p.route('**/v1/notifications?mode=unread',r=>r.fulfill({status:503,json:{code:'unavailable'}}),{times:1});
   await go('/notifications');await p.getByRole('button',{name:'Check & retry',exact:true}).waitFor();
