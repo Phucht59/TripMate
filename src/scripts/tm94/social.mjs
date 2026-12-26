@@ -56,6 +56,11 @@ export async function run({p,login,shot,record,wait}){
     await p.reload();await panel.locator('.tm-watch-unavailable').waitFor();
     assert.ok(!(await panel.innerText()).includes(ask));
     await record({id:'TM-013',openReply:true,unwatch:true,withdrawn:true});
+    if(!before){
+      await panel.getByRole('button',{name:'Bỏ theo dõi (1)',exact:true}).click();
+      await panel.getByText(/Mở một câu hỏi/).waitFor();
+      assert.equal((await page()).items.length,0);
+    }
     await authorMix({me,writer,visitor,p,login,shot,record,before,wait});
   }catch(e){await shot(p,'failure');throw e}
 }
@@ -75,6 +80,7 @@ async function authorMix({me,writer,visitor,p,login,shot,record,before,wait}){
     await call(next,'/v1/profiles/'+profile.handle+'/follow',{enabled:true},'PUT');
   }
   const active=await sample(next,'following-three');assert.ok(active.authors>1);
+  const question=before?null:await create(writer,'Ở Hội An có nên chèo thuyền lúc hoàng hôn không?');
   for(let i=1;i<=4;i++)await create(me,'Lối nhỏ ven sông vào buổi sáng '+i+' ở Hội An có gì hay?');
   const mixed=await sample(me,'own-newest');
   if(!before)assert.ok(mixed.firstThree>1);
@@ -91,6 +97,38 @@ async function authorMix({me,writer,visitor,p,login,shot,record,before,wait}){
     const ids=await p.locator('.tm-feed-entry [data-feed-id]').evaluateAll(ns=>ns.map(n=>n.dataset.feedId));
     assert.equal(new Set(ids).size,ids.length);
     await record({id:'TM-008',firstPageOnlySelf:true,visibleAuthors:new Set(authors.slice(0,3)).size,unique:ids.length});
+    // The empty Following tab must also get past a full page of our own posts.
+    const [second]=await Promise.all([
+      p.waitForResponse(r=>r.url().includes(feed+'&cursor=') && r.request().method()==='GET'),
+      p.goto('/community?feed=following'),
+    ]);
+    assert.equal(second.status(),200);
+    const candidates=(await second.json()).items.filter(post=>!post.canDelete && !post.groupId && post.visibility==='public');
+    assert.ok(candidates.length);
+    const cards=p.locator('.tm-discover-authors article');
+    await cards.first().waitFor();
+    const handles=await cards.locator('a[href^="/u/"]').evaluateAll(links=>links.map(link=>link.pathname.slice(3)));
+    assert.ok(handles.length>0 && handles.length<=3);
+    assert.equal(new Set(handles).size,handles.length);
+    for(const [index,handle] of handles.entries()){
+      const card=cards.nth(index);
+      const href=await card.locator('a[href^="/posts/"]').getAttribute('href');
+      assert.ok(candidates.some(post=>post.author.handle===handle && href==='/posts/'+post.id));
+      assert.ok(await card.getByRole('button',{name:'Theo dõi @'+handle,exact:true}).isEnabled());
+    }
+    await wait(350);await shot(p,'following-next-page');
+    await record({id:'TM-012',firstPageOnlySelf:true,publicAuthorsOnSecondPage:handles.length});
+    let extraReads=0;
+    const onRead=r=>{if(r.url().includes(feed) && r.method()==='GET')extraReads++};
+    p.on('request',onRead);
+    try{
+      await p.getByRole('button',{name:'Câu hỏi đang theo dõi',exact:true}).click();
+      await p.locator('.tm-question-suggestions a[href="/posts/'+question.id+'"]').waitFor();
+      await wait(350);await shot(p,'questions-next-page');
+      assert.equal(extraReads,0);
+      await record({id:'TM-013',questionOnSecondPage:true,extraFeedReads:extraReads});
+    }finally{p.off('request',onRead)}
+    await p.goto('/community');
   }
   for(const actor of [writer,visitor]){
     const profile=(await call(actor,'/v1/account')).profile;

@@ -1,6 +1,5 @@
 import {useFeedVisibilitySignal} from '@/lib/feedVisibility';
 import type {Post} from './PostCard';
-import type {Page} from '@/lib/api';
 import type {z} from 'zod';
 import type {watchState,watchedQuestion} from '@tripmate/api-contract/social';
 import {Link,useSearchParams} from 'react-router-dom';
@@ -35,24 +34,31 @@ export function QuestionWatch({id}:{id:string}){
     <Message error={state.error??change.error} retry={state.refresh}/>
   </div>;
 }
-function RecentQuestions(){
+function RecentQuestions({questions}:{questions:Post[]}){
   const t=useTranslate();
-  const recent=useResource<Page<Post>>('/v1/community?mode=for-you');
-  const questions=recent.data?.items.filter(post=>post.purpose==='question' && post.body.trim() &&
-    post.visibility==='public' && !post.groupId && !post.canDelete).slice(0,3);
-  if(!questions?.length)return null;
+  if(!questions.length)return null;
   return <div className="tm-question-suggestions">
     <h3>{t('Câu hỏi từ cộng đồng')}</h3>
     {questions.map(post=><Link key={post.id} to={'/posts/'+post.id}>{post.body}</Link>)}
   </div>;
 }
-export function WatchedQuestions(){
-  const t=useTranslate();
+export function useQuestionList(){
   const [params,setParams]=useSearchParams();
   const open=params.get('questions')==='1';
   const page=usePaged<z.infer<typeof watchedQuestion>>(open?'/v1/account/questions':null,'checked');
-  const change=useWatchChange();
   useFeedVisibilitySignal(open,()=>{page.discard();page.refresh()},true);
+  const empty=open && !!page.data && !page.items.length && !page.error;
+  function toggle(){
+    const next=new URLSearchParams(params);
+    if(open)next.delete('questions');else next.set('questions','1');
+    setParams(next,{replace:true,preventScrollReset:true});
+  }
+  return {open,page,empty,toggle};
+}
+export function WatchedQuestions({watch,suggestions}:{watch:ReturnType<typeof useQuestionList>;suggestions:Post[]}){
+  const t=useTranslate();
+  const {open,page,empty,toggle}=watch;
+  const change=useWatchChange();
   const unavailable=page.items.filter(row=>!row.question);
   const clear=useMutation(async()=>{
     // Only remove the pointers missing on the pages the reader has opened.
@@ -63,19 +69,17 @@ export function WatchedQuestions(){
   });
   return <section className="tm-question-watch">
     <header>
-      <button type="button" className="tm-inline-action" aria-expanded={open} onClick={()=>{
-        const next=new URLSearchParams(params);
-        if(open)next.delete('questions');else next.set('questions','1');
-        setParams(next,{replace:true,preventScrollReset:true});
-      }}><BellRing size={17}/>{t('Câu hỏi đang theo dõi')}</button>
+      <button type="button" className="tm-inline-action" aria-expanded={open} onClick={toggle}>
+        <BellRing size={17}/>{t('Câu hỏi đang theo dõi')}
+      </button>
       {open && <button className="tm-icon-button" type="button" disabled={page.loading} onClick={page.refresh}
         aria-label={t('Cập nhật câu trả lời')}><RefreshCw size={17}/></button>}
     </header>
     {open && <>
       <Message loading={page.loading} error={page.error??change.error} retry={page.refresh}/>
-      {page.data && !page.items.length && !page.error && <>
+      {empty && <>
         <p>{t('Mở một câu hỏi và chọn theo dõi để xem phản hồi ở đây.')}</p>
-        <RecentQuestions/>
+        <RecentQuestions questions={suggestions}/>
       </>}
       {page.items.map(({id,version,question,reply})=>question && <article key={id}>
         <Link to={'/posts/'+id}>

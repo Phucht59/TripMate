@@ -5,7 +5,7 @@ import {alignSequence,SequenceFields,SequenceSummary} from './PostSequence';
 import {postSequence} from '@tripmate/api-contract/social';
 import {ExperienceFields,ExperienceNote} from './PostExperience';
 import {postExperience} from '@tripmate/api-contract/social';
-import {WatchedQuestions} from './QuestionWatch';
+import {useQuestionList,WatchedQuestions} from './QuestionWatch';
 import {EstimateForm,PostEstimate} from './PostEstimate';
 import {readEstimate} from '@/lib/postEstimate';
 import { useVerticalPull } from '@/lib/useVerticalPull';
@@ -133,30 +133,48 @@ function SuggestedAuthor({ post }: { post: Post }) {
   </article>;
 }
 
-function DiscoverAuthors() {
+function FollowingDiscovery({emptyFeed}: {emptyFeed: boolean}) {
   const t = useTranslate();
-  const publicFeed = useResource<Page<Post>>('/v1/community?mode=for-you');
+  const watch = useQuestionList();
+  // Both empty states share one authorized read, including subsequent pages.
+  const publicFeed = usePaged<Post>(emptyFeed || watch.empty ? '/v1/community?mode=for-you' : null, 'checked');
   const withdrawn = useWorkspace(state => state.withdrawnPosts);
   const paused = useWorkspace(state => state.pausedPosts);
   const checking = useWorkspace(state => state.checkingPosts);
   const authors = new Map<string,Post>();
-  for (const item of publicFeed.data?.items ?? []) {
-    if (item.canDelete || item.groupId || item.visibility !== 'public' || authors.has(item.author.handle)
+  const questions: Post[] = [];
+  for (const item of publicFeed.items) {
+    if (item.canDelete || item.groupId || item.visibility !== 'public'
       || withdrawn.includes(item.id) || paused.includes(item.id) || checking.includes(item.id)) continue;
-    authors.set(item.author.handle,item);
-    if (authors.size === 3) break;
+    if (emptyFeed && authors.size < 3 && !authors.has(item.author.handle)) authors.set(item.author.handle,item);
+    if (watch.empty && questions.length < 3 && item.purpose === 'question' && item.body.trim()) questions.push(item);
+    if ((!emptyFeed || authors.size === 3) && (!watch.empty || questions.length === 3)) break;
   }
-  return <section className="tm-discover-authors">
-    <h2>{t('Tìm bạn đường')}</h2>
-    <p>{t('Chưa có bài viết từ người bạn theo dõi.')}</p>
-    <Message loading={publicFeed.loading} error={publicFeed.error} retry={publicFeed.refresh}/>
-    {Array.from(authors.values(),post=><SuggestedAuthor key={post.author.handle} post={post}/>)}
-    <div className="tm-actions">
-      <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')}</Link>
-      <Link className="tm-inline-action" to="/community?feed=groups">{t('Xem bài trong nhóm')}</Link>
-      <Link className="tm-inline-action" to="/explore">{t('Khám phá địa điểm')}</Link>
-    </div>
-  </section>;
+  // Only search automatically when there is no author to follow. Questions
+  // use the same pages and let the reader decide whether to fetch more.
+  const seekingAuthors = emptyFeed && !authors.size;
+  const seekingQuestions = watch.empty && !questions.length;
+  const pages = useVisiblePages(publicFeed, seekingAuthors);
+  const status = <>
+    <Message loading={publicFeed.loading || pages.searching} error={pages.failure} retry={pages.retry}/>
+    {(seekingAuthors || seekingQuestions) && !pages.searching && !pages.failure &&
+      <More cursor={publicFeed.cursor} pending={publicFeed.more.pending} onMore={pages.next}/>}
+  </>;
+  return <>
+    <WatchedQuestions watch={watch} suggestions={pages.denied ? [] : questions}/>
+    {watch.empty && status}
+    {emptyFeed && <section className="tm-discover-authors">
+      <h2>{t('Tìm bạn đường')}</h2>
+      <p>{t('Chưa có bài viết từ người bạn theo dõi.')}</p>
+      {!watch.empty && status}
+      {!pages.denied && Array.from(authors.values(),post=><SuggestedAuthor key={post.author.handle} post={post}/>)}
+      <div className="tm-actions">
+        <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')}</Link>
+        <Link className="tm-inline-action" to="/community?feed=groups">{t('Xem bài trong nhóm')}</Link>
+        <Link className="tm-inline-action" to="/explore">{t('Khám phá địa điểm')}</Link>
+      </div>
+    </section>}
+  </>;
 }
 
 function SimilarTraveler({ handle, tastes }: { handle: string; tastes: string[] }) {
@@ -1016,7 +1034,7 @@ export function CommunityPage() {
           <button type="button" className="tm-icon-button" aria-label={t("Chia sẻ ảnh")} disabled={restoring} onClick={() => open('photo')}><Camera size={21} /></button>
           </div>
         </div>
-        {user && !hidden && mode==='following' && <WatchedQuestions/>}
+        {user && !hidden && !groupId && mode==='following' && <FollowingDiscovery emptyFeed={emptyFeed}/>}
         {unavailable && !feed.refreshing ? <div role="alert" className="tm-feed-recovery">
           <p>{t("Chưa tải được bảng tin.")}</p>
           <button type="button" className="tm-inline-action" onClick={retryFeed}>
@@ -1024,7 +1042,6 @@ export function CommunityPage() {
           </button>
         </div> : <Message loading={feed.loading || pages.searching || (feed.refreshing && !!feed.error)}
           error={pages.denied ? pages.failure : feed.error} retry={retryFeed} />}
-        {user && mode === 'following' && emptyFeed && <DiscoverAuthors/>}
         {feed.data && !feed.items.length && feed.cursor && !pages.searching && !pages.failure &&
           <Empty>{t("Chưa có bài phù hợp trên trang này.")}</Empty>}
         {!hidden && !groups && !groupId && mode==='for-you' && !pages.denied && !!feed.data && !feed.error &&
