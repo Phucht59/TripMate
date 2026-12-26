@@ -10,6 +10,7 @@ import {verifyRoles} from './admin-roles.mjs';
 import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {provision} from './provision.mjs';
+import {manualAdmin,openAdminPreview} from './admin-preview.mjs';
 async function verify(tab,button){
   const result=tab.waitForResponse(r=>new URL(r.url()).pathname==='/v1/admin/session/finish',{timeout:9500});
   await tab.getByRole('button',{name:button,exact:true}).click();
@@ -19,6 +20,7 @@ async function verify(tab,button){
 }
 export async function run({p,f,login,shot,record,wait,mail,advanceOtp}){
   const db=await provision(f);
+  if(manualAdmin())return openAdminPreview({p,login,verify,postId:f.photoPostId});
   let tab=p;
   try{
     if(process.env.TRIPMATE_TM94_FOCUS==='insights')return await verifyInsights({login,verify,record,shot});
