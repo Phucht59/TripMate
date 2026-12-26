@@ -110,6 +110,7 @@ it('ranks main subjects before side mentions with and without Vietnamese marks',
   for(const [term,id,mention] of [
     ['banh mi hoi an','banh-mi'],['bánh mì Hội An','banh-mi'],
     ['cao lau hoi an','buoi-sang'],['ca phe tung da lat','ca-phe'],['la viet da lat','la-viet'],['Là Việt Coffee','la-viet'],
+    ['chợ Hội An','cho-hoi-an'],['chỗ ở Hội An','cho-o'],['cho o hoi an','cho-o'],['đi bộ quanh hồ Xuân Hương','ben-ho'],
     ['cheo kayak ha long','tren-vinh'],['bánh căn Đà Lạt','an-sang'],
   ]){
     const hit=discoverPlaces(term,undefined,true)[0];

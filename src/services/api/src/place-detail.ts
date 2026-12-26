@@ -173,6 +173,10 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
   const key=searchText(query??'').replaceAll(' ','');
   const input=query??'';
   const intent=includeNotes && key?tripIntent(input,[...catalog.values()].filter(discoverable).map(p=>p.destination)):undefined;
+  // “ở” can be part of a noun or introduce a city. Keep this distinction
+  // before matching against accent-folded travel subjects.
+  const market=/(?:^|\s)chợ(?:\s|$)/iu.test(input.normalize('NFC'));
+  const lodging=!market && intent?.subject==='cho' && /\bcho o\b/.test(travelText(input));
   if(intent && (intent.locations.length>1 || intent.days!==undefined || intent.max!==undefined || intent.near || intent.rain))return [];
   for(const place of catalog.values()){
     if(intent?.locations.length && !intent.locations.includes(place.destination))continue;
@@ -183,9 +187,13 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
       matchesSearch(query!,...names,place.name+' '+place.destination,place.category+' '+place.destination,
       place.destination+' '+place.category,...includeNotes?[place.category,place.region]:[]);
     const candidates=!direct && intent?notesFor(place.id).flatMap(n=>{
-      const subject=intent.subject;
+      const subject=lodging?'cho o':intent.subject;
       const main=[n.subject,n.idea??'',...n.options?.map(o=>o.name)??[]];
       const exact=!!subject && main.some(s=>travelText(s)===subject);
+      // Diacritic-insensitive Vietnamese search conflates “chợ” and “chỗ”.
+      // A marked request for a market should not return a lodging suggestion.
+      if(market &&
+        !/(?:^|[^\p{L}])chợ(?:[^\p{L}]|$)/iu.test([...main,n.text].join(' ').normalize('NFC')))return [];
       const primary=exact || matchesTravelSubject(subject,...main);
       // A dedicated venue article carries its own address. Prefer it over
       // a list that contains the same venue as just one of several options.

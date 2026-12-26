@@ -1,5 +1,5 @@
 {
-  "edition": 2,
+  "edition": 3,
   "author": "TripMate · Ban biên tập",
   "notes": [
     {
@@ -475,6 +475,20 @@
       "subject": "Là Việt Coffee",
       "text": "Ghé số 200 Nguyễn Công Trứ để chọn một cách pha cà phê. Hỏi quán trước nếu muốn xem khu vực rang hạt.",
       "source": "https://vietnam.travel/things-to-do/cool-cafes-vietnam/",
+      "checkedAt": "2026-12-26",
+      "expires": "2027-06-26",
+      "version": 1,
+      "status": "approved"
+    },
+    {
+      "place": "hoi-an",
+      "id": "cho-hoi-an",
+      "topic": "Ẩm thực",
+      "scope": "area",
+      "idea": "Ghé Chợ Hội An trên đường Trần Phú",
+      "subject": "Chợ Hội An",
+      "text": "Tìm khu ăn uống trong chợ trên đường Trần Phú. Nếu đi cùng nhóm, thử chia nhau gọi cao lầu và bánh xèo để nếm cả hai món. Hỏi giờ bán và giá tại quầy.",
+      "source": "https://vietnam.travel/things-to-do/explore-food-hoi-an/",
       "checkedAt": "2026-12-26",
       "expires": "2027-06-26",
       "version": 1,

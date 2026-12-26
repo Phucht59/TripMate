@@ -20,6 +20,7 @@ export const travelText=(value:string)=>searchText(value)
   .replace(/\b(?:ca phe|ca fe|caphe|coffee)\b/g,'cafe')
   .replace(/\b(?:bua sang|diem tam)\b/g,'an sang')
   .replace(/\b(?:sai gon|saigon|tphcm|tp hcm|hcm)\b/g,'tp ho chi minh')
+  .replace(/\bquanh ho\b/g,'ven ho')
   .replace(/\b(?:hn)\b/g,'ha noi');
 
 export function tripIntent(input:string,areas:Iterable<string>=[]){

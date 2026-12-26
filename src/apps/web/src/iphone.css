@@ -113,7 +113,7 @@
 .tm-moment:is([data-topic="Biển đảo"],[data-topic="Đi tự túc"]){--topic-tint:#479ad7}
 .tm-moment:is([data-topic="Lưu trú"],[data-topic="Văn hóa"]){--topic-tint:#9f86d6}
 .tm-moment:is([data-topic="Nhiếp ảnh"],[data-topic="Đi nhóm"]){--topic-tint:#e28789}
-.tm-main .tm-moments[data-edition=true] .tm-moment[data-topic] .tm-moment-photo[data-text=true]{
+.tm-main .tm-moments[data-edition=true] .tm-moment[data-topic][data-note=true] .tm-moment-photo[data-text=true]{
   background:color-mix(in srgb,var(--topic-tint,#37ab92) 16%,var(--tm-surface-base))
 }
 .tm-main .tm-moments[data-edition=true] .tm-moment .tm-moment-photo[data-text=true] small.tm-note-topic{

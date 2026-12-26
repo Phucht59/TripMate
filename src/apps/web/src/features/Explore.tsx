@@ -216,8 +216,12 @@ export function ExplorePage() {
   const signedIn = useSession(session=>session.verified && !!session.user);
   const choices=useDiscoveryChoices(signedIn && !hidden);
   const [mapOpen,setMapOpen]=useState(position?.entry===entry && position.open);
+  // The public catalog only has parent places. A topic-only request must
+  // include the separately approved, permission-filtered editorial cards.
+  const feedTopic=editionUI && interest && !['Tiết kiệm','Săn mây'].includes(draft.interest)
+    ? (draft.interest==='Cà phê & Chill'?'Cà phê':draft.interest):undefined;
   const dynamic=discoveryEnabled
-    && !query && !draft.destination && !interest && !mapOpen && !area && filter==='Tất cả';
+    && !query && !draft.destination && (!interest || !!feedTopic) && !mapOpen && !area && filter==='Tất cả';
   const rounds=useWorkspace.getState().discoveryRounds;
   const [epoch,refreshOrder]=useState(()=>rounds.get(entry)?.index??0);
   const [why,explain]=useState<string>();
@@ -226,7 +230,7 @@ export function ExplorePage() {
   const needConsent=editionUI || import.meta.env.VITE_TRIPMATE_DISC_CONSENT==='on';
   useDiscoveryFeedback(((discoveryLab && (!needConsent || !!choices.value?.personalized)) || (discoveryCloud && !!choices.value?.adaptive)) && dynamic && signedIn && !hidden && !!choices.value);
   const stream=usePaged<Suggestion>(dynamic && !hidden && (!signedIn || !!choices.value)?endpoint('/v1/discovery',
-    {...editionUI?{round:epoch,...(discoveryCloud?{limit:12}:{})}:{leading:matchMedia('(max-width:767px)').matches?'2':'4'},
+    {...editionUI?{round:feedTopic?0:epoch,...(feedTopic?{topic:feedTopic}:{}),...(discoveryCloud?{limit:12}:{})}:{leading:matchMedia('(max-width:767px)').matches?'2':'4'},
       session:discoveryVisit+'_'+entry+'_'+(editionUI?'v2':epoch)+'_'+(choices.value?.version??0)}):null,'checked',depth?.posts);
   const placesPage = usePaged<CatalogPlace>(dynamic || filter === 'Cẩm nang' || filter === 'Bài viết' ? null : endpoint('/v1/places', {...criteria,discovery:filter==='Tất cả'?1:'places'}), false, depth?.places);
   const guides = usePaged<Guide>(dynamic || hidden || filter === 'Địa điểm' || filter === 'Bài viết' ? null : endpoint('/v1/guides', {...criteria,discovery:1}), 'checked', depth?.guides);
@@ -246,7 +250,7 @@ export function ExplorePage() {
     setDepth(null);stream.resetDepth();explain(undefined);stream.discard();refreshOrder(value=>value+1);
   };
   const shown=new Set(rounds.get(entry)?.shown);
-  const exhausted=editionUI && epoch>0 && !!stream.data && stream.items.length>0 &&
+  const exhausted=editionUI && !feedTopic && epoch>0 && !!stream.data && stream.items.length>0 &&
     stream.items.every(item=>shown.has(item.kind+'_'+item.id));
   useFeedVisibilitySignal(!hidden && showPosts,()=>{posts.discard();posts.refresh();});
   usePageVisibility(background => {
@@ -270,7 +274,7 @@ export function ExplorePage() {
   const settling = draft.query.trim() !== query;
   const matchingGuides = (dynamic?stream.items.flatMap(c=>c.kind==='guide'?[c.value]:[]):guides.items).filter(guide => {
     const upper = guide.costRange?.max ?? Infinity;
-    return (!budget || upper<=budget) && (!interest ||
+    return (!budget || upper<=budget) && (dynamic || !interest ||
       interest.test([guide.title, guide.summary, guide.tips].join(' ')) ||
       (draft.interest==='Tiết kiệm' && upper<=2_000_000));
   });
@@ -325,7 +329,7 @@ export function ExplorePage() {
     return true;
   }
   const [planningPin,planPin] = useState<CatalogPlace>();
-  const matches = result.items.filter(place => !interest || interest.test(place.match?[place.match.subject,place.match.text].join(' '):place.name + ' ' + place.category) ||
+  const matches = result.items.filter(place => dynamic || !interest || interest.test(place.match?[place.match.subject,place.match.text].join(' '):place.name + ' ' + place.category) ||
     (draft.interest==='Ẩm thực' && place.category==='Ăn sáng'));
   useInterestPage(result, Boolean(interest && !settling && !matches.length));
   useInterestPage(guides, Boolean((interest || budget) && !settling && !matchingGuides.length));
@@ -336,7 +340,7 @@ export function ExplorePage() {
     const text = [item.body, ...item.photoDescriptions??[], item.location, item.trip?.title, item.trip?.destination, item.author.displayName, item.author.handle,
       ...tagged.flatMap(place => place ? [place.name, place.destination, place.region,
         place.name+' '+place.destination, ...place.aliases ?? []] : [])];
-    return (!interest || interest.test([item.body,item.location,item.trip?.title].join(' ')) ||
+    return (dynamic || !interest || interest.test([item.body,item.location,item.trip?.title].join(' ')) ||
       (draft.interest==='Tiết kiệm' && (item.trip?.costRange?.max ?? Infinity)<=2_000_000)) &&
       (!term || matchesSearch(term,...text)) &&
       (!draft.destination || item.trip?.destination === draft.destination || item.location === draft.destination ||
@@ -551,7 +555,7 @@ export function ExplorePage() {
               changeFilter({filter:next,guideBudget:next==='Cẩm nang'?budget:0});
             }}>{t(name)}</button>)}
         </div>
-        {dynamic && !hidden && !choicesBlocked && <button className="tm-refresh-order" type="button"
+        {dynamic && !feedTopic && !hidden && !choicesBlocked && <button className="tm-refresh-order" type="button"
           aria-label={t(stream.loading?'Đang tải…':'Làm mới gợi ý')} title={t('Làm mới gợi ý')}
           disabled={stream.loading || stream.more.pending} aria-busy={stream.loading} onClick={refreshStream}>
           <RefreshCw size={17} aria-hidden="true"/><span>{t(stream.loading?'Đang tải…':'Làm mới gợi ý')}</span>
@@ -634,7 +638,7 @@ export function ExplorePage() {
           }}>{t('Hoàn tác')}</button>
         </div>}
         {exhausted && !stream.loading && !stream.error && <div role="status" className="tm-actions">
-          {t('Bạn đã xem hết gợi ý mới trong lượt này.')} <button type="button" className="tm-chip" onClick={()=>changeFilter({interest:'Ẩm thực'})}>{t('Thử ẩm thực')}</button>
+          {t('Bạn đã xem hết gợi ý mới trong lượt này.')} {!choices.value?.hidden.includes('Ẩm thực') && <button type="button" className="tm-chip" onClick={()=>changeFilter({interest:'Ẩm thực'})}>{t('Thử ẩm thực')}</button>}
         </div>}
         <Message error={restoreChoice.error??choices.save.error}/>
         {current && <DiscoveryActions key={current.display} choices={choices} item={current} close={()=>explain(undefined)}
