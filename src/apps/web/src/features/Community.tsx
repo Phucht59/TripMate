@@ -168,7 +168,7 @@ function SimilarTraveler({ handle, tastes }: { handle: string; tastes: string[] 
   return <>
     <div className="tm-rail-person">
       <Link to={'/u/' + handle}><Avatar handle={handle} name={person.data.displayName} />
-        <div><strong>@{handle}</strong><small>{t("Cùng gu:")} {sharedTaste}</small></div>
+        <div><strong>@{handle}</strong><small>{t("Cùng gu:")} {t(sharedTaste)}</small></div>
       </Link>
       <button type="button" className="tm-button" disabled={follow.pending}
         aria-label={person.data.following ? t("Bỏ theo dõi") : t("Theo dõi")}

@@ -3,16 +3,21 @@ import type { notification } from '@tripmate/api-contract/connection';
 
 type Entry=z.infer<typeof notification>;
 type Priority='schedule'|'task'|undefined;
-type Decorated={item:Entry;priority:Priority;title?:string};
+type Decorated={item:Entry;priority:Priority;title?:string;distance?:number};
+const minutes=(value:string)=>Number(value.slice(0,2))*60+Number(value.slice(3));
+const validTime=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const score=(row:Decorated)=>row.priority==='schedule'?0:row.priority==='task'?1:2;
+const compare=(a:Decorated,b:Decorated)=>score(a)-score(b) || (a.distance??0)-(b.distance??0);
 
 // Group only after live permissions and device-specific mutes have been
 // applied. The server's chronological cursor stays independent of this view.
 export function orderNotices(entries:Entry[], now:Date, at:string):Decorated[]{
   const byZone=new Map<string,{date:string;time:string}>();
   const groups=new Map<string,Decorated[]>();
-  function rank(item:Entry):Priority{
+  function prioritize(row:Decorated){
+    const {item}=row;
     const slot=item.schedule;
-    if(!slot?.date || item.read || !item.href)return;
+    if(!slot?.date || item.type!=='schedule' || item.read || !item.href)return;
     if(!byZone.has(slot.zone)){
       try{
         const parts=new Intl.DateTimeFormat('en-GB',{timeZone:slot.zone,year:'numeric',month:'2-digit',day:'2-digit',
@@ -23,22 +28,28 @@ export function orderNotices(entries:Entry[], now:Date, at:string):Decorated[]{
     }
     const current=byZone.get(slot.zone)!;
     if(item.taskId){
-      if(slot.date<current.date || (slot.date===current.date && current.time>=at))return 'task';
-    }else if(slot.time && slot.date===current.date)return 'schedule';
+      if(slot.date<current.date || (slot.date===current.date && current.time>=at))row.priority='task';
+    }else if(slot.time && validTime.test(slot.time) && slot.date===current.date){
+      // A delayed departure can still matter just after the planned time.
+      // Break ties by the existing chronological order within the page.
+      row.priority='schedule';
+      row.distance=Math.abs(minutes(slot.time)-minutes(current.time));
+    }
   }
   for(const item of entries){
     const group=item.href && item.schedule ? 'trip:'+item.schedule.tripId : 'event:'+item.id;
     const rows=groups.get(group)??[];
-    rows.push({item,priority:rank(item)});
+    const row={item,priority:undefined};
+    prioritize(row);
+    rows.push(row);
     groups.set(group,rows);
   }
-  const score=(row:Decorated)=>row.priority==='schedule'?0:row.priority==='task'?1:2;
   const result=[...groups.values()];
   for(const group of result){
-    group.sort((a,b)=>score(a)-score(b));
+    group.sort(compare);
     const first=group[0];
     if(first.item.href && first.item.schedule)first.title=first.item.schedule.title;
   }
-  result.sort((a,b)=>score(a[0])-score(b[0]));
+  result.sort((a,b)=>compare(a[0],b[0]));
   return result.flat();
 }

@@ -14,7 +14,7 @@ type Group=z.infer<typeof pinGroup>;
 type Visit=z.infer<typeof footprintVisit>;
 type Write=z.infer<typeof mapChange>;
 type Intent<T>=T extends Write ? Omit<T,'operationId'> : never;
-const labels:Record<Group,string>={visited:'Đã đến',want:'Muốn đến',upcoming:'Sắp đến',return:'Muốn quay lại',favorite:'Yêu thích'};
+const labels:Record<Group,string>={visited:'Đã ghé',want:'Muốn đến',upcoming:'Sắp đến',return:'Muốn quay lại',favorite:'Yêu thích'};
 const endpoint='/v1/footprints';
 const date=(day:string)=>day.split('-').reverse().join('/');
 export function Footprints(){

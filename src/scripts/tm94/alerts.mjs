@@ -27,6 +27,9 @@ export async function run({p,login,record,shot,wait,f}){
   await plan.add(fields('08:15'),'','train');
   const edit={action:'save-stop',fields:fields('09:15'),stopId:'train',privateNote:'',operationId:key(),baseRevision:(await plan.read()).trip.revision};
   await plan.apply(edit);await plan.apply(edit);assert.equal((await plan.read()).trip.revision,edit.baseRevision+1);
+  // A later write for this evening must not displace an imminent departure.
+  await plan.add({...fields('20:45'),title:'Xem phố đêm'},'','evening');
+  await plan.apply({action:'save-stop',fields:{...fields('21:15'),title:'Xem phố đêm'},stopId:'evening',privateNote:''});
   const {proposalId}=await plan.apply({action:'suggest',location:'Cầu gỗ bên hồ'},200,owner);
   await plan.apply({action:'accept-suggestion',suggestionId:proposalId,day:1,time:'14:30'});
   const board=plan.trip+'/team-tasks';
@@ -45,6 +48,8 @@ export async function run({p,login,record,shot,wait,f}){
   const groups={comment:'Bình luận',mention:'Nhắc đến bạn',invite:'Lời mời',guide:'Cẩm nang',message:'Tin nhắn',schedule:'Lịch trình'};
   const scheduleHref='/trips/'+plan.id+'/planner?stop=train';
   assert.equal(events.filter(x=>x.href===scheduleHref).length,1);
+  const timetable=events.filter(x=>x.schedule?.tripId===plan.id);
+  assert.deepEqual(timetable.filter(x=>x.schedule.time).map(x=>x.schedule.time),['21:15','09:15']);
   assert.deepEqual([...new Set(events.filter(x=>x.href).map(x=>x.type))].sort(),Object.keys(groups).sort());
   // Backfill only retired QA pointers to force a second chronological page.
   const batch=db.batch();
@@ -96,6 +101,14 @@ export async function run({p,login,record,shot,wait,f}){
    await p.waitForURL(url=>url.pathname===new URL(href,'https://127.0.0.1:4173').pathname);
    await record({id:'TM-085',kind,filtered:true,opened:true});
   }
+  await call(host,plan.trip+'/members/beta2-demo-owner',{role:null,grantVersion:(await plan.read(owner)).grantVersion},'PUT');
+  const oldNotices=(await call(owner,all)).items;
+  for(const item of timetable){
+   const old=oldNotices.find(x=>x.id===item.id);
+   assert.ok(old);assert.equal(old.href,null);assert.equal(old.schedule,undefined);assert.equal(old.taskId,undefined);
+   assert.equal(old.label,'Nội dung này hiện không khả dụng.');
+  }
+  await record({id:'TM-085',imminentBeforeRecent:true,redactedAfterRevocation:timetable.length});
   await second.bringToFront();
   const empty=await login(7);try{
    const tab=empty.tab;tab.setDefaultTimeout(8500);await tab.bringToFront();await tab.setViewportSize(phone);
@@ -111,7 +124,15 @@ export async function run({p,login,record,shot,wait,f}){
    await button('Tất cả',tab).click();await button('Lịch trình',tab.locator('.tm-notice-filters')).click();
    await tab.getByText('Chưa có thông báo trong nhóm này.',{exact:true}).waitFor();assert.equal(await done.count(),0);await shot(tab,'filter-empty');
    assert.equal((await call(empty,all)).items.length,0);
-   await record({id:'TM-086',states:['loading','503','all read','filter empty'],noFalseRead:true});
+   const privateChat='/v1/inbox/'+(await call(host,'/v1/inbox',{handle:'demo-ux8'})).id;
+   const ping=()=>call(host,privateChat+'/messages',{text:'QA',operationId:key(),messageId:key(),attachment:null});
+   await ping();await call(empty,privateChat+'/accept',{});
+   await tab.goto(privateChat.slice(3));await button('Thông tin hội thoại',tab).click();
+   await tab.locator('.tm-mute-option input:visible').check();await ping();
+   assert.equal((await call(empty,inbox)).items.length,1);
+   await tab.goto('/notifications');await tab.getByText('Chỉ còn thông báo đã tắt trên thiết bị này.',{exact:true}).waitFor();
+   assert.equal(await done.count(),0);await shot(tab,'muted');
+   await record({id:'TM-086',states:['loading','503','all read','filter empty','muted unread'],noFalseRead:true});
   }finally{await tabClose(empty)}
  }catch(e){if(!p.url().includes('/inbox'))await shot(p,'failure');throw e}
  finally{await mirror?.close();await tabClose(device);await tabClose(host)}

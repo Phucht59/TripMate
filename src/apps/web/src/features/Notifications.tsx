@@ -33,7 +33,9 @@ const categories = { comment: 'Bình luận', schedule: 'Lịch trình', mention
 
 // Translate only server-generated templates. Names and titles are user content.
 function noticeLabel(item: Notice, english: boolean) {
-  if(item.taskId && item.href && !english)return item.label.replace(/ · (\d{4})-(\d{2})-(\d{2})$/,' · $3/$2/$1');
+  if(item.href && !english && item.type==='schedule' && (item.taskId || item.schedule?.date)){
+    return item.label.replace(/ · (\d{4})-(\d{2})-(\d{2})(?= · \d\d:\d\d$|$)/,' · $3/$2/$1');
+  }
   if (item.type==='schedule' && item.label==='Hoạt động này không còn trong lịch trình.')
     return english ? 'This activity is no longer on the itinerary.' : item.label;
   if (item.type==='schedule' && item.href && english)
@@ -227,7 +229,9 @@ export function NotificationsPage() {
     </div>
     {disconnected && <p role="status">{t('Mất kết nối')}</p>}
     <Message loading={notices.loading} error={notices.error} retry={notices.refresh} />
-    {notices.data && !notices.loading && !notices.error && !more.error && !cursor && !rows.length && <Empty>{t(filter !== 'all' ? "Chưa có thông báo trong nhóm này." :
+    {!disconnected && notices.data && !notices.loading && !notices.error && !more.error && !cursor && !rows.length && <Empty>{t(
+      notices.items.some(item=>filter==='all'||item.type===filter) ? 'Chỉ còn thông báo đã tắt trên thiết bị này.' :
+      filter !== 'all' ? "Chưa có thông báo trong nhóm này." :
       mode === 'unread' ? 'Bạn đã đọc hết thông báo.' : 'Bạn chưa có thông báo.')}</Empty>}
     {rows.length > 0 && <div ref={list} className="tm-notice-items">
       {rows.map((item,index) => {
