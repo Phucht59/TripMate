@@ -497,20 +497,29 @@
   "action": "Phạm vi rộng hơn mặc định bài viết của phiên này. Làm nổi bật trước khi đăng.",
   "accept": "Trước đăng nêu rõ phạm vi, thử ảnh sai loại và mất mạng. Dùng đồng hồ thử tại 23:59:59 và 24:00:00, tin hết hạn biến mất đồng nhất khỏi danh sách, liên kết và tệp được bảo vệ.",
   "route": "/community",
-  "area": "Stories",
-  "api": "stories, media",
+  "area": "Story 24 giờ",
+  "api": "GET/POST /v1/stories · GET /v1/stories/{storyId}/photo · POST /v1/stories/{storyId}/reply",
   "data": "Tin, ảnh, phản hồi",
   "roles": "Tác giả và người được xem",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Hai tệp sai bị chặn trước đăng. Rớt mạng sau khi ghi và gửi lại tạo đúng một tin. 23:59:59 danh sách thấy, hai ảnh trả 200. 24:00:00 danh sách ẩn, ảnh và trả lời trả 404. Trình xem tự đóng, ảnh nhỏ biến mất.",
   "repro": "Trước đăng nêu rõ phạm vi, thử ảnh sai loại và mất mạng. Dùng đồng hồ thử tại 23:59:59 và 24:00:00, tin hết hạn biến mất đồng nhất khỏi danh sách, liên kết và tệp được bảo vệ.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Phạm vi xa nút đăng và chưa kiểm tra sớm tệp lỗi.",
+  "changes": [
+    "Đặt người xem và thời hạn cạnh Đăng. Kiểm tra định dạng và khả năng mở ảnh trước khi gửi."
+  ],
+  "test": "scripts/tm94/story.mjs · a9cecce4",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite story",
+  "evidence": [
+    "community/story.json",
+    "community/story-audience.png",
+    "community/story-invalid.png",
+    "community/story-active.png",
+    "community/story-retry.png",
+    "community/story-desktop.png"
+  ],
+  "risk": "Kiểm đường dẫn ảnh gốc, ảnh nhỏ, phản hồi. Story hiện không có trang chi tiết độc lập.",
+  "commit": "5ac15e61"
 },{
   "id": "TM-018",
   "name": "Soạn bài",
