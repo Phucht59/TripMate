@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {resolve,sep} from 'node:path';
+import {resolve,sep,dirname} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {readdirSync,statSync} from 'node:fs';
 const root=fileURLToPath(new URL('../../../docs/qa/tm94/',import.meta.url));
 const ledger=JSON.parse(readFileSync(resolve(root,'ledger.json'),'utf8'));
+const scripts=dirname(fileURLToPath(import.meta.url));
+const final=process.argv.includes('--final');
+const commits=new Set();
 const status=['NOT RUN','REPRODUCED','IN PROGRESS','BLOCKED','FAILED','PASS'];
 for(const [group,count,width] of [['TM',94,3],['AD',10,2]]){
  const rows=ledger.filter(r=>r.id.startsWith(group+'-'));
@@ -24,9 +29,33 @@ for(const [group,count,width] of [['TM',94,3],['AD',10,2]]){
    }
    if(r.status==='PASS'){
      for(const field of ['cause','risk','changes'])assert.ok(r[field]?.length,r.id+' '+field);
+     const suite=r.command.match(/-Suite ([a-z]+)/)?.[1];
+     assert.ok(suite && existsSync(resolve(scripts,suite+'.mjs')),r.id+' test suite');
+     assert.ok(r.evidence.some(file=>file.endsWith('.json')),r.id+' missing report');
+     for(const name of r.evidence){
+       const file=resolve(root,name);
+       assert.ok(statSync(file).size>0,r.id+' empty evidence');
+       if(name.endsWith('.json'))JSON.parse(readFileSync(file,'utf8'));
+     }
+     commits.add(r.commit);
      assert.match(r.commit,/^[0-9a-f]{8,40}$/);
    }
  });
  console.log(group,summary);
+ if(final)assert.equal(summary.PASS,count);
 }
 assert.equal(ledger.length,104);
+
+if(final){
+ const files=readdirSync(root,{recursive:true}).filter(n=>n.endsWith('.md'));
+ for(const file of files){
+   const path=resolve(root,file);
+   for(const [,href] of readFileSync(path,'utf8').matchAll(/\]\(([^)]+)\)/g)){
+     if(/^(https?:|#)/.test(href))continue;
+     assert.ok(existsSync(resolve(dirname(path),decodeURI(href.split('#')[0]))),file+' '+href);
+   }
+ }
+ const history=execFileSync('git',['log','--format=%H','HEAD'],{cwd:scripts,encoding:'utf8'}).split('\n');
+ for(const id of commits)assert.equal(history.filter(hash=>hash.startsWith(id)).length,1,'Unresolved commit '+id);
+ console.log('Verified',commits.size,'implementation commits and local links in',files.length,'documents');
+}

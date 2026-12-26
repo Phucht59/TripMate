@@ -1,0 +1,30 @@
+{
+  "suite": "circle",
+  "base": "c311d47174f72be89ba83430fabfbc842704c4c3",
+  "date": "2026-12-26T18:16:30.540Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "8.3-B",
+      "groupPost": true,
+      "outsiderDenied": 4,
+      "commentPin": "hoi-an",
+      "openedFromChat": true,
+      "originalSource": true,
+      "proposals": 1,
+      "notices": 4
+    },
+    {
+      "id": "8.3-B",
+      "removedGroup": true,
+      "oldGroupLinksDenied": 5,
+      "staleProposal": 404,
+      "removedTrip": true,
+      "oldTripLinksDenied": 3,
+      "sourceHidden": true,
+      "noticesRedacted": 3,
+      "noticesRemoved": 1,
+      "originalProposalPreserved": true
+    }
+  ]
+}
