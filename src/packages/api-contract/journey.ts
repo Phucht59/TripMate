@@ -74,7 +74,7 @@ export const tripCreate = z.object({
       first.choice==='general' || source.choice==='general' || row.savedPlaceIds.length || row.agenda)return false;
   }
   if(row.firstEditorial && (!row.firstLocation || row.firstCoordinates || row.placeOrigin))return false;
-  if(row.agenda && (!row.firstPlaceId || row.placeOrigin || row.savedPlaceIds.length || row.postPlaces ||
+  if(row.agenda && ((!row.firstPlaceId && !row.firstLocation?.trim()) || row.firstEditorial || row.firstCoordinates || row.placeOrigin || row.savedPlaceIds.length || row.postPlaces ||
     !row.startDate || !row.endDate || draftIssue(row.agenda,row.startDate,row.endDate,row.timezone)))return false;
   if(row.firstCoordinates && (!row.firstLocation || row.placeOrigin))return false;
   if (row.postPlaces && (row.savedPlaceIds.length || row.firstPlaceId || row.firstLocation ||

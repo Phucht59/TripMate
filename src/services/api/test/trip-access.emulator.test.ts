@@ -10,6 +10,7 @@ import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from 'fireba
 import { collection, connectFirestoreEmulator, doc, getDocsFromServer, getDocFromServer, getFirestore, setDoc } from 'firebase/firestore';
 import { getFirebaseAdmin, usesFirebaseEmulators } from '../lib/firebase-admin.mjs';
 import { createAuthOtpHandler } from '../lib/service.mjs';
+import {grantSnapshot} from '../src/trip-access.ts';
 import { createAuthority } from '../index.ts';
 
 const tripId = `beta2-test-${randomUUID()}`;
@@ -2791,6 +2792,95 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     await run('complete', 'local-erasure-proof');
     await check('completed');
   }, 30_000);
+
+  it('release ledger requires two parties and keeps a departing member scoped to their own case',async()=>{
+    vi.stubEnv('TRIPMATE_TWO_PARTY_FINANCE','on');
+    try{
+    const [lead,member,newcomer]=await Promise.all([actor('p0-owner'),actor('p0-member'),actor('p0-editor')]);
+    const db = getFirebaseAdmin().db;
+    const operation = () => randomUUID().replaceAll('-', '').slice(0, 20);
+    async function call(client: Client, url: string, body?: object, status = 200) {
+      const response = await app.request(url, {
+        method: url.endsWith('/permissions')?'PUT':body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + client.token, 'content-type': 'application/json' },
+        body: body && JSON.stringify({ operationId: operation(), ...body }),
+      });
+      expect(response.status, await response.clone().text()).toBe(status);
+      return response.json();
+    }
+    const create = { title: 'Private title', destination: 'Hà Nội', timezone: 'Asia/Ho_Chi_Minh',
+      startDate: null, endDate: null, savedPlaceIds: [] };
+    const { id } = await call(lead, '/v1/trips', create);
+    const trip = db.doc('beta2Trips/' + id);
+    const ledger = '/v1/trips/' + id + '/expenses';
+    const overview = ledger + '/overview';
+    const grant = trip.collection('grants').doc(member.uid);
+    const join = async (person: Client, role: string) => {
+      await trip.collection('grants').doc(person.uid).set({ state: 'ACTIVE', role });
+      await db.doc('beta2Accounts/' + person.uid + '/trips/' + id).set({ id });
+    };
+    await join(member, 'COMPANION');
+    const finance='/v1/trips/'+id+'/finance/';
+    const reconcile=finance+'reconcile',permission=finance+'permissions',mine=finance+'mine';
+    const due={from:member.uid,to:lead.uid,currency:'VND',minorAmount:2110000};
+    const balances={VND:{[lead.uid]:2110000,[member.uid]:-2110000}};
+    const current=trip.collection('financial').doc('current');
+    await current.set({balances,actual:{VND:4220000}});
+    await join(newcomer,'EDITOR');
+    const can=async (uid:string)=>(await call(lead,overview)).finance.permissions.find((p:{uid:string})=>p.uid===uid);
+    for(const person of [member,newcomer]){
+      const uid=person.uid;
+      expect((await can(uid)).manage).toBe(false);
+      const grant={uid,expected:(await can(uid)).expected,manage:true};
+      await call(newcomer,permission,grant,403);
+      await call(lead,permission,grant);
+      expect((await can(uid)).manage).toBe(true);
+      await call(lead,permission,{uid,expected:(await can(uid)).expected,manage:false});
+      expect((await can(uid)).manage).toBe(false);
+    }
+    for(const actor of [member,lead,newcomer])await call(actor,'/v1/trips/'+id+'/settlements',due,409);
+    const offer=async()=>({...due,version:(await call(member,overview)).split[0].proposalVersion,operationId:operation(),action:'propose'});
+    const respond=async(action:string)=>{
+      const {id,version}=(await call(lead,overview)).finance.pending[0];
+      return {action,id,version,operationId:operation()};
+    };
+    const sent=await offer();
+    await call(lead,reconcile,sent,403);
+    await call(member,reconcile,sent); await call(member,reconcile,sent);
+    const confirm=await respond('confirm');
+    await call(member,reconcile,confirm,403);
+    await call(newcomer,reconcile,confirm,403);
+    await call(lead,reconcile,await respond('dispute'));
+    await call(lead,reconcile,confirm,409);
+    expect((await current.get()).get('balances')).toEqual(balances);
+    await call(member,reconcile,await respond('cancel'));
+    expect((await current.get()).get('balances')).toEqual(balances);
+    await call(member,reconcile,await offer());
+    const accepted=await respond('confirm');
+    await call(lead,reconcile,accepted);
+    await call(lead,reconcile,accepted);
+    expect((await call(member,overview)).split).toEqual([]);
+    expect((await trip.collection('settlements').get()).size).toBe(1);
+    expect((await current.get()).get('actual')).toEqual({VND:4220000});
+    await current.update({balances});
+    await call(member,'/v1/trips/'+id+'/leave',{grantVersion:grantSnapshot((await grant.get()).updateTime)});
+    await call(member,overview,undefined,404);
+    const own=await call(member,mine);
+    expect(own.items).toMatchObject([{direction:'pay',minorAmount:2110000,state:'ready'}]);
+    for(const secret of [create.title,lead.uid,newcomer.uid])expect(JSON.stringify(own)).not.toContain(secret);
+    await call(member,mine,{token:own.items[0].token,action:'propose'});
+    const other=(await call(lead,mine)).items[0];
+    expect(other.direction).toBe('receive');
+    const block=db.doc('beta2Accounts/'+lead.uid+'/blocks/'+member.uid);
+    await block.set({blocked:true});
+    await call(member,mine,undefined,404);
+    await block.delete();
+    await call(lead,mine,{action:'confirm',token:other.token});
+    expect((await call(lead,overview)).split).toEqual([]);
+    await join(member,'VIEWER');
+    await call(member,mine,undefined,404);
+    await call(member,overview,undefined,404);
+    }finally{vi.unstubAllEnvs()}
+  },60000);
 
   it('keeps active shares, historical debts and private exports separate across membership changes', async () => {
     const [lead, member, newcomer] = await Promise.all([actor('ledger-owner'), actor('ledger-member'), actor('ledger-new')]);

@@ -37,7 +37,7 @@ const build = await rolldown({
 try {
   await build.write({file:join(dest, 'api/index.mjs'),format:'esm',codeSplitting:false,
     banner:'process.env.TRIPMATE_RELEASE = '+JSON.stringify(release)+';'+
-      (smart?'process.env.TRIPMATE_DISC_READ ??= "on"; process.env.TRIPMATE_DISC ??= "on"; process.env.TRIPMATE_DISC_PARTITIONS = "off";':target==='prod' && process.env.TRIPMATE_DISC_RELEASE==='on'?
+      (smart?'process.env.TRIPMATE_DISC_READ ??= "on"; process.env.TRIPMATE_DISC ??= "on"; process.env.TRIPMATE_DISC_PARTITIONS = "off"; process.env.TRIPMATE_DISC_EDITION = "on"; process.env.TRIPMATE_DISC_RERANK = "on"; process.env.TRIPMATE_MANUAL_AGENDA = "on"; process.env.TRIPMATE_PLANNING = "on";':target==='prod' && process.env.TRIPMATE_DISC_RELEASE==='on'?
         'process.env.TRIPMATE_DISC_READ ??= "on";':'')});
 } finally { await build.close(); }
 const bundled = await readFile(join(dest, 'api/index.mjs'), 'utf8');
@@ -45,6 +45,11 @@ assert(!/demo-tripmate-foundation|@firebase\/rules-unit-testing|BEGIN PRIVATE KE
 await save('package.json',{name:'tripmate-authority',private:true,type:'module',engines:{node:'24.x'},dependencies});
 if(smart){
   const cloud='scripts/disc/cloud';
+  const edition='data/discovery-v2/edition.json';
+  const pack=JSON.parse(await readFile(edition,'utf8'));
+  assert(pack.notes.length>0 && pack.notes.every(note=>note.status==='approved'),'Unapproved editorial notes');
+  await mkdir(join(dest,'data/discovery-v2'),{recursive:true});
+  await copyFile(edition,join(dest,edition));
   const lockPath=join(cloud,'package-lock.json');
   assert.deepEqual(JSON.parse(await readFile(lockPath,'utf8')).packages[''].dependencies,dependencies);
   await copyFile(lockPath,join(dest,'package-lock.json'));
@@ -59,7 +64,7 @@ if(smart){
 }
 await save('vercel.json',{framework:null, buildCommand:smart?'node check-engine.mjs':'',
   ...(smart?{functions:{'api/index.mjs':{maxDuration:60,
-    includeFiles:'{vision/**,node_modules/onnxruntime-*/package.json,node_modules/onnxruntime-*/dist/**,node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**,node_modules/@vercel/functions/**}',
+    includeFiles:'{data/discovery-v2/edition.json,vision/**,node_modules/onnxruntime-*/package.json,node_modules/onnxruntime-*/dist/**,node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**,node_modules/@vercel/functions/**}',
     excludeFiles:'node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32,linux/arm64}/**'}},
     crons:[{path:'/api/discovery-maintenance',schedule:'30 19 * * *'}]}:{}),
   installCommand:smart?'ONNXRUNTIME_NODE_INSTALL=skip npm ci --omit=dev --no-audit --no-fund':'npm ci --omit=dev --no-audit --no-fund',

@@ -2,7 +2,7 @@ import {SavedPlan,useSavedPlan} from './SavedPlan';
 import catalogImages from './catalog-images.json';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { NoteActions } from './PersonalIdeas';
-import { discoveryLab } from './Distribution';
+import { discoveryLab,discoveryCloud } from './Distribution';
 import { useSession } from '@/lib/session';
 import { BookmarkPlus, Ellipsis, ArrowRight, BookOpen, Camera, MapPin, CircleHelp } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -21,7 +21,7 @@ import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
-export const editionUI=discoveryLab && import.meta.env.VITE_TRIPMATE_DISC_UI==='on';
+export const editionUI=discoveryCloud || discoveryLab && import.meta.env.VITE_TRIPMATE_DISC_UI==='on';
 const openingStory=editionUI && import.meta.env.VITE_TRIPMATE_DISC_OPENING==='story';
 type Guide = z.infer<typeof guideDetail>;
 type Item = {kind:'place'; value:CatalogPlace} | {kind:'post'; value:Post} | {kind:'guide'; value:Guide};

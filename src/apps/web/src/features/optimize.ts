@@ -101,7 +101,7 @@ export function assignSlots(rows:TimedVisit[],order:number[]):TimedVisit[]{
 export class MissingRoad extends Error{
   constructor(readonly index:number){super('Missing route')}
 }
-export const routeGuard=import.meta.env.MODE==='device-review' && import.meta.env.VITE_TRIPMATE_ROUTE_GUARD!=='off';
+export const routeGuard=(import.meta.env.MODE==='device-review' || import.meta.env.VITE_TRIPMATE_DISC==='smart') && import.meta.env.VITE_TRIPMATE_ROUTE_GUARD!=='off';
 
 async function evaluate(rows:TimedVisit[],count:number,active:()=>boolean,locked:ReadonlySet<string>,manual:ReadonlyMap<number,number>,prior:TimedVisit[]){
   const day=rows.slice(0,count);

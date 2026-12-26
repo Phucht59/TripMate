@@ -1,3 +1,4 @@
+import {sampleByKey,SampleTimeline} from './TripSamples';
 import {useTripClock} from './useTripClock';
 import {reviewEnabled} from './dayReview';
 import {ManualAgenda,agendaDemo,validateAgenda,type Agenda} from './ManualAgenda';
@@ -369,6 +370,11 @@ function TripForm({ source }: { source?: RouteSource }) {
   const artwork = useCatalog<CatalogPlace>(mode === 'blank');
   const ideas = [...new Set(artwork.data?.items.map(place=>place.destination))].slice(0,5);
   const cover = artwork.data?.items.find(item => item.destination === city.trim() && item.photo)?.photo;
+  const sample=mode==='blank' && !firstStop && !source && !state?.manualStart ? sampleByKey(params.get('sample')):undefined;
+  const [useSample,applySample]=useState(true);
+  const selectedSample=sample && useSample && city.trim()===sample.city && !undated?sample:undefined;
+  const sampleDays=selectedSample?.stops.at(-1)?.[0]??0;
+  const tooShort=!!selectedSample && !!start && (length||1)<sampleDays;
   const activeAgenda=agendaDemo && weekend?agenda:undefined;
   const groupChoice=roundAfter && mode==='blank' && undated && city===t('Chưa chốt điểm đến') && !inviteAfter;
   const consistent=!!weekend && includeFirst && city===weekend.place.destination && start===weekend.query.start && end===weekend.query.end && !undated;
@@ -381,16 +387,16 @@ function TripForm({ source }: { source?: RouteSource }) {
       if(error)throw new Error(t(error));
     }
     const parsed = tripCreate.safeParse({
-      agenda:activeAgenda?.slots,
+      agenda:selectedSample?selectedSample.stops.map(([day,time,minutes,title],i)=>({day,time,minutes,...(i?{title}:{})})):activeAgenda?.slots,
       title: title?.trim() || city.trim(), destination: form.get('destination'), timezone: form.get('timezone'),
       startDate: undated ? null : form.get('startDate') || null, endDate: undated ? null : form.get('endDate') || form.get('startDate'),
       placeOrigin: includeFirst && mode==='blank' && firstStop ? state?.placeOrigin : undefined,
       secondEditorial:includeFirst && mode==='blank' && firstStop===manual?pair:undefined,
       firstEditorial:includeFirst && mode==='blank'?firstStop?.editorial:undefined,
       firstIdea:includeFirst && mode==='blank' && firstStop && asIdea && !weekend?true:undefined,
-      firstPlaceId: includeFirst && mode === 'blank' ? firstStop?.id : undefined,
+      firstPlaceId: selectedSample?.pin ?? (includeFirst && mode === 'blank' ? firstStop?.id : undefined),
       firstCoordinates: includeFirst && mode === 'blank' && !firstStop?.id ? firstStop?.manualPoint : undefined,
-      firstLocation: includeFirst && mode === 'blank' && !firstStop?.id ? firstStop?.name : undefined,
+      firstLocation: selectedSample ? (selectedSample.pin?undefined:selectedSample.stops[0][3]) : includeFirst && mode === 'blank' && !firstStop?.id ? firstStop?.name : undefined,
       savedPlaceIds: mode !== 'saved' ? [] : schedule ? route.map(stop => stop.place.id) : selection,
       postPlaces: source ? { postId: source.id, placeIds: schedule ? route.map(stop => stop.place.id) : selection } : undefined,
       savedSchedule: schedule && route.some(stop => stop.day) ? route.filter(stop => stop.day).map(stop => ({ placeId: stop.place.id, day: stop.day })) : undefined,
@@ -476,8 +482,20 @@ function TripForm({ source }: { source?: RouteSource }) {
             <input type="checkbox" checked={asIdea} onChange={e=>keepIdea(e.target.checked)}/>
             {t('Giữ trong Ý tưởng để xếp lịch sau')}
           </label>}
+          {sample && <section className="tm-sample-create">
+            <label className="tm-check-row"><input type="checkbox" checked={!!selectedSample} disabled={undated || city.trim()!==sample.city} onChange={e=>applySample(e.target.checked)}/>
+              {t('Dùng lịch mẫu')} · {sample.name}</label>
+            {selectedSample?<><SampleTimeline sample={sample}/><small>{t('Các điểm chưa có ghim cần chọn vị trí trước khi dẫn đường.')}</small></>:
+              <small>{t('Lịch mẫu chỉ áp dụng khi có ngày và đúng điểm đến.')}</small>}
+          </section>}
+          {tooShort && <small role="alert">{t('Chọn đủ số ngày cho lịch mẫu')} · {sampleDays} {t('ngày')}</small>}
           <DepartureDates timezone={timezone} start={start} end={end} flexible={undated} setFlexible={setUndated}
-            change={range=>{setStart(range.start);setEnd(range.end);}} />
+            change={range=>{
+              const first=range.start && Date.parse(range.start);
+              const auto=sampleDays>1 && typeof first==='number' && Number.isFinite(first) && range.start!==start &&
+                (!range.end || range.end===range.start || range.end===end);
+              setStart(range.start);setEnd(auto?new Date(first+(sampleDays-1)*86400000).toISOString().slice(0,10):range.end);
+            }} />
           {tooLong && <small role="alert">{t("Chọn tối đa 366 ngày cho một chuyến.")}</small>}
           <DateClash result={dates} />
   </>;
@@ -608,7 +626,7 @@ function TripForm({ source }: { source?: RouteSource }) {
         {target ? <RouteMerge key={target} fromPlan={!!plan} selection={selection} refreshSaved={saved.refresh} days={mergeDays} setDays={setMergeDays} onSaved={forget} target={target} postId={source?.id} places={chosen} complete={complete} showTitle={!!fromToday}/> : <>
           <Message error={write.error} />
           <div className="tm-create-footer">
-            <button className="tm-button tm-primary tm-create-submit" disabled={write.pending || tooLong || !!agendaProblem || invalidDay || (mode !== 'blank' && !complete)}>
+            <button className="tm-button tm-primary tm-create-submit" disabled={write.pending || tooShort || tooLong || !!agendaProblem || invalidDay || (mode !== 'blank' && !complete)}>
               {write.pending ? t("Đang tạo chuyến…") : inviteAfter && mode === 'blank' ? t("Tạo chuyến và chọn bạn") : t("Tạo chuyến đi")}<ArrowRight size={18}/>
             </button>
           </div>
@@ -1156,7 +1174,7 @@ export function TodayPage() {
                       }));
                       personal.refresh();
                     }
-                  }}><Check size={16} /> {t(arrivedHere?'Đã xong':'Đã ghé')}</button>}
+                  }}><Check size={16} /> {t('Hoàn tất')}</button>}
                 {next && personal.data && (!arrived || arrivedHere) && plan.trip.state==='OPEN' &&
                   <button type="button" className="tm-button tm-arrival" aria-describedby="tm-today-visit-help" disabled={visitBusy || personal.refreshing}
                     aria-pressed={arrivedHere} onKeyDown={event=>{if(event.repeat)event.preventDefault()}}
@@ -1180,8 +1198,8 @@ export function TodayPage() {
           {selectedStop && <button className="tm-inline-action tm-resume-today" type="button" disabled={check.pending || undo.pending}
             onClick={()=>{focusAfterSelection.current=true; chooseStop(undefined);}}><RotateCw size={16}/>{t("Trở lại lịch tự động")}</button>}
           {next && <small id="tm-today-visit-help" role="status" className="tm-visit-hint">{arrivedHere?
-            t('Chỉ bạn thấy trạng thái này. Chọn “Đã xong” để lưu lần ghé vào kỷ niệm riêng.'):
-            t('“Đã ghé” lưu vào kỷ niệm riêng.')+(personal.data && !arrived && plan.trip.state==='OPEN'?' '+t('“Đã đến” đánh dấu bạn đang ở đây.'):'')}</small>}
+            t('Chỉ bạn thấy trạng thái này. Chọn “Hoàn tất” để lưu lần ghé vào kỷ niệm riêng.'):
+            t('“Hoàn tất” lưu vào kỷ niệm riêng.')+(personal.data && !arrived && plan.trip.state==='OPEN'?' '+t('“Đã đến” đánh dấu bạn đang ở đây.'):'')}</small>}
           <TodayError error={arrival.error} reload={reloadPlan}/>
           <TodayError error={check.error} reload={reloadPlan} />
           <div className="tm-today-shortcuts">

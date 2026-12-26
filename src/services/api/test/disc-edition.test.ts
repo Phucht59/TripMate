@@ -92,7 +92,7 @@ it('fails closed for a wrong source, duplicate, orphan or photo borrowed from an
 it('ranks main subjects before side mentions with and without Vietnamese marks',()=>{
   enable();
   for(const [term,id,mention] of [
-    ['banh mi hoi an','buoi-sang','bánh mì'],['bánh mì Hội An','buoi-sang','bánh mì'],
+    ['banh mi hoi an','banh-mi'],['bánh mì Hội An','banh-mi'],
     ['cao lau hoi an','buoi-sang'],['ca phe tung da lat','ca-phe'],['la viet da lat','ca-phe'],
     ['cheo kayak ha long','tren-vinh'],['bánh căn Đà Lạt','an-sang'],
   ]){

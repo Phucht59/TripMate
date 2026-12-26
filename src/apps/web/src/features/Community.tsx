@@ -1,3 +1,4 @@
+import {SampleCard} from './TripSamples';
 import {Distribution,discoveryEnabled} from './Distribution';
 import {alignSequence,SequenceFields,SequenceSummary} from './PostSequence';
 import {postSequence} from '@tripmate/api-contract/social';
@@ -978,6 +979,11 @@ export function CommunityPage() {
         {user && mode === 'following' && emptyFeed && <DiscoverAuthors/>}
         {feed.data && !feed.items.length && feed.cursor && !pages.searching && !pages.failure &&
           <Empty>{t("Chưa có bài phù hợp trên trang này.")}</Empty>}
+        {!hidden && !groups && !groupId && mode==='for-you' && !pages.denied && !!feed.data && !feed.error &&
+          !feed.cursor && feed.items.length<=2 && <section className="tm-sparse-feed">
+            <strong>{t('Gợi ý từ TripMate')}</strong><SampleCard compact/>
+            <Link className="tm-inline-action" to="/explore">{t('Khám phá thêm điểm đến')} <ChevronRight size={16}/></Link>
+          </section>}
         {inspiration && <>
           <Empty>{t("Chưa có bài viết để xem.")} <Link className="tm-inline-action" to="/explore">{t("Khám phá địa điểm")}</Link></Empty>
           {places.error && <div className="tm-message" role="alert">

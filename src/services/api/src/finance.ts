@@ -16,6 +16,47 @@ type Balances = Record<string, Record<string, number>>;
 
 export function suggestTransfers(balances: Balances): Settlement[] {
   return Object.entries(balances).flatMap(([currency, table]) => {
+    const initial=greedyTransfers(currency,table);
+    const ids=Object.keys(table).filter(id=>table[id]!==0).sort();
+    const count=ids.length;
+    // Each balanced component with n people needs at least n−1 transfers.
+    // Maximize the number of disjoint zero-sum components for small parties.
+    // Keep the previous proposal on ties and bound CPU/memory for large groups.
+    if(count<4 || count>14 || initial.length<=Math.ceil(count/2))return initial;
+    const amounts=ids.map(id=>table[id]);
+    if(!Number.isSafeInteger(amounts.reduce((s,x)=>s+Math.abs(x),0)) ||
+       amounts.reduce((s,x)=>s+x,0)!==0)return initial;
+    const size=1<<count, sums=new Float64Array(size), groups=new Uint8Array(size), last=new Uint8Array(size);
+    for(let mask=1;mask<size;mask++){
+      const bit=mask & -mask;
+      sums[mask]=sums[mask^bit]+amounts[31-Math.clz32(bit)];
+      let best=-1;
+      for(let left=mask;left;left&=left-1){
+        const child=mask^(left & -left);
+        if(groups[child]>best){
+          best=groups[child];
+          last[mask]=31-Math.clz32(left & -left);
+        }
+      }
+      groups[mask]=best+Number(!sums[mask]);
+    }
+    if(count-groups[size-1]>=initial.length)return initial;
+    const compact:Settlement[]=[];
+    let entries:[string,number][]=[];
+    for(let mask=size-1;mask;){
+      const i=last[mask];
+      entries.push([ids[i],amounts[i]]);
+      mask^=1<<i;
+      if(!sums[mask]){
+        compact.push(...greedyTransfers(currency,Object.fromEntries(entries)));
+        entries=[];
+      }
+    }
+    return compact;
+  });
+}
+
+function greedyTransfers(currency:string,table:Record<string,number>):Settlement[]{
     const debts = Object.entries(table).filter(([, amount]) => amount < 0).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
     const credits = Object.entries(table).filter(([, amount]) => amount > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     const result: Settlement[] = [];
@@ -30,7 +71,6 @@ export function suggestTransfers(balances: Balances): Settlement[] {
       if (!credits[creditor][1]) creditor++;
     }
     return result;
-  });
 }
 
 export function adjust(table: Record<string, number>, uid: string, delta: number) {
@@ -42,7 +82,9 @@ export function adjust(table: Record<string, number>, uid: string, delta: number
 
 
 export function twoParty() {
-  return process.env.TRIPMATE_TWO_PARTY_FINANCE === 'on' && financeDemo();
+  // The one-sided ledger exists solely for replaying legacy demo fixtures.
+  // A missing or stale environment flag must never re-enable it on a server.
+  return !financeDemo() || process.env.TRIPMATE_TWO_PARTY_FINANCE === 'on';
 }
 
 export function financeDemo() {

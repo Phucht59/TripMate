@@ -63,6 +63,10 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
       kind:'kind:'+a.kind,topic:a.topics[0] && 'topic:'+a.topics[0],repeat:recent.has(id),
       jitter:(tie(seed,a.kind+a.id)%1024)*1e-8,history:new Float64Array(5)};
   });
+  // Keep a preference visible when the best-matching supply is concentrated.
+  // A soft reserve never outranks an unseen card, block or adjacent-author penalty.
+  const pinned=new Set<string>(profile.personalized?profile.prefer:[]);
+  const preferred=pinned.size>0;
   const output:(typeof eligible[number]&{adjusted:number})[]=[];
   const seen=new Set<string>(),counts=new Map<string,number>();
   // Compare each pair only once and discard matches outside the five-card window.
@@ -82,6 +86,7 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
     const key=last && keys.get(last);
     const n=output.length%width;
     const cursor=output.length%5;
+    const preferenceGap=preferred && (counts.get('preferred')??0)<Math.ceil((n+1)*.55);
     let best=-Infinity,index=-1;
     for(let i=0;i<remaining.length;i++){
       const entry=remaining[i];
@@ -111,8 +116,12 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
       const repeatedOrigin=!!a.place && a.place===last?.place;
       const authorFull=entry.author && (counts.get(entry.author)??0)>=2;
       const placeFull=!areaIntent && entry.place && (counts.get(entry.place)??0)>=3;
-      const spread=rerank?((authorFull?2.8:0)+(placeFull?2.7:0)+(repeatedOrigin?.8:0)+
-        (repeats?2:0)-(n<10 && !counts.has(entry.kind)?.14:0)-(n<10 && entry.topic && !counts.has(entry.topic)?.10:0)
+      const wanted=preferred && a.topics.some(t=>pinned.has(t));
+      const reserve=wanted && preferenceGap && !adjacent && !crowded && !repeatedOrigin &&
+        (!entry.author || (counts.get(entry.author)??0)<Math.max(2,Math.ceil(width*.2))) &&
+        (!entry.place || (counts.get(entry.place)??0)<Math.max(3,Math.ceil(width*.2)));
+      const spread=rerank?((authorFull && !reserve?2.8:0)+(placeFull && !reserve?2.7:0)+(repeatedOrigin?.8:0)+
+        (repeats?2:0)-(reserve?.22:0)-(n<10 && !counts.has(entry.kind)?.14:0)-(n<10 && entry.topic && !counts.has(entry.topic)?.10:0)
         -(!areaIntent && entry.place && !counts.has(entry.place) && n>0?.065:0)):0;
       const adjusted=row.score-spread-config.diversity*penalty-(overflow?.14:0)-(adjacent?.55:0)-(crowded?.5:0)+
         (bonus?.08:0)+entry.jitter;
@@ -131,6 +140,8 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
     counts.set(role,(counts.get(role)??0)+1);
     if(rerank)for(const key of [chosen.author,chosen.place,chosen.kind,chosen.topic])
       if(key)counts.set(key,(counts.get(key)??0)+1);
+    if(preferred && row.item.topics.some(t=>pinned.has(t)))
+      counts.set('preferred',(counts.get('preferred')??0)+1);
     if(output.length%width===0)counts.clear();
   }
   return output;

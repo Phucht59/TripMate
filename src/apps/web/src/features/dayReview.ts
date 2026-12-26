@@ -3,7 +3,7 @@ import {currencyDigits,type expensesOverview} from '@tripmate/api-contract/journ
 import type {z} from 'zod';
 import {clock} from './visitTiming';
 
-export const reviewEnabled=import.meta.env.MODE==='device-review' && import.meta.env.VITE_TRIPMATE_DAY_REVIEW!=='off';
+export const reviewEnabled=(import.meta.env.MODE==='device-review' || import.meta.env.VITE_TRIPMATE_DISC==='smart') && import.meta.env.VITE_TRIPMATE_DAY_REVIEW!=='off';
 export const templates={
   checkin:'Nhận phòng',checkout:'Trả phòng',ticket:'Vé theo giờ',
   departure:'Có mặt trước giờ đi',meal:'Bữa ăn',rest:'Nghỉ giữa ngày'

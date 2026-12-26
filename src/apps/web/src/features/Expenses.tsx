@@ -862,7 +862,7 @@ function Ledger({visit}: {visit:string}) {
             tripId={data.trip.id} open={open} record={record} refresh={overview.refresh} syncing={overview.refreshing}/> :
           shownTransfers.map(transfer => <TransferCard transfer={transfer} uid={uid} names={memberNames}
             key={JSON.stringify([transfer.currency,transfer.from,transfer.to])}>
-            {(data.role !== 'COMPANION' || transfer.from === uid || transfer.to === uid) &&
+            {import.meta.env.MODE==='device-review' && (data.role !== 'COMPANION' || transfer.from === uid || transfer.to === uid) &&
               <button className="tm-button" type="button" disabled={settle.pending || overview.loading}
                 onClick={() => setTransferToConfirm({ ...transfer })}>
                 <CheckCircle2 size={17} aria-hidden="true"/>{t("Đánh dấu đã tất toán")}
@@ -886,7 +886,7 @@ function Ledger({visit}: {visit:string}) {
       close={()=>setAllocation(undefined)} saved={()=>{setAllocation(undefined);entries.refresh();overview.refresh();}}/>}
     {sheet && <ExpenseSheet recheck={recheck} overview={overview.data} data={data} close={() => setSheet(null)} afterSave={reload} existing={sheet} />}
     {remove && <RemoveExpense data={data} item={remove} payer={remove.payerUid && memberNames.get(remove.payerUid)} close={()=>setRemove(null)} refresh={reviewRemoval}/>}
-    {shared && transferToConfirm && overview.data && !finance && <Modal title={t("Xác nhận tất toán")} className="tm-confirm-balance" busy={settle.pending}
+    {import.meta.env.MODE==='device-review' && shared && transferToConfirm && overview.data && !finance && <Modal title={t("Xác nhận tất toán")} className="tm-confirm-balance" busy={settle.pending}
       close={closeTransfer}>
       <div className="tm-stack">
         {staleTransfer ? <>

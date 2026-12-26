@@ -522,7 +522,8 @@ function ProfileStory({ post, places }: { post: Post; places: CatalogPlace[] }) 
   const label = title || post.body || t('Ảnh chuyến đi');
   const Audience = audienceIcons[post.visibility];
   return <Link ref={tile} data-feed-id={post.id} className="tm-profile-story" data-text-only={!media && !post.trip?.cover} {...postLink(navigate, location, post.id, media, post.visibility !== 'public' || !!post.groupId)}
-    aria-label={[post.photoDescriptions?.[0], label, post.groupId ? t('Nhóm kín') : t(audiences[post.visibility])].filter(Boolean).join(' · ')}>
+    >
+    <span className="tm-story-a11y">{[post.photoDescriptions?.[0],!title && !post.body?label:'',post.groupId?'':t(audiences[post.visibility])].filter(Boolean).join(' · ')}</span>
     {media ? visible && <PrivatePhoto onDenied={denyPhoto} onReady={() => setFailedPhoto(undefined)}
         publicPost={post.visibility === 'public' && !post.groupId} path={'/v1/posts/' + post.id + '/media/' + media} alt="" />
       : post.trip?.cover && <img loading="lazy" src={post.trip.cover} alt=""/>}
@@ -705,7 +706,7 @@ export function ProfilePage() {
         </Link>}
         {tab==='Bài viết' && <Message error={featured.error} retry={featured.refresh}/>}
         <div className="tm-page-tabs tm-profile-tabs" role="group" aria-label={t("Nội dung hồ sơ")}>
-          {tabs.map(name => <button key={name} type="button" aria-pressed={tab === name} aria-label={t(name)} onClick={() => setSelected(name)}>{name === 'Bản đồ dấu chân' ? t("Bản đồ") : t(name)}
+          {tabs.map(name => <button key={name} type="button" aria-pressed={tab === name} aria-label={name==='Bản đồ dấu chân'?t(name):undefined} onClick={() => setSelected(name)}>{name === 'Bản đồ dấu chân' ? t("Bản đồ") : t(name)}
             {name==='Bài viết' && !pages.denied && !posts.cursor && stories.length>0 && <small> {stories.length}</small>}
             {name==='Cẩm nang' && !guides.cursor && guides.items.length>0 && <small> {guides.items.length}</small>}
           </button>)}

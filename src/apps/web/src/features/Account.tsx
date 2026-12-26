@@ -1,3 +1,4 @@
+import {SampleCard,sampleByKey} from './TripSamples';
 import { LanguagePicker } from '@/components/tripmate/LanguagePicker';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -29,7 +30,7 @@ function AuthFrame({ title, children, verification }: { title: string; children:
   useViewportSpace(frame);
   return <main ref={frame} className="tm-auth">
     <div className="tm-auth-image">
-      <Link to="/community" aria-label={t("Về Cộng đồng")}><Brand /></Link>
+      <Link to="/community" aria-label={"TripMate · "+t("Về Cộng đồng")}><Brand /></Link>
       <div className="tm-auth-caption">{t("Tối nay, phố cổ lên đèn.")}<small>{t("Lưu nơi bạn muốn ghé, rủ bạn đồng hành và cùng lên lịch.")}</small></div>
       <Link className="tm-photo-origin" to="/places/hoi-an"><MapPin size={16}/> {t("Phố cổ Hội An")} <ChevronRight size={16}/></Link>
     </div>
@@ -92,9 +93,18 @@ export function AuthPage() {
         : await signInWithEmailAndPassword(firebaseAuth, email, password);
     } catch (error) { throw authFailure(error); }
   });
+  const next=returnPath(state);
+  const sample=next.startsWith('/trips/new?')?sampleByKey(new URLSearchParams(next.split('?')[1]).get('sample')):undefined;
+  const saving=next.startsWith('/places/') && typeof state?.saveName==='string'?state.saveName.slice(0,110):null;
   if (user) return <Navigate to={verified ? returnPath(state) : '/auth/otp'} state={state} replace />;
 
   return <AuthFrame title={creating ? t("Tạo tài khoản") : t("Đăng nhập")}>
+    {saving || sample?<p role="status" className="tm-auth-context">
+      {saving?t('Đăng nhập để quay lại lưu địa điểm'):t('Đăng nhập để dùng lịch mẫu')} <strong>{saving || sample?.name}</strong>
+    </p>:!creating && <div className="tm-guest-start">
+      <Link to="/explore" className="tm-inline-action">{t('Khám phá không cần đăng nhập')} <ChevronRight size={18}/></Link>
+      <SampleCard compact/>
+    </div>}
     <button type="button" className="tm-button tm-google" disabled={google.pending || action.pending} onClick={() => void google.run(undefined)}>
       <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
         <path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h6a5.2 5.2 0 0 1-2.2 3.4v2.8h3.6c2.1-2 3.2-4.8 3.2-8.2Z"/>

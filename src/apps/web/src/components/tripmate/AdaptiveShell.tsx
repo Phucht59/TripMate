@@ -316,10 +316,10 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
         <nav aria-label={t("Điều hướng chính")}>
           <NavItem item={navigation[0]} />
           <NavItem item={navigation[2]} />
-          <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>
           <NavItem item={navigation[3]} />
           <NavItem item={navigation[8]} />
         </nav>
+        <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>
       </div>
     </div>
   );

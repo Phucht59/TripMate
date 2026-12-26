@@ -23,7 +23,7 @@ export function DestinationMatches({query, area, fallback, pick}:Props) {
       const text=<><MapPin size={18}/><span>{place.name}<small>{place.area===place.name?t("Việt Nam"):place.area}</small></span></>;
       return <div className="tm-geo-row" key={place.id}>
         {pick ? <button type="button" onClick={()=>pick(label,[place.lat,place.lon])}>{text}</button>
-          : <Link state={{ fromExplore: true }} aria-label={t('Lên lịch ở')+' '+label} to={endpoint('/trips/new',{destination:label})}>{text}<small>{t("Lên lịch")}</small></Link>}
+          : <Link state={{ fromExplore: true }} to={endpoint('/trips/new',{destination:label})}>{text}<small>{t("Lên lịch")}</small></Link>}
         <a href={`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lon}`} target="_blank" rel="noreferrer" aria-label={t('Mở bản đồ')+' '+label}>
           <ArrowUpRight size={18}/>
         </a>

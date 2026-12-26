@@ -8,6 +8,8 @@ import {createRoute,z} from '@hono/zod-openapi';
 import {bearer} from '@tripmate/api-contract';
 import {ApiError,responses} from '../http.ts';
 import {live} from './outbox.ts';
+import {edition} from './edition.ts';
+import {hostedPlanning,preparationEnabled} from '../trip-access.ts';
 import {reviewer} from './admin.ts';
 import {compact,sweep} from './feedback.ts';
 import {backfill,drain} from './worker.ts';
@@ -22,14 +24,27 @@ export function runtimeChecks(){
   try{centers=statSync(join(root,'vision/centers.npy')).size===61568}catch{centers=false}
   try{native=typeof load('onnxruntime-node').InferenceSession.create==='function'}catch{native=false}
   try{background=typeof load('@vercel/functions').waitUntil==='function'}catch{background=false}
+  let catalog=false;
+  try{catalog=!!edition()?.notes.some(note=>note.status==='approved')}catch{catalog=false}
   const engine=weights && centers && native && background;
-  return {discovery:live(),discoveryEngine:engine,weights,centers,native,background,discoveryReviewer:/^[a-f0-9]{64}$/.test(process.env.TRIPMATE_DISC_REVIEWER??''),
+  return {discovery:live(),discoveryEdition:catalog,discoveryRanking:process.env.TRIPMATE_DISC_RERANK==='on',
+    planning:hostedPlanning() && preparationEnabled(),sampleAgenda:process.env.TRIPMATE_MANUAL_AGENDA==='on',discoveryEngine:engine,weights,centers,native,background,discoveryReviewer:/^[a-f0-9]{64}$/.test(process.env.TRIPMATE_DISC_REVIEWER??''),
     discoveryMaintenance:(process.env.CRON_SECRET??'').length>=32};
 }
 let nextCheck=0;
 let pending:Promise<void>|undefined;
 const delay=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms));
 const options=()=>({batch:2,model:process.env.TRIPMATE_DISC_VISION==='off'?undefined:cpu});
+// Only emit batch totals. No content, principal, trip or image identifiers.
+async function runBatch(db:Firestore){
+  const start=Date.now();
+  const rows=await drain(db,options());
+  if(rows.length)console.info(JSON.stringify({event:'discovery.batch',jobs:rows.length,
+    failed:rows.filter(r=>r.result==='failed').length,elapsedMs:Date.now()-start,
+    maxQueueMs:Math.max(0,...rows.map(r=>r.queueMs??0)),bytes:rows.reduce((n,r)=>n+(r.bytes??0),0),
+    attempted:rows.reduce((n,r)=>n+(r.attempted??0),0),reused:rows.reduce((n,r)=>n+(r.reused??0),0)}));
+  return rows;
+}
 async function maintenance(db:Firestore,daily=false){
   const now=Date.now();
   if(daily){
@@ -42,7 +57,7 @@ async function maintenance(db:Firestore,daily=false){
   }
   for(const kind of ['post','guide'] as const)await backfill(db,kind,8);
   await delay(600);
-  const jobs=await drain(db,options());
+  const jobs=await runBatch(db);
   const signals=await compact(db);
   return {processed:jobs.filter(r=>r.result==='ready').length,failed:jobs.filter(r=>r.result==='failed').length,
     attempted:jobs.reduce((n,r)=>n+(r.attempted??0),0),signals:signals.flushed};
@@ -52,7 +67,7 @@ async function maintenance(db:Firestore,daily=false){
 async function wake(db:Firestore,write:boolean){
   if(write){
     await delay(750);
-    await drain(db,options());
+    await runBatch(db);
     return;
   }
   const claim=await db.runTransaction(async tx=>{

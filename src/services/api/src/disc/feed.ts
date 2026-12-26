@@ -105,6 +105,9 @@ async function loadPool(db:Firestore,config:Policy,now:number,part:Partition|und
     stats?stats.pending.catch(()=>{fallback=true;return []}):[],
   ]);
   if(stats)expire(stats.until);
+  // Returned candidates on pool misses only. This is not a billing counter.
+  if(live())console.info(JSON.stringify({event:'discovery.pool',queries:sources.length,
+    documents:pages.reduce((n,page)=>n+(page?.size??0),0),fallback}));
   return poolFromPages(pages,places,now,config,part,exclude,expire,fallback);
 }
 export function poolFromPages(pages:({docs:QueryDocumentSnapshot[];size:number}|undefined)[],places:PublicPool['places'],
@@ -336,7 +339,13 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
         }
       }
     }
-    const ordered=diversify(matching,profile,input.session+(input.round??''),now,config,!!input.destination,recent,limit)
+    // Cloud requests may land on different instances. Rotate one deterministic
+    // order per tab, without retaining an account's views or doing extra reads.
+    const rotateHome=cloud && input.round!==undefined && !input.surface && !input.query &&
+      !input.destination && !input.topic && process.env.TRIPMATE_DISC_RERANK==='on';
+    const ranked=diversify(matching,profile,input.session+(rotateHome?'':input.round??''),now,config,!!input.destination,recent,limit);
+    const offset=rotateHome && ranked.length ? (input.round!*(ranked.length>limit?limit:Math.max(1,Math.floor(ranked.length/3))))%ranked.length:0;
+    const ordered=(offset?[...ranked.slice(offset),...ranked.slice(0,offset)]:ranked)
       .map(({item:{kind,id,author}})=>{
         const slot=author && dominant?dominant.indexOf(author):-1;
         return {kind,id,generation:generations.get(kind+'_'+id),...(slot>=0?{authorSlot:slot}:{})};

@@ -14,6 +14,7 @@ import {readTrip} from './src/trip-read.ts';
 import {ApiError, jsonBody, problem, response as statusResponse, type ApiEnv as Env} from './src/http.ts';
 import {registerAccounts} from './src/accounts.ts';
 import {openingRepresentation, photoCheckRepresentation, postRepresentation} from '@tripmate/api-contract/social';
+import {twoParty} from './src/finance.ts';
 import {registerHostedDiscovery,runtimeChecks} from './src/disc/hosting.ts';
 import {registerDiscoveryAdmin} from './src/disc/admin.ts';
 import {registerFeedback} from './src/disc/feedback.ts';
@@ -424,6 +425,7 @@ export function createAuthority({
     const env = process.env;
     const checks = {
       ...runtimeChecks(),
+      ...(env.TRIPMATE_ENV==='production' && {twoPartyFinance:twoParty()}),
       firebaseAdmin: isFirebaseAdminConfigured(),
       storage: Boolean(env.TRIPMATE_MEDIA_SUPABASE_URL && env.TRIPMATE_MEDIA_SIGNING_KEY && env.TRIPMATE_MEDIA_BUCKET),
       otpSecret: (env.TRIPMATE_AUTH_OTP_SECRET ?? '').trim().length >= 32,

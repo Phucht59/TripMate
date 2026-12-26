@@ -20,6 +20,7 @@ import './journey-system.css';
 import './social-layout.css';
 import './trip-experience.css';
 import './discovery.css';
+import './iphone.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing TripMate root');

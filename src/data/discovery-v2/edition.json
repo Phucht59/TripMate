@@ -1,6 +1,6 @@
 {
-  "edition": 1,
-  "author": "TripMate · bản đề xuất do Codex biên soạn",
+  "edition": 2,
+  "author": "TripMate · Ban biên tập",
   "notes": [
     {
       "place": "da-lat",
@@ -407,6 +407,76 @@
       "source": "https://vietnam.travel/things-to-do/island-hopping-in-phu-quoc/",
       "checkedAt": "2026-12-26",
       "expires": "2027-06-22",
+      "version": 1,
+      "status": "approved"
+    },
+    {
+      "place": "hoi-an",
+      "id": "banh-mi",
+      "topic": "Ẩm thực",
+      "scope": "area",
+      "idea": "Bánh mì Phượng, 2B Phan Chu Trinh",
+      "subject": "Bánh mì Hội An",
+      "text": "Muốn mua bánh mì mang theo khi đi bộ trong phố cổ, thử tìm quán ở số 2B Phan Chu Trinh. Kiểm tra giờ bán trước khi tới.",
+      "source": "https://vietnam.travel/vi/things-to-do/explore-food-hoi-an/",
+      "checkedAt": "2026-12-26",
+      "expires": "2027-06-26",
+      "version": 1,
+      "status": "approved"
+    },
+    {
+      "place": "hoi-an",
+      "id": "gom-su",
+      "topic": "Văn hóa",
+      "scope": "area",
+      "idea": "Xem gốm sứ tại 80 Trần Phú",
+      "subject": "Bảo tàng Gốm sứ Mậu dịch",
+      "text": "Nghỉ chân trong nhà để tìm hiểu về thương cảng qua những hiện vật gốm sứ. Nếu trời mưa, kiểm tra đường vào phố cổ và giờ đón khách.",
+      "source": "https://hoianheritage.net/uploads/download/files/ban-tin-3-2015.pdf#page=58",
+      "checkedAt": "2026-12-26",
+      "expires": "2027-06-26",
+      "version": 1,
+      "status": "approved"
+    },
+    {
+      "place": "bai-sao",
+      "id": "gia-dinh",
+      "topic": "Đi nhóm",
+      "scope": "area",
+      "idea": "Cả nhà đi VinWonders Phú Quốc",
+      "subject": "Phú Quốc cho gia đình",
+      "text": "Cân nhắc một buổi ở công viên nước khi đi cùng trẻ em. Chỗ này khác Bãi Sao, nên xem đường và điều kiện từng trò trước khi xếp cùng ngày.",
+      "source": "https://vietnam.travel/things-to-do/beachy-beautiful-phu-quoc/",
+      "checkedAt": "2026-12-26",
+      "expires": "2027-06-26",
+      "version": 1,
+      "status": "approved"
+    },
+    {
+      "place": "son-tra",
+      "id": "bao-tang-cham",
+      "topic": "Văn hóa",
+      "scope": "area",
+      "idea": "Xem điêu khắc Chăm ở Đà Nẵng",
+      "subject": "Bảo tàng Điêu khắc Chăm",
+      "text": "Tách một buổi trong thành phố để xem điêu khắc Chăm. Bảo tàng nằm ngoài bán đảo, nên kiểm tra thời gian di chuyển từ Sơn Trà.",
+      "source": "https://vietnam.travel/things-to-do/da-nang-itinerary/",
+      "checkedAt": "2026-12-26",
+      "expires": "2027-06-26",
+      "version": 1,
+      "status": "approved"
+    },
+    {
+      "place": "da-lat",
+      "id": "la-viet",
+      "topic": "Cà phê",
+      "scope": "area",
+      "idea": "Là Việt Coffee, 200 Nguyễn Công Trứ",
+      "subject": "Là Việt Coffee",
+      "text": "Ghé số 200 Nguyễn Công Trứ để chọn một cách pha cà phê. Hỏi quán trước nếu muốn xem khu vực rang hạt.",
+      "source": "https://vietnam.travel/things-to-do/cool-cafes-vietnam/",
+      "checkedAt": "2026-12-26",
+      "expires": "2027-06-26",
       "version": 1,
       "status": "approved"
     }
