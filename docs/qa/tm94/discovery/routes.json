@@ -1,0 +1,421 @@
+{
+  "suite": "routes",
+  "base": "1fa84cf313c0a7f4b3c3b02ae13ae2ccaef28b9c",
+  "date": "2026-12-26T16:59:55.498Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-028/029",
+      "inventory": [
+        {
+          "id": "bai-sao__phia-nam-dao",
+          "place": "bai-sao",
+          "topic": "Đi tự túc",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "bai-sao__doc-bo-cat",
+          "place": "bai-sao",
+          "topic": "Biển đảo",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "bai-sao__gia-dinh",
+          "place": "bai-sao",
+          "topic": "Đi nhóm",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "da-lat__ben-ho",
+          "place": "da-lat",
+          "topic": "Đi bộ",
+          "source": true,
+          "checked": true,
+          "photo": "/assets/catalog/m6-morning.webp",
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "da-lat__an-sang",
+          "place": "da-lat",
+          "topic": "Ẩm thực",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "da-lat__ca-phe",
+          "place": "da-lat",
+          "topic": "Cà phê",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "da-lat__san-may",
+          "place": "da-lat",
+          "topic": "Thiên nhiên",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "da-lat__cho-o",
+          "place": "da-lat",
+          "topic": "Lưu trú",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "da-lat__la-viet",
+          "place": "da-lat",
+          "topic": "Cà phê",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "dai-noi__dau-tich-trieu-nguyen",
+          "place": "dai-noi",
+          "topic": "Đi bộ",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "dai-noi__cuu-dinh",
+          "place": "dai-noi",
+          "topic": "Văn hóa",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "dinh-doc-lap__ben-trong-dinh",
+          "place": "dinh-doc-lap",
+          "topic": "Văn hóa",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "dinh-doc-lap__phim-tu-lieu",
+          "place": "dinh-doc-lap",
+          "topic": "Văn hóa",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "ha-long__tren-vinh",
+          "place": "ha-long",
+          "topic": "Biển đảo",
+          "source": true,
+          "checked": true,
+          "photo": "/assets/catalog/m6-rock.webp",
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "ha-long__banh-cuon-cha-muc",
+          "place": "ha-long",
+          "topic": "Ẩm thực",
+          "source": true,
+          "checked": true,
+          "photo": "/assets/catalog/m6-cha-muc.webp",
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "ha-long__cua-van",
+          "place": "ha-long",
+          "topic": "Văn hóa",
+          "source": true,
+          "checked": true,
+          "photo": "/assets/catalog/m6-boat.webp",
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "ha-long__tien-ong",
+          "place": "ha-long",
+          "topic": "Văn hóa",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "hoa-lo__lich-su-dia-diem",
+          "place": "hoa-lo",
+          "topic": "Văn hóa",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "hoa-lo__cachot",
+          "place": "hoa-lo",
+          "topic": "Văn hóa",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "hoi-an__buoi-sang",
+          "place": "hoi-an",
+          "topic": "Ẩm thực",
+          "source": true,
+          "checked": true,
+          "photo": "/assets/catalog/m6-cao-lau.webp",
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "hoi-an__ca-phe",
+          "place": "hoi-an",
+          "topic": "Cà phê",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "hoi-an__di-bo",
+          "place": "hoi-an",
+          "topic": "Đi bộ",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "hoi-an__cho-o",
+          "place": "hoi-an",
+          "topic": "Lưu trú",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "hoi-an__ben-do",
+          "place": "hoi-an",
+          "topic": "Nhiếp ảnh",
+          "source": true,
+          "checked": true,
+          "photo": "/assets/catalog/m6-thu-bon.webp",
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "hoi-an__den-long",
+          "place": "hoi-an",
+          "topic": "Nhiếp ảnh",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "hoi-an__banh-mi",
+          "place": "hoi-an",
+          "topic": "Ẩm thực",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "hoi-an__gom-su",
+          "place": "hoi-an",
+          "topic": "Văn hóa",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "hoi-an__cho-hoi-an",
+          "place": "hoi-an",
+          "topic": "Ẩm thực",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "son-tra__duong-ven-bien",
+          "place": "son-tra",
+          "topic": "Biển đảo",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "son-tra__dong-dinh",
+          "place": "son-tra",
+          "topic": "Văn hóa",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "son-tra__ho-xanh",
+          "place": "son-tra",
+          "topic": "Thiên nhiên",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "son-tra__bao-tang-cham",
+          "place": "son-tra",
+          "topic": "Văn hóa",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "thien-mu__ben-song-huong",
+          "place": "thien-mu",
+          "topic": "Văn hóa",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        },
+        {
+          "id": "thien-mu__thuyen-song-huong",
+          "place": "thien-mu",
+          "topic": "Đi tự túc",
+          "source": true,
+          "checked": true,
+          "photo": null,
+          "attribution": true,
+          "unlocated": true
+        }
+      ],
+      "places": 9,
+      "topics": 10,
+      "distinct": 34
+    },
+    {
+      "id": "TM-029",
+      "sessions": [
+        {
+          "width": 390,
+          "place": "ha-long",
+          "id": "tren-vinh",
+          "title": "Chèo kayak ở Hạ Long",
+          "time": "09:00",
+          "reloaded": true,
+          "activities": 1,
+          "privateNoteKeptOut": true
+        },
+        {
+          "width": 1440,
+          "place": "hoi-an",
+          "id": "buoi-sang",
+          "title": "Ăn cao lầu ở Hội An",
+          "time": "07:30",
+          "reloaded": true,
+          "activities": 1,
+          "privateNoteKeptOut": true
+        }
+      ],
+      "rollback": {
+        "records": [
+          {
+            "flag": "TRIPMATE_DISC_EDITION",
+            "unchanged": true
+          },
+          {
+            "flag": "TRIPMATE_DISC_RERANK",
+            "unchanged": true
+          },
+          {
+            "flag": "TRIPMATE_DISC",
+            "unchanged": true
+          }
+        ],
+        "restored": true,
+        "activities": 1,
+        "receipts": 7,
+        "ideas": 2
+      },
+      "coffee": {
+        "viewer": 403,
+        "choices": [
+          [
+            "tung",
+            "Cà phê Tùng",
+            "08:00"
+          ],
+          [
+            "la-viet",
+            "Là Việt",
+            "14:00"
+          ]
+        ],
+        "combined": 2,
+        "afterReplay": 2,
+        "staleDelete": 409,
+        "afterUndo": 1,
+        "privateIdeas": 2
+      }
+    }
+  ]
+}

@@ -861,20 +861,29 @@
   "action": "Đo cả độ khác nhau theo loại, điểm gốc, ảnh, địa phương và tác giả.",
   "accept": "Ghi ID, loại, ảnh, tác giả, địa phương và trang đích của hai lượt. Mục mở đúng lời hứa, không dùng đổi tiêu đề để che nội dung trùng. Áp dụng kiểm thử nguồn ở mục 5.",
   "route": "/explore, /search, /explore/read",
-  "area": "Explore, DiscoveryChoices, DiscoveryGrid, ComparePlaces, TravelMap",
+  "area": "Khám phá · Tất cả",
   "api": "discovery, account/discovery, places, place-areas",
   "data": "Tùy chọn, ấn bản, địa điểm, nội dung",
   "roles": "Khách, người xem theo tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "237 ứng viên. 20 thẻ đầu thuộc 8 chủ đề, 17 điểm gốc, 3 loại. Hai lần làm mới mỗi lần 20 ID mới, thay thẻ đầu.",
   "repro": "Ghi ID, loại, ảnh, tác giả, địa phương và trang đích của hai lượt. Mục mở đúng lời hứa, không dùng đổi tiêu đề để che nội dung trùng. Áp dụng kiểm thử nguồn ở mục 5.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Ảnh minh họa dùng chung làm nhiều thẻ trông như bị lặp.",
+  "changes": [
+    "Nhận ảnh bìa theo thứ tự đọc cho cả địa điểm, ý tưởng và cẩm nang. Thẻ sau dùng nội dung chữ nếu trùng."
+  ],
+  "test": "scripts/tm94/supply.mjs · TM-028",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite supply",
+  "evidence": [
+    "discovery/supply.json",
+    "discovery/supply-first.png",
+    "discovery/supply-bread.png",
+    "discovery/routes.json",
+    "discovery/routes-390-open.png",
+    "discovery/../before/supply.json"
+  ],
+  "risk": "Kho đủ dùng 54 bài thử và 1 cẩm nang. Chưa phải tỷ lệ ở người dùng thật.",
+  "commit": "c1445157"
 },{
   "id": "TM-029",
   "name": "Xem thêm gợi ý",
@@ -885,20 +894,30 @@
   "action": "Không suy ra có 24 điểm duy nhất. Tách ý tưởng khỏi địa điểm gốc.",
   "accept": "Tải thêm nhiều trang và thử lại cùng con trỏ. Không lặp ID, không đổi vị trí đang đọc. Ý tưởng không có ghim không biến thành điểm đã xác minh.",
   "route": "/explore, /search, /explore/read",
-  "area": "Explore, DiscoveryChoices, DiscoveryGrid, ComparePlaces, TravelMap",
+  "area": "Khám phá · tải thêm và quay lại",
   "api": "discovery, account/discovery, places, place-areas",
   "data": "Tùy chọn, ấn bản, địa điểm, nội dung",
   "roles": "Khách, người xem theo tài khoản",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "40 ID không lặp khi nối trang. Gọi lại con trỏ giữ nguyên thứ tự. Trở về đúng thẻ 38, lệch 0 px. Hai quán cà phê lưu và xếp lịch độc lập, gửi lại giữ 2 mục.",
   "repro": "Tải thêm nhiều trang và thử lại cùng con trỏ. Không lặp ID, không đổi vị trí đang đọc. Ý tưởng không có ghim không biến thành điểm đã xác minh.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "ID ý tưởng khác với ID điểm gốc. Khi nối trang, bìa của cẩm nang có thể bị giành lại bởi địa điểm tải sau.",
+  "changes": [
+    "Giữ bìa đã hiển thị. Chạy thêm scripts/tm94/routes.mjs với 34 ý tưởng thuộc 9 nơi. Không gán ghim cho ý tưởng vùng."
+  ],
+  "test": "scripts/tm94/supply.mjs · TM-029",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite supply",
+  "evidence": [
+    "discovery/supply.json",
+    "discovery/routes.json",
+    "discovery/supply-deep.png",
+    "discovery/supply-back.png",
+    "discovery/routes-390-saved.png",
+    "discovery/routes-coffee-both.png",
+    "discovery/routes-calendar-tung.png"
+  ],
+  "risk": "Đã thử tắt và bật lại cả ba cờ. Đề xuất chưa có địa chỉ cần người dùng xác định điểm trước khi chỉ đường.",
+  "commit": "c1445157"
 },{
   "id": "TM-030",
   "name": "Giải thích đề xuất",
