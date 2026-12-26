@@ -2073,20 +2073,28 @@
   "action": "Nên cung cấp bản xem trước chính xác dữ liệu được chuyển.",
   "accept": "Chọn kỷ niệm để viết cẩm nang. Đối chiếu bản xem trước, dữ liệu đã ghi và dữ liệu khách đọc. Chỉ chuyển các trường được cho phép, không kèm ảnh riêng hoặc metadata vị trí.",
   "route": "/trips/:tripId/memories, /profile",
-  "area": "TripMemories, Footprints",
+  "area": "TripMemories, guideDraft.test, guides",
   "api": "memories, footprints, trips/{tripId}/album",
   "data": "Ảnh, kỷ niệm, lượt ghé",
   "roles": "Chủ, nhóm được chia sẻ",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Chọn 2 trong 3 kỷ niệm. Xem trước, thân yêu cầu, dữ liệu đã ghi và phản hồi khách đều chỉ có tiêu đề, mã điểm và thứ tự ngày cho mỗi mục.",
   "repro": "Chọn kỷ niệm để viết cẩm nang. Đối chiếu bản xem trước, dữ liệu đã ghi và dữ liệu khách đọc. Chỉ chuyển các trường được cho phép, không kèm ảnh riêng hoặc metadata vị trí.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Bản nháp cần giới hạn dữ liệu khi chọn một phần album có ảnh riêng và ghim cá nhân.",
+  "changes": [
+    "Giữ danh sách trường công khai tường minh, cập nhật lựa chọn và đối chiếu ở cả bốn bước."
+  ],
+  "test": "scripts/tm94/memories.mjs · TM-066",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite memories",
+  "evidence": [
+    "trips/memories.json",
+    "trips/memories-items.png",
+    "trips/memories-chosen.png",
+    "trips/memories-preview.png",
+    "trips/memories-published.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "94d9f7d4"
 },{
   "id": "TM-067",
   "name": "Bản đồ dấu chân",
@@ -2097,20 +2105,29 @@
   "action": "Thêm lối gắn ghim vào mục bị thiếu nếu có quyền.",
   "accept": "Thử album không tọa độ, chỉ một số mục có ghim và thu hồi quyền. Danh sách vẫn dùng được, thêm ghim riêng không thay đổi địa điểm công cộng.",
   "route": "/trips/:tripId/memories, /profile",
-  "area": "TripMemories, Footprints",
-  "api": "memories, footprints, trips/{tripId}/album",
-  "data": "Ảnh, kỷ niệm, lượt ghé",
+  "area": "TripMemories, MemoryPin, TravelMap, trip-sharing",
+  "api": "GET /trips/:id/memories và PUT ghim riêng",
+  "data": "Kỷ niệm cá nhân và ghim, tách lịch chung",
   "roles": "Chủ, nhóm được chia sẻ",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Hai mục chưa gắn ghim vẫn đọc được. Sau gắn một ghim riêng và một điểm công khai có hai mục trên bản đồ. Khi thu hồi cả ba thao tác trả 404.",
   "repro": "Thử album không tọa độ, chỉ một số mục có ghim và thu hồi quyền. Danh sách vẫn dùng được, thêm ghim riêng không thay đổi địa điểm công cộng.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Kỷ niệm thiếu liên kết đến địa điểm không có cách đặt vị trí riêng mà giữ nguyên lịch chung.",
+  "changes": [
+    "Thêm sửa và xóa ghim theo chủ sở hữu, phiên bản và mã thao tác. Kiểm 422, 409, đọc chéo, phát lại, lịch và danh mục bất biến."
+  ],
+  "test": "scripts/tm94/memories.mjs · TM-067",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite memories",
+  "evidence": [
+    "trips/memories.json",
+    "trips/memories-list.png",
+    "trips/memories-edit.png",
+    "trips/memories-partial.png",
+    "trips/memories-mixed.png",
+    "trips/memories-revoked.png"
+  ],
+  "risk": "Tọa độ thử được che trên ảnh.",
+  "commit": "94d9f7d4"
 },{
   "id": "TM-068",
   "name": "Thành viên",
@@ -2121,20 +2138,28 @@
   "action": "Chưa gửi lời mời hay đổi vai trò.",
   "accept": "Mời bằng tên và liên kết, nhận, từ chối, hết hạn, thu hồi và đổi vai trò. Mời lặp không sinh thành viên trùng. Không để mất trưởng chuyến cuối cùng.",
   "route": "/trips/:tripId/members, /invites/:token",
-  "area": "TripInvitations, Trips",
+  "area": "Members, trip-access, invites",
   "api": "trips/{tripId}/members, invites",
   "data": "Quyền thành viên và lời mời",
   "roles": "Chủ, người được mời, thành viên",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Lời mời bằng tên và URL có cùng đích. Hai lượt nhận đồng thời chỉ thêm một thành viên. Từ chối, hết hạn 48 giờ, thu hồi và sai người đều không cấp quyền.",
   "repro": "Mời bằng tên và liên kết, nhận, từ chối, hết hạn, thu hồi và đổi vai trò. Mời lặp không sinh thành viên trùng. Không để mất trưởng chuyến cuối cùng.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Luồng có kiểm tra phiên bản quyền và điều kiện chủ duy nhất. Cần kiểm lại cùng với lời mời đang treo.",
+  "changes": [
+    "Thử lỗi phiên bản cũ 409, chủ rời hoặc bị xóa 403, chuyển chủ, hủy lời mời chờ và thu hồi chủ cũ 404."
+  ],
+  "test": "scripts/tm94/members.mjs · TM-068",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite members",
+  "evidence": [
+    "trips/members.json",
+    "trips/members-name.png",
+    "trips/members-link.png",
+    "trips/members-editor.png",
+    "trips/members-transfer.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "94d9f7d4"
 },{
   "id": "TM-069",
   "name": "Chia sẻ chuyến",
@@ -2145,20 +2170,29 @@
   "action": "Preview cho biết người nhận sẽ thấy gì. Không mở nhóm mới.",
   "accept": "Gửi liên kết thử cho người có quyền, chưa có quyền và đã bị thu hồi. Mở link không tự cấp quyền. Kiểm soát cả xem trước tin nhắn và URL ảnh.",
   "route": "/trips/:tripId/members, /invites/:token",
-  "area": "TripInvitations, Trips",
+  "area": "Trip sharing, Inbox, inbox.ts",
   "api": "trips/{tripId}/members, invites",
   "data": "Quyền thành viên và lời mời",
   "roles": "Chủ, người được mời, thành viên",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Đính kèm chỉ có loại và mã. Ảnh theo quyền lần lượt trả 404, 200, 404. Ảnh riêng luôn trả 404 với thành viên khác.",
   "repro": "Gửi liên kết thử cho người có quyền, chưa có quyền và đã bị thu hồi. Mở link không tự cấp quyền. Kiểm soát cả xem trước tin nhắn và URL ảnh.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Chia sẻ cần khớp phần xem trước trong hội thoại và kiểm quyền mỗi lần mở, kể cả sau khi đã gửi.",
+  "changes": [
+    "Đối chiếu bản xem trước, từ chối gửi lại khi bị thu hồi, xác minh liên kết không tự tham gia hay tạo nhóm."
+  ],
+  "test": "scripts/tm94/sharing.mjs · TM-069",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite sharing",
+  "evidence": [
+    "trips/sharing.json",
+    "trips/sharing-preview.png",
+    "trips/sharing-outsider.png",
+    "trips/sharing-blocked.png",
+    "trips/sharing-permitted.png",
+    "trips/sharing-revoked.png"
+  ],
+  "risk": "Tham chiếu sau thu hồi chỉ còn id và available=false, không có tiêu đề hay URL ảnh.",
+  "commit": "94d9f7d4"
 },{
   "id": "TM-070",
   "name": "Việc hiện tại",

@@ -1,0 +1,45 @@
+{
+  "suite": "memories",
+  "base": "331aef45cb757013be70f9b75e5b9c59265ce1e8",
+  "date": "2026-12-26T17:47:03.244Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-066",
+      "selected": 2,
+      "excluded": 1,
+      "guestStatus": 200,
+      "projection": [
+        "title",
+        "placeId",
+        "dayIndex"
+      ],
+      "matching": [
+        "preview",
+        "request",
+        "stored",
+        "guest"
+      ],
+      "privatePhotoIncluded": false,
+      "privatePinIncluded": false
+    },
+    {
+      "id": "TM-067",
+      "unpinned": 2,
+      "partial": 1,
+      "mixed": 2,
+      "invalid": 422,
+      "replay": true,
+      "conflict": 409,
+      "unpin": true,
+      "otherUser": 404,
+      "catalogStable": true,
+      "planStable": true,
+      "revoked": [
+        404,
+        404,
+        404
+      ]
+    }
+  ]
+}
