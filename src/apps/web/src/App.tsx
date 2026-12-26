@@ -87,7 +87,9 @@ const MembersPage = connectionsRoute('MembersPage');
 
 function ThemeSync() {
   const theme = usePreferences(state => state.theme);
-  useEffect(() => {
+  // Apply the palette before paint. Otherwise text can still be transitioning
+  // from dark mode when the light canvas is already visible.
+  useLayoutEffect(() => {
     const media = matchMedia('(prefers-color-scheme: light)');
     const apply = () => { document.documentElement.dataset.theme = theme === 'system' ? (media.matches ? 'light' : 'dark') : theme; };
     apply();
