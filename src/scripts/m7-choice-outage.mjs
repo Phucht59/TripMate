@@ -13,13 +13,14 @@ export async function check({p,shot,report,stage}){
   if(stage==='before')return;
   const button=name=>p.getByRole('button',{name,exact:true}).last();
   await button('Chỉ xem địa điểm').click();
+  await p.locator('.tm-choice-outage [role=alert]').waitFor();
+  assert.equal(await p.locator('.tm-moment').count(),0);
+  assert.equal(errors,2);
+  await shot('catalog-protected');
+  await p.unroute('**/v1/account/discovery');
+  await button('Thử lại').click();
   await p.locator('.tm-moment[data-kind=place]').first().waitFor();
   assert.equal(await p.locator('.tm-moment:not([data-kind=place])').count(),0);
-  await shot('catalog');
-  await p.reload();await button('Chỉ xem địa điểm').waitFor();assert(!await p.locator('.tm-moment').count());
-  await p.unroute('**/v1/account/discovery');
-  await button('Tải lại tùy chọn').click();
-  await p.locator('.tm-moment[data-kind=place]').first().waitFor();
   assert(!await p.locator('.tm-choice-outage').count());await shot('recovered');
   assert.equal(writeCount,0);report.outage={errors,writeCount};
 }

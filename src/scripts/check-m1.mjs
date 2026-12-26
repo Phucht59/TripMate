@@ -1569,6 +1569,8 @@ try{
       await end.fill(day);assert.equal(await l('.tm-create-submit').isDisabled(),day==='2029-01-01');
     }
     await end.fill('2028-01-01');await btn('Cuối tuần tới').click();
+    assert.equal(await start.inputValue(),'2027-01-02');assert.equal(await end.inputValue(),'2027-01-03');
+    await btn('Cuối tuần này').click();
     assert.equal(await start.inputValue(),'2026-12-26');assert.equal(await end.inputValue(),'2026-12-27');
     let submitted=0;
     p.on('request',r=>{if(r.method()==='POST' && new URL(r.url()).pathname==='/v1/trips')submitted++});
@@ -3234,7 +3236,7 @@ try{
     await p.goBack();await menu.waitFor({state:'hidden'});await wait();
   }
   c.menu=true;console.log('tabs + menu');
-  await l('[name=destination]').fill('Hội An');await btn('Cuối tuần tới').click();
+  await l('[name=destination]').fill('Hội An');await btn('Cuối tuần này').click();
   await l('.tm-create-submit').click();await p.waitForURL('**/planner');
   const id=new URL(p.url()).pathname.split('/')[2];
   await p.setViewportSize({width:1280,height:900});await go('/explore');
@@ -3720,7 +3722,7 @@ try{
   };
   await p.setViewportSize({width:1440,height:900});
   await p.clock.setFixedTime(new Date('2026-12-21T12:00:00+07:00'));
-  await go('/trips/new');await l('[name=destination]').fill('Đà Lạt');await btn('Cuối tuần tới').click();
+  await go('/trips/new');await l('[name=destination]').fill('Đà Lạt');await btn('Cuối tuần này').click();
   c.dates=await l('.tm-travel-dates').innerText();await l('.tm-create-submit').click();await p.waitForURL('**/planner');
   myTrip=new URL(p.url()).pathname;await go(myTrip);
   const id=myTrip.split('/')[2], form='.tm-activity-note ';

@@ -1,8 +1,8 @@
 import {Link} from 'react-router-dom';
 import {discoveryCloud} from './Distribution';
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {z} from 'zod';
-import {discoveryTopics,type discoveryPreferences} from '@tripmate/api-contract/social';
+import {discoveryTopics,discoveryPreferences} from '@tripmate/api-contract/social';
 import {Message} from '@/components/tripmate/Controls';
 import {api,operationKey,TripMateError,useMutation,useResource} from '@/lib/api';
 import {useTranslate} from '@/lib/language';
@@ -26,8 +26,30 @@ const words:Record<Topic,RegExp>={
 const endpoint='/v1/account/discovery';
 const reset={personalized:false,adaptive:undefined,prefer:[],less:[],hidden:[],authors:[]};
 
+async function readPreferences(path:string, signal:AbortSignal) {
+  const parsed=discoveryPreferences.safeParse(await api(path,{signal}));
+  if(!parsed.success)throw new TripMateError(503,'authority-unavailable');
+  return parsed.data;
+}
+
 export function useDiscoveryChoices(enabled:boolean){
-  const query=useResource<Preferences>(enabled?endpoint:null,undefined,true);
+  const query=useResource<Preferences>(enabled?endpoint:null,readPreferences,true);
+  // One retry per failed read, shared by the page, filters and reconnect event.
+  // Each request already has the API deadline. Never loop on a server denial.
+  const retried=useRef<Error | undefined>(undefined);
+  const [cooling,setCooling]=useState(false);
+  useEffect(()=>{
+    if(!cooling)return;
+    const timer=window.setTimeout(()=>setCooling(false),800);
+    return ()=>window.clearTimeout(timer);
+  },[cooling]);
+  const canRetry=!!query.error && !query.refreshing && !cooling;
+  function retry(){
+    if(!canRetry || retried.current===query.error)return;
+    retried.current=query.error;
+    setCooling(true);
+    query.refresh();
+  }
   const attempt=useRef<{key:string;operationId:string}|undefined>(undefined);
   const save=useMutation(async (value:Preferences)=>{
     const key=JSON.stringify(value);
@@ -49,7 +71,7 @@ export function useDiscoveryChoices(enabled:boolean){
     const prefer=value?.personalized && topics.find(topic=>value.prefer.includes(topic));
     return {hidden,score:less?-1:prefer?1:0,prefer:less?undefined:prefer||undefined};
   }
-  return {enabled,value,evaluate,save,query,busy:save.pending || query.refreshing};
+  return {enabled,value,evaluate,save,query,canRetry,retry,busy:save.pending || query.refreshing};
 }
 export type Choices=ReturnType<typeof useDiscoveryChoices>;
 
@@ -60,7 +82,7 @@ export function DiscoveryChoices({choices,authors,expanded}:{choices:Choices;aut
     <summary>{t('Vì sao có những gợi ý này?')}</summary>
     <p>{t('TripMate chọn bài đọc mở đầu theo chủ đề. Danh sách xen địa điểm với bài viết và cẩm nang bạn có quyền xem.')}</p>
     {choices.enabled && <>
-      <Message error={query.error} loading={query.loading} retry={query.refresh}/>
+      <Message error={query.refreshing?undefined:query.error} loading={query.loading || query.refreshing} retry={choices.canRetry?choices.retry:undefined}/>
       {value && <ChoiceEditor key={value.version} choices={choices} value={value} authors={authors}/>}
     </>}
   </details>;

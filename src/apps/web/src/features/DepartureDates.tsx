@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { Modal } from '@/components/tripmate/Controls';
 import { useTranslate } from '@/lib/language';
 import { localDate } from './journey';
 
-type Period = { start: string; end: string };
+import { calendarDays as days, shiftDate as offset, weekendRange, type Period } from './civilDates';
+import { useTripClock } from './useTripClock';
 type Props = Period & {
   timezone: string;
   change: (range: Period) => void;
@@ -13,18 +14,7 @@ type Props = Period & {
   setFlexible: (value: boolean) => void;
 };
 
-const dayMs = 86400000;
 const iso = (date: Date) => date.toISOString().slice(0, 10);
-function offset(value: string, days: number) {
-  return iso(new Date(Date.parse(value) + days * dayMs));
-}
-function weekend(today: string) {
-  const start = offset(today, 6 - new Date(today).getUTCDay());
-  return { start, end: offset(start, 1) };
-}
-function days({ start, end }: Period) {
-  return start && end && end >= start ? 1 + (Date.parse(end) - Date.parse(start)) / dayMs : 0;
-}
 function duration(period: Period, t: ReturnType<typeof useTranslate>) {
   const count = days(period);
   return count + ' ' + t('ngày', count) + (count > 1 ? ' · ' + (count-1) + ' ' + t('đêm', count-1) : '');
@@ -34,11 +24,29 @@ function format(value: string, options: Intl.DateTimeFormatOptions) {
 }
 const short = (date: string) => format(date, {day:'2-digit', month:'2-digit', year:'numeric'});
 
+function quickLabel({start,end}: Period, today:string) {
+  const date = (value:string) => format(value, {
+    day:'2-digit', month:'2-digit', year:value.slice(0,4)!==today.slice(0,4) ? 'numeric' : undefined,
+  });
+  if (start === end) return date(start);
+  if (start.slice(0,7) === end.slice(0,7) && document.documentElement.lang.startsWith('vi')) {
+    return start.slice(-2)+'–'+date(end);
+  }
+  return date(start)+' – '+date(end);
+}
+
 export function DepartureDates({start, end, timezone, flexible, setFlexible, change}: Props) {
   const t = useTranslate();
   const [picker, open] = useState<'start' | 'end'>();
-  const today = localDate(timezone);
-  const next = weekend(today);
+  const id = useId();
+  const today = localDate(timezone, useTripClock());
+  const first = start || today;
+  const options: [string, Period | undefined][] = [
+    [t("Trong ngày"), {start:first, end:first}],
+    [t("3 ngày 2 đêm"), first <= '9999-12-29' ? {start:first,end:offset(first,2)} : undefined],
+    [t("Cuối tuần này"), weekendRange(today,0)],
+    [t("Cuối tuần tới"), weekendRange(today,1)],
+  ];
   const select = (range: Period) => {
     change(range);
     setFlexible(false);
@@ -74,13 +82,15 @@ export function DepartureDates({start, end, timezone, flexible, setFlexible, cha
         {field('end',end,t("Ngày kết thúc"))}
       </div>
       <div className="tm-date-quick">
-        <button type="button" aria-pressed={days({start,end})===1} onClick={()=>{
-          const day = start || localDate(timezone);
-          select({start:day,end:day});
-        }}>{t("Trong ngày")}</button>
-        <button type="button" aria-pressed={start===next.start && end===next.end} onClick={()=>select(weekend(localDate(timezone)))}>{t("Cuối tuần tới")}</button>
-        <button type="button" aria-pressed={days({start,end})===3} disabled={!!start && start>'9999-12-29'}
-          onClick={()=>{const first = start || localDate(timezone);select({start:first,end:offset(first,2)});}}>{t("3 ngày 2 đêm")}</button>
+        {options.map(([label, range], index) => {
+          const description = id+'-range-'+index;
+          return <button key={label} type="button" disabled={!range} aria-label={label}
+            aria-describedby={description} aria-pressed={!!range && start===range.start && end===range.end}
+            onClick={()=>range && select(range)}>
+            {label}
+            <span id={description}>{range ? quickLabel(range,today) : '—'}</span>
+          </button>;
+        })}
         {days({start,end})>0 && <small role="status">{duration({start,end},t)}</small>}
       </div>
     </>}
@@ -103,7 +113,9 @@ function Calendar({today, range, pickingEnd, close, select}: {
     target.setUTCMonth(first.getUTCMonth()+delta);
     return iso(target);
   };
-  const count = new Date(Date.parse(shift(1))-dayMs).getUTCDate();
+  const last = new Date(first);
+  last.setUTCMonth(first.getUTCMonth()+1,0);
+  const count = last.getUTCDate();
   const leading = (first.getUTCDay()+6)%7;
   function pick(value: string) {
     if (chooseEnd && value >= start) {

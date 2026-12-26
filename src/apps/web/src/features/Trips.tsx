@@ -6,6 +6,7 @@ import {Weekend,WeekendCost,weekendDemo} from './Weekend';
 import {TodayFocus} from './TodayFocus';
 import {todayPhase} from './todayTiming';
 import {RoadDownload} from './RoadDownload';
+import { calendarDays, shiftDate } from './civilDates';
 import {roadDemo} from '@/lib/roadStore';
 import {Preparation} from './Preparation';
 import {PersonalBalance} from './PersonalBalance';
@@ -308,7 +309,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const [destination, setDestination] = useState(draft?.destination);
   const [start, setStart] = useState(draft?.start ?? weekend?.query.start ?? '');
   const [end, setEnd] = useState(draft?.end ?? weekend?.query.end ?? '');
-  const length = start && end && end >= start ? (Date.parse(end) - Date.parse(start))/86400000 + 1 : 0;
+  const length = calendarDays({start,end});
   const background=usePageHidden();
   const readSaved=useCallback((path:string,signal:AbortSignal)=>fetchCatalog<{id:string;available:boolean}>(path,signal,
     plan?{ids:plan,identify:row=>row.id}:undefined),[plan]);
@@ -363,7 +364,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const invalidDay = schedule && route.some(stop => stop.day > span);
   const dayLabel = (day: number) => day === 0 ? t('Ý tưởng') : t('Ngày') + ' ' + day;
   const dateLabel = (day: number) => !day || undated ? '' :
-    new Date(Date.parse(start) + (day - 1) * 86400000).toISOString().slice(5,10).split('-').reverse().join('/');
+    shiftDate(start, day - 1).slice(5,10).split('-').reverse().join('/');
   const suggestion = [...new Set(chosen.map(place => place.destination))].join(' – ').slice(0, 120);
   const city = destination ?? (mode !== 'blank' ? suggestion : initialDestination);
   // Use only an exact catalog match. Free text remains in the form.
@@ -494,7 +495,7 @@ function TripForm({ source }: { source?: RouteSource }) {
               const first=range.start && Date.parse(range.start);
               const auto=sampleDays>1 && typeof first==='number' && Number.isFinite(first) && range.start!==start &&
                 (!range.end || range.end===range.start || range.end===end);
-              setStart(range.start);setEnd(auto?new Date(first+(sampleDays-1)*86400000).toISOString().slice(0,10):range.end);
+              setStart(range.start);setEnd(auto?shiftDate(range.start, sampleDays-1):range.end);
             }} />
           {tooLong && <small role="alert">{t("Chọn tối đa 366 ngày cho một chuyến.")}</small>}
           <DateClash result={dates} />

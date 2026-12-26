@@ -105,6 +105,10 @@ export function ExplorePage() {
   const showPosts = filter === 'Bài viết' || filter === 'Tất cả';
   const signedIn = useSession(session=>session.verified && !!session.user);
   const choices=useDiscoveryChoices(signedIn && !hidden);
+  const preferencesFailed=choices.query.refreshing ? undefined : choices.query.error;
+  // Keep public reads parallel, but present no results until this session's
+  // exclusions are verified. The map and the places-only tab share this gate.
+  const choicesBlocked=signedIn && (!choices.value || choices.query.refreshing);
   const [mapOpen,setMapOpen]=useState(position?.entry===entry && position.open);
   // The public catalog only has parent places. A topic-only request must
   // include the separately approved, permission-filtered editorial cards.
@@ -178,7 +182,8 @@ export function ExplorePage() {
   const recoverSearch=()=>{
     if(hidden)return;
     // Recover only failed reads. Preserve healthy pages, pagination and scroll.
-    for(const resource of [choices.query,areas,places,placesPage,guides,legacyPosts,stream]){
+    if(choices.query.error)choices.retry();
+    for(const resource of [areas,places,placesPage,guides,legacyPosts,stream]){
       if(resource.error && !resource.loading)resource.refresh();
     }
   };
@@ -203,12 +208,6 @@ export function ExplorePage() {
     set('explore', { ...useWorkspace.getState().explore, placesLeft: 0, scrollTop: 0, ...value });
   };
   const wide=useSideMap();
-  const [temporaryCatalog,allowCatalog]=useState<Error>();
-  // Only this failed read, and only the public place tab. Do not persist
-  // the exception across a retry, account change or a new visit.
-  const preferencesFailed=choices.query.error;
-  const catalogOnly=!!preferencesFailed && preferencesFailed===temporaryCatalog && filter==='Địa điểm';
-  const choicesBlocked=!!preferencesFailed && !catalogOnly;
   const [pin, setPin]=useState(position?.entry===entry ? position.id : undefined);
   // A detail page can unmount the atlas. The grid position is distinct
   // from the current map scroll and belongs to this history entry.
@@ -252,7 +251,7 @@ export function ExplorePage() {
   const scan = useRef({ key: '', seen: new Set<string>() });
   const scanKey = JSON.stringify([term, draft.destination, draft.interest, showPosts]);
   const [paused, setPaused] = useState('');
-  const canScan = showPosts && searching && !settling && !places.loading && !places.error &&
+  const canScan = !choicesBlocked && showPosts && searching && !settling && !places.loading && !places.error &&
     !posts.more.error && !matchingPosts.length && Boolean(posts.cursor);
   useEffect(() => {
     if (scan.current.key !== scanKey || !posts.data) {
@@ -280,12 +279,12 @@ export function ExplorePage() {
     {!query && !filterCount && <button type="button" className="tm-inline-action" onClick={()=>changeFilter({filter:'Tất cả'})}>{t('Xem gợi ý của TripMate')}</button>}
   </span>;
   useLayoutEffect(() => {
-    if (!hidden && !places.loading && !result.loading && !guides.loading && !posts.loading && !result.error && !guides.error && !posts.error && restore.current > 0) {
+    if (!hidden && !choicesBlocked && !places.loading && !result.loading && !guides.loading && !posts.loading && !result.error && !guides.error && !posts.error && restore.current > 0) {
       returnToResults(restore.current, anchor.current);
       anchor.current = undefined;
       restore.current = 0;
     }
-  }, [hidden, places.loading, result.loading, guides.loading, posts.loading, result.error, guides.error, posts.error]);
+  }, [hidden, choicesBlocked, places.loading, result.loading, guides.loading, posts.loading, result.error, guides.error, posts.error]);
   useLayoutEffect(() => {
     const filters = filtersRow.current;
     if (filters) filters.scrollLeft = useWorkspace.getState().explore.filtersLeft;
@@ -344,7 +343,7 @@ export function ExplorePage() {
   const ranked=hidden || choices.query.loading || choicesBlocked?[]:ordered.filter(place=>!place.match);
   // Keep the complete set of pins for a stable camera. Re-evaluate only the
   // permitted items we have loaded as more pages arrive or access changes.
-  const scoped=area?ranked.filter(place=>inMapArea(place.coordinates,area)):ordered;
+  const scoped=choicesBlocked || hidden?[]:area?ranked.filter(place=>inMapArea(place.coordinates,area)):ordered;
   const included=new Set(scoped.map(place=>place.id));
   const localPosts=area?readablePosts.filter(post=>post.placeIds.some(id=>included.has(id))):readablePosts;
   const localGuides=area?readableGuides.filter(guide=>guide.itinerary.some(day=>day.placeIds.some(id=>included.has(id)))):readableGuides;
@@ -433,7 +432,7 @@ export function ExplorePage() {
       </div>}/>}
     {pasted!==undefined && (allowPins ? <MapImport pin={pasted} close={()=>previewPin(undefined)}/> :
       <p role="alert">{t('Hãy tìm theo tên nơi hoặc dán liên kết bài viết, địa điểm TripMate.')}</p>)}
-    {signedIn && planningPin && <AddPlaceToTrip place={planningPin} close={()=>planPin(undefined)}/>}
+    {signedIn && !choicesBlocked && planningPin && <AddPlaceToTrip place={planningPin} close={()=>planPin(undefined)}/>}
     <div className="tm-screen-body tm-discovery-content tm-stack">
       {mapped && mapOpen && !wide && <button type="button" className="tm-resize-map" aria-expanded={!compactMap}
         onPointerDown={event=>{
@@ -489,7 +488,7 @@ export function ExplorePage() {
               {t(name)}{name===draft.interest && ' ×'}
             </button>)}
           </div>
-          <DiscoveryChoices expanded={showChoices} choices={choices} authors={authors}/>
+          <DiscoveryChoices expanded={showChoices} choices={choices} authors={choicesBlocked?[]:authors}/>
           <button type="button" className="tm-button tm-primary" onClick={()=>setExpanded(false)}>{t('Xem kết quả')}</button>
         </Modal>}
         {interest && <div className="tm-interest-row"><button type="button" aria-pressed="true" onClick={()=>changeFilter({interest:''})}>{t(draft.interest)} ×</button></div>}
@@ -513,15 +512,18 @@ export function ExplorePage() {
               onClick={()=>{setTyping(false);changeFilter({query:q})}}><Search size={15} aria-hidden="true"/>{q}</button>)}
         </div>}
       {!mapOpen && !choicesBlocked && (filter==='Tất cả' || filter==='Địa điểm') && !dynamic && <DataSuggestions query={draft.query}/>}
-      {preferencesFailed && <section className="tm-choice-outage">
-        <p role="alert">{t(catalogOnly?'Đang xem địa điểm, kể cả chủ đề đã ẩn.':'Chưa tải được tùy chọn Khám phá. Danh sách tạm có thể hiện chủ đề bạn đã ẩn.')}</p>
+      {!hidden && preferencesFailed && <section className="tm-choice-outage">
+        <p role="alert">{t('Chưa tải được tùy chọn của bạn')}</p>
         <div className="tm-actions">
-          <button type="button" className="tm-button" onClick={()=>{allowCatalog(undefined);choices.query.refresh()}}>{t('Tải lại tùy chọn')}</button>
-          {!catalogOnly && <button type="button" className="tm-inline-action" onClick={()=>{
-            allowCatalog(preferencesFailed);changeFilter({filter:'Địa điểm'});
+          <button type="button" className="tm-button" disabled={!choices.canRetry} onClick={choices.retry}>{t('Thử lại')}</button>
+          {filter!=='Địa điểm' && <button type="button" className="tm-inline-action" disabled={!choices.canRetry} onClick={()=>{
+            changeFilter({filter:'Địa điểm'});choices.retry();
           }}>{t('Chỉ xem địa điểm')}</button>}
         </div>
       </section>}
+      {!hidden && choicesBlocked && !preferencesFailed &&
+        <p className="tm-muted" role="status">{t('Đang tải tùy chọn của bạn…')}</p>}
+      {!hidden && !choicesBlocked && <>
       {suppressed>0 && !settling && <button className="tm-inline-action tm-muted-notice" type="button" onClick={()=>{setShowChoices(true);setExpanded(true)}}>
         {t('Đã ẩn theo lựa chọn của bạn')} · {suppressed} · {t('Điều chỉnh')}
       </button>}
@@ -627,6 +629,7 @@ export function ExplorePage() {
           void posts.more.run(undefined);
         }} />}
       </section>}
+      </>}
     </div>
   </section>;
 }
