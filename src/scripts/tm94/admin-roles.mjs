@@ -34,8 +34,6 @@ export async function verifyRoles({login,record,db,tab:operator,headers:opsHeade
   const {id}=await result.json();
   assert.equal((await (await send(admin,'/staff/changes',proposal)).json()).id,id);
   const cmd=(actor,action,expectedVersion)=>send(actor,'/cases/'+id+'/actions',{action,expectedVersion,operationId:op(),reason});
-  const profile=db.doc('adminStaff/beta2-demo-ux10');
-  await profile.update({roles:['access','review']});
   assert.equal((await cmd(admin,'approve',1)).status(),403);
   const review=await get(reviewer,'/staff/changes/'+id);
   assert.equal(review.status(),200);assert.equal((await review.json()).after.enabled,false);
@@ -60,32 +58,6 @@ export async function verifyRoles({login,record,db,tab:operator,headers:opsHeade
   assert.ok(!JSON.stringify(events).match(/credential|challenge|cookie|password|Bearer/i));
   await record({id:'AD-10',independentReview:true,lastAdminProtected:true,staleSessionRejected:true,
     stepUp:true,revoked:true,events:events.length,rolesSeparated:true});
-  const directory=admin.tab;
-  await directory.goto('/admin/access');
-  const person=directory.locator('.tm-admin-person').filter({hasText:'beta2-demo-ux6'});
-  await person.waitFor();await shot(directory,'access-1440');
-  await person.getByRole('button',{name:'Chỉnh sửa'}).click();
-  await directory.getByRole('checkbox',{name:'Phân tích'}).check();
-  await directory.getByLabel('Lý do').fill('Bổ sung phân tích theo kế hoạch thử');
-  await directory.getByRole('button',{name:'Gửi duyệt'}).click();
-  await directory.locator('.tm-admin-change').waitFor();
-  const next=new URL(directory.url()).pathname;
-  assert.match(next,/^\/admin\/cases\/PQ-/);
-  assert.equal(await directory.getByRole('button',{name:'Phê duyệt',exact:true}).count(),0);
-  const page=reviewer.tab;
-  await page.goto(next);
-  await page.getByRole('button',{name:'Trả lại',exact:true}).click();
-  await page.getByLabel('Lý do').fill('Cần bổ sung căn cứ theo vùng');
-  await page.getByRole('button',{name:'Xác nhận · Trả lại'}).click();
-  await page.getByText('Đã ghi nhận · Trả lại',{exact:true}).waitFor();
-  await shot(page,'returned');
-  assert.deepEqual((await db.doc('adminStaff/beta2-demo-ux6').get()).get('roles'),['places']);
-  await directory.goto('/admin/audit');
-  await directory.getByLabel('Mã vụ việc').fill(next.split('/').at(-1));
-  await directory.getByRole('button',{name:'Tra cứu'}).click();
-  await directory.locator('article').filter({hasText:'return'}).first().waitFor();
-  await shot(directory,'audit');
-  await record({id:'AD-10',ui:{submit:true,returned:true,roleUnchanged:true,audit:true}});
   // Restore via a second, independently approved proposal. A stale session must stay unusable.
   const original=(await review.json()).before;
   const restore={target:original.id,operationId:op(),expectedVersion:2,roles:original.roles,
@@ -106,5 +78,79 @@ export async function verifyRoles({login,record,db,tab:operator,headers:opsHeade
   await operator.goto('/admin');await verify(operator,'Dùng khóa truy cập');
   assert.equal((await operator.request.get(path+'/cases',{headers:opsHeaders})).status(),200);
   await record({id:'AD-10',restored:true,version:3,staleWrite:409,oldSession:403,reauth:200});
+  // Exercise the access workflow itself. No direct staff role mutations in fixtures.
+  const ops={tab:operator,headers:opsHeaders};
+  const propose=async (from,target,roles,expectedVersion)=>{
+    const response=await send(from,'/staff/changes',{target,roles,expectedVersion,operationId:op(),
+      enabled:true,regions:['VN'],reason:'Kiểm tra phê duyệt độc lập theo phạm vi'});
+    assert.equal(response.status(),200);
+    return (await response.json()).id;
+  };
+  const decide=async (ticket,action,expectedVersion,status=200,actor=reviewer)=>{
+    const response=await send(actor,'/cases/'+ticket+'/actions',{action,expectedVersion,operationId:op(),reason});
+    assert.equal(response.status(),status,action);
+    return response.json();
+  };
+  // Both proposals can be approved but only one may update the same staff version.
+  const accessGrant=await propose(admin,original.id,['operations','access'],3);
+  const parallel=await propose(admin,original.id,['operations','analysis'],3);
+  for(const ticket of [accessGrant,parallel])await decide(ticket,'approve',1);
+  await decide(accessGrant,'apply',2);
+  assert.equal((await decide(parallel,'apply',2,409)).code,'staff-version-changed');
+  const blocked=await (await get(reviewer,'/cases/'+parallel)).json();
+  assert.equal(blocked.state,'remediation');assert.equal(blocked.version,3);
+  assert.ok(blocked.actions.includes('return'));
+  assert.equal(blocked.history[0].action,'remediation');
+  await decide(parallel,'return',3);
+  await decide(parallel,'close',4,200,admin);
+  const logged=await (await send(admin,'/audit/search',{case:parallel})).json();
+  assert.ok(logged.items.some(row=>row.action==='apply' && row.outcome==='conflict'));
+  assert.ok(logged.items.some(row=>row.action==='return' && row.outcome==='allowed'));
+  assert.equal((await get(ops,'/staff')).status(),403);
+  await operator.goto('/admin');await verify(operator,'Dùng khóa truy cập');
+  const opsSession=await (await get(ops,'/session')).json();
+  assert.deepEqual(opsSession.staff.roles,['operations','access']);
+  assert.equal(opsSession.staff.version,4);
+  // A second manager proposes a new reviewer for BC-18. The target cannot grant it to itself.
+  const reviewGrant=await propose(ops,'beta2-demo-ux10',['access','review'],1);
+  await decide(reviewGrant,'approve',1);
+  await decide(reviewGrant,'apply',2);
+  assert.equal((await get(admin,'/staff')).status(),403);
+  await admin.tab.goto('/admin');await verify(admin.tab,'Dùng khóa truy cập');
+  assert.deepEqual((await (await get(admin,'/session')).json()).staff.roles,['access','review']);
+  const revertOps=await propose(admin,original.id,original.roles,4);
+  await decide(revertOps,'approve',1);
+  await decide(revertOps,'apply',2);
+  assert.equal((await get(ops,'/staff')).status(),403);
+  assert.deepEqual((await db.doc('adminStaff/'+original.id).get()).get('roles'),original.roles);
+  await record({id:'AD-10',approvedConflict:409,recovery:['remediation','returned','closed'],
+    winnerPreserved:true,conflictAudit:true,reviewGrantedByPeer:true,temporaryAccessRemoved:true});
+  const directory=admin.tab;
+  await directory.goto('/admin/access');
+  const person=directory.locator('.tm-admin-person').filter({hasText:'beta2-demo-ux6'});
+  await person.waitFor();await shot(directory,'access-1440');
+  await person.getByRole('button',{name:'Chỉnh sửa'}).click();
+  await directory.getByRole('checkbox',{name:'Phân tích'}).check();
+  await directory.getByLabel('Lý do').fill('Bổ sung phân tích theo kế hoạch thử');
+  await directory.getByRole('button',{name:'Gửi duyệt'}).click();
+  await directory.locator('.tm-admin-change').waitFor();
+  const next=new URL(directory.url()).pathname;
+  assert.match(next,/^\/admin\/cases\/PQ-/);
+  assert.equal(await directory.getByRole('button',{name:'Phê duyệt',exact:true}).count(),0);
+  await decide(next.split('/').at(-1),'approve',1,403,admin);
+  const page=reviewer.tab;
+  await page.goto(next);
+  await page.getByRole('button',{name:'Trả lại',exact:true}).click();
+  await page.getByLabel('Lý do').fill('Cần bổ sung căn cứ theo vùng');
+  await page.getByRole('button',{name:'Xác nhận · Trả lại'}).click();
+  await page.getByText('Đã ghi nhận · Trả lại',{exact:true}).waitFor();
+  await shot(page,'returned');
+  assert.deepEqual((await db.doc('adminStaff/beta2-demo-ux6').get()).get('roles'),['places']);
+  await directory.goto('/admin/audit');
+  await directory.getByLabel('Mã vụ việc').fill(next.split('/').at(-1));
+  await directory.getByRole('button',{name:'Tra cứu'}).click();
+  await directory.locator('article').filter({hasText:'return'}).first().waitFor();
+  await shot(directory,'audit');
+  await record({id:'AD-10',multiRoleSelfApproval:403,ui:{submit:true,returned:true,roleUnchanged:true,audit:true}});
   return {admin,reviewer};
 }

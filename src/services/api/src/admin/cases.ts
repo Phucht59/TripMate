@@ -242,7 +242,7 @@ export function registerCases({app,db,member}:ApiScope){
         }
         catch(error){
           if(error instanceof ApiError){
-            if((moderation || item.kind==='pin' || item.kind==='content' || item.kind==='ranking' || item.kind==='user') && item.state==='approved' && error.status===409){
+            if((moderation || item.kind==='pin' || item.kind==='content' || item.kind==='ranking' || item.kind==='user' || item.kind==='access') && item.state==='approved' && error.status===409){
               tx.update(ref,{state:'remediation',version,updatedAt:now});
               tx.create(ref.collection('history').doc(String(version)),{version,at:now,action:'remediation'});
             }
