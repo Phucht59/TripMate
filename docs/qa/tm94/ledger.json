@@ -2686,7 +2686,7 @@
   "data": "Thông báo, nhắc việc cá nhân",
   "roles": "Chủ tài khoản",
   "status": "PASS",
-  "observed": "32 mục, trang đầu 20, đủ sáu loại. Mở đích từng nhóm, lịch trong ngày đứng trước. Hai tab thấy số chưa đọc 32 → 31, gửi lặp chỉ một thay đổi.",
+  "observed": "33 mục, trang đầu 20, đủ sáu loại. Mở đích từng nhóm, lịch sớm trong ngày đứng trước. Hai tab thấy số chưa đọc 33 → 32, gửi lặp chỉ một thay đổi.",
   "repro": "Tạo đủ sáu nhóm sự kiện ở staging, lọc, phân trang, đọc và mở đích. Số chưa đọc chính xác qua hai tab. Lịch đổi sát giờ được ưu tiên, không phát lại sau retry.",
   "cause": "Thứ tự thời gian không phân biệt thay đổi sát lịch.",
   "changes": [
@@ -2700,7 +2700,7 @@
     "account/alerts-due.png"
   ],
   "risk": "Ưu tiên trong tập đã tải, không quét toàn bộ lịch sử.",
-  "commit": "1b88570b"
+  "commit": "3045ca3a"
 },{
   "id": "TM-086",
   "name": "Thông báo trống",
@@ -2716,7 +2716,7 @@
   "data": "Thông báo, nhắc việc cá nhân",
   "roles": "Chủ tài khoản",
   "status": "PASS",
-  "observed": "Đang chờ, lỗi 503, đã đọc hết và lọc trống có nội dung riêng. Thử lại từ lỗi thành công.",
+  "observed": "Đang chờ, lỗi 503, đã đọc hết, lọc trống và từng thiết bị tắt thông báo có nội dung riêng. Thử lại từ lỗi thành công. Không báo đã đọc hết khi thiết bị chỉ tạm tắt hội thoại.",
   "repro": "Đối chiếu hết chưa đọc, lọc trống, đang tải và lỗi tải. Mỗi trường hợp có lời dẫn đúng, không báo đã đọc hết khi máy chủ lỗi.",
   "cause": "Cần tránh hiểu nhầm danh sách chưa có phản hồi là đã đọc.",
   "changes": [
@@ -2729,10 +2729,11 @@
     "account/alerts-loading.png",
     "account/alerts-failed.png",
     "account/alerts-read.png",
-    "account/alerts-filter-empty.png"
+    "account/alerts-filter-empty.png",
+    "account/alerts-muted.png"
   ],
   "risk": "Đã thử trên Edge với tài khoản giả lập.",
-  "commit": "1b88570b"
+  "commit": "3045ca3a"
 },{
   "id": "TM-087",
   "name": "Nhắc việc",

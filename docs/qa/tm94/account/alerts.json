@@ -1,7 +1,7 @@
 {
   "suite": "alerts",
-  "base": "e1bc431a943a2a7a9a746149c0cbdffde0e25673",
-  "date": "2026-12-26T17:44:59.935Z",
+  "base": "2119cffcf21fc19884c14e1a2bcdaa96aa4d4b8f",
+  "date": "2026-12-26T17:56:20.507Z",
   "engine": "159.0.4402.78",
   "observations": [
     {
@@ -16,7 +16,7 @@
     },
     {
       "id": "TM-085",
-      "unique": 32,
+      "unique": 33,
       "initialPage": 20,
       "grouped": true,
       "scheduleFirst": true,
@@ -25,8 +25,8 @@
     {
       "id": "TM-085",
       "twoTabs": true,
-      "unreadBefore": 32,
-      "unreadAfter": 31
+      "unreadBefore": 33,
+      "unreadAfter": 32
     },
     {
       "id": "TM-085",
@@ -65,12 +65,18 @@
       "opened": true
     },
     {
+      "id": "TM-085",
+      "imminentBeforeRecent": true,
+      "redactedAfterRevocation": 3
+    },
+    {
       "id": "TM-086",
       "states": [
         "loading",
         "503",
         "all read",
-        "filter empty"
+        "filter empty",
+        "muted unread"
       ],
       "noFalseRead": true
     }
