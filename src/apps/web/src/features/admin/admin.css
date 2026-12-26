@@ -42,7 +42,7 @@
 .tm-admin-work section header button {width:44px}
 .tm-admin-work h2,.tm-admin-detail h2 {font-size:1.25rem;font-weight:650;letter-spacing:-.02em}
 .tm-admin-filters {display:flex;gap:8px;flex-wrap:wrap}
-.tm-admin-filters form,.tm-admin-filters select,.tm-admin-command :is(input,textarea) {
+.tm-admin-filters form,.tm-admin-filters select,.tm-admin-command :is(input:not([type=checkbox]),textarea) {
   display:flex;align-items:center;gap:8px;padding:8px 12px;color:inherit;
   min-height:44px;min-width:0;border-radius:12px;background:var(--tm-mist);border:1px solid var(--border)
 }
@@ -96,3 +96,16 @@
 @media(prefers-reduced-motion:no-preference){
   .tm-admin-rows a,.tm-admin-work button,.tm-admin-actions button {transition:background-color .15s ease-out,color .15s ease-out}
 }
+
+.tm-admin-staff-links {display:grid;padding:12px;margin-top:12px;border-top:1px solid var(--border)}
+.tm-admin-staff-links a {justify-content:start;color:var(--tm-accent-ink)}
+.tm-admin-person {width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border-block-end:1px solid var(--border);padding:0 0 12px}
+.tm-admin-person button {flex-shrink:0}
+.tm-admin-person div,.tm-admin-detail article {overflow-wrap:anywhere;min-width:0;max-width:100%}
+.tm-admin-command fieldset {min-width:0;border:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+.tm-admin-command .tm-check {min-height:44px;display:flex;gap:10px;align-items:center}
+.tm-admin-command .tm-check input {width:20px;height:20px;accent-color:var(--tm-accent)}
+.tm-admin-command legend {font-weight:600}
+.tm-admin-change {display:grid;gap:8px;padding:18px;border-radius:14px;background:var(--tm-mist)}
+.tm-admin-change h3 {font-size:.9rem;color:var(--secondary);font-weight:550}
+@media(max-width:1023px){.tm-admin-staff-links {display:flex;flex-wrap:wrap;gap:12px;padding-block:0;margin-top:0}}

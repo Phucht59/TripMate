@@ -1,3 +1,5 @@
+import {AccessDiff,Audit,Directory} from './AccessPanel';
+import {confirmAccess} from './passkey';
 import {useRef,useState} from 'react';
 import {Link,useMatch,useSearchParams} from 'react-router-dom';
 import {ChevronLeft,ChevronRight,RotateCw,Search} from 'lucide-react';
@@ -33,8 +35,11 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
   const {en,label,time}=useLabels();
   const [params,setParams]=useSearchParams();
   const id=useMatch('/admin/cases/:id')?.params.id;
+  const staffPage=useMatch('/admin/access');
+  const auditPage=useMatch('/admin/audit');
+  const manage=session.staff.roles.includes('access') && session.staff.regions.includes('VN');
   const filter=params.toString();
-  const page=useResource<CasePage>(id?null:'/v1/admin/cases?'+filter);
+  const page=useResource<CasePage>(id || staffPage || auditPage?null:'/v1/admin/cases?'+filter);
   const data=page.data;
   const period=params.get('period')||'all';
   const change=(key:string,value:string)=>{
@@ -44,6 +49,9 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
     else next.delete(key);
     setParams(next);
   };
+  if(staffPage && manage)return <Directory session={session} refresh={refresh}/>;
+  if(auditPage && manage)return <Audit session={session} refresh={refresh}/>;
+  if(staffPage || auditPage)return <p role="alert">{en?'Access denied':'Bạn không có quyền truy cập.'}</p>;
   if(id)return <Detail key={id} id={id} session={session} refresh={refresh} back={'/admin'+(filter?'?'+filter:'')}/>;
   const filters:[string,string,string[]][]=[
     ['kind',en?'Category':'Phân hệ',caseKind.options.filter(k=>session.modules.includes(areas[k]))],
@@ -64,6 +72,10 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
         onClick={()=>change('mine',params.has('mine')?'':'1')}>
         {en?'Assigned to me':'Việc của tôi'}
       </button>
+      {manage && <nav className="tm-admin-staff-links">
+        <Link to="/admin/access">{en?'Staff access':'Phân quyền nhân viên'}</Link>
+        <Link to="/admin/audit">{en?'Audit log':'Nhật ký quản trị'}</Link>
+      </nav>}
     </aside>
     <section>
       <header>
@@ -122,12 +134,16 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
   const path='/v1/admin/cases/'+encodeURIComponent(id);
   const query=useResource<CaseDetail>(path);
   const row=query.data;
+  const [reviewed,allowReview]=useState(0);
   const [choice,choose]=useState<CaseCommand['action']>();
   const [confirmed,setConfirmed]=useState('');
   const attempt=useRef<{input:string;operationId:string}|undefined>(undefined);
   const mutation=useMutation(async(command:Omit<CaseCommand,'operationId'>)=>{
     const input=JSON.stringify(command);
     if(input!==attempt.current?.input)attempt.current={input,operationId:operationKey()};
+    if(['approve','return','restore','apply'].includes(command.action) && session.confirmUntil<=Date.now()){
+      await confirmAccess();refresh();
+    }
     await api(path+'/actions',{method:'POST',body:{...command,operationId:attempt.current.operationId}});
     setConfirmed(label(command.action));choose(undefined);query.refresh();
   },row);
@@ -141,7 +157,8 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
       <p>{label(row.state)} · {row.assignee??label('unassigned')} · {en?'Due':'Hạn'} {time(row.dueAt)} GMT+7</p>
       {confirmed && <p role="status">{en?'Recorded':'Đã ghi nhận'} · {confirmed}</p>}
       {!!row.evidence.length && <p>{en?'Evidence':'Bằng chứng'} · {row.evidence.join(', ')}</p>}
-      {!!row.actions.length && <div className="tm-admin-actions">
+      {row.kind==='access' && <AccessDiff id={id} version={row.version} ready={allowReview}/>}
+      {(row.kind!=='access' || reviewed===row.version) && !!row.actions.length && <div className="tm-admin-actions">
         {row.actions.map(action=><button key={action} type="button" disabled={mutation.pending} aria-pressed={choice===action}
           onClick={()=>{setConfirmed('');choose(action)}}>{label(action)}</button>)}
       </div>}

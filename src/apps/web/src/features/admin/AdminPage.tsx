@@ -3,9 +3,8 @@ import {Queue} from './Queue';
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Fingerprint,LockKeyhole,LogOut} from 'lucide-react';
-import {startAuthentication,startRegistration} from '@simplewebauthn/browser';
-import type {PublicKeyCredentialCreationOptionsJSON,PublicKeyCredentialRequestOptionsJSON} from '@simplewebauthn/browser';
-import {passkeyRequest,staffSession} from '@tripmate/api-contract/admin';
+import {confirmAccess} from './passkey';
+import {staffSession} from '@tripmate/api-contract/admin';
 import {api,TripMateError,useMutation,useResource} from '@/lib/api';
 import {useLanguage} from '@/lib/language';
 import {prepareWorkspaceStyle} from '@/lib/workspaceStyle';
@@ -14,14 +13,6 @@ import './admin.css';
 
 async function status(path:string,signal:AbortSignal){
   return staffSession.parse(await api(path,{signal}));
-}
-
-export async function confirmAccess(){
-  const request=passkeyRequest.parse(await api('/v1/admin/session/start',{method:'POST'}));
-  const credential=request.kind==='enroll'
-    ?await startRegistration({optionsJSON:request.options as unknown as PublicKeyCredentialCreationOptionsJSON})
-    :await startAuthentication({optionsJSON:request.options as unknown as PublicKeyCredentialRequestOptionsJSON});
-  return api('/v1/admin/session/finish',{method:'POST',body:{credential}});
 }
 
 export function AdminPage(){

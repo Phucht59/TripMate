@@ -1,3 +1,4 @@
+import {verifyRoles} from './admin-roles.mjs';
 import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {provision} from './provision.mjs';
@@ -89,6 +90,7 @@ export async function run({p,login,shot,record,wait}){
     assert.equal(saved.state,'assigned');assert.equal(saved.version,7);
     assert.deepEqual(saved.evidence,['TM-076']);
     await record({id:'AD-08',scenario:'VH-03',conflict:409,replay:true,reopened:true,version:saved.version});
+    await verifyRoles({login,record,db,tab,headers:ops.headers,verify,shot});
   }catch(e){
     await shot(tab,'failure');await record({id:'AD-10',failure:String(e).slice(0,240)});throw e;
   }

@@ -25,6 +25,7 @@ export type Action=CaseCommand['action'];
 export function transitions(staff:StaffIdentity,row:WorkItem):Partial<Record<Action,CaseRow['state']>>{
   if(!inScope(staff,row))return {};
   const reviewer=staff.roles.includes('review') && row.proposer!==staff.id &&
+    (row.kind!=='access' || (staff.regions.includes('VN') && row.target!==staff.id)) &&
     row.originalReviewer!==staff.id && row.assignee!==staff.id && row.openedBy!==staff.id;
   const operator=staff.roles.includes('operations') || (row.kind==='access' && staff.roles.includes('access'));
   const owner=staff.id===row.assignee && eligible(staff,row);
@@ -33,8 +34,10 @@ export function transitions(staff:StaffIdentity,row:WorkItem):Partial<Record<Act
     case 'received':return operator || eligible(staff,row)?{triage:'triaged'}:{};
     case 'triaged':return canClaim?{assign:'assigned'}:{};
     case 'assigned':return {...(owner && {investigate:'investigating' as const}),...(operator && {assign:'assigned' as const})};
-    case 'investigating':
     case 'returned':
+      if(row.kind==='access')return owner?{close:'closed'}:{};
+      return owner?{propose:'proposed'}:{};
+    case 'investigating':
       if(!owner)return {};
       if(row.kind==='incident')return {verify:'verified'};
       return {propose:'proposed'};

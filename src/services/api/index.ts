@@ -1,3 +1,4 @@
+import {registerPermissions} from './src/admin/permissions.ts';
 import {registerCases} from './src/admin/cases.ts';
 import {registerStaff} from './src/admin/access.ts';
 import { routePath } from 'hono/route';
@@ -314,6 +315,7 @@ export function createAuthority({
   registerHostedDiscovery(scope);
   registerStaff(scope);
   registerCases(scope);
+  registerPermissions(scope);
   registerAccounts(scope);
   const postReader = verifyIdToken(admin, 'postReader');
   registerCommunity({ ...scope, browsePost: (c, next) =>

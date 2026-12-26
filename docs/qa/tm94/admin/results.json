@@ -1,7 +1,7 @@
 {
   "suite": "admin",
-  "base": "03ab2af2c17f66dfec45b3fa39c5c4310c980ecb",
-  "date": "2026-12-26T14:22:54.770Z",
+  "base": "3fb4227ca0e926e41bc74886755e430b9f3ecb10",
+  "date": "2026-12-26T14:27:24.949Z",
   "engine": "159.0.4402.78",
   "observations": [
     {
@@ -32,6 +32,25 @@
       "replay": true,
       "reopened": true,
       "version": 7
+    },
+    {
+      "id": "AD-10",
+      "independentReview": true,
+      "lastAdminProtected": true,
+      "staleSessionRejected": true,
+      "stepUp": true,
+      "revoked": true,
+      "events": 5,
+      "rolesSeparated": true
+    },
+    {
+      "id": "AD-10",
+      "ui": {
+        "submit": true,
+        "returned": true,
+        "roleUnchanged": true,
+        "audit": true
+      }
     }
   ]
 }

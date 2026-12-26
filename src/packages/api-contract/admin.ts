@@ -56,3 +56,24 @@ export const caseDetail=caseRow.extend({
 });
 export type CasePage=z.infer<typeof casePage>;
 export type CaseDetail=z.infer<typeof caseDetail>;
+
+export const staffChange=z.object({
+  operationId,expectedVersion:caseVersion,reason,
+  target:entityId,enabled:z.boolean(),roles:staffIdentity.shape.roles,regions:staffIdentity.shape.regions,
+}).strict().refine(input=>new Set(input.roles).size===input.roles.length &&
+  new Set(input.regions).size===input.regions.length &&
+  (!input.regions.includes('VN') || input.regions.length===1) &&
+  (!input.roles.includes('access') || input.regions.includes('VN')));
+export const reviewAccess=z.object({before:staffIdentity,after:staffIdentity,reason});
+export const staffList=z.object({items:z.array(staffIdentity),next:entityId.nullable()});
+export const logSearch=z.object({
+  case:caseId.optional(),actor:entityId.optional(),action:z.string().regex(/^[a-z-]{2,40}$/).optional(),
+  from:z.number().int().nonnegative().optional(),until:z.number().int().nonnegative().optional(),
+  cursor:entityId.optional(),
+}).strict();
+export const logEvent=z.object({
+  correlationId:z.string(),actor:entityId,roles:z.array(staffRole),at:z.number().int(),action:z.string(),
+  target:entityId,reason:z.string(),outcome:z.enum(['allowed','denied','conflict']),
+  before:z.string().optional(),after:z.string().optional(),version:caseVersion.optional(),
+});
+export const logPage=z.object({items:z.array(logEvent),next:entityId.nullable()});

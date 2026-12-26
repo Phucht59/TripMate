@@ -1,3 +1,4 @@
+import {applyAccess} from './permissions.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {Firestore,Transaction,Query} from 'firebase-admin/firestore';
 import {bearer} from '@tripmate/api-contract';
@@ -125,7 +126,14 @@ export function registerCases({app,db,member}:ApiScope){
         if(input.action==='propose')next.proposer=staff.id;
       }
       if(input.action==='approve')next.decisionBy=staff.id;
-      if(input.action==='apply')return deny(new ApiError(422,'case-effect-unavailable'));
+      if(input.action==='apply'){
+        if(item.kind!=='access')return deny(new ApiError(422,'case-effect-unavailable'));
+        try{await applyAccess(store,tx,staff,item)}
+        catch(error){
+          if(error instanceof ApiError)return deny(error);
+          throw error;
+        }
+      }
       tx.set(ref,next);
       tx.create(ref.collection('history').doc(String(version)),{version,at:now,action:input.action});
       const row=caseRow.parse(next);
