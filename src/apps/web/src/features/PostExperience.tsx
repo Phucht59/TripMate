@@ -4,7 +4,7 @@ import {useTranslate} from '@/lib/language';
 
 export type Experience=z.infer<typeof postExperience>;
 export const labelFor={
-  tip:'Mẹo du lịch',caution:'Lưu ý khi ghé',review:'Đánh giá địa điểm',
+  tip:'Mẹo du lịch',caution:'Lưu ý khi ghé',review:'Kể trải nghiệm',
 };
 export function ExperienceFields({value,change}:{value:Experience;change:(value:Experience)=>void}){
   const t=useTranslate();

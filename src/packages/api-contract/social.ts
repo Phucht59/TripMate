@@ -125,7 +125,9 @@ export const postBody = z.object({
   placeIds: z.array(entityId).max(8),
   mediaIds: z.array(entityId).max(5), photoDescriptions,
   guideId: entityId.nullable(),
+  guideVersion:z.number().int().positive().optional(),
 }).strict().refine(post => (
+  (post.guideVersion===undefined || post.kind==='trip') &&
   (!post.sequence || (post.kind!=='trip' && !post.purpose && post.sequence.stops.length===post.placeIds.length &&
     post.sequence.stops.every((stop,i)=>stop.placeId===post.placeIds[i]))) &&
   (!post.experience || (post.kind!=='trip' && post.body.length>0 &&

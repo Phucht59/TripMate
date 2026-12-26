@@ -74,7 +74,7 @@ async function late(p,row){
   await p.unroute('**/v1/community',intercept);
   row.late={writes,kept:await body(p).isVisible() && await body(p).inputValue()==='Ghi chú tiếp theo cho ngày mai.'};
   assert.deepEqual(row.late,{writes:1,kept:true});
-  await p.keyboard.press('Escape');await btn(p,'Hủy bỏ').click();
+  await p.keyboard.press('Escape');await btn(p,'Bỏ bản nháp').click();
   await dialog(p).waitFor({state:'hidden'});
 }
 async function revoke(owner,browser,baseURL,row,out,f){
@@ -243,7 +243,7 @@ async function motion(p,row,out){
       assert.deepEqual(order,['da-lat.webp','hoi-an-evening.webp','bai-sao.webp','dai-noi.webp','ha-long.webp']);
       row.reorder.five=true;
     }
-    await p.keyboard.press('Escape');await btn(d,'Hủy bỏ').click();
+    await p.keyboard.press('Escape');await btn(d,'Bỏ bản nháp').click();
     await d.waitFor({state:'hidden'});
     const result={width,reduced,open,exit,photo,footer,restored};
     row.motion.push(result);
@@ -426,7 +426,7 @@ async function race(p,row,out){
   row.staleSaveBlocked=true;
   await other.screenshot({path:out+row.engine+'-conflict.png'});
   await other.keyboard.press('Escape');
-  await btn(other,'Hủy bỏ').click();
+  await btn(other,'Bỏ bản nháp').click();
   await dialog(other).waitFor({state:'hidden'});
   await other.waitForTimeout(300);await other.close();
   await navigate(p);

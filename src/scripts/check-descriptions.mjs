@@ -102,7 +102,7 @@ try{
   assert.deepEqual(attempts[0].photoDescriptions,[labels[0],labels[2]]);
   assert.deepEqual(attempts[0].mediaIds,['slot-0','slot-1']);
   assert.equal(tickets.length,2);
- }else{await btn('Bỏ ảnh 2').click();await shot('editor');await btn('Đóng').click();await btn('Hủy bỏ').click();await p.locator('dialog').waitFor({state:'hidden'})}
+ }else{await btn('Bỏ ảnh 2').click();await shot('editor');await btn('Đóng').click();await btn('Bỏ bản nháp').click();await p.locator('dialog').waitFor({state:'hidden'})}
  post.photoDescriptions=[labels[0],'',labels[2]];
  await p.setViewportSize({width:390,height:844});await start();
  const images=p.locator('.tm-photo-story img');

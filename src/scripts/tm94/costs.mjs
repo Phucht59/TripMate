@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import {call} from '../m6-pilot.mjs';
+import {check} from '../m7-costs.mjs';
+const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+export async function run({p,login,shot,record,wait,f}){
+ const btn=name=>p.getByRole('button',{name,exact:true}).last();
+ const dialog=p.locator('dialog.tm-dialog-composer[open]');
+ const input=name=>dialog.locator('[name=cost-'+name+']');
+ const field=dialog.getByRole('textbox',{name:'Nội dung'});
+ const type=dialog.locator('.tm-post-purpose select');
+ const share=dialog.locator('input[name=shareEstimate]');
+ const preview=btn('Xem trước'),send=btn('Đăng bài');
+ const body='Chuyến đi bộ dọc hồ, phần ước tính gồm cả vé và nước uống.';
+ try{
+ await p.setViewportSize({width:390,height:844});
+ await p.goto('/community?create=post');await field.fill(body);
+ await type.selectOption('question');await share.check();
+ await dialog.locator('[name=costScope]').selectOption('person');
+ const invalid=[];
+ for(const [name,value] of [['min',''],['min','-100'],['min','10.00'],['min','1,2'],['max','-100'],['people','0'],['days','0']]){
+  const x=input(name);await x.fill(value);await x.press('Tab');
+  assert.equal(await x.inputValue(),value);
+  assert.equal(await x.getAttribute('aria-invalid'),'true');
+  assert.ok(await x.getAttribute('aria-describedby'));
+  assert.ok(await preview.isDisabled()&&await send.isDisabled());
+  invalid.push([name,value]);
+ }
+ await shot(p,'errors');
+ for(const [name,value] of Object.entries({min:'500000',max:'100.000',people:'3',days:'2'}))await input(name).fill(value);
+ assert.equal(await input('min').inputValue(),'500.000');
+ assert.ok(await preview.isDisabled()&&await send.isDisabled());
+ const swap=btn('Đổi chỗ hai số');
+ await swap.scrollIntoViewIfNeeded();await wait(200);await shot(p,'swap');await swap.click();
+ const values=()=>dialog.locator('.tm-estimate-grid :is(select,input)').evaluateAll(xs=>xs.map(x=>x.value));
+ const original=['person','VND','100.000','500.000','3','2'];
+ assert.deepEqual(await values(),original);
+ await btn('Lịch trình').click();await dialog.getByText(/Lịch trình tạm ẩn/).waitFor();
+ assert.equal(await share.count(),0);
+ await btn('Lịch trình').click();
+ assert.deepEqual(await values(),original);assert.equal(await type.inputValue(),'question');assert.equal(await field.inputValue(),body);
+ await input('max').fill('100000');assert.ok(await preview.isEnabled()&&await send.isEnabled());
+ await input('max').fill('500.000');await preview.click();await dialog.locator('.tm-draft-preview .tm-post-estimate').waitFor();
+ await shot(p,'preview');
+ const posted=p.waitForResponse(r=>r.url().endsWith('/v1/community')&&r.request().method()==='POST');
+ await send.click();const res=await posted;assert.equal(res.status(),200);
+ const path='/v1/posts/'+(await res.json()).id;
+ const payload=res.request().postDataJSON();
+ const owner={tab:p,headers:{authorization:res.request().headers().authorization}};
+ const other=await login(1);
+ const estimate={min:100000,max:500000,currency:'VND',scope:'person',days:2,people:3};
+ assert.deepEqual(payload.estimate,estimate);
+ const item=await call(other,path);
+ assert.deepEqual(item.estimate,estimate);
+ for(const k of ['expenses','balances','payerUid','splitWith','debt','tripId'])assert.equal(item[k],undefined);
+ assert.ok(!JSON.stringify(item).includes('Đặt chỗ nghỉ chung'));
+ await call(owner,'/v1/community',{...payload,operationId:key(),estimate:{...estimate,min:500000,max:100000}},'POST',422);
+ const equal=await call(owner,'/v1/community',{...payload,operationId:key(),estimate:{...estimate,min:500000}});
+ const receipt=await call(other,'/v1/posts/'+equal.id);
+ assert.equal(receipt.estimate.min,receipt.estimate.max);
+ await record({id:'TM-023/024/025',invalid,swapped:original,reader:item.estimate,reverseStatus:422,equal:receipt.estimate.min});
+ await p.setViewportSize({width:1440,height:900});
+ await p.goto('/community?create=post');await field.fill(body);
+ await btn('Lịch trình').click();
+ const guide=dialog.getByRole('combobox',{name:'Cẩm nang đã xuất bản'});
+ await guide.selectOption(f.guideId);await preview.click();
+ await dialog.locator('.tm-draft-preview').waitFor();
+ const trip={operationId:key(),kind:'trip',body,visibility:'followers',guideId:f.guideId,mediaIds:[],placeIds:[]};
+ await call(other,'/v1/community',trip,'POST',422);
+ await call(owner,'/v1/community',{...trip,guideVersion:99},'POST',422);
+ await call(owner,'/v1/guides/'+f.guideId,undefined,'DELETE');
+ const deny=p.waitForResponse(r=>r.url().endsWith('/v1/community')&&r.request().method()==='POST');
+ await send.click();const refused=await deny;assert.equal(refused.status(),422);
+ assert.equal(refused.request().postDataJSON().guideVersion,1);
+ await dialog.getByText(/Lịch trình đã thay đổi/).waitFor();
+ await shot(p,'withdrawn');
+ await btn('Chọn lịch trình').click();assert.equal(await field.inputValue(),body);
+ await p.keyboard.press('Escape');await btn('Bỏ bản nháp').click();
+ await dialog.waitFor({state:'hidden'});
+ await record({id:'TM-022',restored:original,type:'question',withdrawn:422,nonAuthor:422,versionChanged:422,draftKept:true});
+ const report={screens:[]};
+ await check({p,login,report,shot:async name=>{
+  const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+  report.screens.push({name,overflow});await shot(p,'m7-'+name);
+ }});
+ await record({id:'TM-023/024/025',...report});
+ }catch(e){await shot(p,'failure');throw e}
+}

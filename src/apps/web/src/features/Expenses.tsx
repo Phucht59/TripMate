@@ -7,7 +7,7 @@ import { useLanguage, useTranslate } from '@/lib/language';
 import { useLocation } from 'react-router-dom';
 import { usePageVisibility } from '@/lib/pageVisibility';
 import { createPortal } from 'react-dom';
-import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type ReactNode, type ChangeEvent } from 'react';
+import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDownLeft, ArrowUpRight, ArrowRight, CheckCircle2, Wallet, LockKeyhole, Users, BedDouble, Bus, Clock3, Coffee, Ellipsis, Plus, ShoppingBag, Ticket } from 'lucide-react';
 import type { z } from 'zod';
 import {CategoryLimits} from './CategoryLimits';
@@ -30,7 +30,7 @@ type Expense = z.infer<typeof expense>;
 import {money} from './expenseMoney';
 export {money} from './expenseMoney';
 const categoryIcons = [Bus, BedDouble, Coffee, Ticket, ShoppingBag, Ellipsis];
-const vndDigits = { vi: new Intl.NumberFormat('vi-VN'), en: new Intl.NumberFormat('en-US') };
+import {MoneyInput} from './MoneyInput';
 
 function amountProblem(t: ReturnType<typeof useTranslate>, amount: number, currency: string, budget = false) {
   if (!currencyCode.safeParse(currency).success) return t("Kiểm tra mã tiền tệ, ví dụ VND hoặc USD.");
@@ -44,53 +44,17 @@ function amountProblem(t: ReturnType<typeof useTranslate>, amount: number, curre
 
 function ExpenseAmount({ amount, currency, locked, onChange, budget = false }: { budget?: boolean; locked: boolean; amount: string; currency: string; onChange: (value: string) => void }) {
   const t = useTranslate();
-  const language = useLanguage(state => state.language);
-  const separator = language === 'vi' ? '.' : ',';
-  const input = useRef<HTMLInputElement>(null);
-  const caret = useRef<number | null>(null);
-  const vnd = currency === 'VND';
-  useLayoutEffect(() => {
-    const field = input.current;
-    if (!vnd || !field || caret.current === null) return;
-    let remaining = caret.current;
-    let position = 0;
-    while (position < field.value.length && remaining > 0) {
-      if (field.value[position] !== separator) remaining--;
-      position++;
-    }
-    field.setSelectionRange(position, position);
-    caret.current = null;
-  });
-  function edit(event: ChangeEvent<HTMLInputElement>) {
-    const field = event.currentTarget;
-    if (!vnd) { onChange(field.value); return; }
-    // A decimal separator must not silently turn 12,5 into 125 đồng.
-    caret.current = field.value.slice(0, field.selectionStart ?? field.value.length).replace(/\D/g, '').length;
-    const cleaned = field.value.replaceAll(separator, '').replace(/\s/g, '');
-    const inputEvent = event.nativeEvent as InputEvent;
-    // Only the separators already formatted by this field may move as the user edits digits.
-    const formattedEdit = /^\d+$/.test(amount) && (inputEvent.inputType?.startsWith('delete') ||
-      (inputEvent.inputType === 'insertText' && /^\d+$/.test(inputEvent.data ?? '')));
-    const grouped = language === 'vi' ? /^\d{1,3}(?:\.\d{3})+$/ : /^\d{1,3}(?:,\d{3})+$/;
-    const malformed = /[^0-9]/.test(cleaned) || (!formattedEdit && !grouped.test(field.value) &&
-      !/^(?:\d*|\d{1,3}(?:\s\d{3})+)$/.test(field.value));
-    onChange(malformed ? field.value : cleaned.replace(/^0+(?=\d)/, ''));
-  }
+  const vnd=currency==='VND';
   const validVnd = /^\d+$/.test(amount) && Number(amount) >= (budget ? 0 : 1) && Number(amount) <= 1_000_000_000;
   const [attempted,setAttempted] = useState(false);
   const help = t(budget ? "Nhập số nguyên từ 0 đến 1.000.000.000 đồng" : "Nhập số nguyên từ 1 đến 1.000.000.000 đồng");
   const invalid = vnd && !validVnd && (attempted || !!amount);
-  useLayoutEffect(()=>{
-    input.current?.setCustomValidity(validVnd ? '' : help);
-  },[help,validVnd,vnd]);
-  const displayed = vnd && /^\d+$/.test(amount) && Number(amount) <= 1_000_000_000 ? vndDigits[language].format(Number(amount)) : amount;
   return <label className="tm-expense-amount-field">{t("Số tiền")}
     <span className="tm-expense-amount-entry">
-      {vnd ? <input disabled={locked} ref={input} name="vnd-display" type="text" aria-label={t("Số tiền")} inputMode="numeric" value={displayed}
-        onChange={edit} onInvalid={()=>setAttempted(true)} title={help}
-        aria-invalid={invalid || undefined} data-initial-focus required /> :
-        <input disabled={locked} name="amount" type="number" aria-label={t("Số tiền")} inputMode="decimal" min="0" max={1000000000}
-          step="any" value={amount} onChange={edit} data-initial-focus required />}
+      <MoneyInput amount={amount} currency={currency} onChange={onChange} nativeDecimal
+        disabled={locked} name={vnd?'vnd-display':'amount'} aria-label={t("Số tiền")}
+        onInvalid={()=>setAttempted(true)} title={vnd?help:undefined} error={vnd&&!validVnd?help:''}
+        aria-invalid={invalid || undefined} data-initial-focus required />
       <span aria-hidden="true" className="tm-expense-currency">{vnd ? '₫' : currency}</span>
       {vnd && <input type="hidden" name="amount" value={validVnd ? amount : ''} />}
     </span>

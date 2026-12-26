@@ -133,7 +133,7 @@ export async function measureInteractions({p,f,baseURL,record,log,wait,touch,but
     assert.equal(await images.nth(1).getAttribute('alt'),previous);
   });
   await escape();
-  await button('Hủy bỏ').click();
+  await button('Bỏ bản nháp').click();
   await visit('/trips/'+f.tripId+'/planner','.tm-plan-step');
   const manage=p.getByLabel('Quản lý chuyến đi',{exact:true}).first();
   const panel=locate('.tm-plan-toolbar details[open] .tm-action-menu-panel');

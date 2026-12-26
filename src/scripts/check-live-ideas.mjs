@@ -2973,7 +2973,7 @@ try{
      // The live chat listener keeps the page busy. Observe our API through
      // editor dismissal instead of waiting for unrelated sockets to close.
      await camera.keyboard.press('Escape');
-     await camera.locator('.tm-dialog-composer').getByRole('button',{name:'Hủy bỏ',exact:true}).click({timeout:5000});
+     await camera.locator('.tm-dialog-composer').getByRole('button',{name:'Bỏ bản nháp',exact:true}).click({timeout:5000});
      await camera.locator('.tm-dialog-composer').waitFor({state:'detached',timeout:4000});
      await camera.waitForURL('**/today');
      assert.deepEqual(writes,[]);

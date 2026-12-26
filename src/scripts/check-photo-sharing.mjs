@@ -586,7 +586,7 @@ export async function checkPhotoSharing(page,shot){
   await shot('resumed');
   await page.locator('.tm-composer-author summary').getByText(group.title).waitFor();
   await button('Đóng').click();
-  await button('Hủy bỏ').click();
+  await button('Bỏ bản nháp').click();
   await page.locator('dialog').waitFor({state:'hidden'});
   await page.setViewportSize({width:375,height:480});
   await button('Chia sẻ ảnh').click();

@@ -15,7 +15,8 @@ export async function check({p,shot,login,report}){
   await field('max').fill('350000');
   assert.equal(await p.locator('.tm-estimate-fields .tm-post-estimate').count(),1);
   await byName('costCurrency').selectOption('USD');
-  assert.equal(await field('min').inputValue(),'');
+  assert.equal(await field('min').inputValue(),'250000');
+  assert.equal(await field('max').inputValue(),'350000');
   await field('min').fill('10,555');await field('max').fill('15.50');
   assert(await btn('Xem trước').isDisabled());
   await field('min').fill('10,55');
@@ -68,7 +69,7 @@ export async function check({p,shot,login,report}){
   await call(owner,url,widen,'PATCH',422);
   await p.reload();await view.waitFor();await edit();
   await p.locator('.tm-edit-post select').first().selectOption('public');
-  await p.locator('.tm-edit-post input[type=checkbox]').check();await shot('audience');await save();
+  await p.locator('.tm-edit-post').getByRole('checkbox',{name:/Tôi đồng ý cho nhiều người/}).check();await shot('audience');await save();
   const visible=await call(other,url);assert.equal(visible.visibility,'public');assert.equal(visible.estimate,undefined);
   report.cost={estimate,invalid:invalid.length,stale:409,otherEdit:404,widerWithEstimate:422,removed:true};
   await p.setViewportSize({width:390,height:844});

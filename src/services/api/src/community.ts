@@ -619,8 +619,6 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     if (input.purpose && process.env.TRIPMATE_POST_PURPOSE === 'off') throw new ApiError(422, 'purpose-unavailable');
     const owner = await enabledAuthor(store, uid);
     if (!owner) throw new ApiError(403, 'onboarding-required');
-    const card = input.guideId ? await readGuideCard(store, input.guideId, uid, uid) : null;
-    if (input.guideId && !card) throw new ApiError(422, 'guide-unavailable');
     const publicAlbum = input.visibility === 'public' && !input.groupId;
     const assets = await mediaForPost(store, uid, input.operationId, input.mediaIds, publicAlbum);
     const now = Date.now();
@@ -632,6 +630,11 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
         return String(existing.id);
       }
       await checkPosting(store,tx,uid);
+      // Read the current publication in the write transaction. Never fall back to a historical
+      // version when the guide was edited or withdrawn after the writer opened the preview.
+      const card = input.guideId ? await readGuideCard(store,input.guideId,uid,uid,undefined,pageReader(tx)) : null;
+      if(input.guideId && (!card || (input.guideVersion!==undefined && card.version!==input.guideVersion)))
+        throw new ApiError(422,'guide-unavailable');
       if (assets.length) {
         const current = await tx.getAll(...assets.map(asset => asset.ref));
         if (current.some((asset, index) => {

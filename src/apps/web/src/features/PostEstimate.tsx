@@ -1,5 +1,7 @@
+import {useId,useState} from 'react';
+import {MoneyInput} from './MoneyInput';
 import {useTranslate} from '@/lib/language';
-import {currencies,type CostDraft,type Estimate,emptyCost,readEstimate} from '@/lib/postEstimate';
+import {currencies,type CostDraft,type Estimate,emptyCost,checkEstimate,type EstimateKey} from '@/lib/postEstimate';
 
 export function PostEstimate({value}:{value?:Estimate}){
   const t=useTranslate();
@@ -15,11 +17,12 @@ export function PostEstimate({value}:{value?:Estimate}){
 
 export function EstimateForm({value,change}:{value?:CostDraft;change:(draft?:CostDraft)=>void}){
   const t=useTranslate();
-  const estimate=readEstimate(value);
-  const reversed=value && Number(value.min.replace(',','.'))>Number(value.max.replace(',','.'));
+  const prefix=useId();
+  const [seen,mark]=useState<Partial<Record<EstimateKey,boolean>>>({});
+  const {estimate,errors,reversed}=checkEstimate(value??emptyCost());
   return <div className="tm-estimate-fields">
     <label className="tm-check-row">
-      <input name="shareEstimate" type="checkbox" checked={!!value} onChange={event=>change(event.target.checked?emptyCost():undefined)}/>
+      <input name="shareEstimate" type="checkbox" checked={!!value} onChange={event=>{mark({});change(event.target.checked?emptyCost():undefined)}}/>
       <span>{t('Chia sẻ khoảng chi phí')}</span>
     </label>
     {value && <>
@@ -30,16 +33,28 @@ export function EstimateForm({value,change}:{value?:CostDraft;change:(draft?:Cos
           <option value="person">{t('Mỗi người')}</option>
         </select></label>
         <label>{t('Loại tiền')}<select name="costCurrency" value={value.currency}
-          onChange={e=>change({...value,currency:e.target.value,min:'',max:''})}>
+          onChange={e=>change({...value,currency:e.target.value})}>
           {currencies.map(code=><option key={code}>{code}</option>)}
         </select></label>
-        {(['min','max','people','days'] as const).map(name=><label key={name}>
-          {t(({min:'Từ',max:'Đến',people:'Số người',days:'Số ngày'})[name])}
-          <input name={'cost-'+name} type="text" inputMode={name==='min'||name==='max'?'decimal':'numeric'} maxLength={18}
-            value={value[name]} onChange={event=>change({...value,[name]:event.target.value})}/>
-        </label>)}
+        {(['min','max','people','days'] as const).map(name=>{
+          const label=t(({min:'Từ',max:'Đến',people:'Số người',days:'Số ngày'})[name]);
+          const error=(seen[name]||value[name]) && errors[name];
+          const id=prefix+'-'+name;
+          const props={name:'cost-'+name,maxLength:18,'aria-label':label,'aria-invalid':error?true:undefined,
+            'aria-describedby':error?id:undefined,onBlur:()=>mark(last=>({...last,[name]:true}))};
+          const update=(text:string)=>change({...value,[name]:text});
+          return <label key={name}>{label}
+            {name==='min'||name==='max'?
+              <MoneyInput {...props} amount={value[name]} currency={value.currency} onChange={update}/>:
+              <input {...props} type="text" inputMode="numeric" value={value[name]} onChange={event=>update(event.target.value)}/>}
+            {error && <small id={id} role="status">{t(error)}</small>}
+          </label>;
+        })}
       </div>
-      {estimate?<PostEstimate value={estimate}/>:<small role="status">{t(reversed?'Số tiền ở ô “Đến” cần lớn hơn hoặc bằng ô “Từ”.':'Nhập đủ khoảng tiền, số người và số ngày. Không dùng dấu phân nhóm hàng nghìn.')}</small>}
+      {reversed && <button type="button" className="tm-inline-action" onClick={()=>change({...value,min:value.max,max:value.min})}>
+        {t('Đổi chỗ hai số')}
+      </button>}
+      {estimate?<PostEstimate value={estimate}/>:!reversed && <small>{t('Điền đủ bốn ô để xem trước khoảng chi phí.')}</small>}
     </>}
   </div>;
 }

@@ -78,7 +78,7 @@ export async function exercise({page:p,api,call,track,uid,identity}) {
     await p.locator('dialog').waitFor({state:'hidden'});
     await button('Viết tiếp bản nháp').click();
     await button('Đóng').click();
-    await button('Hủy bỏ').click();
+    await button('Bỏ bản nháp').click();
     await p.locator('dialog').waitFor({state:'hidden'});
     console.log('PASS dismiss, resume, discard');
     await button('Chia sẻ ảnh').click();
@@ -353,7 +353,7 @@ export async function exercise({page:p,api,call,track,uid,identity}) {
     assert.equal(await p.locator('.tm-composer-form textarea').inputValue(),'Nháp khác ở cộng đồng');
     assert.equal(await p.locator('.tm-roll img').count(),0);
     await button('Đóng').click();
-    await button('Hủy bỏ').click();
+    await button('Bỏ bản nháp').click();
     await p.locator('dialog').waitFor({state:'hidden'});
     console.log('PASS capture preserved independent community draft and cleared published trip draft');
   } catch(e) {

@@ -471,7 +471,7 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
     <PostEstimate value={item.estimate}/>
     {item.sharedVisit && <small className="tm-visit-declaration">{t('Tác giả chia sẻ đã ghé')}</small>}
     {item.purpose && <div className="tm-post-intent">
-      <strong>{t(item.purpose==='review' ? 'Đánh giá địa điểm' : 'Hỏi đáp')}</strong>
+      <strong>{t(item.purpose==='review' ? 'Kể trải nghiệm' : 'Hỏi đáp')}</strong>
       {!detail && item.purpose==='question' && <Link {...postLink(navigate, location, item.id, undefined, false, true)}>
         <MapPin size={16} aria-hidden="true"/>{t('Gợi ý địa điểm')}
       </Link>}
