@@ -1,0 +1,60 @@
+{
+  "suite": "admin",
+  "base": "4e077b33dff9d9a4addb6b59dfc91f918dd7662b",
+  "date": "2026-12-26T15:49:57.736Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "KP-09",
+      "before": {
+        "total": 12,
+        "rights": 9,
+        "summary": 4,
+        "itinerary": 4,
+        "distinct": 0,
+        "tips": 0,
+        "approved": 0,
+        "indexed": 0,
+        "illustrations": 0,
+        "areas": 0
+      },
+      "verifyBefore": 422,
+      "repeatCount": 12,
+      "invalidImport": 422
+    },
+    {
+      "id": "KP-09",
+      "worker": "ready",
+      "after": {
+        "total": 12,
+        "rights": 9,
+        "summary": 4,
+        "itinerary": 4,
+        "distinct": 1,
+        "tips": 1,
+        "approved": 1,
+        "indexed": 1,
+        "illustrations": 1,
+        "areas": 1
+      }
+    },
+    {
+      "id": "AD-05",
+      "drafts": 12,
+      "invalidRows": [
+        2,
+        3,
+        4
+      ],
+      "selfApprove": 403,
+      "stale": 409,
+      "live": true,
+      "authorCriteria": 4,
+      "sourceVersion": 4,
+      "expiry": 404,
+      "withdrawn": 404,
+      "feedRemoved": true,
+      "unchangedPolicy": true
+    }
+  ]
+}
