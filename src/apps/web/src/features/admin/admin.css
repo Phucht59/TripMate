@@ -111,3 +111,18 @@
 @media(max-width:1023px){.tm-admin-staff-links {display:flex;flex-wrap:wrap;gap:12px;padding-block:0;margin-top:0}}
 
 .tm-admin-proof {display:block;width:100%;max-height:320px;object-fit:contain;border-radius:12px;background:var(--border)}
+
+.tm-admin-place,.tm-admin-impact {display:grid;gap:10px;width:100%;min-width:0}
+.tm-admin-place {border-block-end:1px solid var(--border);padding-bottom:14px}
+.tm-admin-place>button {justify-content:start;text-align:left;overflow-wrap:anywhere}
+.tm-admin-detail .tm-admin-change {width:100%}
+.tm-admin-facts {display:grid;gap:8px;margin:0}
+.tm-admin-facts>div {display:grid;grid-template-columns:minmax(6rem,1fr) 2fr;gap:8px}
+.tm-admin-facts dt {font-weight:570}
+.tm-admin-facts dd {margin:0;min-width:0}
+.tm-admin-facts small {display:block;line-height:1.55}
+.tm-admin-command .tm-pin-fields {gap:14px}
+.tm-admin-command fieldset[hidden] {display:none}
+.tm-admin-command .tm-pin-fields button {align-self:end}
+.tm-admin-detail .tm-admin-filters {width:100%}
+.tm-admin-command input[type=date] {min-width:0;width:100%;max-width:100%}

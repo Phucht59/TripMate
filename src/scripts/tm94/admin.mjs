@@ -1,3 +1,4 @@
+import {verifyAtlas} from './atlas.mjs';
 import {reportAndMerge,verifyModeration} from './moderation.mjs';
 import {verifyRoles} from './admin-roles.mjs';
 import {randomBytes} from 'node:crypto';
@@ -14,6 +15,7 @@ export async function run({p,f,login,shot,record,wait}){
   const db=await provision(f);
   let tab=p;
   try{
+    if(process.env.TRIPMATE_TM94_FOCUS==='places')return await verifyAtlas({login,f,verify,db,shot,record});
     const users=await reportAndMerge({db,login,f,shot,record});
     await p.goto('/admin');
     await p.getByRole('heading',{name:'Cần quyền nhân viên'}).waitFor();
@@ -94,6 +96,7 @@ export async function run({p,f,login,shot,record,wait}){
     await record({id:'AD-08',scenario:'VH-03',conflict:409,replay:true,reopened:true,version:saved.version});
     const staff=await verifyRoles({login,record,db,tab,headers:ops.headers,verify,shot});
     await verifyModeration({users,staff,record,db,login,verify,shot,f});
+    await verifyAtlas({login,f,verify,db,shot,record,staff,reader:users.first});
   }catch(e){
     await shot(tab,'failure');await record({id:'AD-10',failure:String(e).slice(0,240)});throw e;
   }

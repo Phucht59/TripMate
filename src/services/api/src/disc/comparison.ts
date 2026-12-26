@@ -1,3 +1,4 @@
+import {catalogView,readAtlas} from '../admin/atlas.ts';
 import {z} from '@hono/zod-openapi';
 import type {Firestore,Query,QueryDocumentSnapshot} from 'firebase-admin/firestore';
 import {entityId} from '@tripmate/api-contract';
@@ -37,7 +38,7 @@ export async function comparePolicies(db:Firestore,uid:string,input:z.infer<type
     const configs=[active(controlDoc.data()),input.value];
     const profile=previewProfile(discoveryState(preferences.data()),input.scenario);
     const intent={session:'preview',destination:input.scenario==='cafe'?'Đà Lạt':undefined};
-    const catalog=editorial(intent);
+    const catalog=editorial(intent,catalogView(await readAtlas(db,tx)));
     const documents=new Map<string,QueryDocumentSnapshot>();
     const stats=tx.get(db.collection('discPlaces').limit(32).select('buckets')).then(page=>
       page.docs.map(d=>[d.id,responseEvidence(d.get('buckets'),now).conversion] as [string,number]));

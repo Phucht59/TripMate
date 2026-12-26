@@ -1,0 +1,129 @@
+import type {PageReader} from '../page-reader.ts';
+import type {Firestore,Transaction} from 'firebase-admin/firestore';
+import {z} from 'zod';
+import {entityId} from '@tripmate/api-contract';
+import {visitorPin,factSource,placeStatus,type PlaceStatus,type PlaceChange} from '@tripmate/api-contract/admin';
+import {catalog,type Place} from '../catalog.ts';
+import {ApiError} from '../http.ts';
+import {adminEnabled} from './access.ts';
+
+const patch=z.object({
+  revision:z.number().int().nonnegative(),needsCheck:z.boolean().optional(),canonical:entityId.optional(),
+  name:z.string().optional(),hours:z.string().optional(),admission:z.string().optional(),
+  entrance:visitorPin.optional(),attraction:visitorPin.optional(),
+  facts:z.record(z.string(),factSource),
+});
+export type Patch=z.infer<typeof patch>;
+export type Atlas=Map<string,Patch>;
+export const atlasRef=(db:Firestore)=>db.doc('adminAtlas/current');
+export const historyRef=(db:Firestore,id:string,revision:number)=>db.doc('adminPlaceHistory/'+id+'-'+revision);
+export async function readAtlas(db:Firestore,tx?:Transaction|PageReader):Promise<Atlas>{
+  if(!adminEnabled())return new Map();
+  const ref=atlasRef(db);
+  const raw=(await (tx?tx.get(ref):ref.get())).get('entries');
+  if(raw===undefined)return new Map();
+  const entries=z.record(entityId,patch).parse(raw);
+  return new Map(Object.entries(entries));
+}
+
+export function canonicalId(atlas:Atlas,id:string){
+  const seen=new Set<string>();
+  while(true){
+    if(!catalog.has(id) || seen.has(id))throw new ApiError(409,'place-cycle');
+    seen.add(id);
+    const next=atlas.get(id)?.canonical;
+    if(!next)return id;
+    id=next;
+  }
+}
+
+export function currentPlace(atlas:Atlas,id:string):Place & {canonical?:string;entrance?:z.infer<typeof visitorPin>}{
+  const canonical=canonicalId(atlas,id);
+  const base=catalog.get(canonical)!;
+  const update=atlas.get(canonical);
+  if(!update && canonical===id)return base;
+  const place={...base,id,...(canonical!==id && {canonical})};
+  if(update?.attraction){
+    place.coordinates=update.attraction.coordinates;
+    delete place.coordinatesSource;
+  }
+  if(update?.name)place.name=update.name;
+  if(update?.hours)place.hours=update.hours;
+  if(update?.admission){
+    place.admission=update.admission;
+    delete place.admissionRangeVnd;
+  }
+  if(update?.hours || update?.admission){
+    delete place.visitorSource;
+    place.checkedAt=null;
+  }
+  return {...place,...(update?.entrance && {entrance:update.entrance})};
+}
+export function catalogView(atlas:Atlas,includeAliases=false){
+  if(!atlas.size)return catalog;
+  const rows=new Map(catalog);
+  for(const id of atlas.keys()){
+    if(!catalog.has(id))continue;
+    const value=currentPlace(atlas,id);
+    if(value.canonical && !includeAliases)rows.delete(id);
+    else rows.set(id,value);
+  }
+  return rows;
+}
+export function placeRegion(id:string){
+  const place=catalog.get(id);
+  if(!place)throw new ApiError(404,'place-unavailable');
+  return ({'Miền Bắc':'north','Miền Trung':'central','Miền Nam':'south','Quốc tế':'VN'} as const)[place.region];
+}
+export function statusOf(atlas:Atlas,id:string):PlaceStatus{
+  const place=currentPlace(atlas,id);
+  const info=atlas.get(place.canonical??id);
+  const facts=['name','region','coordinates','entrance','hours','admission'].map(field=>{
+    const ref=info?.facts[field];
+    const visitor=field==='hours' || field==='admission';
+    const link=visitor?place.visitorSource:field==='coordinates'?place.coordinatesSource:undefined;
+    return {field,source:ref?.reference??(link?new URL(link).hostname:null),
+      checkedAt:ref?.checkedAt??(visitor?place.checkedAt:null)};
+  });
+  const issues:PlaceStatus['issues']=[];
+  if(!place.coordinates)issues.push('missing');
+  if(info?.needsCheck)issues.push('incorrect');
+  if(!place.canonical && [...catalog.values()].some(other=>other.id!==id && !atlas.get(other.id)?.canonical &&
+      other.destination===place.destination && other.name.toLowerCase()===place.name.toLowerCase()))issues.push('duplicate');
+  if(facts.some(f=>!f.checkedAt || Date.parse(f.checkedAt)<Date.now()-180*86400000))issues.push('outdated');
+  return placeStatus.parse({...place,revision:atlas.get(id)?.revision??0,issues,facts});
+}
+
+export async function revisedPlace(db:Firestore,tx:Transaction,atlas:Atlas,id:string,change:PlaceChange):Promise<Patch>{
+  const {fact,expectedRevision,source}=change;
+  const before=atlas.get(id)??{revision:0,facts:{}};
+  if(before.revision!==expectedRevision)throw new ApiError(409,'place-changed',{currentRevision:before.revision});
+  if(Date.parse(source.checkedAt)>Date.now()+7*3600000)throw new ApiError(422,'source-date');
+  const next:Patch={...before,revision:expectedRevision+1,facts:{...before.facts}};
+  if(fact.field==='undo'){
+    if(fact.revision!==expectedRevision)throw new ApiError(409,'place-changed');
+    const old=await tx.get(historyRef(db,id,fact.revision));
+    if(!old.exists)throw new ApiError(409,'place-history-missing');
+    const prior=patch.parse(old.get('before'));
+    return {...prior,revision:next.revision};
+  }
+  if(before.canonical)throw new ApiError(409,'place-merged');
+  if(fact.field==='merge'){
+    const target=catalog.get(fact.into),place=catalog.get(id);
+    if(!target || !place || place.destination!==target.destination || place.region!==target.region)
+      throw new ApiError(422,'place-region');
+    if(canonicalId(atlas,fact.into)===id)throw new ApiError(409,'place-cycle');
+    if(atlas.get(fact.into)?.canonical)throw new ApiError(409,'place-merged');
+    next.canonical=fact.into;
+    next.facts.merge=source;
+  }else if(fact.field==='pin'){
+    next.needsCheck=false;
+    const attraction=fact.kind==='attraction';
+    next[attraction?'attraction':'entrance']={label:fact.label,kind:fact.kind,coordinates:fact.coordinates,checkedAt:source.checkedAt};
+    next.facts[attraction?'coordinates':'entrance']=source;
+  }else{
+    next[fact.field]=fact.value;
+    next.facts[fact.field]=source;
+  }
+  return next;
+}

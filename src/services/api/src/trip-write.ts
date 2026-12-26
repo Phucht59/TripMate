@@ -1,3 +1,4 @@
+import {adminEnabled} from './admin/access.ts';
 import { checkTripSize } from './trip-size.ts';
 import {tripPointer} from './today-index.ts';
 import { randomUUID } from 'node:crypto';
@@ -32,7 +33,8 @@ export function writePlan(ref: FirebaseFirestore.DocumentReference, tx: Transact
       return clean;
     });
   }
-  const plan = { revision: summary.revision, activities, ...(priorOrder && {priorOrder}) };
+  const plan = { revision: summary.revision, activities, ...(priorOrder && {priorOrder}),
+    ...(adminEnabled() && {placeIds:[...new Set(activities.flatMap(row=>row.placeId?[row.placeId]:[]))]}) };
   const projection = {
     revision: summary.revision,
     trip: tripSummary.omit({ source: true }).parse(summary),

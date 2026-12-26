@@ -23,7 +23,7 @@ import type { ReviewDraft } from '@/state/reviewRecovery';
 import { usePageVisibility } from '@/lib/pageVisibility';
 import { ShareDiscovery } from './ShareDiscovery';
 import { hasCoordinates } from '@/lib/placeCoordinates';
-import { useTranslate } from '@/lib/language';
+import { useLanguage,useTranslate } from '@/lib/language';
 import { useEffect,useLayoutEffect,useRef,useState } from 'react';
 import { ArrowRight,ArrowLeft,Expand,Compass,Map as MapIcon,Clock3,MapPin,Plus,Star,Ticket } from 'lucide-react';
 import { Link,useLocation,useNavigate,useParams,useSearchParams } from 'react-router-dom';
@@ -50,6 +50,8 @@ function useVisitLabels() {
   };
 }
 type Place = CatalogPlace & {
+  canonical?:string;
+  entrance?:{kind:string;coordinates:[number,number];label:string;checkedAt:string};
   gallery?:EditorialPhoto[];
   placeOffers?:true;
   notes?: import('@/components/tripmate/PlacePicker').PlaceNote[];
@@ -112,6 +114,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   },[previewReady]);
   const byDate=[...reviews.items].sort((a,b)=>b.updatedAt-a.updatedAt);
   const duration = byDate.find(item => item.visitLength);
+  const en=useLanguage(s=>s.language==='en');
   const coords = place.data?.coordinates;
   const hasMap = hasCoordinates(coords);
   const [detailMap,showDetailMap]=useState(view?.detailMap??false);
@@ -572,6 +575,12 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           <section id="practical" tabIndex={-1} className="tm-place-information">
             <h2>{t('Trước khi đi')}</h2>
             <dl>
+              {place.data.entrance && <div className="tm-place-entry">
+                <dt><MapPin size={17}/>{place.data.entrance.kind==='pier'?(en?'Landing':'Bến vào'):(en?'Entrance':'Lối vào')}</dt>
+                <dd>{place.data.entrance.label} · {place.data.entrance.coordinates.join(', ')}
+                  <small>{en?'Checked':'Đã kiểm'} {place.data.entrance.checkedAt.split('-').reverse().join('/')}</small>
+                </dd>
+              </div>}
               {place.data.hours && <div><dt><Clock3 size={17}/>{t('Giờ mở cửa')}</dt><dd>{place.data.hours}</dd></div>}
               {place.data.admission && <div><dt><Ticket size={17}/>{t('Giá tham quan')}</dt><dd>{place.data.admission}</dd></div>}
               {duration?.visitLength && <div><dt>{t('Thời gian ghé do tác giả chia sẻ')}</dt>

@@ -1,3 +1,5 @@
+export * from './admin-places.ts';
+import {placeChange} from './admin-places.ts';
 import {z} from 'zod';
 import {entityId,operationId} from './schemas.ts';
 
@@ -32,7 +34,7 @@ export const safetyDecision=z.object({
 export const caseCommand=z.object({
   operationId,expectedVersion:caseVersion,reason,
   action:z.enum(['triage','assign','investigate','propose','submit','return','approve','apply','verify','close','reopen','restore']),
-  decision:safetyDecision.optional(),assignee:entityId.optional(),evidence:z.array(entityId).max(10).optional(),
+  place:placeChange.optional(),decision:safetyDecision.optional(),assignee:entityId.optional(),evidence:z.array(entityId).max(10).optional(),
 }).strict();
 export type CaseCommand=z.infer<typeof caseCommand>;
 export const caseRow=z.object({

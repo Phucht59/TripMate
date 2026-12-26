@@ -1,3 +1,4 @@
+import {visitorPin} from '@tripmate/api-contract/admin';
 import {pinLeads} from './landmarks.ts';
 import {matchesVenueName,venueScore} from './venue-search.ts';
 import {currentIdeas,edition,editionEnabled,storyPhoto} from './disc/edition.ts';
@@ -14,6 +15,7 @@ const note = sourceNote.extend({id:z.string(),topic:z.string().optional(),scope:
   photoSrc:z.string().optional(),revision:z.number().int().optional(),mention:z.string().optional()});
 export type VisitorNote=z.infer<typeof note>;
 export const discoverySchema = placeSchema.extend({
+  entrance:visitorPin.optional(),canonical:z.string().optional(),
   lead:z.string().optional(), match:note.optional(),
   feature:z.object({title:z.string(),topic:z.string(),subject:z.string(),excerpt:z.string(),thumbnail:z.string().optional(),noteId:z.string(),order:z.number().int()}).optional(),
 });
@@ -170,11 +172,11 @@ export function resolveEditorial(source:{place:string;note:string;choice:string}
 }
 
 // Opt in only from Explore. Pickers must never treat a mention as a venue.
-export function discoverPlaces(query?:string,destination?:string,includeNotes=false) {
+export function discoverPlaces(query?:string,destination?:string,includeNotes=false,places:ReadonlyMap<string,Place>=catalog) {
   const hits:{priority:number;value:z.infer<typeof discoverySchema>}[]=[];
   const key=searchText(query??'').replaceAll(' ','');
   const input=query??'';
-  const intent=includeNotes && key?tripIntent(input,[...catalog.values()].filter(discoverable).map(p=>p.destination)):undefined;
+  const intent=includeNotes && key?tripIntent(input,[...places.values()].filter(discoverable).map(p=>p.destination)):undefined;
   // “ở” can be part of a noun or introduce a city. Keep this distinction
   // before matching against accent-folded travel subjects.
   const market=/(?:^|\s)chợ(?:\s|$)/iu.test(input.normalize('NFC'));
@@ -186,7 +188,7 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
     const near=intent.parts.filter(p=>p.kind==='near');
     if(near.length!==1)return [];
     const scope=intent.locations[0];
-    const rows=[...catalog.values()].filter(p=>discoverable(p) && (!scope || p.destination===scope) &&
+    const rows=[...places.values()].filter(p=>discoverable(p) && (!scope || p.destination===scope) &&
       (!destination || destination===p.destination || destination===p.region));
     const anchors=rows.filter(p=>{
       const name=travelText(p.name);
@@ -206,7 +208,7 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
     }
     return hits.sort((a,b)=>a.priority-b.priority).map(hit=>hit.value);
   }
-  for(const place of catalog.values()){
+  for(const place of places.values()){
     if(intent?.locations.length && !intent.locations.includes(place.destination))continue;
     if(!discoverable(place) || (destination && place.destination!==destination && place.region!==destination))continue;
     const pin=place.id.startsWith('vn-');

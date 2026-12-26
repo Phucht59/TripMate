@@ -1,7 +1,8 @@
+import {PlacesPanel,PinDiff,PlaceProposal} from './PlacesPanel';
 import {AccessDiff,Audit,Directory} from './AccessPanel';
 import {confirmAccess} from './passkey';
 import {useRef,useState,useEffect} from 'react';
-import {Link,useMatch,useSearchParams} from 'react-router-dom';
+import {Link,useMatch,useSearchParams,useLocation} from 'react-router-dom';
 import {ChevronLeft,ChevronRight,RotateCw,Search} from 'lucide-react';
 import {caseKind,caseState,staffRegion,type CasePage,type CaseDetail,type CaseCommand,type CaseRow,type StaffSession,type AdminModule} from '@tripmate/api-contract/admin';
 import {api,operationKey,TripMateError,useMutation,useResource} from '@/lib/api';
@@ -36,11 +37,13 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
   const {en,label,time}=useLabels();
   const [params,setParams]=useSearchParams();
   const id=useMatch('/admin/cases/:id')?.params.id;
+  const placesPage=useMatch('/admin/places');
+  const fromPlaces=useLocation().state?.places;
   const staffPage=useMatch('/admin/access');
   const auditPage=useMatch('/admin/audit');
   const manage=session.staff.roles.includes('access') && session.staff.regions.includes('VN');
   const filter=params.toString();
-  const page=useResource<CasePage>(id || staffPage || auditPage?null:'/v1/admin/cases?'+filter);
+  const page=useResource<CasePage>(id || staffPage || auditPage || placesPage?null:'/v1/admin/cases?'+filter);
   const data=page.data;
   const period=params.get('period')||'all';
   const change=(key:string,value:string)=>{
@@ -50,10 +53,11 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
     else next.delete(key);
     setParams(next);
   };
+  if(placesPage && session.modules.includes('AD-04'))return <PlacesPanel edit={session.staff.roles.includes('places')}/>;
   if(staffPage && manage)return <Directory session={session} refresh={refresh}/>;
   if(auditPage && manage)return <Audit session={session} refresh={refresh}/>;
-  if(staffPage || auditPage)return <p role="alert">{en?'Access denied':'Bạn không có quyền truy cập.'}</p>;
-  if(id)return <Detail key={id} id={id} session={session} refresh={refresh} back={'/admin'+(filter?'?'+filter:'')}/>;
+  if(placesPage || staffPage || auditPage)return <p role="alert">{en?'Access denied':'Bạn không có quyền truy cập.'}</p>;
+  if(id)return <Detail key={id} id={id} session={session} refresh={refresh} back={typeof fromPlaces==='string'?'/admin/places?'+fromPlaces:'/admin'+(filter?'?'+filter:'')}/>;
   const filters:[string,string,string[]][]=[
     ['kind',en?'Category':'Phân hệ',caseKind.options.filter(k=>session.modules.includes(areas[k]))],
     ['priority',en?'Priority':'Ưu tiên',['P0','P1','P2']],
@@ -73,6 +77,9 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
         onClick={()=>change('mine',params.has('mine')?'':'1')}>
         {en?'Assigned to me':'Việc của tôi'}
       </button>
+      {session.modules.includes('AD-04') && <nav className="tm-admin-staff-links">
+        <Link to="/admin/places">{en?'Places and maps':'Địa điểm và bản đồ'}</Link>
+      </nav>}
       {manage && <nav className="tm-admin-staff-links">
         <Link to="/admin/access">{en?'Staff access':'Phân quyền nhân viên'}</Link>
         <Link to="/admin/audit">{en?'Audit log':'Nhật ký quản trị'}</Link>
@@ -185,12 +192,17 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
           <p>{en?'Affects one item. A hold expires automatically and can be appealed.':'Ảnh hưởng một nội dung. Lệnh tạm ẩn tự hết hạn và có thể kháng nghị.'}</p>
         </>}
       </article>}
+      {row.kind==='pin' && session.staff.roles.some(r=>r==='places'||r==='operations'||r==='review') &&
+        <PinDiff key={row.version} id={id} version={row.version} ready={allowReview}/>}
       {row.kind==='access' && <AccessDiff id={id} version={row.version} ready={allowReview}/>}
-      {(row.kind!=='access' || reviewed===row.version) && !!row.actions.length && <div className="tm-admin-actions">
+      {((row.kind!=='access' && row.kind!=='pin') || reviewed===row.version) && !!row.actions.length && <div className="tm-admin-actions">
         {row.actions.map(action=><button key={action} type="button" disabled={mutation.pending} aria-pressed={choice===action}
           onClick={()=>{setConfirmed('');setOutcome(undefined);choose(action)}}>{label(action)}</button>)}
       </div>}
-      {choice && row.actions.includes(choice) && <form key={choice} className="tm-admin-command" onSubmit={e=>{
+      {choice==='propose' && row.kind==='pin' && row.actions.includes(choice)?
+        <PlaceProposal id={id} busy={mutation.pending} save={(place,reason)=>void mutation.run({
+          action:choice,place,reason,evidence:[place.source.reference],expectedVersion:row.version})}/>:
+        choice && row.actions.includes(choice) && <form key={choice} className="tm-admin-command" onSubmit={e=>{
         e.preventDefault();
         const data=new FormData(e.currentTarget);
         void mutation.run({action:choice,reason:String(data.get('reason')).trim(),expectedVersion:row.version,

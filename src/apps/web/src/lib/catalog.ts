@@ -28,7 +28,7 @@ export function publicPlacePath(path: string) {
   return /^\/v1\/places(?:\?cursor=[\w-]{1,128}|\/[\w-]{1,128})?$/.test(path);
 }
 
-export function createPlaceCache() {
+export function createPlaceCache(ttl=300_000) {
   type Entry = { value: unknown; expires: number };
   const entries = new Map<string, Entry>();
   const active = new Map<string, Promise<unknown>>();
@@ -45,7 +45,7 @@ export function createPlaceCache() {
     const pending = active.get(key);
     if (pending) return pending as Promise<T>;
     const request = fetchPublic().then(value => {
-      const expires = performance.now() + 300_000;
+      const expires = performance.now() + ttl;
       if (path.startsWith('/v1/places/')) {
         if (value && typeof value === 'object' && 'id' in value && path === '/v1/places/' + value.id) put(path, { value, expires });
       } else if (value && typeof value === 'object' && 'items' in value && Array.isArray(value.items) && value.items.length) {

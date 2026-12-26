@@ -11,7 +11,7 @@ const owners:Record<CaseRow['kind'],StaffRole[]>={
   incident:['operations'],cost:['analysis','operations'],access:['access'],
 };
 export type WorkItem=CaseRow & {
-  decision?:CaseCommand['decision'];proposer?:string;decisionBy?:string;originalReviewer?:string;priorCase?:string;
+  issue?:'missing'|'incorrect'|'duplicate'|'outdated';decision?:CaseCommand['decision'];proposer?:string;decisionBy?:string;originalReviewer?:string;priorCase?:string;
   evidence:string[];openedBy?:string;target?:string;closed:boolean;
 };
 export function inScope(staff:StaffIdentity,row:Pick<CaseRow,'region'|'kind'>){

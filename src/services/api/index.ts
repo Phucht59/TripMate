@@ -1,3 +1,4 @@
+import {registerAdminPlaces} from './src/admin/places.ts';
 import {registerSafety} from './src/admin/moderation.ts';
 import {registerPermissions} from './src/admin/permissions.ts';
 import {registerCases} from './src/admin/cases.ts';
@@ -316,6 +317,7 @@ export function createAuthority({
   registerHostedDiscovery(scope);
   registerStaff(scope);
   registerSafety(scope);
+  registerAdminPlaces(scope);
   registerCases(scope);
   registerPermissions(scope);
   registerAccounts(scope);

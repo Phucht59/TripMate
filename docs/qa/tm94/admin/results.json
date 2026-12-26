@@ -1,7 +1,7 @@
 {
   "suite": "admin",
-  "base": "83148033ba84917ea3c47cd9ce7a8f31a48e2ff4",
-  "date": "2026-12-26T14:41:17.683Z",
+  "base": "9d77b5a71750137f643eab2bc66510cb53a203f3",
+  "date": "2026-12-26T14:50:29.544Z",
   "engine": "159.0.4402.78",
   "observations": [
     {
@@ -103,6 +103,33 @@
       "guideChanged": 409,
       "staleDecision": "remediation",
       "closedPhoto": 404
+    },
+    {
+      "id": "AD-04",
+      "case": "DD-42",
+      "saves": 1,
+      "plans": 2,
+      "missingSource": 422,
+      "selfApproval": 403,
+      "originalPin": true,
+      "entrance": true,
+      "rollback": true
+    },
+    {
+      "id": "AD-04",
+      "oldAlias": true,
+      "cycle": 409,
+      "history": true,
+      "migration": [
+        1,
+        0
+      ],
+      "searchCount": 1,
+      "rollback": true,
+      "planUnchanged": true,
+      "saved": true,
+      "plans": 1,
+      "saves": 1
     }
   ]
 }

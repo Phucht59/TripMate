@@ -1,3 +1,4 @@
+import {migratePlaces} from './migrate.mjs';
 import {digest} from '../../services/api/src/digest.ts';
 import assert from 'node:assert/strict';
 import {usesFirebaseEmulators,getFirebaseAdmin} from '../../services/api/lib/firebase-admin.mjs';
@@ -7,6 +8,7 @@ export async function provision(f){
   assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
   assert.ok(usesFirebaseEmulators() && process.env.TRIPMATE_ADMIN==='on');
   const {db,auth}=getFirebaseAdmin();
+  await migratePlaces(db);
   const staff=['support','moderation','places','analysis','operations','review','access'];
   for(const [i,role] of staff.entries()){
     const id='beta2-demo-ux'+(4+i);
@@ -25,19 +27,22 @@ export async function provision(f){
     ['VH-03','incident','north','P1','Hôm nay · Nút chuẩn bị bị lặp','TM-076'],
     ['VH-04','incident','central','P1','Khám phá · Lỗi tải tùy chọn','TM-034'],
     ['BC-17','report','north','P1','Ảnh chưa có sự đồng ý','photo-17'],
-    ['DD-42','pin','north','P2','Phân biệt ghim giữa hồ và bến vào','pin-42'],
+    ['DD-42','pin','south','P2','Phân biệt ghim giữa hồ và bến vào','da-lat'],
     ['KP-09','ranking','central','P2','Cẩm nang chưa đủ điều kiện phân phối','guide-09'],
     ['HT-01','user','south','P2','Yêu cầu kiểm tra trạng thái tài khoản','user-01'],
     ['DL-01','privacy','north','P1','Kiểm tra tiến độ yêu cầu dữ liệu','privacy-01'],
   ];
-  await db.doc('adminReportRoutes/'+digest(['post',f.photoPostId,''])).set({reserved:'BC-17',appealId:'BC-18',region:'north'});
+  const route=db.doc('adminReportRoutes/'+digest(['post',f.photoPostId,'']));
+  if(!(await route.get()).exists)await route.create({reserved:'BC-17',appealId:'BC-18',region:'north'});
+  const atlas=db.doc('adminAtlas/current');
+  if(!(await atlas.get()).exists)await atlas.create({entries:{'da-lat':{revision:0,facts:{},needsCheck:true}}});
   const now=Date.now();
   for(const [i,[id,kind,region,priority,title,target]] of cases.entries()){
     if(id==='BC-17')continue;
     const ref=db.collection('adminCases').doc(id);
     await db.runTransaction(async tx=>{
       if((await tx.get(ref)).exists)return;
-      tx.create(ref,{id,kind,region,priority,title,target,version:1,state:'received',closed:false,
+      tx.create(ref,{id,kind,region,priority,title,target,...(id==='DD-42' && {issue:'incorrect'}),version:1,state:'received',closed:false,
         assignee:null,evidence:[],dueAt:now+(i-1)*3600000+120000,updatedAt:now});
       tx.create(ref.collection('history').doc('1'),{version:1,at:now,action:'receive'});
     });

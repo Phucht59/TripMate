@@ -1,3 +1,4 @@
+import {catalogView,readAtlas} from '../admin/atlas.ts';
 import {crowdedAuthors,focus,legacyLookup,otherAuthors,partition,primaryLimit,queries,supplement,type Partition} from './partitions.ts';
 import {relation,visibleAnchor,visualVersion} from './related.ts';
 import {delivery,token} from './delivery.ts';
@@ -148,8 +149,8 @@ export function fromRow(r:DocumentData,now=Date.now(),history:DocumentData[]=[])
     fingerprint:r.fingerprint,textSketch:r.textSketch,scene:r.scene,newcomer:r.summary.state==='testing',featured:r.summary.state==='featured' || (r.review?.action==='feature' && r.review.until>now),
     useful,combined,conversion:response.conversion};
 }
-export function editorial(input:Input){
-  const places=discoverPlaces(input.query,input.destination,true);
+export function editorial(input:Input,source?:ReturnType<typeof catalogView>){
+  const places=discoverPlaces(input.query,input.destination,true,source);
   const rows=new Map(places.map(p=>[p.id,p]));
   if(editionEnabled() && !input.query && !input.surface){
     for(const place of places)if(!place.id.startsWith('vn-'))for(const match of notesFor(place.id)){
@@ -338,7 +339,7 @@ async function servePage(db:Firestore,uid:string|undefined,input:Input,timing:Ti
   if(!cloud && input.cursor && !page)throw new ApiError(409,'refresh-discovery');
   const poolStart=performance.now();
   let order=page?.order;
-  const catalogRows=input.surface==='before'?new Map<string,z.infer<typeof discoverySchema>>():editorial(input);
+  const catalogRows=input.surface==='before'?new Map<string,z.infer<typeof discoverySchema>>():editorial(input,catalogView(await readAtlas(db,initial)));
   if(!order){
     const {matching,generations,dominant,fallback}=await gather(input,profile,runtime,now,catalogRows,
       (policy,group,exclude)=>publicPool(db,policy,group,exclude).catch(()=>({candidates:[],places:[],fallback:true})));

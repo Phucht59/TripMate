@@ -1,3 +1,5 @@
+import {adminEnabled} from './admin/access.ts';
+import {readAtlas,currentPlace,catalogView} from './admin/atlas.ts';
 import {isDeepStrictEqual} from 'node:util';
 import {afterPlan,reconcileBookmark} from './disc/feedback.ts';
 import {screen,searchPage} from './disc/feed.ts';
@@ -285,7 +287,7 @@ async function resolveSave(store: Firestore, uid: string, kind: SaveKind, id: st
   const missing = { ...base, available: false as const };
   const available = { ...base, available: true as const };
   if (kind === 'place') {
-    const place = catalog.get(id);
+    const place=adminEnabled() && catalog.has(id)?currentPlace(await readAtlas(store,reader),id):catalog.get(id);
     return place ? { ...available, title: place.name } : missing;
   }
   if (kind === 'guide') {
@@ -511,9 +513,11 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     method: 'get', path: '/v1/places',
     request: { query: z.object({ query: z.string().max(100).optional(), destination: z.string().max(80).optional(), cursor: entityId.optional(), discovery:z.enum(['1','places']).optional() }) },
     responses: responses(pageOf(discoverySchema), 'Destination catalog with optional editorial matches'),
-  }), c => {
+  }), async c => {
     const { query, destination, cursor, discovery } = c.req.valid('query');
-    const items = discoverPlaces(query,destination,!!discovery).filter(item=>discovery!=='places'||!item.match);
+    const atlas=adminEnabled()?await readAtlas(db()):undefined;
+    const places=atlas?catalogView(atlas,!query && !destination && !discovery):catalog;
+    const items=discoverPlaces(query,destination,!!discovery,places).filter(item=>discovery!=='places'||!item.match);
     const index = cursor ? items.findIndex(item => item.id===cursor) : -1;
     const remaining = cursor && index<0 ? [] : items.slice(index+1);
     // Pickers collect public facts for the full map. Bound their round trips
@@ -525,9 +529,10 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     method: 'get', path: '/v1/places/{placeId}',
     request: { params: z.object({ placeId: entityId }) },
     responses: responses(detailSchema, 'Place facts, sources and local suggestions'),
-  }), c => {
-    const place = catalog.get(c.req.valid('param').placeId);
-    if (!place) throw new ApiError(404, 'unavailable');
+  }), async c => {
+    const id=c.req.valid('param').placeId;
+    if (!catalog.has(id)) throw new ApiError(404, 'unavailable');
+    const place=adminEnabled()?currentPlace(await readAtlas(db()),id):catalog.get(id)!;
     return c.json({...placeDetail(place),...(placeOffers() && {placeOffers:true as const})}, 200);
   });
   app.openapi(createRoute({

@@ -1,3 +1,4 @@
+import {applyPlace,proposePlace} from './places.ts';
 import {readAttachedMedia, matchesAsset} from '../media.ts';
 import {applyModeration,readEvidence} from './moderation.ts';
 import {applyAccess} from './permissions.ts';
@@ -144,6 +145,15 @@ export function registerCases({app,db,member}:ApiScope){
       const now=Date.now(),version=item.version+1;
       const next:WorkItem={...item,state:nextState,closed:nextState==='closed',version,updatedAt:now};
       const moderation=item.kind==='report' || item.kind==='appeal';
+      if(input.place && (item.kind!=='pin' || input.action!=='propose'))return deny(new ApiError(422,'invalid-decision'));
+      if(item.kind==='pin' && input.action==='propose'){
+        if(!input.place || !input.evidence?.includes(input.place.source.reference))return deny(new ApiError(422,'source-required'));
+        try{await proposePlace(store,tx,item,input.place)}
+        catch(error){
+          if(error instanceof ApiError)return deny(error);
+          throw error;
+        }
+      }
       if(input.decision && (!moderation || input.action!=='propose'))return deny(new ApiError(422,'invalid-decision'));
       if(moderation && input.action==='propose'){
         const outcomes=item.kind==='report'?['hold','dismiss']:['restore','uphold'];
@@ -173,12 +183,13 @@ export function registerCases({app,db,member}:ApiScope){
       if(input.action==='apply'){
         try{
           if(moderation)await applyModeration(store,tx,item);
+          else if(item.kind==='pin')await applyPlace(store,tx,item);
           else if(item.kind==='access')await applyAccess(store,tx,staff,item);
           else return deny(new ApiError(422,'case-effect-unavailable'));
         }
         catch(error){
           if(error instanceof ApiError){
-            if(moderation && item.state==='approved' && error.status===409){
+            if((moderation || item.kind==='pin') && item.state==='approved' && error.status===409){
               tx.update(ref,{state:'remediation',version,updatedAt:now});
               tx.create(ref.collection('history').doc(String(version)),{version,at:now,action:'remediation'});
             }
