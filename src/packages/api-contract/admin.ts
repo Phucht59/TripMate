@@ -25,10 +25,14 @@ export const caseState=z.enum(['received','triaged','assigned','investigating','
 export const reason=z.string().trim().min(8).max(300).refine(text=>!/[\r\n]|https?:|@|\d{7,}/i.test(text));
 export const caseId=z.string().regex(/^[A-Z]{2,4}-[A-Z0-9]{2,24}$/);
 export const caseVersion=z.number().int().positive();
+export const safetyDecision=z.object({
+  outcome:z.enum(['hold','dismiss','restore','uphold']),
+  hours:z.number().int().min(1).max(168).optional(),
+}).strict().refine(d=>(d.outcome==='hold')===(d.hours!==undefined));
 export const caseCommand=z.object({
   operationId,expectedVersion:caseVersion,reason,
   action:z.enum(['triage','assign','investigate','propose','submit','return','approve','apply','verify','close','reopen','restore']),
-  assignee:entityId.optional(),evidence:z.array(entityId).max(10).optional(),
+  decision:safetyDecision.optional(),assignee:entityId.optional(),evidence:z.array(entityId).max(10).optional(),
 }).strict();
 export type CaseCommand=z.infer<typeof caseCommand>;
 export const caseRow=z.object({
@@ -50,7 +54,10 @@ export const casePage=z.object({
   }),asOf:z.number(),timezone:z.string(),
 });
 export const caseDetail=caseRow.extend({
-  actions:z.array(caseCommand.shape.action),evidence:z.array(entityId),
+  proof:z.object({type:z.enum(['post','profile','guide','review']),revision:z.number(),mediaCount:z.number(),current:z.boolean(),
+    excerpt:z.string().max(280).optional(),statement:z.string().max(280).optional(),
+    postId:entityId.optional(),media:z.array(entityId).optional(),source:entityId.optional(),prior:caseId.optional()}).optional(),
+  decision:safetyDecision.optional(),actions:z.array(caseCommand.shape.action),evidence:z.array(entityId),
   history:z.array(z.object({at:z.number(),action:z.string(),version:caseVersion})),
   revision:caseVersion.optional(),
 });
@@ -77,3 +84,13 @@ export const logEvent=z.object({
   before:z.string().optional(),after:z.string().optional(),version:caseVersion.optional(),
 });
 export const logPage=z.object({items:z.array(logEvent),next:entityId.nullable()});
+
+export const publicStatus=z.enum(['received','reviewing','limited','no-action','restored','appealed','upheld','expired']);
+export const safetyReceipt=z.object({
+  id:entityId,status:publicStatus,updatedAt:z.number(),audience:z.enum(['author','reporter']),
+  type:z.enum(['post','guide','profile','review']),targetId:entityId.optional(),until:z.number().optional(),
+});
+export const safetyFeed=z.object({items:z.array(safetyReceipt),next:entityId.nullable()});
+export const safetyAppeal=z.object({
+  operationId,statement:z.string().trim().min(10).max(1000),source:entityId,
+}).strict();

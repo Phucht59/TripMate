@@ -1,8 +1,9 @@
+import {digest} from '../../services/api/src/digest.ts';
 import assert from 'node:assert/strict';
 import {usesFirebaseEmulators,getFirebaseAdmin} from '../../services/api/lib/firebase-admin.mjs';
 import {staffIdentity} from '@tripmate/api-contract/admin';
 
-export async function provision(){
+export async function provision(f){
   assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
   assert.ok(usesFirebaseEmulators() && process.env.TRIPMATE_ADMIN==='on');
   const {db,auth}=getFirebaseAdmin();
@@ -29,8 +30,10 @@ export async function provision(){
     ['HT-01','user','south','P2','Yêu cầu kiểm tra trạng thái tài khoản','user-01'],
     ['DL-01','privacy','north','P1','Kiểm tra tiến độ yêu cầu dữ liệu','privacy-01'],
   ];
+  await db.doc('adminReportRoutes/'+digest(['post',f.photoPostId,''])).set({reserved:'BC-17',appealId:'BC-18',region:'north'});
   const now=Date.now();
   for(const [i,[id,kind,region,priority,title,target]] of cases.entries()){
+    if(id==='BC-17')continue;
     const ref=db.collection('adminCases').doc(id);
     await db.runTransaction(async tx=>{
       if((await tx.get(ref)).exists)return;

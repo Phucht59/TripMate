@@ -1,9 +1,22 @@
 {
   "suite": "admin",
-  "base": "3fb4227ca0e926e41bc74886755e430b9f3ecb10",
-  "date": "2026-12-26T14:27:24.949Z",
+  "base": "83148033ba84917ea3c47cd9ce7a8f31a48e2ff4",
+  "date": "2026-12-26T14:41:17.683Z",
   "engine": "159.0.4402.78",
   "observations": [
+    {
+      "id": "TM-094",
+      "case": "BC-17",
+      "receipts": 2,
+      "cases": 1,
+      "retry": true,
+      "changedIntent": 409,
+      "entry": [
+        "menu",
+        "link"
+      ],
+      "foreignLinkRejected": true
+    },
     {
       "id": "AD-10",
       "denied": "trip owner"
@@ -51,6 +64,45 @@
         "roleUnchanged": true,
         "audit": true
       }
+    },
+    {
+      "id": "AD-10",
+      "restored": true,
+      "version": 3,
+      "staleWrite": 409,
+      "oldSession": 403,
+      "reauth": 200
+    },
+    {
+      "id": "AD-03",
+      "case": "BC-17",
+      "photo": true,
+      "deniedUnassigned": true,
+      "selfApproval": 403,
+      "post": 404,
+      "media": 404,
+      "profileFeed": false,
+      "notices": 3
+    },
+    {
+      "id": "AD-03",
+      "case": "BC-18",
+      "appealReplay": true,
+      "priorReviewer": 403,
+      "post": 200,
+      "media": 200,
+      "profileFeed": true,
+      "restored": 3,
+      "reindex": "ready",
+      "history": true
+    },
+    {
+      "id": "AD-03",
+      "profileHold": 404,
+      "expirySimulated": 200,
+      "guideChanged": 409,
+      "staleDecision": "remediation",
+      "closedPhoto": 404
     }
   ]
 }

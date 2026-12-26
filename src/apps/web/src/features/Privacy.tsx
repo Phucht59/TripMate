@@ -1,3 +1,4 @@
+import {reportDestination,ReportStatus,ReportConfirmation,type ReportResult} from './ReportStatus';
 import { HiddenPosts } from './FeedSafety';
 import { updateSocialAccess } from '@/lib/socialAccess';
 import { useLanguage, useTranslate } from '@/lib/language';
@@ -63,12 +64,14 @@ export function PrivacyPage() {
   const ready = user !== null;
   const article = useLanguage(state => state.language === 'en' ? '#english' : '#tieng-viet');
   const { hash, key, search } = useLocation();
-  const post = new URLSearchParams(search).get('post') ?? '';
+  const params=new URLSearchParams(search);
+  const post=params.get('guide')??params.get('post')??'';
+  const en=useLanguage(s=>s.language==='en');
   useEffect(() => {
     if (hash === '#reports' || hash === '#blocks' || hash==='#hidden-posts') document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [ready, hash, key]);
   const state = useResource<{ status: DeletionState }>(ready ? '/v1/account/deletion' : null);
-  const [reported, setReported] = useState(false);
+  const [reported, setReported] = useState<ReportResult>();
   const [operationId, setOperationId] = useState(operationKey);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [code, setCode] = useState('');
@@ -89,7 +92,7 @@ export function PrivacyPage() {
   const checkReceipt = useMutation(async () => api<{ status: DeletionState }>('/v1/account/deletion-status', {
     method: 'POST', auth: 'never', body: { receiptId: lookup.value },
   }), lookup);
-  const report = useMutation(async (form: FormData) => api('/v1/account/reports', {
+  const report = useMutation(async (form: FormData) => api<ReportResult>('/v1/account/reports', {
     method: 'POST', body: { operationId, type: form.get('type'), targetId: form.get('targetId'), reason: form.get('reason') },
   }));
   const exportData = useMutation(async () => {
@@ -177,19 +180,33 @@ export function PrivacyPage() {
       </section>
       {ready && <section className="tm-card">
         <h2 id="reports">{t("Báo cáo vi phạm")}</h2>
-        <form className="tm-form" onSubmit={async event => {
+        <form className="tm-form" onChange={()=>{setReported(undefined);setOperationId(operationKey())}} onSubmit={async event => {
           event.preventDefault();
           const form = event.currentTarget;
-          if (await report.run(new FormData(form))) { setReported(true); form.reset(); setOperationId(operationKey()); }
+          const result=await report.run(new FormData(form));
+          if(result){setReported(result);form.reset();setOperationId(operationKey())}
         }}>
-          <label>{t("Loại nội dung")}<select name="type"><option value="post">{t("Bài viết")}</option>
+          <label>{t("Loại nội dung")}<select key={key} defaultValue={params.has("guide")?"guide":"post"} name="type"><option value="post">{t("Bài viết")}</option>
             <option value="profile">{t("Hồ sơ")}</option><option value="guide">{t("Cẩm nang")}</option></select></label>
-          <label>{t("Mã nội dung")}<input name="targetId" key={post} defaultValue={post} maxLength={128} required /></label>
+          <label>{t("Mã nội dung")}<input name="targetId" key={key} defaultValue={post}
+            placeholder={en?'ID or TripMate link':'Mã hoặc đường dẫn TripMate'} maxLength={2048} required
+            onChange={e=>{
+              const input=e.currentTarget;
+              const match=reportDestination(input.value);
+              input.setCustomValidity(!input.value || match?'':en?'Use a TripMate link or ID.':'Nhập mã hoặc đường dẫn TripMate hợp lệ.');
+              if(match?.type){
+                input.value=match.id;
+                const select=input.form?.elements.namedItem('type');
+                if(select instanceof HTMLSelectElement)select.value=match.type;
+              }
+            }}/></label>
           <label>{t("Lý do")}<textarea name="reason" minLength={10} maxLength={1000} required rows={3} /></label>
           <Message error={report.error} />
-          {reported && <p role="status">{t("Đã gửi báo cáo.")}</p>}
+          {reported && <ReportConfirmation receipt={reported.receipt}/>}
           <button className="tm-button tm-primary" disabled={report.pending}>{t("Gửi báo cáo")}</button>
         </form>
+        {import.meta.env.VITE_TRIPMATE_ADMIN==='on' && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation' &&
+          <ReportStatus key={reported?.receipt??user.uid}/>}
       </section>}
     </div>
     {deleteOpen && <Modal title={requested ? t("Xác minh lại để lấy mã theo dõi") : t("Yêu cầu xóa tài khoản")} close={() => { setCode(''); setDeleteOpen(false); }}>

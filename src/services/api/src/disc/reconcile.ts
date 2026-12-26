@@ -39,7 +39,7 @@ export async function retire(db:Firestore,pool:Pool,epoch:number,limit=10){
       return key?[{ref:doc.ref,row,...key,path:sourceRef(db,key.kind,key.id).path}]:[];
     });
     const sources=await read(db,tx,new Set(entries.map(e=>e.path)),
-      ['uid','ownerUid','visibility','withdrawn','distribute','albumKey','groupId','guideId','tier','mediaIds']);
+      ['uid','ownerUid','visibility','withdrawn','moderationUntil','distribute','albumKey','groupId','guideId','tier','mediaIds']);
     const paths=new Set<string>();
     const remove=new Set<string>();
     let skipped=page.size-entries.length;

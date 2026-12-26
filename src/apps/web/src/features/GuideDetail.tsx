@@ -128,6 +128,10 @@ function GuideVisit({ guideId }: { guideId: string }) {
               <SaveButton short kind="guide" id={guide.data.id} /></div>
               : <Link to="/auth" className="tm-button tm-primary" state={{ returnTo: `/guides/${guideId}?${params}` }}>{t("Tạo chuyến riêng")}</Link>}
         </GuideArticle>
+        {user && account.data?.profile && guide.data.author.handle!==account.data.profile.handle &&
+          <Link className="tm-inline-action" to={'/settings/privacy?guide='+encodeURIComponent(guide.data.id)+'#reports'}>
+            {t('Báo cáo cẩm nang')}
+          </Link>}
         {guide.data.author.handle === account.data?.profile?.handle && <>
           <p className="tm-guide-published">{t('Đã xuất bản')} · {t(guide.data.tier==='explore' ? 'Đủ điều kiện vào Khám phá' : 'Chưa đủ điều kiện vào Khám phá')}</p>
           <div className="tm-actions">

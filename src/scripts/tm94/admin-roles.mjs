@@ -86,4 +86,25 @@ export async function verifyRoles({login,record,db,tab:operator,headers:opsHeade
   await directory.locator('article').filter({hasText:'return'}).first().waitFor();
   await shot(directory,'audit');
   await record({id:'AD-10',ui:{submit:true,returned:true,roleUnchanged:true,audit:true}});
+  // Restore via a second, independently approved proposal. A stale session must stay unusable.
+  const original=(await review.json()).before;
+  const restore={target:original.id,operationId:op(),expectedVersion:2,roles:original.roles,
+    regions:original.regions,enabled:true,reason:'Phục hồi quyền trước lần thu hồi thử'};
+  const conflict=await send(admin,'/staff/changes',{...restore,operationId:op(),expectedVersion:1});
+  assert.equal(conflict.status(),409);
+  const rollback=await send(admin,'/staff/changes',restore);
+  assert.equal(rollback.status(),200);
+  const changeId=(await rollback.json()).id;
+  for(const [action,expectedVersion] of [['approve',1],['apply',2]]){
+    const outcome=await send(reviewer,'/cases/'+changeId+'/actions',{action,expectedVersion,operationId:op(),reason:restore.reason});
+    assert.equal(outcome.status(),200);
+  }
+  const retrieved=(await db.doc('adminStaff/'+original.id).get()).data();
+  assert.equal(retrieved.enabled,true);assert.equal(retrieved.version,3);
+  assert.deepEqual(retrieved.roles,original.roles);assert.deepEqual(retrieved.regions,original.regions);
+  assert.equal((await operator.request.get(path+'/cases',{headers:opsHeaders})).status(),403);
+  await operator.goto('/admin');await verify(operator,'Dùng khóa truy cập');
+  assert.equal((await operator.request.get(path+'/cases',{headers:opsHeaders})).status(),200);
+  await record({id:'AD-10',restored:true,version:3,staleWrite:409,oldSession:403,reauth:200});
+  return {admin,reviewer};
 }

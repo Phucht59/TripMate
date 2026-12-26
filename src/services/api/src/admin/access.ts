@@ -18,9 +18,11 @@ const grants:Record<StaffRole,AdminModule[]>={
 export function modules(staff:StaffIdentity):AdminModule[]{
   return [...new Set<AdminModule>(['AD-01',...staff.roles.flatMap(role=>grants[role])])].sort();
 }
+export function adminEnabled(){
+  return process.env.TRIPMATE_ADMIN==='on' && usesFirebaseEmulators() && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation';
+}
 export const staffOnly:ApiScope['member']=async (c,next)=>{
-  if(process.env.TRIPMATE_ADMIN!=='on' || !usesFirebaseEmulators() ||
-    process.env.GCLOUD_PROJECT!=='demo-tripmate-foundation')return problem(c,404,'route-not-found');
+  if(!adminEnabled())return problem(c,404,'route-not-found');
   return next();
 };
 type Ctx=Context<ApiEnv>;

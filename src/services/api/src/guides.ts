@@ -24,6 +24,7 @@ export function guideCriteria(value: Pick<z.infer<typeof guideDetail>, "destinat
 // Versioned links are permanent references. Publishing another edition
 // after withdrawal must never restore the earlier cards, costs or bylines.
 export function guideHistory(prior?: FirebaseFirestore.DocumentData) {
+  if (prior && prior.moderationUntil>Date.now())throw new ApiError(409,'guide-restricted');
   if (prior?.withdrawn && process.env.TRIPMATE_GUIDE_REPUBLICATION === 'off')
     throw new ApiError(409, 'guide-withdrawn');
   const cutoff = prior?.withdrawn ? prior.version : prior?.withdrawnThrough;
@@ -36,7 +37,7 @@ export function guideHistory(prior?: FirebaseFirestore.DocumentData) {
 export async function readGuide(store: Firestore, id: string, visitor?: string, version?: number, reader?: PageReader) {
   const ref = store.doc(`beta2Guides/${id}`);
   const main = (await (reader ? reader.get(ref) : ref.get())).data();
-  if (!main || main.withdrawn || (!visitor && main.visibility !== 'public')) return null;
+  if (!main || main.withdrawn || main.moderationUntil>Date.now() || (!visitor && main.visibility !== 'public')) return null;
   const requested = version ?? main.version;
   if (requested > main.version || (main.withdrawnThrough !== undefined &&
       (!Number.isSafeInteger(main.withdrawnThrough) || requested <= main.withdrawnThrough))) return null;
@@ -77,7 +78,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     await store.runTransaction(async tx => {
       if (guideId) {
         const row = (await tx.get(store.doc(`beta2Guides/${guideId}`))).data();
-        if (!row || row.ownerUid !== uid || row.withdrawn || row.visibility !== 'public') {
+        if (!row || row.ownerUid !== uid || row.withdrawn || row.moderationUntil>Date.now() || row.visibility !== 'public') {
           throw new ApiError(404, 'unavailable');
         }
       }
@@ -93,7 +94,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     const store = db();
     const visitor = c.get('actor')?.uid;
     const person = (await store.doc(`beta2Profiles/${c.req.valid('param').handle}`).get()).data();
-    if (!person || person.groupId) return c.json({guide:null}, 200);
+    if (!person || person.groupId || person.moderationUntil>Date.now()) return c.json({guide:null}, 200);
     const id = (await store.doc(`beta2Accounts/${person.uid}`).get()).data()?.featuredGuideId;
     const result = id ? await readGuide(store, id, visitor) : null;
     const guide = result && result.ownerUid === person.uid && result.data.visibility === 'public' ? result.data : null;
@@ -114,7 +115,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     let query: Query = store.collection('beta2Guides');
     if (input.handle) {
       const person = (await store.doc(`beta2Profiles/${input.handle}`).get()).data();
-      if (!person) return c.json({ items: [], nextCursor: null }, 200);
+      if (!person || person.moderationUntil>Date.now()) return c.json({ items: [], nextCursor: null }, 200);
       query = query.where('ownerUid', '==', person.uid);
     } else if (!input.placeId) query = query.where('tier', '==', 'explore');
     else query = query.where('placeIds', 'array-contains', input.placeId);
@@ -127,7 +128,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     const result = await store.runTransaction(async tx => {
       const eligible = (row: FirebaseFirestore.QueryDocumentSnapshot) => {
         const data = row.data();
-        if (data.withdrawn || (input.discovery && (data.tier!=='explore' || data.distribute===false)) || (!uid && data.visibility !== 'public')) return false;
+        if (data.withdrawn || data.moderationUntil>Date.now() || (input.discovery && (data.tier!=='explore' || data.distribute===false)) || (!uid && data.visibility !== 'public')) return false;
         const { destination, query: term } = input;
         if(input.placeId && !data.itinerary?.some((day:{placeIds:string[]})=>day.placeIds.includes(input.placeId!)))return false;
         if (!destination && !term) return true;

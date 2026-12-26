@@ -1,3 +1,4 @@
+import {ReportConfirmation,type ReportResult} from './ReportStatus';
 import { useDisconnected } from '@/lib/pageVisibility';
 import {OfferInbox} from './PlaceOffers';
 import { updateSocialAccess } from '@/lib/socialAccess';
@@ -1139,19 +1140,19 @@ function DirectSafety({ handle, blocked }: {handle: string; blocked: () => void}
   const [confirm, setConfirm] = useState(false);
   const block = useMutation(() => api('/v1/profiles/' + handle + '/block', { method: 'PUT', body: {enabled:true} }));
   const [writing, setWriting] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<ReportResult>();
   const [operationId] = useState(operationKey);
-  const report = useMutation((reason: string) => api('/v1/account/reports', {
+  const report = useMutation((reason: string) => api<ReportResult>('/v1/account/reports', {
     method: 'POST', body: { type: 'profile', targetId: handle, reason, operationId },
   }));
   return <div className="tm-actions tm-direct-safety">
-    {sent ? <p role="status">{t("Đã gửi báo cáo.")}</p> :
+    {sent ? <ReportConfirmation receipt={sent.receipt}/> :
       <button type="button" aria-expanded={writing} onClick={() => setWriting(!writing)}>{t("Báo cáo tài khoản")}</button>}
     <button type="button" className="tm-danger-action" onClick={() => setConfirm(true)}>{t("Chặn")}</button>
     {writing && !sent && <form className="tm-form" onSubmit={async event => {
       event.preventDefault();
       const reason = String(new FormData(event.currentTarget).get('reason')).trim();
-      if (await report.run(reason)) setSent(true);
+      setSent(await report.run(reason));
     }}>
       <strong>@{handle}</strong>
       <p className="tm-muted">{t("Chỉ gửi tên tài khoản và lý do bạn nhập. Nội dung trò chuyện không được đính kèm.")}</p>

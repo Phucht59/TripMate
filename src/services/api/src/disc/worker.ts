@@ -261,7 +261,7 @@ export async function backfill(db:Firestore,kind:Source,limit=10,epoch=0){
     let query=db.collection(kind==='post'?'beta2Posts':'beta2Guides').orderBy(FieldPath.documentId()).limit(limit);
     if(progress?.after)query=query.startAfter(progress.after);
     // Select only inputs for permission, identity, attachment checks and scheduling.
-    const rows=await tx.get(query.select('visibility','withdrawn','distribute','tier','ownerUid',
+    const rows=await tx.get(query.select('visibility','withdrawn','moderationUntil','distribute','tier','ownerUid',
       'albumKey','groupId','guideId','uid','revision','version','mediaIds','lockCover','body','summary'));
     const refs=rows.docs.flatMap(doc=>[jobRef(db,kind,doc.id),itemRef(db,kind,doc.id)]);
     const fields=['revision','sourceKey','listed','owner','rank','summary.state'];

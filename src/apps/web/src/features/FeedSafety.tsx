@@ -1,3 +1,4 @@
+import {ReportConfirmation,type ReportResult} from './ReportStatus';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { z } from 'zod';
@@ -45,16 +46,16 @@ function HiddenEntry({item,refresh}:{item:Entry;refresh:()=>void}){
 export function ReportPost({id,handle,close,placeId}:{id:string;handle:string;close:()=>void;placeId?:string}){
   const t=useTranslate();
   const [draft,set]=useState(()=>({operationId:operationKey(),reason:''}));
-  const report=useMutation(async()=>api('/v1/account/reports',{
+  const report=useMutation(async()=>api<ReportResult>('/v1/account/reports',{
     method:'POST',body:{...draft,type:placeId?'review':'post',placeId,targetId:id},
   }),draft);
-  const [sent,confirm]=useState(false);
+  const [sent,confirm]=useState<ReportResult>();
   return <Modal sheet title={t(placeId?'Báo cáo đánh giá':'Báo cáo bài viết')} close={close} busy={report.pending}>
-    {sent?<div className="tm-stack"><p role="status">{t('Đã gửi báo cáo.')}</p>
+    {sent?<div className="tm-stack"><ReportConfirmation receipt={sent.receipt}/>
       <button type="button" className="tm-button" onClick={close}>{t('Đóng')}</button></div>:
       <form className="tm-form" onSubmit={async e=>{
         e.preventDefault();
-        if(draft.reason.trim().length>=10 && await report.run(undefined))confirm(true);
+        if(draft.reason.trim().length>=10)confirm(await report.run(undefined));
       }}>
         <strong>@{handle}</strong>
         <label>{t('Lý do')}<textarea required minLength={10} maxLength={1000} rows={4} value={draft.reason}

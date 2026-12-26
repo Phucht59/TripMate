@@ -42,7 +42,7 @@
 .tm-admin-work section header button {width:44px}
 .tm-admin-work h2,.tm-admin-detail h2 {font-size:1.25rem;font-weight:650;letter-spacing:-.02em}
 .tm-admin-filters {display:flex;gap:8px;flex-wrap:wrap}
-.tm-admin-filters form,.tm-admin-filters select,.tm-admin-command :is(input:not([type=checkbox]),textarea) {
+.tm-admin-filters form,.tm-admin-filters select,.tm-admin-command :is(input:not([type=checkbox]),textarea,select) {
   display:flex;align-items:center;gap:8px;padding:8px 12px;color:inherit;
   min-height:44px;min-width:0;border-radius:12px;background:var(--tm-mist);border:1px solid var(--border)
 }
@@ -109,3 +109,5 @@
 .tm-admin-change {display:grid;gap:8px;padding:18px;border-radius:14px;background:var(--tm-mist)}
 .tm-admin-change h3 {font-size:.9rem;color:var(--secondary);font-weight:550}
 @media(max-width:1023px){.tm-admin-staff-links {display:flex;flex-wrap:wrap;gap:12px;padding-block:0;margin-top:0}}
+
+.tm-admin-proof {display:block;width:100%;max-height:320px;object-fit:contain;border-radius:12px;background:var(--border)}

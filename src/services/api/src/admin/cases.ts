@@ -1,3 +1,5 @@
+import {readAttachedMedia, matchesAsset} from '../media.ts';
+import {applyModeration,readEvidence} from './moderation.ts';
 import {applyAccess} from './permissions.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {Firestore,Transaction,Query} from 'firebase-admin/firestore';
@@ -42,6 +44,10 @@ async function loadCase(db:Firestore,tx:Transaction,staff:StaffIdentity,id:strin
   const ref=db.collection('adminCases').doc(id);
   const item=(await tx.get(ref)).data() as WorkItem | undefined;
   if(!item || item.id!==id || !inScope(staff,item))throw unavailable();
+  if(['report','appeal'].includes(item.kind)){
+    if(item.target===staff.id || (await tx.get(ref.collection('conflicts').doc(staff.id))).exists ||
+      (item.priorCase && (await tx.get(db.doc('adminCases/'+item.priorCase+'/conflicts/'+staff.id))).exists))throw unavailable();
+  }
   return {item,ref};
 }
 
@@ -80,15 +86,40 @@ export function registerCases({app,db,member}:ApiScope){
       const {staff}=await requireStaff(c,store,tx);
       const {item,ref}=await loadCase(store,tx,staff,id);
       const actions=transitions(staff,item);
-      const authorized=item.assignee===staff.id || !!actions.approve || !!actions.apply;
+      const authorized=!item.closed && ((item.assignee===staff.id && eligible(staff,item)) || !!actions.approve || !!actions.apply);
+      const proof=authorized && ['report','appeal'].includes(item.kind)?await readEvidence(store,tx,item):undefined;
       const history=(await tx.get(ref.collection('history').orderBy('version','desc').limit(25))).docs.map(d=>d.data());
       if(authorized && item.evidence.length)audit(c,store,tx,staff,{action:'view-evidence',target:id,
         version:item.version,outcome:'allowed',reason:'assigned-case'});
-      return caseDetail.parse({...caseRow.parse(item),evidence:authorized?item.evidence:[],actions:Object.keys(actions),history});
+      return caseDetail.parse({...caseRow.parse(item),proof,decision:authorized?item.decision:undefined,evidence:authorized?item.evidence:[],actions:Object.keys(actions),history});
     });
     return c.json(detail,200);
   });
 
+  app.openapi(createRoute({method:'get',path:'/v1/admin/cases/{id}/photos/{index}',security:bearer,middleware,
+    request:{params:params.extend({index:z.string().regex(/^[0-4]$/)})},
+    responses:{200:{description:'Scoped case evidence',content:{'image/webp':{schema:z.string().openapi({format:'binary'})}}}}}),async c=>{
+    const store=db(),{id,index}=c.req.valid('param');
+    const check=(bytes?:Buffer)=>store.runTransaction(async tx=>{
+      const {staff}=await requireStaff(c,store,tx);
+      const {item}=await loadCase(store,tx,staff,id);
+      const allowed=transitions(staff,item);
+      if(item.closed || !['report','appeal'].includes(item.kind) ||
+        !((item.assignee===staff.id && eligible(staff,item)) || allowed.approve || allowed.apply))throw unavailable();
+      const proof=await readEvidence(store,tx,item);
+      const mediaId=proof?.media?.[Number(index)];
+      if(!mediaId || !proof?.postId || !proof.current)throw unavailable();
+      const image=(await tx.get(store.doc('beta2Media/'+mediaId))).data();
+      if(!image || image.retiring || image.removedAt || image.postId!==proof.postId ||
+        (bytes && !matchesAsset(bytes,{bytes:image.bytes,sha256:image.sha256})))throw unavailable();
+      if(bytes)audit(c,store,tx,staff,{action:'view-photo',target:id,version:item.version,outcome:'allowed',reason:'assigned-case'});
+      return {mediaId,postId:proof.postId};
+    });
+    const {mediaId,postId}=await check();
+    const {bytes}=await readAttachedMedia(store,mediaId,postId);
+    await check(bytes);
+    return c.body(bytes,200,{'content-type':'image/webp','cache-control':'private, no-store'});
+  });
   app.openapi(createRoute({method:'post',path:'/v1/admin/cases/{id}/actions',security:bearer,middleware,
     request:{params,body:jsonBody(caseCommand)},responses:responses(caseRow,'Versioned case command')}),async c=>{
     const store=db(),{id}=c.req.valid('param'),input=c.req.valid('json');
@@ -112,12 +143,25 @@ export function registerCases({app,db,member}:ApiScope){
       if(!nextState)return deny(new ApiError(403,'case-action-denied'));
       const now=Date.now(),version=item.version+1;
       const next:WorkItem={...item,state:nextState,closed:nextState==='closed',version,updatedAt:now};
+      const moderation=item.kind==='report' || item.kind==='appeal';
+      if(input.decision && (!moderation || input.action!=='propose'))return deny(new ApiError(422,'invalid-decision'));
+      if(moderation && input.action==='propose'){
+        const outcomes=item.kind==='report'?['hold','dismiss']:['restore','uphold'];
+        if(!input.decision || !outcomes.includes(input.decision.outcome))return deny(new ApiError(422,'invalid-decision'));
+        if(!input.evidence?.includes('EV-'+id))return deny(new ApiError(422,'evidence-required'));
+        const proof=await readEvidence(store,tx,item);
+        if(!proof?.current && input.decision.outcome!=='dismiss')return deny(new ApiError(409,'source-changed'));
+        next.decision=input.decision;
+      }
       if(input.action==='assign'){
         const assignee=input.assignee??staff.id;
         if(assignee!==staff.id && !staff.roles.includes('operations') && !staff.roles.includes('access'))
           return deny(new ApiError(403,'assignment-denied'));
         const recipient=await staffRecord(store,tx,assignee);
         if(!eligible(recipient,item))return deny(new ApiError(403,'assignment-denied'));
+        if(moderation && (item.target===assignee || (await tx.get(ref.collection('conflicts').doc(assignee))).exists ||
+          (item.priorCase && (await tx.get(store.doc('adminCases/'+item.priorCase+'/conflicts/'+assignee))).exists)))
+          return deny(new ApiError(403,'assignment-denied'));
         next.assignee=assignee;
       }
       if(input.action==='propose' || input.action==='verify'){
@@ -127,13 +171,23 @@ export function registerCases({app,db,member}:ApiScope){
       }
       if(input.action==='approve')next.decisionBy=staff.id;
       if(input.action==='apply'){
-        if(item.kind!=='access')return deny(new ApiError(422,'case-effect-unavailable'));
-        try{await applyAccess(store,tx,staff,item)}
+        try{
+          if(moderation)await applyModeration(store,tx,item);
+          else if(item.kind==='access')await applyAccess(store,tx,staff,item);
+          else return deny(new ApiError(422,'case-effect-unavailable'));
+        }
         catch(error){
-          if(error instanceof ApiError)return deny(error);
+          if(error instanceof ApiError){
+            if(moderation && item.state==='approved' && error.status===409){
+              tx.update(ref,{state:'remediation',version,updatedAt:now});
+              tx.create(ref.collection('history').doc(String(version)),{version,at:now,action:'remediation'});
+            }
+            return deny(error);
+          }
           throw error;
         }
       }
+      if(item.kind==='report' && input.action==='triage')tx.update(store.doc('adminResolutions/'+id),{status:'reviewing',updatedAt:now});
       tx.set(ref,next);
       tx.create(ref.collection('history').doc(String(version)),{version,at:now,action:input.action});
       const row=caseRow.parse(next);

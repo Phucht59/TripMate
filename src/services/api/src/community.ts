@@ -179,7 +179,7 @@ export async function readPost(store: Firestore, id: string, row: FirebaseFirest
   referenceMedia?: string) {
   // Drop obsolete paths once this worker observes a scope change. A denial
   // specific to one visitor (such as a block) need not affect other visitors.
-  if (!row || row.withdrawn === true) {
+  if (!row || row.withdrawn === true || row.moderationUntil>Date.now()) {
     forgetPostPaths(store, id);
     return null;
   }
@@ -263,7 +263,7 @@ async function mentionRecipients(store: Firestore, tx: Transaction, uid: string,
 }
 
 export async function postVisible(store: Firestore, reader: BatchReader, row: FirebaseFirestore.DocumentData, visitor?: string) {
-  if (row.withdrawn === true) return false;
+  if (row.withdrawn === true || row.moderationUntil>Date.now()) return false;
   if (row.groupId !== undefined) return row.visibility === 'private' && inDiscussion(store, reader, row.groupId, visitor);
   if (row.visibility === 'public' || visitor === row.uid) return true;
   if (!visitor || !['followers', 'members'].includes(row.visibility)) return false;
@@ -377,7 +377,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   }
   if (profileHandle) {
     const target = (await store.doc(`beta2Profiles/${profileHandle}`).get()).data();
-    if (!target || (target.groupId && !await inDiscussion(store, store, target.groupId, uid))) return { items: [], nextCursor: null };
+    if (!target || target.moderationUntil>Date.now() || (target.groupId && !await inDiscussion(store, store, target.groupId, uid))) return { items: [], nextCursor: null };
     query = query.where('uid', '==', target.uid);
   }
   // A small list can be queried by author. For larger lists a fresh batch of
@@ -450,7 +450,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     if (pageEdges && !(await relationships.get(pageEdges.doc(row.uid))).exists) return null;
     // The board request already checked membership once. Only this query
     // has a group equality constraint. Never reuse that grant on other routes.
-    if (groupId && row.groupId === groupId && row.visibility === 'private' && !row.withdrawn) {
+    if (groupId && row.groupId === groupId && row.visibility === 'private' && !row.withdrawn && !(row.moderationUntil>Date.now())) {
       return doc;
     }
     return await postVisible(store, relationships, row, uid) ? doc : null;
@@ -551,7 +551,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     ]);
     const authors = await enabledAuthors(store, page.docs.map(row => row.id), uid);
     const results = page.docs.map((row, index) => {
-      const author = authors[index];
+      const author = row.get('moderationUntil')>Date.now()?null:authors[index];
       const { stars, text, visitLength, updatedAt } = row.data();
       return author ? placeReview.parse({ mine:uid===row.id?true:undefined, stars, text, visitLength, updatedAt, author, id: writeKey(row.id, placeId) }) : null;
     });
@@ -1073,7 +1073,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
         checkMediaAudience(store, fresh, original.uid, uid),
       ]);
       const current = parent.data();
-      if (!allowed || !current || current.withdrawn || current.uid !== original.uid ||
+      if (!allowed || !current || current.withdrawn || current.moderationUntil>Date.now() || current.uid !== original.uid ||
         current.visibility !== original.visibility || current.groupId !== original.groupId ||
         !current.mediaIds?.includes(mediaId) || !matchesAsset(bytes, identity)) throw new ApiError(404, 'unavailable');
     }

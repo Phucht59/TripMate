@@ -1,6 +1,6 @@
 import {AccessDiff,Audit,Directory} from './AccessPanel';
 import {confirmAccess} from './passkey';
-import {useRef,useState} from 'react';
+import {useRef,useState,useEffect} from 'react';
 import {Link,useMatch,useSearchParams} from 'react-router-dom';
 import {ChevronLeft,ChevronRight,RotateCw,Search} from 'lucide-react';
 import {caseKind,caseState,staffRegion,type CasePage,type CaseDetail,type CaseCommand,type CaseRow,type StaffSession,type AdminModule} from '@tripmate/api-contract/admin';
@@ -20,6 +20,7 @@ const words:Record<string,string>={
   applied:'Đã thi hành',verified:'Đã xác minh',VN:'Cả nước',north:'Miền Bắc',central:'Miền Trung',south:'Miền Nam',
   receive:'Tiếp nhận',triage:'Phân loại',assign:'Giao việc',investigate:'Bắt đầu xác minh',propose:'Đề xuất',
   submit:'Gửi duyệt',return:'Trả lại',approve:'Phê duyệt',apply:'Thi hành',verify:'Xác minh kết quả',
+  post:'Bài viết',guide:'Cẩm nang',profile:'Hồ sơ',review:'Đánh giá',hold:'Tạm ẩn',dismiss:'Không đủ căn cứ',uphold:'Giữ nguyên quyết định',
   close:'Đóng vụ việc',reopen:'Mở lại',restore:'Phục hồi',
 };
 const english:Record<string,string>={today:'Due today',pin:'Places',ranking:'Discovery',access:'Staff access',VN:'National',apply:'Implement'};
@@ -129,11 +130,24 @@ function Failure({error,retry}:{error:Error;retry:()=>void}){
   </div>;
 }
 
+function CasePhoto({path,alt}:{path:string;alt:string}){
+  const photo=useResource<Blob>(path,(url,signal)=>api(url,{binary:true,signal}));
+  const image=useRef<HTMLImageElement>(null);
+  useEffect(()=>{
+    if(!photo.data || !image.current)return;
+    const source=URL.createObjectURL(photo.data);
+    image.current.src=source;
+    return ()=>URL.revokeObjectURL(source);
+  },[photo.data]);
+  if(photo.error)return <Failure error={photo.error} retry={photo.refresh}/>;
+  return photo.data?<img className="tm-admin-proof" ref={image} alt={alt}/>:<span role="status">…</span>;
+}
 function Detail({id,back,session,refresh}:{id:string;back:string;session:Session;refresh:()=>void}){
   const {en,label,time}=useLabels();
   const path='/v1/admin/cases/'+encodeURIComponent(id);
   const query=useResource<CaseDetail>(path);
   const row=query.data;
+  const [outcome,setOutcome]=useState<'hold'|'dismiss'|'restore'|'uphold'>();
   const [reviewed,allowReview]=useState(0);
   const [choice,choose]=useState<CaseCommand['action']>();
   const [confirmed,setConfirmed]=useState('');
@@ -157,20 +171,44 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
       <p>{label(row.state)} · {row.assignee??label('unassigned')} · {en?'Due':'Hạn'} {time(row.dueAt)} GMT+7</p>
       {confirmed && <p role="status">{en?'Recorded':'Đã ghi nhận'} · {confirmed}</p>}
       {!!row.evidence.length && <p>{en?'Evidence':'Bằng chứng'} · {row.evidence.join(', ')}</p>}
+      {row.proof && <article className="tm-admin-change">
+        <h2>{en?'Evidence':'Chứng cứ'} · {label(row.proof.type)}</h2>
+        <p>{en?'Version':'Phiên bản'} {row.proof.revision} · {row.proof.mediaCount} {en?'photos':'ảnh'}</p>
+        {!row.proof.current && <p role="alert">{en?'The source changed.':'Nguồn đã thay đổi.'}</p>}
+        {row.proof.prior && <p>{en?'Original decision':'Quyết định gốc'} · {row.proof.prior}</p>}
+        {row.proof.source && <p>{en?'Additional source':'Nguồn bổ sung'} · {row.proof.source}</p>}
+        {row.proof.statement && <p>{row.proof.statement}</p>}
+        {row.proof.excerpt && <p>{row.proof.excerpt}</p>}
+        {row.proof.media?.map((id,i)=><CasePhoto key={id} path={path+'/photos/'+i} alt={(en?'Case photo ':'Ảnh trong vụ ')+row.id+' · '+(i+1)}/>)}
+        {row.decision && <>
+          <strong>{label(row.decision.outcome)}{row.decision.hours?' · '+row.decision.hours+(en?' hours':' giờ'):''}</strong>
+          <p>{en?'Affects one item. A hold expires automatically and can be appealed.':'Ảnh hưởng một nội dung. Lệnh tạm ẩn tự hết hạn và có thể kháng nghị.'}</p>
+        </>}
+      </article>}
       {row.kind==='access' && <AccessDiff id={id} version={row.version} ready={allowReview}/>}
       {(row.kind!=='access' || reviewed===row.version) && !!row.actions.length && <div className="tm-admin-actions">
         {row.actions.map(action=><button key={action} type="button" disabled={mutation.pending} aria-pressed={choice===action}
-          onClick={()=>{setConfirmed('');choose(action)}}>{label(action)}</button>)}
+          onClick={()=>{setConfirmed('');setOutcome(undefined);choose(action)}}>{label(action)}</button>)}
       </div>}
       {choice && row.actions.includes(choice) && <form key={choice} className="tm-admin-command" onSubmit={e=>{
         e.preventDefault();
         const data=new FormData(e.currentTarget);
         void mutation.run({action:choice,reason:String(data.get('reason')).trim(),expectedVersion:row.version,
+          ...(choice==='propose' && outcome && {decision:{outcome,...(outcome==='hold' && {hours:Number(data.get('hours'))})}}),
           ...(data.get('assignee') && {assignee:String(data.get('assignee')).trim()}||{}),
           ...(data.get('evidence') && {evidence:[String(data.get('evidence')).trim()]}||{})});
       }}>
+        {choice==='propose' && row.proof && <>
+          <label>{en?'Decision':'Quyết định'}<select name="outcome" required value={outcome??''}
+            onChange={e=>setOutcome(e.target.value as typeof outcome)}>
+            <option value="">{en?'Choose an action':'Chọn phương án'}</option>
+            {(row.kind==='report'?['hold','dismiss']:['restore','uphold']).map(value=>
+              <option key={value} value={value} disabled={!row.proof?.current && value!=='dismiss'}>{label(value)}</option>)}
+          </select></label>
+          {outcome==='hold' && <label>{en?'Hours':'Số giờ'}<input name="hours" type="number" min="1" max="168" required defaultValue={24}/></label>}
+        </>}
         {choice==='assign' && <label>{en?'Staff ID':'Mã người nhận'}<input name="assignee" required defaultValue={session.staff.id}/></label>}
-        {['propose','verify'].includes(choice) && <label>{en?'Evidence ID':'Mã bằng chứng'}<input name="evidence" pattern="[A-Za-z0-9_\-]+" required/></label>}
+        {['propose','verify'].includes(choice) && <label>{en?'Evidence ID':'Mã bằng chứng'}<input name="evidence" defaultValue={choice==="propose" && row.proof?"EV-"+id:""} pattern="[A-Za-z0-9_\-]+" required/></label>}
         <label>{en?'Reason':'Lý do'}<textarea name="reason" rows={3} required minLength={8} maxLength={300}/></label>
         <small>{en?'At least 8 characters. Omit private information.':'Tối thiểu 8 ký tự. Không nhập thông tin riêng tư.'}</small>
         <button type="submit" className="tm-admin-action" disabled={mutation.pending}>{en?'Confirm':'Xác nhận'} · {label(choice)}</button>

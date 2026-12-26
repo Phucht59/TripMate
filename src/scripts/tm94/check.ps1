@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([ValidateSet('baseline','community','reliability','today','navigation','discovery','trips','admin')][string]$Suite='reliability')
+param([ValidateSet('baseline','community','reliability','today','navigation','discovery','trips','admin')][string]$Suite='reliability',[switch]$ReuseWeb)
 $ErrorActionPreference='Stop'
 $env:TRIPMATE_TM94=$Suite
 if($Suite -eq 'admin'){ $env:TRIPMATE_ADMIN='on';$env:VITE_TRIPMATE_ADMIN='on' }
@@ -9,7 +9,7 @@ $env:VITE_TRIPMATE_DISC_OPENING='grid'
 $env:TRIPMATE_DISC_OPERATOR='beta2-demo-ux4'
 $env:TRIPMATE_DISC_VISION='off'
 $env:TRIPMATE_DISC_PARALLEL='off'
-$env:TRIPMATE_DISC_REUSE='off'
+$env:TRIPMATE_DISC_REUSE=if($ReuseWeb){'on'}else{'off'}
 foreach($key in 'TRIPMATE_DISC','VITE_TRIPMATE_DISC','TRIPMATE_DISC_EDITION','TRIPMATE_DISC_RERANK','TRIPMATE_DISC_POLICY','TRIPMATE_DISC_CONSENT','TRIPMATE_DISC_FAIR','VITE_TRIPMATE_DISC_UI','VITE_TRIPMATE_DISC_CONSENT'){
   Set-Item -Path "Env:$key" -Value 'on'
 }

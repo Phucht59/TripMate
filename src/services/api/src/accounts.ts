@@ -1,3 +1,5 @@
+import {adminEnabled} from './admin/access.ts';
+import {queueReport} from './admin/moderation.ts';
 import {live} from './disc/outbox.ts';
 import {requiresPersonalization} from './disc/edition.ts';
 import {feedbackKey} from './disc/exchange.ts';
@@ -125,7 +127,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     const store = db();
     const row = (await store.doc(`beta2Profiles/${c.req.valid('param').handle}`).get()).data();
     const uid = c.get('actor')?.uid;
-    if (!row || (row.groupId && !await inDiscussion(store, store, row.groupId, uid))) throw new ApiError(404, 'unavailable');
+    if (!row || row.moderationUntil>Date.now() || (row.groupId && !await inDiscussion(store, store, row.groupId, uid))) throw new ApiError(404, 'unavailable');
     // Keep the group check first. Resolve both block directions, the owner's
     // membership and this reader's follow state in one fresh snapshot.
     const [member, relation, ...blocks] = await store.getAll(store.doc(`members/${row.uid}`),
@@ -184,16 +186,16 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
   app.openapi(createRoute({
     method: 'post', path: '/v1/account/reports', middleware: [member] as const, security: bearer,
     request: { body: jsonBody(reportInput) },
-    responses: responses(acknowledgement, 'Report queued for moderation'),
+    responses: responses(acknowledgement.extend({receipt:entityId.optional()}), 'Report queued for moderation'),
   }), async c => {
     const uid = c.get('actor').uid;
     const input = c.req.valid('json');
     const store = db();
     const ref = store.doc(`beta2Reports/${writeKey(uid, input.operationId)}`);
-    await store.runTransaction(async tx => {
+    const tracked=await store.runTransaction(async tx => {
       const existing = (await tx.get(ref)).data();
       if (existing && existing.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
-      if(!existing && input.type==='review' && input.placeId){
+      if(!existing && !adminEnabled() && input.type==='review' && input.placeId){
         // Use the anonymous public review ID. Never accept an author UID from a browser.
         const page=await tx.get(store.collection('beta2PlaceReviews/'+input.placeId+'/entries')
           .where('publicId','==',input.targetId).limit(1));
@@ -201,9 +203,13 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
         if(!review || review.id===uid || writeKey(review.id,input.placeId)!==input.targetId ||
           !await enabledAuthor(store,review.id,uid,tx))throw new ApiError(404,'unavailable');
       }
-      if (!existing) tx.create(ref, { ...input, uid, digest: digest(input), status: 'requested', createdAt: Date.now() });
+      if(!existing){
+        const caseId=adminEnabled()?await queueReport(store,tx,uid,input,ref.id):undefined;
+        tx.create(ref,{...input,uid,digest:digest(input),status:'requested',createdAt:Date.now(),...(caseId && {caseId})});
+      }
+      return existing?!!existing.caseId:adminEnabled();
     });
-    return c.json({ ok: true as const }, 200);
+    return c.json({ok:true as const,...(tracked && {receipt:ref.id})},200);
   });
 
   app.openapi(createRoute({

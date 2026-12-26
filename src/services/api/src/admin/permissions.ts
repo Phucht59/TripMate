@@ -33,7 +33,8 @@ export async function applyAccess(db:Firestore,tx:Transaction,staff:StaffIdentit
   if(current.version!==change.before.version || change.after.version!==current.version+1)
     throw new ApiError(409,'staff-version-changed',{currentRevision:current.version});
   await protectLastAdmin(db,tx,current,change.after);
-  tx.update(target,{...change.after,enrollUntil:0});
+  const key=await tx.get(db.collection('adminKeys').doc(current.id));
+  tx.update(target,{...change.after,enrollUntil:change.after.enabled && !key.exists?Date.now()+15*60000:0});
   tx.delete(sessionRef(db,current.id));
   tx.delete(db.collection('adminChallenges').doc(current.id));
 }

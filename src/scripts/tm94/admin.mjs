@@ -1,3 +1,4 @@
+import {reportAndMerge,verifyModeration} from './moderation.mjs';
 import {verifyRoles} from './admin-roles.mjs';
 import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -9,10 +10,11 @@ async function verify(tab,button){
   assert.equal(response.status(),200);
   await tab.getByRole('button',{name:'Khóa phiên'}).waitFor();
 }
-export async function run({p,login,shot,record,wait}){
-  const db=await provision();
+export async function run({p,f,login,shot,record,wait}){
+  const db=await provision(f);
   let tab=p;
   try{
+    const users=await reportAndMerge({db,login,f,shot,record});
     await p.goto('/admin');
     await p.getByRole('heading',{name:'Cần quyền nhân viên'}).waitFor();
     await record({id:'AD-10',denied:'trip owner'});
@@ -40,7 +42,7 @@ export async function run({p,login,shot,record,wait}){
     assert.equal(desk.status(),200);
     const queue=await desk.json();
     assert.equal(queue.counts.all,2);
-    assert.deepEqual(queue.items.map(r=>r.id),['BC-17','DL-01']);
+    assert.deepEqual(queue.items.map(r=>r.id),['DL-01','BC-17']);
     assert.equal((await tab.request.get('/v1/admin/cases/HT-01',{headers:support.headers})).status(),404);
     await record({id:'AD-01',scope:'support-north',rows:queue.items.length});
     await db.doc('adminStaff/beta2-demo-ux4').update({enabled:false,version:2});
@@ -90,7 +92,8 @@ export async function run({p,login,shot,record,wait}){
     assert.equal(saved.state,'assigned');assert.equal(saved.version,7);
     assert.deepEqual(saved.evidence,['TM-076']);
     await record({id:'AD-08',scenario:'VH-03',conflict:409,replay:true,reopened:true,version:saved.version});
-    await verifyRoles({login,record,db,tab,headers:ops.headers,verify,shot});
+    const staff=await verifyRoles({login,record,db,tab,headers:ops.headers,verify,shot});
+    await verifyModeration({users,staff,record,db,login,verify,shot,f});
   }catch(e){
     await shot(tab,'failure');await record({id:'AD-10',failure:String(e).slice(0,240)});throw e;
   }

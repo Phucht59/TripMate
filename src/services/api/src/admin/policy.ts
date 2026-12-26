@@ -11,7 +11,7 @@ const owners:Record<CaseRow['kind'],StaffRole[]>={
   incident:['operations'],cost:['analysis','operations'],access:['access'],
 };
 export type WorkItem=CaseRow & {
-  proposer?:string;decisionBy?:string;originalReviewer?:string;priorCase?:string;
+  decision?:CaseCommand['decision'];proposer?:string;decisionBy?:string;originalReviewer?:string;priorCase?:string;
   evidence:string[];openedBy?:string;target?:string;closed:boolean;
 };
 export function inScope(staff:StaffIdentity,row:Pick<CaseRow,'region'|'kind'>){
@@ -43,8 +43,8 @@ export function transitions(staff:StaffIdentity,row:WorkItem):Partial<Record<Act
       return {propose:'proposed'};
     case 'proposed':return owner && row.proposer===staff.id?{submit:'pending'}:{};
     case 'pending':return reviewer?{approve:'approved',return:'returned'}:{};
-    case 'approved':
-    case 'remediation':return reviewer && staff.id===row.decisionBy?{apply:'applied'}:{};
+    case 'approved':return reviewer && staff.id===row.decisionBy?{apply:'applied'}:{};
+    case 'remediation':return reviewer && staff.id===row.decisionBy?{apply:'applied',return:'returned'}:{};
     case 'applied':return owner || reviewer?{verify:'verified'}:{};
     case 'verified':return owner || reviewer?{close:'closed'}:{};
     case 'closed':return row.kind==='incident' && operator?{reopen:'assigned'}:{};

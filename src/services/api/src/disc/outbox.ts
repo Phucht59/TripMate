@@ -18,7 +18,7 @@ export const itemRef=(db:Firestore,kind:Source,id:string)=>db.doc('discItems/'+k
 export const jobRef=(db:Firestore,kind:Source,id:string)=>db.doc('discJobs/'+kind+'_'+id);
 export const revision=(kind:Source,row:DocumentData)=>kind==='post'?row.revision??0:row.version;
 export function permitted(kind:Source,row?:DocumentData):row is DocumentData{
-  return !!row && row.visibility==='public' && !row.withdrawn && row.distribute!==false &&
+  return !!row && row.visibility==='public' && !row.withdrawn && !(row.moderationUntil>Date.now()) && row.distribute!==false &&
     (kind==='guide'?row.tier==='explore' && !!row.ownerUid:
       !row.albumKey && !row.groupId && !row.guideId && !!row.uid && !!attachmentIds(kind,row));
 }
