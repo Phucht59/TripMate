@@ -575,7 +575,7 @@ function TripForm({ source }: { source?: RouteSource }) {
             <strong>{selectedTrip.item.trip.title}</strong>
             <small>{selectedTrip.item.trip.destination} · {datesForTarget(selectedTrip.item.trip.startDate,selectedTrip.item.trip.endDate)}</small>
             <small>{t(tripGroups[selectedTrip.group])} · {t(selectedTrip.item.role==='OWNER'?'Trưởng chuyến':'Biên tập viên')}</small>
-            {chosen.some(place=>place.destination && selectedTrip.item.trip.destination && !sameDestination(place.destination,selectedTrip.item.trip.destination)) &&
+            {chosen.some(place=>place.destination && selectedTrip.item.trip.destination && !sameDestination(selectedTrip.item.trip.destination,place.destination)) &&
               <small>{t('Có điểm khác khu vực chuyến đi. Bạn vẫn có thể thêm nếu đi nhiều nơi.')}</small>}
           </div>}
           {labels.some(row=>row.group===4) && <button type="button" className="tm-inline-action" aria-expanded={showPast}

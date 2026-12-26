@@ -5,7 +5,11 @@ import { searchText } from '@tripmate/api-contract/search';
 
 export const tripGroups=['Đang đi','Sắp đi cùng điểm đến','Sắp đi','Chưa chốt ngày','Đã kết thúc'] as const;
 export function sameDestination(destination:string,context?:string){
-  return !!context && !!destination && searchText(destination)===searchText(context);
+  // The trip summary joins distinct destinations with a middle dot.
+  // Compare whole names, including when several places are selected.
+  if (!context || !destination) return false;
+  const stops=new Set(destination.split('·').map(searchText).filter(Boolean));
+  return context.split('·').every(label=>stops.has(searchText(label)));
 }
 
 export function useTripChoices(eligible: TripEntry[],context?:string) {

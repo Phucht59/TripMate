@@ -291,7 +291,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
       <Message error={trips.error ?? trips.more.error ?? (restored ? undefined : review?.error) ?? (pending || previous ? undefined : add.error)} loading={trips.loading} retry={trips.error || trips.more.error ? trips.refresh : undefined} />
       {restored && !needsDay && !proposing && (schedule?.conflict || restored.trip.revision !== schedule?.revision) && !previous && <small role="status">{t("Lịch trình đã thay đổi. Kiểm tra ngày giờ trước khi thêm lại.")}</small>}
       {trip && place.fromMap && <small>{point?t('Nhóm sẽ nhận tên và tọa độ đã chọn, không nhận liên kết gốc.'):t('Nhóm chỉ nhận tên đã nhập.')}
-        {place.destination && place.destination!==trip.destination && ' '+t('Địa điểm có thể khác khu vực chuyến đi')+' · '+trip.destination}</small>}
+        {place.destination && trip.destination && !sameDestination(trip.destination,place.destination) && ' '+t('Địa điểm có thể khác khu vực chuyến đi')+' · '+trip.destination}</small>}
       <VisitConsent tripId={tripId} visits={similar?[similar]:visits} similar={!!similar}
         checked={!undecided} disabled={add.pending} change={value=>acknowledge(value?approval:'')}/>
       {trip && !place.id && !place.fromMap && !place.idea && <small className="tm-muted">{t(fromComment ? 'Chỉ thêm địa chỉ vào chuyến đã chọn. Nội dung bình luận và tên tác giả sẽ không được gửi.' : 'Chỉ thêm địa điểm, không chia sẻ bài viết.')}</small>}
