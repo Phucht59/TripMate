@@ -50,6 +50,14 @@ function periodQuery(query:Query,period:z.infer<typeof caseFilters>['period'],no
   }
 }
 
+// A staff member can see a queue summary even when a conflict bars access
+// to the case itself. Only the two public sort keys are needed to continue.
+export function queueCursor(staff:StaffIdentity,id:string,value:unknown){
+  const row=caseRow.safeParse(value);
+  if(!row.success || row.data.id!==id || !inScope(staff,row.data))throw unavailable();
+  return [row.data.dueAt,row.data.id] as const;
+}
+
 async function loadCase(db:Firestore,tx:Transaction,staff:StaffIdentity,id:string){
   const ref=db.collection('adminCases').doc(id);
   const item=(await tx.get(ref)).data() as WorkItem | undefined;
@@ -80,8 +88,8 @@ export function registerCases({app,db,member}:ApiScope){
       const selected=periodQuery(base,filter.period,now);
       let rows=selected.orderBy('dueAt').orderBy('id');
       if(filter.after){
-        const {item}=await loadCase(store,tx,staff,filter.after);
-        rows=rows.startAfter(item.dueAt,item.id);
+        const cursor=await tx.get(store.collection('adminCases').doc(filter.after));
+        rows=rows.startAfter(...queueCursor(staff,filter.after,cursor.data()));
       }
       const [snapshot,totals]=await Promise.all([
         tx.get(rows.limit(filter.limit+1)),

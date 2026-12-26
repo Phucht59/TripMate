@@ -60,7 +60,26 @@ export async function run({p,f,login,shot,record,wait,mail,advanceOtp}){
     assert.equal(queue.counts.all,2);
     assert.deepEqual(queue.items.map(r=>r.id),['DL-01','BC-17']);
     assert.equal((await tab.request.get('/v1/admin/cases/HT-01',{headers:support.headers})).status(),404);
-    await record({id:'AD-01',scope:'support-north',rows:queue.items.length});
+    const cases=path=>tab.request.get('/v1/admin/cases'+path,{headers:support.headers});
+    assert.equal((await cases('?after=HT-01')).status(),404);
+    // A conflict on the last item of a page may block detail access, but
+    // must not strand a staff member at that page. Use an isolated fixture.
+    const conflict=db.doc('adminCases/BC-CURSOR');
+    await conflict.create({...queue.items[1],id:conflict.id,target:session.staff.id,closed:false,
+      title:'Vụ thử phân trang',evidence:[],dueAt:queue.items[0].dueAt-1});
+    try{
+      const first=await cases('?limit=1');
+      assert.equal(first.status(),200);
+      const {items,next}=await first.json();
+      assert.equal(next,conflict.id);
+      assert.equal(items[0].target,undefined);
+      assert.equal((await cases('/'+next)).status(),404);
+      assert.equal((await cases('?sameOwner='+next)).status(),404);
+      const more=await cases('?after='+next);
+      assert.equal(more.status(),200);
+      assert.deepEqual((await more.json()).items,queue.items);
+    }finally{await conflict.delete()}
+    await record({id:'AD-01',scope:'support-north',rows:queue.items.length,conflictDetail:404,conflictCursor:200,outsideCursor:404});
     await db.doc('adminStaff/beta2-demo-ux4').update({enabled:false,version:2});
     assert.equal((await current()).status(),403);
     await tab.evaluate(()=>window.dispatchEvent(new Event('focus')));

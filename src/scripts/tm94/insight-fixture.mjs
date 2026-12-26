@@ -47,7 +47,7 @@ export function sampleStudy(){
   add('seen','c',91,'mountain',{...alternate,...seen});
   add('save','c',91,'mountain',alternate);
   add('error','c',91,'mountain',alternate);
-  add('page','d',91,'base',{traffic:'qa',units:{requests:100}});
+  add('page','d',91,'base',{traffic:'qa',units:{requests:100,images:4,uniqueImages:3,inferences:1,deferred:1}});
   add('page','x',0,'base',{bot:true,units:{requests:500}});
   add('page','y',0,'base',{permitted:false,units:{requests:500}});
   const book=factor=>({label:'QA-UNIT-01',region:'emulator',date:'2026-09-01',fixedMonthly:0,

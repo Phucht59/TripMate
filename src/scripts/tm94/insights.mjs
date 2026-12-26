@@ -43,6 +43,8 @@ export async function verifyInsights({login,verify,record,shot,analyst,editor}){
   assert.equal((await get(analyst,'/insights?from=2026-10-01&to=2026-09-30')).status(),422);
   const qa=await report('traffic=qa');
   assert.equal(qa.events,1);assert.equal(qa.total,200);
+  const mixedDemand=qa.scenarios.map(s=>[s.unique,s.inferences]);
+  assert.deepEqual(mixedDemand,[[900,600],[11250,7200],[112500,7200]]);
   assert.ok(qa.rates.every(r=>r.denominator!==0 || r.ratio===null));
   const page=analyst.tab;
   try{
@@ -68,6 +70,6 @@ export async function verifyInsights({login,verify,record,shot,analyst,editor}){
     await page.getByText('Chưa có dữ liệu theo bộ lọc này.').waitFor();
     await fits(page);await shot(page,'insights-empty');
     await record({id:'AD-09',denied:403,scenario:demo.events,qa:qa.events,saved:'1/2',scheduled:'1/1',outsideWindow:'0/1',
-      zeroSample:null,unknownPrice:null,exampleOnly:true,v1:{...v1.activity,VND:v1.total,USD:usd.total,scenarios:v1.scenarios},filtered:mix.events});
+      zeroSample:null,unknownPrice:null,exampleOnly:true,mixedDemand,v1:{...v1.activity,VND:v1.total,USD:usd.total,scenarios:v1.scenarios},filtered:mix.events});
   }catch(e){await shot(page,'insights-failure');throw e}
 }

@@ -2,11 +2,23 @@ import {afterEach,expect,it,vi} from 'vitest';
 import type {Firestore} from 'firebase-admin/firestore';
 import {staffIdentity,rankingRequest,supportAction,privacyRequest} from '@tripmate/api-contract/admin';
 import {observeApi,runtimeSamples} from '../src/admin/operations.ts';
+import {queueCursor} from '../src/admin/cases.ts';
 import {transitions,type WorkItem} from '../src/admin/policy.ts';
 import {assessContent} from '../src/admin/content.ts';
 import {audience,baseline} from '../src/disc/limits.ts';
 
 afterEach(()=>vi.unstubAllEnvs());
+
+it('AD-01 only uses in-scope queue sort keys, even when a conflict prevents opening a case',()=>{
+  const staff=staffIdentity.parse({enabled:true,id:'agent',roles:['support'],regions:['north'],version:1});
+  const row:WorkItem={id:'BC-17',kind:'report',region:'north',target:staff.id,priority:'P1',assignee:null,
+    state:'received',title:'Test',version:1,updatedAt:1,dueAt:12,closed:false,evidence:['private']};
+  expect(queueCursor(staff,row.id,row)).toEqual([12,'BC-17']);
+  for(const invalid of [undefined,{...row,id:'BC-18'},{...row,region:'south'},{...row,kind:'incident'},{...row,dueAt:null}]){
+    expect(()=>queueCursor(staff,row.id,invalid)).toThrow('case-unavailable');
+  }
+  expect(()=>queueCursor({...staff,enabled:false},row.id,row)).toThrow('case-unavailable');
+});
 
 it('keeps only anonymous server counters for the last sixty minute buckets',()=>{
   const db={} as Firestore;

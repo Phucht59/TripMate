@@ -114,13 +114,18 @@ export function analyseStudy(data:Study,filter:InsightFilter,quota:number):Insig
   });
   const total=activity.pages && costs.every(c=>c.quantity===0 || c.price!==null)?
     costs.reduce((n,c)=>n+(c.amount??0),0):null;
+  // A unique image may need no model at all. Include work deferred in the
+  // sample when estimating demand, then apply the scenario's own quota once.
+  const uniqueImages=usage('uniqueImages');
+  const modelDemand=Math.min(uniqueImages,usage('inferences')+usage('deferred'));
   const scenarios=[[9000,1200],[120000,15000],[1500000,150000]].map(([pages,images])=>{
-    if(!activity.pages || !activity.images || !usage('uniqueImages'))return {pages,images,unique:null,inferences:null,total:null};
-    const unique=Math.min(images,Math.round(images*usage('uniqueImages')/activity.images));
-    const inferences=Math.min(unique,quota*30,Math.round(unique*usage('inferences')/usage('uniqueImages')));
+    if(!activity.pages || !activity.images || !uniqueImages)return {pages,images,unique:null,inferences:null,total:null};
+    const unique=Math.min(images,Math.round(images*uniqueImages/activity.images));
+    const demand=Math.round(unique*modelDemand/uniqueImages);
+    const inferences=Math.min(demand,quota*30);
     const projected=costs.map(c=>{
       const count=c.unit==='inferences'?inferences:c.unit==='uniqueImages'?unique:c.unit==='images'?images:
-        c.unit==='deferred'?Math.max(0,unique-inferences):Math.ceil(c.quantity*pages/activity.pages);
+        c.unit==='deferred'?demand-inferences:Math.ceil(c.quantity*pages/activity.pages);
       return !count?0:c.price===null?null:c.price*count;
     });
     return {pages,images,unique,inferences,total:projected.includes(null)||source.fixedMonthly===null?null:

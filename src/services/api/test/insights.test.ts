@@ -3,6 +3,24 @@ import {sampleStudy} from '../../../scripts/tm94/insight-fixture.mjs';
 import {analyseStudy,signal} from '../src/admin/insights.ts';
 
 const filter={traffic:'scenario',version:'v1',currency:'VND'} as const;
+it('AD-09 projects model demand before applying quota and charges only work actually deferred',()=>{
+  const demo=sampleStudy();
+  const units=demo.events[0].units!;
+  Object.assign(units,{images:4,uniqueImages:3,inferences:1,deferred:1});
+  demo.prices.VND.price.deferred=1_000_000;
+  const scenario=(daily:number)=>analyseStudy(demo,filter,daily).scenarios[0];
+  // 1,200 images → 900 unique → 600 need the model. The other 300 incur no deferral cost.
+  expect(scenario(240)).toMatchObject({unique:900,inferences:600,total:54000});
+  expect(scenario(10)).toMatchObject({inferences:300,total:54300});
+  expect(scenario(0)).toMatchObject({inferences:0,total:54600});
+  delete demo.prices.VND.price.deferred;
+  expect(scenario(240).total).toBe(54000);
+  expect(scenario(10).total).toBeNull();
+  units.deferred=0;
+  units.inferences=0;
+  expect(scenario(0)).toMatchObject({unique:900,inferences:0,total:54000});
+});
+
 it('uses a full seven-day observation window, matching a saved item only to its owner',()=>{
   const demo=sampleStudy();
   const scheduled=()=>analyseStudy(demo,filter,240).rates.find(r=>r.name==='scheduled');
