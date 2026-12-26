@@ -566,7 +566,7 @@
 .tm-main .tm-profile-tabs button small {font-size:var(--tm-type-secondary)}
 .tm-community .tm-feed .tm-post .tm-post-actions {column-gap:10px;margin-inline:0}
 .tm-community .tm-feed .tm-post .tm-post-actions .tm-heart {justify-content:start}
-.tm-community .tm-feed .tm-post .tm-post-heading a:has(strong) {display:inline-flex;min-height:24px;align-items:center}
+.tm-community .tm-feed .tm-post .tm-post-heading a:has(strong) {display:inline-flex;min-height:44px;align-items:center}
 .tm-community .tm-feed .tm-post-heading time {font-size:var(--tm-type-secondary)}
 .tm-community .tm-feed .tm-post button.tm-location {font-weight:550}
 .tm-community .tm-feed .tm-feed-tools .tm-composer-trigger {display:flex;align-items:center;gap:4px;background:var(--tm-mist);border-radius:14px;padding:0 4px 0 12px}

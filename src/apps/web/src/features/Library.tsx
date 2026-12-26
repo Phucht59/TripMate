@@ -364,7 +364,7 @@ export function SavedPage() {
       <h1>{t("Đã lưu")}</h1>
       <div className="tm-actions">
         {!selecting && <button className="tm-button" type="button" onClick={() => {rename(undefined);setTitle('');setOperationId(operationKey());setCollection(true);}}><FolderPlus size={17} /> {t("Tạo bộ sưu tập")}</button>}
-        <button className="tm-button" type="button" aria-pressed={selecting} onClick={choose}>{selecting ? t("Hủy") : t("Chọn nhiều")}</button>
+        <button className="tm-button" type="button" aria-pressed={selecting} onClick={choose}>{selecting ? t("Hủy") : t("Chọn điểm dừng")}</button>
       </div>
     </header>
     <div className="tm-screen-body tm-stack tm-saved-body">

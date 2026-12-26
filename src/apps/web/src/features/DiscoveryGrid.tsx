@@ -194,18 +194,22 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
     observer.observe(node);
     return ()=>observer.disconnect();
   },[]);
-  return <article className="tm-moment" data-display={suggestion?.display} data-result={card.kind+'-'+(suggestion?.id??id)} data-illustrated={showPhoto} data-topic={note?.topic} data-feed-id={post?.id} data-kind={card.kind} data-note={!!place?.match} data-selected={active}
+  // Feature the actual first result only. Never move a place ahead of a
+  // personal recommendation or change the order of keyboard navigation.
+  const featured=editionUI && !!suggestion && !query && index===0 && !!place && !note && showPhoto && !add;
+  return <article className="tm-moment" data-featured={featured || undefined} data-display={suggestion?.display} data-result={card.kind+'-'+(suggestion?.id??id)} data-illustrated={showPhoto} data-topic={note?.topic} data-feed-id={post?.id} data-kind={card.kind} data-note={!!place?.match} data-selected={active}
     style={{'--crop':w && h?w/h:[0.83,1.16,0.92,0.78,1.04,1.26,0.85][index%7]} as CSSProperties}>
     <div ref={content}>
       <Link ref={tile} {...link}>
         <div className="tm-moment-photo" data-text={!media && !showPhoto}>
           {media && post ? visible && <PrivatePhoto tile={!!suggestion} key={media} path={'/v1/posts/'+id+'/media/'+media}
             onDenied={denied} publicPost={post.visibility==='public' && !post.groupId} alt={post.photoDescriptions?.[slide] ?? ''}/> :
-            showPhoto ? <CatalogCover key={photo} src={photo} large={!!add} priority={index<5} failed={()=>setFailed(photo)}/> :
+            showPhoto ? <CatalogCover key={photo} src={photo} large={!!add || featured} priority={index<5} failed={()=>setFailed(photo)}/> :
               <>{note?.topic?<small className="tm-note-topic"><TopicIcon aria-hidden="true" size={15}/>{t(note.topic)}</small>:<Icon size={22}/>}<strong>{label}</strong></>}
+          {featured && <strong className="tm-cover-title">{label}</strong>}
           {guide && showPhoto && <span><BookOpen size={14}/>{t('Cẩm nang')}</span>}
         </div>
-        {(media || showPhoto) && <strong>{label}</strong>}
+        {!featured && (media || showPhoto) && <strong>{label}</strong>}
         {reason && <small className="tm-discovery-reason">{t('Bạn ưu tiên')} · {t(reason)}</small>}
         {place?.lead && !place.match && <span className={query?'tm-match-quote':'tm-place-hook'}>{place.lead.split(/(?<=\.) /)[0]}</span>}
         {note?.mention && <strong className="tm-mention">Có nhắc đến {note.mention}</strong>}

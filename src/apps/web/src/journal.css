@@ -46,7 +46,7 @@
 
 /* Editors use type and baselines, leaving one prominent commit action. */
 .tm-form:is(.tm-departure,.tm-write-guide,.tm-activity-note,.tm-composer-form),
-.tm-dialog .tm-form:where(:not(.tm-invite-form)),.tm-auth .tm-form {
+.tm-dialog .tm-form:where(:not(.tm-invite-form)),.tm-auth .tm-form:where(:not(:has(input[name=email],input[name=password]))) {
   & :is(input:not([type=checkbox],[type=radio],[type=file],[type=hidden]),textarea,select):not(.tm-otp input,.tm-expense-amount-entry input,.tm-composer-author select,.tm-order-roll select,.tm-voyage input) {
     background:none;box-shadow:none;border:0;border-bottom:1px solid var(--tm-border-subtle);
     border-radius:0;padding-inline-start:.1rem;color:var(--tm-ink-primary);font-weight:450;

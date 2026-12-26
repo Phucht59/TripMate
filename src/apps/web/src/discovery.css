@@ -112,7 +112,7 @@
   color:var(--tm-ink-secondary);padding:0 14px;font-weight:560;border-radius:22px;
 }
 .tm-main .tm-discover-page .tm-filter-bar .tm-explore-filters .tm-chip[aria-pressed=true] {
-  background:var(--tm-ink-primary);color:var(--tm-bg-canvas);font-weight:665;box-shadow:none
+  background:var(--tm-accent-soft);color:var(--tm-accent-ink);font-weight:665;box-shadow:none
 }
 .tm-main .tm-discover-page .tm-filter-bar .tm-explore-filters .tm-chip:nth-child(n+5)[aria-pressed=true] {
   flex:0 0 auto;background:var(--tm-accent-soft);color:var(--tm-accent-ink)

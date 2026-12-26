@@ -1,5 +1,6 @@
 import {Children,isValidElement,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
-import {BookOpen, Camera, ChevronLeft, ChevronRight, ChevronDown, CircleHelp, Compass, List, MessageSquareText, NotebookText, Star, ZoomIn, ZoomOut, Check} from 'lucide-react';
+import {ActionMenu} from '@/components/tripmate/ActionMenu';
+import {Ellipsis, BookOpen, Camera, ChevronLeft, ChevronRight, ChevronDown, CircleHelp, Compass, List, MessageSquareText, NotebookText, Star, ZoomIn, ZoomOut, Check} from 'lucide-react';
 import catalogImages from './catalog-images.json';
 import {Modal} from '@/components/tripmate/Controls';
 import {useTranslate} from '@/lib/language';
@@ -22,6 +23,21 @@ export function revealChapter(id:string){
   if(!target || !bar)return;
   target.focus({preventScroll:true});
   bar.dispatchEvent(new CustomEvent('chapterjump',{detail:target}));
+}
+
+// Links into the existing reader. Only offer chapters the reader can reach.
+export function PlaceShortcuts({name,thumb,album,experiences}:{
+  name:string;thumb:string;album:()=>void;experiences?:string;
+}){
+  const t=useTranslate();
+  const jump=(id:Chapter)=>requestAnimationFrame(()=>revealChapter(id));
+  return <ActionMenu label={t('Thao tác với')+' '+name} className="tm-place-shortcuts"
+    trigger={<Ellipsis aria-hidden="true" size={22}/>}>
+    <div className="tm-shortcut-title"><img alt="" src={thumb}/><strong>{name}</strong></div>
+    <button type="button" onClick={album}><Camera size={19}/>{t('Xem ảnh')}</button>
+    {experiences && <button type="button" onClick={()=>jump('experiences')}><Compass size={19}/>{t(experiences)}</button>}
+    <button type="button" onClick={()=>jump('practical')}><MessageSquareText size={19}/>{t('Trước khi đi')}</button>
+  </ActionMenu>;
 }
 
 type IndexProps={name:string;experienceTitle:string;album?:(()=>void);children:ReactNode;ready:boolean;sparse:boolean;checking?:boolean};

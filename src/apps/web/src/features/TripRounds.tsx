@@ -235,8 +235,12 @@ function RoundEditor({mode,snapshot,data,send}:{
       <label className="tm-round-check"><input type="checkbox" name="suggestions" defaultChecked={s?.suggestions}/>{t('Cho thành viên đề xuất thêm')}</label>
       <strong>{t('Tìm ngày trong khoảng tối đa 90 ngày')}</strong>
       <div className="tm-round-pair">
-        <label>{t('Từ ngày')}<input name="start" type="date" required defaultValue={s?.start ?? data.trip.startDate ?? ''}/></label>
-        <label>{t('Đến ngày')}<input name="end" type="date" required defaultValue={s?.end ?? data.trip.endDate ?? ''}/></label>
+        <label>{t('Từ ngày')}<input name="start" type="date" required
+          onInvalid={e=>{if(e.currentTarget.validity.valueMissing)e.currentTarget.setCustomValidity(t('Chọn ngày bắt đầu.'))}}
+          onInput={e=>e.currentTarget.setCustomValidity('')} defaultValue={s?.start ?? data.trip.startDate ?? ''}/></label>
+        <label>{t('Đến ngày')}<input name="end" type="date" required
+          onInvalid={e=>{if(e.currentTarget.validity.valueMissing)e.currentTarget.setCustomValidity(t('Chọn ngày kết thúc.'))}}
+          onInput={e=>e.currentTarget.setCustomValidity('')} defaultValue={s?.end ?? data.trip.endDate ?? ''}/></label>
       </div>
       <div className="tm-round-pair">
         <label>{t('Số ngày đi')}<input name="days" type="number" min={1} max={14} required defaultValue={s?.days??2}/></label>

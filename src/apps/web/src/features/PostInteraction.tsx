@@ -130,9 +130,10 @@ export function Interaction({item,children,shareOptions}:{item:Post;children?:Re
   const path='/v1/posts/'+item.id+'/heart';
   const update=useReaction(path);
   const {hearted=false,heartCount=0}=update.value??item;
-  if (!user) return <><button className="tm-icon-button" aria-label={t("Đăng nhập để thích bài viết")} onClick={()=>navigate('/auth',{state:{returnTo:'/posts/'+item.id}})}><Heart size={21}/>{heartCount||null}</button>{children}</>;
+  const countLabel=heartCount?' · '+heartCount+' '+t('lượt thích'):'';
+  if (!user) return <><button className="tm-icon-button" aria-label={t("Đăng nhập để thích bài viết")+countLabel} onClick={()=>navigate('/auth',{state:{returnTo:'/posts/'+item.id}})}><Heart size={21}/>{heartCount||null}</button>{children}</>;
   return <>
-    <button type="button" aria-label={hearted?t("Bỏ thích"):t("Thích bài viết")} className="tm-icon-button tm-heart" aria-pressed={hearted}
+    <button type="button" aria-label={(hearted?t("Bỏ thích"):t("Thích bài viết"))+countLabel} className="tm-icon-button tm-heart" aria-pressed={hearted}
       data-reacted={update.value?.hearted} aria-busy={update.pending} aria-disabled={update.pending} onClick={()=>{
       if(update.pending)return;
       void update.run(generation=>setPostHeart(item.id,generation,!hearted),

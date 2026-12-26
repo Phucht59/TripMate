@@ -26,14 +26,15 @@ export function SaveButton({ kind, id, context, compact = false, short = false, 
   const waiting = saved.value === undefined && !saved.error;
   const unavailable = !ready || waiting || saved.pending || Boolean(saved.error);
   const object = kind==='post'?t('Bỏ lưu bài viết'):kind==='place'?t('Bỏ lưu địa điểm'):t('Bỏ lưu cẩm nang');
-  const label = t(saved.value ? 'Bỏ lưu' : labels[kind]);
+  const label = waiting ? t('Đang tải…') : t(saved.value ? 'Bỏ lưu' : labels[kind]);
   return <>
     <button ref={tile} type="button" className={compact ? 'tm-icon-button tm-post-action-icon tm-save-action' : 'tm-button'} aria-pressed={waiting || saved.error ? undefined : Boolean(saved.value)}
       aria-busy={waiting || !!saved.pending} aria-disabled={unavailable}
       data-save-kind={kind} aria-label={(saved.value?object:label)+(context?' · '+context:'')} title={compact ? (saved.value?object:label) : undefined} onClick={event=>{
+        if (unavailable) return;
         const card=event.currentTarget.closest<HTMLElement>('[data-display]');
         saved.toggle(card?.dataset.qualified===card?.dataset.display?card?.dataset.display:undefined);
-      }}><BrandIcon name="bookmark" />{!compact && (short ? t(saved.value ? 'Bỏ lưu' : 'Lưu') : label)}</button>
+      }}><BrandIcon name="bookmark" />{!compact && (short && !waiting ? t(saved.value ? 'Bỏ lưu' : 'Lưu') : label)}</button>
     {onMap && saved.error && !(saved.error instanceof TripMateError && saved.error.status === 401)
       ? <div className="tm-pin-problem" role="alert">
           <span>{saved.error instanceof TripMateError && [403, 404, 410].includes(saved.error.status)

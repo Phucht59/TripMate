@@ -10,7 +10,7 @@ import {NoteActions} from './PersonalIdeas';
 import {useReadingReturn} from './useReadingReturn';
 import {enterCover} from './placeMotion';
 import catalogImages from './catalog-images.json';
-import {type EditorialPhoto,PlaceChapters, PlacePhoto, revealChapter} from './PlaceChapters';
+import {type EditorialPhoto,PlaceShortcuts,PlaceChapters, PlacePhoto, revealChapter} from './PlaceChapters';
 import {StoryReader, StoryLink, useStory} from './PlaceStory';
 export {StandaloneStory} from './PlaceStory';
 import './place-reader.css';
@@ -960,7 +960,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
       reviews.refresh();
     }
   }, draft);
-  return <section onClickCapture={rememberLink} className="tm-screen tm-place-page">
+  const cover=!storyId && !missingChapter && !(requestedNote && !note) && !place.error && !place.loading && place.data && current;
+  return <section onClickCapture={rememberLink} className="tm-screen tm-place-page" data-cover={!!cover}>
     <header className="tm-page-header tm-guide-nav">
       {(state?.viaStory || state?.viaOverview) && window.history.state?.idx>0 ? <button className="tm-inline-action" type="button" onClick={()=>navigate(-1)}><ArrowLeft size={18}/>{t('Quay lại')}</button> :
        state?.nearbyId && window.history.state?.idx>0 ? <button className="tm-inline-action" type="button" onClick={()=>navigate(-1)}>
@@ -979,6 +980,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
       </Link>}
       {storyId && place.data && <Link className="tm-story-context" to={pathname} state={{viaStory:true,fromPostId:storyId}}>{place.data.name}</Link>}
       {!storyId && user && place.data && <ShareDiscovery type="place" id={place.data.id} title={place.data.name} detail={place.data.destination} photo={place.data.photo} />}
+      {cover && place.data && <PlaceShortcuts name={place.data.name} thumb={cover.thumb}
+        album={()=>{choose(cover.id);openAlbum()}} experiences={notes.length || related ? experienceTitle : undefined}/>}
       {!place.data && <h1>{t("Địa điểm")}</h1>}
     </header>
 
