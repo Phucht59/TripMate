@@ -1915,20 +1915,27 @@
   "action": "Nên liên kết về đúng ngày trong Hôm nay.",
   "accept": "Thêm vé và mục hành lý riêng ở tài khoản A. B cùng chuyến không thấy trong phản hồi, tìm kiếm, thông báo hay cẩm nang. Đổi ngày cập nhật nhắc đúng một lần.",
   "route": "/trips/:tripId/planner, /today",
-  "area": "Preparation, BookingFields",
+  "area": "Chuẩn bị riêng",
   "api": "trips/{tripId}/preparation",
   "data": "Hành lý, đặt chỗ",
   "roles": "Thành viên theo phạm vi",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Một vé sau gửi lặp. Hôm nay nhắc một mục. Dời khởi hành hai lần cùng mã chỉ tăng một phiên bản, hạn mới đúng một ngày trước chuyến. Tài khoản B không thấy mã hay tên vé.",
   "repro": "Thêm vé và mục hành lý riêng ở tài khoản A. B cùng chuyến không thấy trong phản hồi, tìm kiếm, thông báo hay cẩm nang. Đổi ngày cập nhật nhắc đúng một lần.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cần kiểm tra quyền qua cả phản hồi cá nhân, lịch, thông báo và xuất bản.",
+  "changes": [
+    "Mô phỏng hai người, thử đổi tài khoản trong truy vấn, tìm cẩm nang và đọc cẩm nang thực sự đã đăng trong giả lập."
+  ],
+  "test": "scripts/tm94/baggage.mjs · TM-061",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite baggage",
+  "evidence": [
+    "trips/baggage.json",
+    "trips/baggage-today.png",
+    "trips/baggage-moved.png",
+    "trips/baggage-guide.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "0cf36447"
 },{
   "id": "TM-062",
   "name": "Gợi ý hành lý",
@@ -1939,20 +1946,25 @@
   "action": "Giữ phân biệt giả định thời tiết với dự báo thật.",
   "accept": "Đổi kiểu chuyến và thời tiết giả định, chọn một phần danh sách rồi thêm hai lần. Không nhân vật dụng. Khi thiếu dự báo không trình bày giả định như thời tiết thật.",
   "route": "/trips/:tripId/planner, /today",
-  "area": "Preparation, BookingFields",
+  "area": "Gợi ý hành lý",
   "api": "trips/{tripId}/preparation",
   "data": "Hành lý, đặt chỗ",
   "roles": "Thành viên theo phạm vi",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Thành phố, biển với nắng và đi bộ với mưa đổi đúng danh sách. Chọn 2 món rồi thêm trùng cả mã cũ và mới, vẫn chỉ hai.",
   "repro": "Đổi kiểu chuyến và thời tiết giả định, chọn một phần danh sách rồi thêm hai lần. Không nhân vật dụng. Khi thiếu dự báo không trình bày giả định như thời tiết thật.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cần tách lựa chọn chủ quan và dự báo.",
+  "changes": [
+    "Kiểm chứng cảnh báo chưa có dự báo, thay bộ gợi ý và chống trùng phía máy chủ."
+  ],
+  "test": "scripts/tm94/baggage.mjs · TM-062",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite baggage",
+  "evidence": [
+    "trips/baggage.json",
+    "trips/baggage-pack.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "0cf36447"
 },{
   "id": "TM-063",
   "name": "Chi phí chung",

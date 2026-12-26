@@ -1,0 +1,43 @@
+{
+  "suite": "baggage",
+  "base": "9b375eabca892d47b242ba2db888305f453f25d2",
+  "date": "2026-12-26T17:35:00.474Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "id": "TM-062",
+      "presets": [
+        "city",
+        "beach",
+        "hike"
+      ],
+      "weather": [
+        "unknown",
+        "sun",
+        "rain"
+      ],
+      "assumption": true,
+      "selected": 2,
+      "replays": 2,
+      "unique": 2
+    },
+    {
+      "id": "TM-061",
+      "booking": 1,
+      "shiftReplayed": true,
+      "dueCountBefore": 1,
+      "newDueOffset": 1,
+      "others": 0,
+      "substitution": 422,
+      "checked": [
+        "members",
+        "guide",
+        "search",
+        "today",
+        "notifications",
+        "private",
+        "context"
+      ]
+    }
+  ]
+}
