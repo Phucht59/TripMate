@@ -645,7 +645,7 @@ export function ExplorePage() {
         intent.days!==undefined && <p>{t('Đối chiếu số ngày trong lịch mẫu. Số đêm và chỗ ở cần kiểm tra riêng.')}</p>}
       </div>}
       {showSample && !choicesBlocked && !choices.query.loading &&
-        <SampleCard key={query} sample={sample} budget={intent.max}/>}
+        <SampleCard key={'sample:'+query} sample={sample} budget={intent.max}/>}
       {dynamic && !hidden && !choicesBlocked && <>
         {undo && <div className="tm-actions tm-disc-refresh" role="status">
           <span>{t('Đã cập nhật gợi ý')}</span>
@@ -665,7 +665,7 @@ export function ExplorePage() {
         (result.loading || guides.loading || posts.loading || (searching && places.loading)) &&
         <small role="status" className="tm-muted">{t('Đang tìm thêm kết quả…')}</small>}
       {searching && !dynamic && !settling && !hidden && !choicesBlocked && !choices.query.loading &&
-        <ComparePlaces key={query} places={scoped} focus={focusPlace} add={signedIn?planPin:undefined}/>}
+        <ComparePlaces key={'compare:'+query} places={scoped} focus={focusPlace} add={signedIn?planPin:undefined}/>}
       {hidden || choicesBlocked ? null : settling || choices.query.loading || ((result.loading || guides.loading || posts.loading || (searching && places.loading)) &&
           (dynamic || (!scoped.length && !localGuides.length && !localPosts.length)))
         ? <div className="tm-discovery-wait" aria-label={t("Đang tải…")} role="status">{Array.from({length:10},(_,i)=><span key={i}/>)}</div>
