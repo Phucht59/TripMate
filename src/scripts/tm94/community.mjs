@@ -16,6 +16,21 @@ export async function run({p,record,shot,wait}){
     await p.setViewportSize({width:1536,height:696});await p.emulateMedia({colorScheme:'dark'});
     await p.goto(route);await visible(suggestions,'desktop-empty');
     await shot(p,'empty-desktop-dark');
+    // Simulate a long destination rail, then toggle just the previous vertical
+    // centering rule. Never change the account, authorization or post data.
+    const rail=p.locator('.tm-community-rail'),column=p.locator('.tm-community .tm-feed');
+    await rail.waitFor();
+    await rail.evaluate(n=>n.style.minHeight='4900px');
+    await column.evaluate(n=>{n.style.marginBlock='auto';n.style.alignSelf='auto'});
+    const before=(await column.boundingBox()).y;
+    await shot(p,'simulated-centering-dark');
+    await column.evaluate(n=>{n.style.removeProperty('margin-block');n.style.removeProperty('align-self')});
+    const after=(await column.boundingBox()).y;
+    const side=(await rail.boundingBox()).y;
+    await shot(p,'tall-rail-dark');
+    await record({id:'TM-012',step:'simulated-rail',railHeight:4900,before,after,side});
+    assert.ok(before>p.viewportSize().height && Math.abs(after-side)<3 && after>=0 && after<300);
+    await rail.evaluate(n=>n.style.removeProperty('min-height'));
     await button('Theo dõi @demo-companion').click();
     await visible(posts,'follow');
     await p.reload();await visible(posts,'reload');

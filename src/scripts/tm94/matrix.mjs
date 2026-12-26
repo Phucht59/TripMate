@@ -13,14 +13,20 @@ export async function run({browser,baseURL,f,record,shot,wait}){
   try{
    await tab.goto('/trips');await tab.locator('[name=email]').fill(f.accounts[0]);await tab.locator('[name=password]').fill(f.password);
    await tab.getByRole('button',{name:'Đăng nhập',exact:true}).click();await tab.waitForURL('**/trips');await tab.locator('.tm-trip-hub-card').first().waitFor();
-   for(const [name,path,ready] of [['explore','/explore','.tm-moment'],['planner','/trips/'+f.tripId+'/planner','.tm-plan-line .tm-plan-row'],['today','/today','.tm-today-rail'],['following','/community?feed=following','.tm-shell main']]){
+   for(const [name,path,ready] of [['explore','/explore','.tm-moment'],['planner','/trips/'+f.tripId+'/planner','.tm-plan-line .tm-plan-row'],['today','/today','.tm-today-rail'],['following','/community?feed=following','.tm-discover-authors']]){
     route=name;await tab.goto(path);await tab.locator(ready+':visible').first().waitFor();await wait(560);
+    if(name==='following')await tab.locator('.tm-discover-authors article a[href^="/u/"]').first().waitFor();
     const readings=[];
     for(const [width,height] of sizes){
      await tab.setViewportSize({width,height});await wait(320);
      const trigger=tab.locator('[data-create-trigger]:visible');
      const box=await trigger.boundingBox();
      const showMenu=name==='following';
+     const following=showMenu ? await tab.locator('.tm-discover-authors').evaluate(node=>{
+       const top=node.getBoundingClientRect().top;
+       const firstAuthor=node.querySelector('article a[href^="/u/"]')?.getBoundingClientRect();
+       return {top,authorTop:firstAuthor?.top??null,visible:top>=0 && top<innerHeight-64 && !!firstAuthor && firstAuthor.top<innerHeight-48};
+     }):undefined;
      if(showMenu){await trigger.click();await tab.locator('#tm-create-actions:not([inert])').waitFor();await wait(270)}
      const measure=await tab.evaluate(()=>{
       const tiles=Array.from(document.querySelectorAll('.tm-moments > .tm-moment > div'),node=>node.getBoundingClientRect());
@@ -30,9 +36,9 @@ export async function run({browser,baseURL,f,record,shot,wait}){
        preparation:Array.from(document.querySelectorAll('.tm-prep-open')).filter(e=>e.getClientRects().length).length};
      });
      const stamp=engine+'-'+name+'-'+width;
-     const failed=measure.overlaps>0||(name==='explore'&&measure.tiles!==20)||measure.overflow>1||measure.outside>1||!box||box.width<43.9||box.height<43.9||(name==='today'&&measure.preparation!==1);
+     const failed=following?.visible===false||measure.overlaps>0||(name==='explore'&&measure.tiles!==20)||measure.overflow>1||measure.outside>1||!box||box.width<43.9||box.height<43.9||(name==='today'&&measure.preparation!==1);
      if(failed)failures.push(stamp);
-     readings.push({...measure,height,trigger:[box?.width,box?.height]});
+     readings.push({...measure,following,height,trigger:[box?.width,box?.height]});
      if(failed||[390,1440].includes(width)||(engine==='edge'&&[320,768,1528].includes(width)))await shot(tab,stamp);
      if(showMenu){await tab.keyboard.press('Escape');await tab.locator('#tm-create-actions:not([inert])').waitFor({state:'hidden'});await wait(180)}
     }

@@ -81,6 +81,25 @@ for(const [i,phases] of api.entries())for(const [k,r] of Object.entries(phases))
 }
 const apiP95=pct(api[0].warm.ms.p95,api[1].warm.ms.p95);
 table.push('','Chênh lệch p95 phục vụ nóng là '+apiP95+'%. Đây là thời gian của hàm lấy dữ liệu và xếp hạng, chưa gồm đường truyền, nén, đăng nhập và hiển thị. [Phương pháp và chi phí](README.md).','');
+table.push('## Tài nguyên cho 1.000 đơn vị đo trên web','',
+  'Lấy tổng từng chỉ tiêu trong năm lần mở lại của từng khổ màn hình, chia cho số trang hoặc số thẻ đủ điều kiện rồi nhân 1.000. Mỗi thẻ phải hiện ít nhất một nửa trong khoảng một giây lúc tab hoạt động. Với thẻ cao hơn khung nhìn, so với nửa chiều cao khung. Cột yêu cầu gồm cả tệp có sẵn trong cache. Khóa gồm cả lượt đọc không tìm thấy. Đây là đơn vị kỹ thuật trong cửa sổ quan sát, chưa tính giá.','',
+  '| Bản | Rộng | Mẫu số × 1.000 | Yêu cầu | Trong cache | Gọi API | Khóa | Truy vấn | Ghi | Byte ảnh | Byte nguồn | Tổng byte |',
+  '|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
+for(const [version,data] of [['Gốc',reference],['Mới',current]]){
+ for(const width of [390,1440]){
+  const group=data.observations.flatMap(r=>r.samples).filter(s=>s.phase==='warm' && s.view===width);
+  const total=k=>group.reduce((sum,r)=>sum+r[k],0);
+  for(const [unit,den] of [['trang',group.length],['thẻ',total('visible')]]){
+    const values=['requests','cached','api','keys','queries','writes','images','feedBytes','bytes'].map(k=>Math.round(total(k)*1000/den));
+    assert(values.every(Number.isFinite));
+    table.push('| '+[version,width,unit+' (n = '+den+')',...values].join(' | ')+' |');
+  }
+ }
+}
+const op=later.observations[0].ops;
+table.push('','Trong phép thử máy chủ tách riêng, một lần lưu dùng '+op.save.keys+' khóa và '+op.save.writes+
+  ' lượt ghi. Lặp 1.000 lần cùng kiểu thao tác sẽ dùng '+op.save.keys*1000+' khóa và '+op.save.writes*1000+
+  ' lượt ghi, chưa gồm mở trang hay các bước khác của phiên. Gửi lại phản hồi đã ghi có '+op.replay.writes+' lượt ghi mới. [Dự toán ảnh mới và phiên hữu ích](README.md).','');
 const save=(name,data)=>{
  const path=resolve(archive,name);
  if(publish)writeFileSync(path,data);
