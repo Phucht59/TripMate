@@ -1,3 +1,4 @@
+import {adminEnabled} from '../admin/access.ts';
 import {delivery} from './delivery.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {Firestore,DocumentData,Transaction} from 'firebase-admin/firestore';
@@ -36,7 +37,7 @@ const board=z.object({revision:version,config:control,history:z.array(changeSumm
 const ownerState=z.object({state:z.string(),category:z.string(),appeal:z.boolean(),generation:entityId});
 const revisionOf=(r:DocumentData)=>r.reviewRevision??0;
 export function reviewer(uid:string){
-  if(!enabled())return false;
+  if(!enabled() || adminEnabled())return false;
   if(live())return process.env.TRIPMATE_DISC_REVIEWER===digest(['discovery-admin','tripmate-518b6',uid]);
   return /^beta2-demo-ux(?:[4-9]|10)$/.test(uid) && process.env.TRIPMATE_DISC_OPERATOR===uid;
 }

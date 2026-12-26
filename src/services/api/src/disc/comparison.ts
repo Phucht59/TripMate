@@ -31,12 +31,12 @@ export function previewProfile(state:Profile,choice:z.infer<typeof scenario>):Pr
 
 // The two plans share one read-only snapshot. No display receipts, cursors,
 // learning, reviewer history, shared cache entries or user impersonation.
-export async function comparePolicies(db:Firestore,uid:string,input:z.infer<typeof compare>){
+export async function comparePolicies(db:Firestore,uid:string|undefined,input:z.infer<typeof compare>){
   return db.runTransaction(async tx=>{
     const now=Date.now();
-    const [controlDoc,preferences]=await tx.getAll(current(db),db.doc('beta2Accounts/'+uid+'/settings/discovery'));
+    const [controlDoc,preferences]=await Promise.all([tx.get(current(db)),uid?tx.get(db.doc('beta2Accounts/'+uid+'/settings/discovery')):undefined]);
     const configs=[active(controlDoc.data()),input.value];
-    const profile=previewProfile(discoveryState(preferences.data()),input.scenario);
+    const profile=previewProfile(discoveryState(preferences?.data()),input.scenario);
     const intent={session:'preview',destination:input.scenario==='cafe'?'Đà Lạt':undefined};
     const catalog=editorial(intent,catalogView(await readAtlas(db,tx)));
     const documents=new Map<string,QueryDocumentSnapshot>();

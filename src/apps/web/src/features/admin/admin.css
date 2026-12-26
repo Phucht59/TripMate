@@ -144,3 +144,8 @@
 .tm-admin-detail .tm-admin-filters>label input {border:1px solid var(--border);border-radius:10px;min-height:44px;padding:8px 12px;background:var(--tm-mist);color:inherit}
 .tm-admin-detail .tm-source-filter {align-items:end;grid-template-columns:minmax(0,1fr) auto}
 .tm-admin-detail .tm-source-filter>button {min-width:64px;border-radius:12px;background:var(--tm-mist)}
+.tm-rank-table {width:100%;border-collapse:collapse;font-size:0.94rem;font-variant-numeric:tabular-nums}
+.tm-rank-table :is(th,td) {padding:8px 4px;border-bottom:1px solid var(--border);text-align:right;min-width:3.3rem}
+.tm-rank-table tbody th {font-weight:400}
+.tm-rank-table th:first-child {text-align:left}
+.tm-rank-table td[data-diff=true] {color:var(--tm-accent-ink);font-weight:650}

@@ -1,3 +1,4 @@
+export * from './admin-ranking.ts';
 export * from './admin-content.ts';
 export * from './admin-places.ts';
 import {placeChange} from './admin-places.ts';

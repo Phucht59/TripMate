@@ -21,6 +21,16 @@ export const baseline=control.parse({algorithm,ranking:standard,season:null,limi
 export const current=(db:Firestore)=>db.doc('discControl/current');
 export const active=(raw?:FirebaseFirestore.DocumentData):Control=>
   process.env.TRIPMATE_DISC_POLICY==='off'?baseline:control.safeParse(raw?.value).data??baseline;
+// The same account stays in the same bucket. Guests always receive the
+// pre-trial policy. No account lists or additional tracking records are needed.
+export function audience(raw:FirebaseFirestore.DocumentData|undefined,uid?:string):Control{
+  if(process.env.TRIPMATE_DISC_POLICY==='off')return baseline;
+  if(!raw?.trial)return active(raw);
+  const previous=control.safeParse(raw.trial.previous).data??baseline;
+  if(!uid || !Number.isInteger(raw.trial.percent) || raw.trial.percent<1 || raw.trial.percent>25)return previous;
+  const bucket=createHash('sha256').update('discovery-study-v1:'+uid).digest().readUInt32BE(0)/4294967296;
+  return bucket<raw.trial.percent/100?control.safeParse(raw.value).data??previous:previous;
+}
 export async function readControl(db:Firestore){
   if(!enabled())throw new Error('emulator only');
   const row=(await current(db).get()).data();

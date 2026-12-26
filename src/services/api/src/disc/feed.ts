@@ -20,7 +20,7 @@ import {placeGallery} from '../place-gallery.ts';
 import {edition,editionEnabled,ideaKey} from './edition.ts';
 import {discoverySchema,discoverPlaces,notesFor} from '../place-detail.ts';
 import {attachedPhoto,currentPhotos,enabled,hosted,live,itemRef,permitted,revision,sourceRef} from './outbox.ts';
-import {active,current,type Control} from './limits.ts';
+import {audience,current,type Control} from './limits.ts';
 import {type Display,profileWithHistory,totals,type Pointer} from './learning.ts';
 import {responseEvidence,blend,contributorPrior} from './signals.ts';
 import {discoverPosts} from '../discovery.ts';
@@ -249,7 +249,7 @@ export async function screen(db:Firestore,tx:Transaction,uid:string|undefined,ki
   const reader=pageReader(tx,rows);
   const [policy,preferences]=await Promise.all([reader.get(current(db)),uid?
     reader.get(db.doc('beta2Accounts/'+uid+'/settings/discovery')):undefined]);
-  const config=active(policy.data()).ranking,profile=discoveryState(preferences?.data());
+  const config=audience(policy.data(),uid).ranking,profile=discoveryState(preferences?.data());
   const now=Date.now();
   return Promise.all(rows.map(async doc=>{
     if(!permitted(kind,doc.data()) || profile.dismissed?.includes(kind+':'+doc.id))return null;
@@ -323,7 +323,7 @@ async function servePage(db:Firestore,uid:string|undefined,input:Input,timing:Ti
   const initial=snapshot??pageReader(db);
   const [policy,prefs]=await Promise.all([initial.get(current(db)),uid?
     initial.get(db.doc('beta2Accounts/'+uid+'/settings/discovery')):undefined]);
-  const row=policy.data(),runtime=active(row),controlVersion=row?.revision??0;
+  const row=policy.data(),runtime=audience(row,uid),controlVersion=row?.revision??0;
   const config=runtime.ranking;
   const limit=Math.min(input.limit??config.pageSize,config.pageSize);
   const raw=prefs?.data();
@@ -384,7 +384,7 @@ async function servePage(db:Firestore,uid:string|undefined,input:Input,timing:Ti
       const [control,preferences]=await Promise.all([reader.get(current(db)),uid?
         reader.get(db.doc('beta2Accounts/'+uid+'/settings/discovery')):undefined]);
       const controlDoc=control.data();
-      if((controlDoc?.revision??0)!==controlVersion || active(controlDoc).algorithm!==runtime.algorithm ||
+      if((controlDoc?.revision??0)!==controlVersion || audience(controlDoc,uid).algorithm!==runtime.algorithm ||
         (uid && discoveryState(preferences?.data()).version!==profile.version))throw new ApiError(409,'refresh-discovery');
     }
     const items:{card:Entry;ptr:Pointer;trial?:boolean}[]=[];

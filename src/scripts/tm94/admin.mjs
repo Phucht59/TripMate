@@ -1,3 +1,4 @@
+import {verifyRanking} from './ranking.mjs';
 import {verifyContent} from './content.mjs';
 import {verifyAtlas} from './atlas.mjs';
 import {reportAndMerge,verifyModeration} from './moderation.mjs';
@@ -16,6 +17,7 @@ export async function run({p,f,login,shot,record,wait}){
   const db=await provision(f);
   let tab=p;
   try{
+    if(process.env.TRIPMATE_TM94_FOCUS==='ranking')return await verifyRanking({login,verify,db,shot,record});
     if(process.env.TRIPMATE_TM94_FOCUS==='content')return await verifyContent({login,verify,db,shot,record});
     if(process.env.TRIPMATE_TM94_FOCUS==='places')return await verifyAtlas({login,f,verify,db,shot,record});
     const users=await reportAndMerge({db,login,f,shot,record});
@@ -99,7 +101,8 @@ export async function run({p,f,login,shot,record,wait}){
     const staff=await verifyRoles({login,record,db,tab,headers:ops.headers,verify,shot});
     await verifyModeration({users,staff,record,db,login,verify,shot,f});
     const editor=await verifyAtlas({login,f,verify,db,shot,record,staff,reader:users.first});
-    await verifyContent({login,verify,db,shot,record,editor,reviewer:staff.reviewer});
+    const study=await verifyContent({login,verify,db,shot,record,editor,reviewer:staff.reviewer});
+    await verifyRanking({login,verify,db,shot,record,editor,...study});
   }catch(e){
     await shot(tab,'failure');await record({id:'AD-10',failure:String(e).slice(0,240)});throw e;
   }

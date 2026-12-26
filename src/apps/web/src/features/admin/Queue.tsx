@@ -1,3 +1,4 @@
+import {RankingPanel,RankingDiff} from './RankingPanel';
 import {ContentDiff,ContentPanel,SourceQuality} from './ContentPanel';
 import {PlacesPanel,PinDiff,PlaceProposal} from './PlacesPanel';
 import {AccessDiff,Audit,Directory} from './AccessPanel';
@@ -39,6 +40,7 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
   const [params,setParams]=useSearchParams();
   const id=useMatch('/admin/cases/:id')?.params.id;
   const contentPage=useMatch('/admin/content/:code?');
+  const ranking=useMatch('/admin/ranking');
   const quality=useMatch('/admin/quality');
   const national=session.staff.regions.includes('VN');
   const edit=national && session.staff.roles.some(role=>role==='places'||role==='moderation');
@@ -50,7 +52,7 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
   const auditPage=useMatch('/admin/audit');
   const manage=session.staff.roles.includes('access') && session.staff.regions.includes('VN');
   const filter=params.toString();
-  const page=useResource<CasePage>(id || staffPage || auditPage || placesPage || contentPage || quality?null:'/v1/admin/cases?'+filter);
+  const page=useResource<CasePage>(id || staffPage || auditPage || placesPage || contentPage || ranking || quality?null:'/v1/admin/cases?'+filter);
   const data=page.data;
   const period=params.get('period')||'all';
   const change=(key:string,value:string)=>{
@@ -61,11 +63,13 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
     setParams(next);
   };
   if(contentPage && viewContent)return <ContentPanel key={contentPage.params.code} edit={edit} code={contentPage.params.code}/>;
-  if(quality && viewQuality)return <SourceQuality edit={viewContent}/>;
+  const viewRanking=national && session.modules.includes('AD-06');
+  if(ranking && viewRanking)return <RankingPanel edit={session.staff.roles.includes('analysis')}/>;
+  if(quality && viewQuality)return <SourceQuality edit={viewContent} ranking={viewRanking}/>;
   if(placesPage && session.modules.includes('AD-04'))return <PlacesPanel edit={session.staff.roles.includes('places')}/>;
   if(staffPage && manage)return <Directory session={session} refresh={refresh}/>;
   if(auditPage && manage)return <Audit session={session} refresh={refresh}/>;
-  if(placesPage || staffPage || auditPage || quality || contentPage)return <p role="alert">{en?'Access denied':'Bạn không có quyền truy cập.'}</p>;
+  if(placesPage || staffPage || auditPage || ranking || quality || contentPage)return <p role="alert">{en?'Access denied':'Bạn không có quyền truy cập.'}</p>;
   if(id)return <Detail key={id} id={id} session={session} refresh={refresh} back={typeof fromPlaces==='string'?'/admin/places?'+fromPlaces:'/admin'+(filter?'?'+filter:'')}/>;
   const filters:[string,string,string[]][]=[
     ['kind',en?'Category':'Phân hệ',caseKind.options.filter(k=>session.modules.includes(areas[k]))],
@@ -208,9 +212,10 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
       {row.kind==='pin' && session.staff.roles.some(r=>r==='places'||r==='operations'||r==='review') &&
         <PinDiff key={row.version} id={id} version={row.version} ready={allowReview}/>}
       {row.kind==='ranking' && row.sourceCode && <Link to={'/admin/quality?prefix='+row.sourceCode}>{en?'Inspect guide eligibility':'Kiểm tra điều kiện cẩm nang'} · {row.sourceCode}</Link>}
+      {row.kind==='ranking' && !row.sourceCode && <RankingDiff key={row.version} id={id} version={row.version} ready={allowReview}/>}
       {row.kind==='content' && row.sourceCode && <ContentDiff key={row.version} code={row.sourceCode} version={row.version} ready={allowReview}/>}
       {row.kind==='access' && <AccessDiff id={id} version={row.version} ready={allowReview}/>}
-      {((!['access','pin','content'].includes(row.kind)) || reviewed===row.version) && !!row.actions.length && <div className="tm-admin-actions">
+      {((!['access','pin','content','ranking'].includes(row.kind)) || (row.kind==='ranking' && !!row.sourceCode) || reviewed===row.version) && !!row.actions.length && <div className="tm-admin-actions">
         {row.actions.map(action=><button key={action} type="button" disabled={mutation.pending} aria-pressed={choice===action}
           onClick={()=>{setConfirmed('');setOutcome(undefined);choose(action)}}>{label(action)}</button>)}
       </div>}

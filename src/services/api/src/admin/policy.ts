@@ -35,7 +35,7 @@ export function transitions(staff:StaffIdentity,row:WorkItem):Partial<Record<Act
     case 'triaged':return canClaim?{assign:'assigned'}:{};
     case 'assigned':return {...(owner && {investigate:'investigating' as const}),...(operator && {assign:'assigned' as const})};
     case 'returned':
-      if(row.kind==='access' || row.kind==='content')return owner?{close:'closed'}:{};
+      if(row.kind==='access' || row.kind==='content' || row.kind==='ranking')return owner?{close:'closed'}:{};
       return owner?{propose:'proposed'}:{};
     case 'investigating':
       if(!owner)return {};

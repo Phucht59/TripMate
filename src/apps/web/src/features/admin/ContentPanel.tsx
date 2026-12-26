@@ -185,7 +185,7 @@ export function ContentPanel({edit,code}:{edit:boolean;code?:string}){
   </section>;
 }
 
-export function SourceQuality({edit}:{edit:boolean}){
+export function SourceQuality({edit,ranking}:{edit:boolean;ranking:boolean}){
   const {en,word}=useCopy();
   const [params,set]=useSearchParams();
   const query=useResource<z.infer<typeof qualitySnapshot>>('/v1/admin/quality/sources?'+params);
@@ -193,6 +193,7 @@ export function SourceQuality({edit}:{edit:boolean}){
   return <section className="tm-admin-detail">
     <Link to="/admin"><ChevronLeft size={18}/>{en?'Queue':'Hàng đợi'}</Link>
     <h1>{en?'Discovery quality':'Chất lượng Khám phá'}</h1>
+    {ranking && <Link to="/admin/ranking">{en?'Ranking experiments':'Thử nghiệm xếp hạng'}</Link>}
     <form className="tm-admin-filters tm-source-filter" onSubmit={e=>{
       e.preventDefault();const prefix=String(new FormData(e.currentTarget).get('prefix')).trim();
       set(prefix?{prefix}:{});

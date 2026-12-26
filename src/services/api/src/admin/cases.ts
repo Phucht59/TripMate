@@ -1,3 +1,4 @@
+import {applyRanking} from './ranking.ts';
 import {applyContent,returnContent,sourceSnapshot} from './content.ts';
 import {applyPlace,proposePlace} from './places.ts';
 import {readAttachedMedia, matchesAsset} from '../media.ts';
@@ -193,6 +194,7 @@ export function registerCases({app,db,member}:ApiScope){
       if(input.action==='apply'){
         try{
           if(moderation)await applyModeration(store,tx,item);
+          else if(item.kind==='ranking')await applyRanking(store,tx,item);
           else if(item.kind==='content')await applyContent(store,tx,item);
           else if(item.kind==='pin')await applyPlace(store,tx,item);
           else if(item.kind==='access')await applyAccess(store,tx,staff,item);
@@ -200,7 +202,7 @@ export function registerCases({app,db,member}:ApiScope){
         }
         catch(error){
           if(error instanceof ApiError){
-            if((moderation || item.kind==='pin' || item.kind==='content') && item.state==='approved' && error.status===409){
+            if((moderation || item.kind==='pin' || item.kind==='content' || item.kind==='ranking') && item.state==='approved' && error.status===409){
               tx.update(ref,{state:'remediation',version,updatedAt:now});
               tx.create(ref.collection('history').doc(String(version)),{version,at:now,action:'remediation'});
             }
