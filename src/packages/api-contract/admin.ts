@@ -1,3 +1,5 @@
+export * from './admin-operations.ts';
+import {incidentProof} from './admin-operations.ts';
 export * from './admin-support.ts';
 import {supportAction,supportDetail} from './admin-support.ts';
 export * from './admin-ranking.ts';
@@ -51,12 +53,13 @@ export type CaseRow=z.infer<typeof caseRow>;
 export const caseFilters=z.object({
   kind:caseKind.optional(),state:caseState.optional(),priority:caseRow.shape.priority.optional(),
   region:staffRegion.optional(),mine:z.literal('1').optional(),search:caseId.optional(),
-  period:z.enum(['all','overdue','today','unassigned','closed']).optional(),
+  from:z.iso.date().optional(),to:z.iso.date().optional(),sameOwner:caseId.optional(),
+  period:z.enum(['all','open','overdue','today','unassigned','closed']).optional(),
   after:caseId.optional(),limit:z.coerce.number().int().min(1).max(50).default(20),
 }).strict();
 export const casePage=z.object({
   items:z.array(caseRow),next:caseId.nullable(),counts:z.object({
-    all:z.number(),overdue:z.number(),today:z.number(),unassigned:z.number(),closed:z.number(),
+    all:z.number(),open:z.number(),overdue:z.number(),today:z.number(),unassigned:z.number(),closed:z.number(),
   }),asOf:z.number(),timezone:z.string(),
 });
 export const privacyRequest=z.object({
@@ -70,7 +73,7 @@ export const caseDetail=caseRow.extend({
   proof:z.object({type:z.enum(['post','profile','guide','review']),revision:z.number(),mediaCount:z.number(),current:z.boolean(),
     excerpt:z.string().max(280).optional(),statement:z.string().max(280).optional(),
     postId:entityId.optional(),media:z.array(entityId).optional(),source:entityId.optional(),prior:caseId.optional()}).optional(),
-  support:supportDetail.optional(),privacy:privacyRequest.optional(),sourceCode:entityId.optional(),decision:safetyDecision.optional(),actions:z.array(caseCommand.shape.action),evidence:z.array(entityId),
+  incident:incidentProof.optional(),support:supportDetail.optional(),privacy:privacyRequest.optional(),sourceCode:entityId.optional(),decision:safetyDecision.optional(),actions:z.array(caseCommand.shape.action),evidence:z.array(entityId),
   history:z.array(z.object({at:z.number(),action:z.string(),version:caseVersion})),
   revision:caseVersion.optional(),
 });

@@ -1,3 +1,4 @@
+import {observeApi,registerOperations} from './src/admin/operations.ts';
 import {registerSupport} from './src/admin/support.ts';
 import {registerDataRequests,trackDeletion} from './src/admin/privacy.ts';
 import {registerRanking} from './src/admin/ranking.ts';
@@ -6,7 +7,7 @@ import {registerAdminPlaces} from './src/admin/places.ts';
 import {registerSafety} from './src/admin/moderation.ts';
 import {registerPermissions} from './src/admin/permissions.ts';
 import {registerCases} from './src/admin/cases.ts';
-import {registerStaff} from './src/admin/access.ts';
+import {registerStaff,adminEnabled} from './src/admin/access.ts';
 import { routePath } from 'hono/route';
 import { randomUUID } from 'node:crypto';
 import {OpenAPIHono, createRoute, z} from '@hono/zod-openapi';
@@ -218,6 +219,9 @@ export function createAuthority({
         c.header('Server-Timing', `app;dur=${Math.round(performance.now() - started)}` + (timings ? ', ' + timings : ''));
       }
     } finally {
+      if(adminEnabled() && c.req.method!=='OPTIONS'){
+        observeApi(admin().db,c.req.path,c.res.status,performance.now()-started);
+      }
       if (process.env.TRIPMATE_ENV) {
         // Never include raw URL, headers, uid, request data or provider errors.
         console.info(JSON.stringify({
@@ -321,6 +325,7 @@ export function createAuthority({
   registerHostedDiscovery(scope);
   registerStaff(scope);
   registerSafety(scope);
+  registerOperations(scope);
   registerSupport(scope);
   registerDataRequests(scope);
   registerRanking(scope);

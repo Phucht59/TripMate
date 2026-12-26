@@ -1,3 +1,4 @@
+import {verifyOperations} from './operations.mjs';
 import {verifySupport} from './support.mjs';
 import {verifyPrivacy} from './privacy.mjs';
 import {verifyRanking} from './ranking.mjs';
@@ -50,6 +51,7 @@ export async function run({p,f,login,shot,record,wait,mail,advanceOtp}){
     assert.deepEqual(session.modules,['AD-01','AD-02','AD-03','AD-07']);
     const desk=await tab.request.get('/v1/admin/cases',{headers:support.headers});
     assert.equal(desk.status(),200);
+    assert.equal((await tab.request.get('/v1/admin/operations',{headers:support.headers})).status(),403);
     const queue=await desk.json();
     assert.equal(queue.counts.all,2);
     assert.deepEqual(queue.items.map(r=>r.id),['DL-01','BC-17']);
@@ -102,6 +104,8 @@ export async function run({p,f,login,shot,record,wait,mail,advanceOtp}){
     assert.equal(saved.state,'assigned');assert.equal(saved.version,7);
     assert.deepEqual(saved.evidence,['TM-076']);
     await record({id:'AD-08',scenario:'VH-03',conflict:409,replay:true,reopened:true,version:saved.version});
+    await verifyOperations({ops,support,db,shot,record});
+    if(process.env.TRIPMATE_TM94_FOCUS==='operations')return;
     const staff=await verifyRoles({login,record,db,tab,headers:ops.headers,verify,shot});
     await verifyModeration({users,staff,record,db,login,verify,shot,f});
     const editor=await verifyAtlas({login,f,verify,db,shot,record,staff,reader:users.first});

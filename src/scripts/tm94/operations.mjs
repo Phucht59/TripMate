@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import {get,payload,action,act,fits,button} from './staff.mjs';
+import {observeApi,runtimeSamples} from '../../services/api/src/admin/operations.ts';
+
+export async function verifyOperations({ops,support,db,shot,record}){
+  const page=ops.tab;
+  const snapshot=await db.collection('adminCases').get();
+  const all=snapshot.docs.map(d=>d.data());
+  const queue=async query=>payload(get(ops,'/cases?'+query));
+  const idOf=rows=>rows.map(r=>r.id).sort();
+  const byDate=await queue('period=overdue');
+  assert.deepEqual(idOf(byDate.items),idOf(all.filter(r=>!r.closed && r.dueAt<byDate.asOf)));
+  assert.equal(byDate.counts.overdue,byDate.items.length);
+  const filtered=await queue('region=north&priority=P1');
+  assert.deepEqual(idOf(filtered.items),idOf(all.filter(r=>r.region==='north' && r.priority==='P1')));
+  const start=await queue('limit=3');
+  const second=await queue('limit=4&after='+start.next);
+  assert.deepEqual(idOf([...start.items,...second.items]),idOf(all));
+  assert.equal(new Set([...idOf(start.items),...idOf(second.items)]).size,7);
+  await page.goto('/admin?period=closed');
+  await page.getByText('Chưa có vụ việc phù hợp.').waitFor();
+  const invalid=await get(ops,'/cases?from=2027-12-20&to=2027-12-19');
+  assert.equal(invalid.status(),422);
+  const day=new Date(all.find(r=>r.id==='VH-03').dueAt+7*3600000).toISOString().slice(0,10);
+  await page.goto('/admin');
+  await page.getByText('Hạn xử lý và người nhận',{exact:true}).click();
+  await page.locator('input[name=from]').fill(day);await page.locator('input[name=to]').fill(day);
+  await page.locator('input[name=sameOwner]').fill('VH-03');
+  await button(page,'Áp dụng bộ lọc').click();
+  await page.waitForURL(/sameOwner/);
+  const rows=page.locator('.tm-admin-rows li');
+  await rows.first().waitFor();assert.equal(await rows.count(),1);
+  assert.ok((await rows.innerText()).includes('VH-03'));
+  await fits(page);await shot(page,'queue-filter-390');
+  await rows.locator('a').first().click();
+  await page.waitForURL(/cases\/VH-03/);
+  await page.getByRole('link',{name:'Hàng đợi',exact:true}).click();
+  await page.waitForURL(/sameOwner/);await rows.first().waitFor();
+  assert.equal(await page.locator('input[name=sameOwner]').inputValue(),'VH-03');
+  assert.equal(await rows.count(),1);
+  await record({id:'AD-01',all:all.length,pages:[start.items.length,second.items.length],dateAndAssignee:1,
+    regionAndPriority:filtered.items.length,overdue:byDate.counts.overdue,empty:true,restored:true,invalidRange:422});
+  assert.equal((await get(support,'/operations')).status(),403);
+  const testWindow={};
+  const now=Date.now();
+  observeApi(testWindow,'/v1/community',500,95,now-3600000);
+  observeApi(testWindow,'/v1/account/discovery',503,121,now-1);
+  observeApi(testWindow,'/v1/account/discovery',200,39,now);
+  assert.deepEqual(runtimeSamples(testWindow,now).samples,[{component:'preferences',requests:2,errors:1,rejected:0,totalMs:160,peakMs:121}]);
+  const recent=await payload(get(ops,'/operations'));
+  assert.equal(recent.incidents.length,2);
+  assert.ok(recent.samples.some(s=>s.requests>0));
+  assert.deepEqual(recent.incidents.map(row=>row.proof.checks),[214,7]);
+  assert.ok(!/https?:|email|token|otp|password|\/v1\//i.test(JSON.stringify(recent)));
+  const job=db.doc('discJobs/test-ops');
+  await job.create({status:'failed',queuedAt:Date.now(),attempts:3});
+  try{
+    const updated=await payload(get(ops,'/operations'));
+    assert.equal(updated.jobs.failed,recent.jobs.failed+1);
+    assert.equal(updated.jobs.retries,recent.jobs.retries+2);
+    await page.setViewportSize({width:1440,height:900});await page.goto('/admin/operations');
+    await page.getByText(/QA · TM-034/).waitFor();await fits(page);await shot(page,'operations-1440');
+    await page.setViewportSize({width:390,height:844});
+    await fits(page);assert.ok(await page.locator('.tm-ops-scroll').evaluate(e=>e.scrollWidth<=e.clientWidth));
+    await shot(page,'operations-390');
+  }finally{await job.delete()}
+  await page.getByRole('link',{name:/VH-04/}).click();
+  for(const label of ['Phân loại','Giao việc','Bắt đầu xác minh'])await act(page,label);
+  assert.equal((await action(ops,'VH-04','verify',4,{evidence:['TM-076']})).status(),422);
+  await act(page,'Xác minh kết quả','TM-034');await act(page,'Đóng vụ việc');
+  const checks=await db.doc('adminCases/VH-04/checks/5').get();
+  assert.equal(checks.get('passed'),true);
+  assert.equal(checks.get('after'),20);
+  const open=await queue('period=open');
+  assert.equal(open.items.length,6);
+  assert.equal(open.counts.open,6);assert.equal(open.counts.closed,1);
+  assert.equal((await queue('period=closed')).items[0].id,'VH-04');
+  await record({id:'AD-08',anonymized:true,qaCases:2,checks:[214,7],wrongProof:422,denied:403,additionalRetries:2,
+    closed:'VH-04',active:open.counts.open,closedCount:open.counts.closed,expiredBucketRemoved:true});
+}

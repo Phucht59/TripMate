@@ -1,3 +1,4 @@
+import {OperationsPanel,Retest} from './OperationsPanel';
 import {RankingPanel,RankingDiff} from './RankingPanel';
 import {ContentDiff,ContentPanel,SourceQuality} from './ContentPanel';
 import {PlacesPanel,PinDiff,PlaceProposal} from './PlacesPanel';
@@ -15,7 +16,7 @@ const areas:Record<CaseRow['kind'],AdminModule>={
   privacy:'AD-07',incident:'AD-08',cost:'AD-09',access:'AD-10',
 };
 const words:Record<string,string>={
-  all:'Tất cả',today:'Đến hạn hôm nay',unassigned:'Chưa giao',overdue:'Quá hạn',closed:'Đã đóng',
+  all:'Tất cả',open:'Đang mở',today:'Đến hạn hôm nay',unassigned:'Chưa giao',overdue:'Quá hạn',closed:'Đã đóng',
   user:'Hỗ trợ',report:'Báo cáo',appeal:'Kháng nghị',pin:'Địa điểm',content:'Nội dung',ranking:'Khám phá',
   privacy:'Quyền riêng tư',incident:'Sự cố',cost:'Chi phí',access:'Phân quyền',
   received:'Mới nhận',triaged:'Đã phân loại',assigned:'Đã giao',investigating:'Đang xác minh',proposed:'Đã đề xuất',
@@ -40,6 +41,7 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
   const [params,setParams]=useSearchParams();
   const id=useMatch('/admin/cases/:id')?.params.id;
   const contentPage=useMatch('/admin/content/:code?');
+  const operations=useMatch('/admin/operations');
   const ranking=useMatch('/admin/ranking');
   const quality=useMatch('/admin/quality');
   const national=session.staff.regions.includes('VN');
@@ -52,24 +54,27 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
   const auditPage=useMatch('/admin/audit');
   const manage=session.staff.roles.includes('access') && session.staff.regions.includes('VN');
   const filter=params.toString();
-  const page=useResource<CasePage>(id || staffPage || auditPage || placesPage || contentPage || ranking || quality?null:'/v1/admin/cases?'+filter);
+  const page=useResource<CasePage>(id || staffPage || auditPage || placesPage || contentPage || operations || ranking || quality?null:'/v1/admin/cases?'+filter);
   const data=page.data;
   const period=params.get('period')||'all';
   const change=(key:string,value:string)=>{
     const next=new URLSearchParams(params);
     if(key!=='after')next.delete('after');
+    if(key==='sameOwner')next.delete('mine');
+    if(key==='mine')next.delete('sameOwner');
     if(value)next.set(key,value);
     else next.delete(key);
     setParams(next);
   };
   if(contentPage && viewContent)return <ContentPanel key={contentPage.params.code} edit={edit} code={contentPage.params.code}/>;
   const viewRanking=national && session.modules.includes('AD-06');
+  if(operations && national && session.modules.includes('AD-08'))return <OperationsPanel/>;
   if(ranking && viewRanking)return <RankingPanel edit={session.staff.roles.includes('analysis')}/>;
   if(quality && viewQuality)return <SourceQuality edit={viewContent} ranking={viewRanking}/>;
   if(placesPage && session.modules.includes('AD-04'))return <PlacesPanel edit={session.staff.roles.includes('places')}/>;
   if(staffPage && manage)return <Directory session={session} refresh={refresh}/>;
   if(auditPage && manage)return <Audit session={session} refresh={refresh}/>;
-  if(placesPage || staffPage || auditPage || ranking || quality || contentPage)return <p role="alert">{en?'Access denied':'Bạn không có quyền truy cập.'}</p>;
+  if(placesPage || staffPage || auditPage || operations || ranking || quality || contentPage)return <p role="alert">{en?'Access denied':'Bạn không có quyền truy cập.'}</p>;
   if(id)return <Detail key={id} id={id} session={session} refresh={refresh} back={typeof fromPlaces==='string'?'/admin/places?'+fromPlaces:'/admin'+(filter?'?'+filter:'')}/>;
   const filters:[string,string,string[]][]=[
     ['kind',en?'Category':'Phân hệ',caseKind.options.filter(k=>session.modules.includes(areas[k]))],
@@ -81,7 +86,7 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
     <aside>
       <h1>{en?'Work queue':'Hàng đợi'}</h1>
       <div className="tm-admin-periods">
-        {(['all','overdue','today','unassigned','closed'] as const).map(key=>
+        {(['all','overdue','today','open','unassigned','closed'] as const).map(key=>
           <button type="button" key={key} aria-pressed={period===key} onClick={()=>change('period',key)}>
             {label(key)}<span>{data?.counts[key]??'–'}</span>
           </button>)}
@@ -90,6 +95,10 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
         onClick={()=>change('mine',params.has('mine')?'':'1')}>
         {en?'Assigned to me':'Việc của tôi'}
       </button>
+      <div className="tm-admin-tools">
+      {national && session.modules.includes('AD-08') && <nav className="tm-admin-staff-links">
+        <Link to="/admin/operations">{en?'Operations':'Vận hành'}</Link>
+      </nav>}
       {session.modules.includes('AD-02') && <nav className="tm-admin-staff-links">
         <Link to="/admin?kind=user">{en?'Account support':'Hỗ trợ tài khoản'}</Link>
       </nav>}
@@ -107,6 +116,7 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
         <Link to="/admin/access">{en?'Staff access':'Phân quyền nhân viên'}</Link>
         <Link to="/admin/audit">{en?'Audit log':'Nhật ký quản trị'}</Link>
       </nav>}
+      </div>
     </aside>
     <section>
       <header>
@@ -127,6 +137,27 @@ export function Queue({session,refresh}:{session:Session;refresh:()=>void}){
         </select>)}
         {filter && <button onClick={()=>setParams({})}>{en?'Clear filters':'Xóa bộ lọc'}</button>}
       </div>
+      <details className="tm-queue-more" open={!!(params.get('from')||params.get('to')||params.get('sameOwner'))}>
+        <summary>{en?'Due dates and assignee':'Hạn xử lý và người nhận'}</summary>
+        <form className="tm-admin-command" key={filter} onSubmit={e=>{
+          e.preventDefault();const values=new FormData(e.currentTarget);
+          const next=new URLSearchParams(params);
+          for(const field of ['from','to','sameOwner']){
+            const value=String(values.get(field)??'');
+            if(value)next.set(field,value);else next.delete(field);
+          }
+          next.delete('after');if(next.has('sameOwner'))next.delete('mine');setParams(next);
+        }}>
+          <fieldset className="tm-pin-fields">
+            <label>{en?'Due from':'Hạn từ ngày'}<input type="date" name="from" defaultValue={params.get('from')??''}/></label>
+            <label>{en?'Due through':'Hạn đến ngày'}<input type="date" name="to" defaultValue={params.get('to')??''}/></label>
+            <label>{en?'Same assignee as case':'Cùng người nhận với vụ'}<input name="sameOwner" defaultValue={params.get('sameOwner')??''}
+              placeholder={en?'Case code':'Mã vụ'} pattern="[A-Z]{2,4}-[A-Z0-9]{2,24}" maxLength={29}/></label>
+            <button className="tm-admin-action">{en?'Apply filters':'Áp dụng bộ lọc'}</button>
+          </fieldset>
+          <small>{en?'Dates use GMT+7. Use a case already assigned in your scope.':'Ngày theo GMT+7. Nhập mã vụ đã giao trong phạm vi của bạn.'}</small>
+        </form>
+      </details>
       {page.loading && <p role="status">{en?'Loading…':'Đang tải…'}</p>}
       {page.error && <Failure error={page.error} retry={()=>{refresh();page.refresh()}}/>}
       {data && <>
@@ -216,6 +247,7 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
           <p>{en?'Affects one item. A hold expires automatically and can be appealed.':'Ảnh hưởng một nội dung. Lệnh tạm ẩn tự hết hạn và có thể kháng nghị.'}</p>
         </>}
       </article>}
+      {row.incident && <Retest proof={row.incident}/>}
       {row.support && <article className="tm-admin-change">
         <strong>{row.support.memberCode} · {row.support.enabled?(en?'Active':'Đang hoạt động'):(en?'Unavailable':'Không khả dụng')}</strong>
         <p>{row.support.active && row.support.until?(en?'Posting paused until ':'Tạm dừng đăng bài đến ')+time(row.support.until):

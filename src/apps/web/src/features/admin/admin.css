@@ -149,3 +149,21 @@
 .tm-rank-table tbody th {font-weight:400}
 .tm-rank-table th:first-child {text-align:left}
 .tm-rank-table td[data-diff=true] {color:var(--tm-accent-ink);font-weight:650}
+
+.tm-queue-more summary {min-height:44px;padding-block:11px;color:var(--tm-accent-ink);cursor:pointer}
+.tm-queue-more form {margin:6px 0 14px}
+.tm-ops-jobs {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.8rem,100%),1fr));width:100%;gap:8px;margin:0}
+.tm-ops-jobs>div {border-left:2px solid var(--border);padding:0 12px}
+.tm-ops-jobs dt {font-size:.94rem;color:var(--secondary)}
+.tm-ops-jobs dd {font-variant-numeric:tabular-nums;margin:0;font-size:1.5rem;font-weight:650}
+.tm-ops-scroll,.tm-ops-incident {width:100%;min-width:0;max-width:100%}
+.tm-ops-scroll {overflow:auto}
+@media(max-width:480px){
+  .tm-ops-scroll .tm-rank-table {font-size:.875rem}
+  .tm-ops-scroll .tm-rank-table :is(th,td) {padding-inline:3px;min-width:0;overflow-wrap:anywhere}
+}
+.tm-admin-detail:has(.tm-ops-scroll) {grid-template-columns:minmax(0,1fr)}
+@media(max-width:1023px) {
+  .tm-admin-work .tm-admin-tools {display:flex;gap:16px;overflow:auto;padding-block:4px;scrollbar-width:thin;border-top:1px solid var(--border)}
+  .tm-admin-tools .tm-admin-staff-links {margin:0;display:flex;gap:16px;flex-shrink:0;white-space:nowrap;padding:0;border:0}
+}

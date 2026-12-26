@@ -1,3 +1,4 @@
+import {incidentFixtures} from './ops-fixtures.mjs';
 import {migratePlaces} from './migrate.mjs';
 import {digest} from '../../services/api/src/digest.ts';
 import assert from 'node:assert/strict';
@@ -39,6 +40,7 @@ export async function provision(f){
   const sample=db.doc('adminPrivacy/DL-01');
   if(!(await sample.get()).exists)await sample.create({purpose:'export',createdAt:Date.now()-3600000,deadline:Date.now()-2700000,
     verification:'session',uid:'sample-closed'});
+  const incidents=await incidentFixtures();
   const cases=[
     ['VH-03','incident','north','P1','Hôm nay · Nút chuẩn bị bị lặp','TM-076'],
     ['VH-04','incident','central','P1','Khám phá · Lỗi tải tùy chọn','TM-034'],
@@ -58,6 +60,7 @@ export async function provision(f){
     const ref=db.collection('adminCases').doc(id);
     await db.runTransaction(async tx=>{
       if((await tx.get(ref)).exists)return;
+      if(incidents[id])tx.create(db.doc('adminIncidentEvidence/'+id),incidents[id]);
       tx.create(ref,{id,kind,region,priority,title,target,...(id==='KP-09' && {sourceAudit:true}),...(id==='DD-42' && {issue:'incorrect'}),version:1,state:'received',closed:false,
         assignee:null,evidence:[],dueAt:now+(i-1)*3600000+120000,updatedAt:now});
       tx.create(ref.collection('history').doc('1'),{version:1,at:now,action:'receive'});

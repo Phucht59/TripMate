@@ -2,6 +2,7 @@
 param([ValidateSet('baseline','community','reliability','today','navigation','discovery','trips','guides','admin')][string]$Suite='reliability',[switch]$ReuseWeb)
 $ErrorActionPreference='Stop'
 $env:TRIPMATE_TM94=$Suite
+$env:TRIPMATE_RELEASE=git rev-parse --short=10 HEAD
 if($Suite -eq 'admin'){ $env:TRIPMATE_ADMIN='on';$env:VITE_TRIPMATE_ADMIN='on' }
 $env:TRIPMATE_NEXT='disc'
 $env:TRIPMATE_STAGE='preview'

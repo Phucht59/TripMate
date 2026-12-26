@@ -1,3 +1,4 @@
+import {proofFor} from './operations.ts';
 import {applySupport,supportSubject,validateSupport} from './support.ts';
 import {readPrivacy} from './privacy.ts';
 import {applyRanking} from './ranking.ts';
@@ -30,6 +31,9 @@ function baseQuery(db:Firestore,staff:StaffIdentity,filter:z.infer<typeof caseFi
   if(filter.state)query=query.where('state','==',filter.state);
   if(filter.priority)query=query.where('priority','==',filter.priority);
   if(filter.search)query=query.where('id','==',filter.search);
+  if(filter.from && filter.to && filter.from>filter.to)throw new ApiError(422,'invalid-dates');
+  if(filter.from)query=query.where('dueAt','>=',Date.parse(filter.from+'T00:00:00+07:00'));
+  if(filter.to)query=query.where('dueAt','<',Date.parse(filter.to+'T00:00:00+07:00')+86400000);
   if(filter.mine)query=query.where('assignee','==',staff.id);
   return query;
 }
@@ -37,6 +41,7 @@ function baseQuery(db:Firestore,staff:StaffIdentity,filter:z.infer<typeof caseFi
 function periodQuery(query:Query,period:z.infer<typeof caseFilters>['period'],now:number){
   const todayEnd=(Math.floor((now+7*3600000)/86400000)+1)*86400000-7*3600000;
   switch(period){
+    case 'open':return query.where('closed','==',false);
     case 'closed':return query.where('closed','==',true);
     case 'unassigned':return query.where('closed','==',false).where('assignee','==',null);
     case 'today':return query.where('closed','==',false).where('dueAt','>=',now).where('dueAt','<',todayEnd);
@@ -65,8 +70,13 @@ export function registerCases({app,db,member}:ApiScope){
     const page=await store.runTransaction(async tx=>{
       const {staff}=await requireStaff(c,store,tx);
       const now=Date.now();
-      const base=baseQuery(store,staff,filter);
-      const filterKeys=['all','overdue','today','unassigned','closed'] as const;
+      let base=baseQuery(store,staff,filter);
+      if(filter.sameOwner){
+        const {item}=await loadCase(store,tx,staff,filter.sameOwner);
+        if(!item.assignee || filter.mine)throw new ApiError(422,'invalid-owner');
+        base=base.where('assignee','==',item.assignee);
+      }
+      const filterKeys=['all','open','overdue','today','unassigned','closed'] as const;
       const selected=periodQuery(base,filter.period,now);
       let rows=selected.orderBy('dueAt').orderBy('id');
       if(filter.after){
@@ -78,9 +88,9 @@ export function registerCases({app,db,member}:ApiScope){
         Promise.all(filterKeys.map(async key=>(await tx.get(periodQuery(base,key,now).count())).data().count)),
       ]);
       const items=snapshot.docs.slice(0,filter.limit).map(d=>caseRow.parse(d.data()));
-      const [all,overdue,today,unassigned,closed]=totals;
+      const [all,open,overdue,today,unassigned,closed]=totals;
       return {items,next:snapshot.size>filter.limit?items.at(-1)!.id:null,asOf:now,timezone:'Asia/Ho_Chi_Minh',
-        counts:{all,overdue,today,unassigned,closed}};
+        counts:{all,open,overdue,today,unassigned,closed}};
     },{readOnly:true});
     return c.json(page,200);
   });
@@ -95,6 +105,7 @@ export function registerCases({app,db,member}:ApiScope){
       const authorized=!item.closed && ((item.assignee===staff.id && eligible(staff,item)) || !!actions.approve || !!actions.apply);
       const proof=authorized && ['report','appeal'].includes(item.kind)?await readEvidence(store,tx,item):undefined;
       const history=(await tx.get(ref.collection('history').orderBy('version','desc').limit(25))).docs.map(d=>d.data());
+      const incident=item.kind==='incident'?await proofFor(store,tx,id):undefined;
       const support=item.kind==='user'?(await supportSubject(store,tx,item)).data:undefined;
       const privacy=item.kind==='privacy'?await readPrivacy(store,tx,id):undefined;
       if(support)audit(c,store,tx,staff,{action:'support-status',target:id,version:item.version,outcome:'allowed',reason:'scoped-request'});
@@ -104,7 +115,7 @@ export function registerCases({app,db,member}:ApiScope){
       }
       if(authorized && item.evidence.length)audit(c,store,tx,staff,{action:'view-evidence',target:id,
         version:item.version,outcome:'allowed',reason:'assigned-case'});
-      return caseDetail.parse({...caseRow.parse(item),proof,privacy,support,...((item.kind==='content'||item.sourceAudit) && {sourceCode:item.target}),decision:authorized?item.decision:undefined,evidence:authorized?item.evidence:[],actions:Object.keys(actions),history});
+      return caseDetail.parse({...caseRow.parse(item),proof,privacy,support,incident,...((item.kind==='content'||item.sourceAudit) && {sourceCode:item.target}),decision:authorized?item.decision:undefined,evidence:authorized?item.evidence:[],actions:Object.keys(actions),history});
     });
     return c.json(detail,200);
   });
@@ -197,6 +208,12 @@ export function registerCases({app,db,member}:ApiScope){
         if(!input.evidence?.length)return deny(new ApiError(422,'evidence-required'));
         next.evidence=[...new Set([...item.evidence,...input.evidence])].slice(-30);
         if(input.action==='propose')next.proposer=staff.id;
+      }
+      if(item.kind==='incident' && input.action==='verify'){
+        const proof=await proofFor(store,tx,item.id);
+        if(!proof?.passed || proof.checks<1 || proof.code!==item.target || !input.evidence?.includes(proof.code))
+          return deny(new ApiError(422,'retest-required'));
+        tx.create(ref.collection('checks').doc(String(version)),{...proof,at:now});
       }
       if(item.kind==='privacy' && input.action==='verify'){
         const privacy=await readPrivacy(store,tx,id);
