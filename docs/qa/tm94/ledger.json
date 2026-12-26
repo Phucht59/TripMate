@@ -1975,20 +1975,33 @@
   "action": "Chưa phân bổ hoặc quyết toán tiền thật.",
   "accept": "Thử nhiều người trả, chia đều, chia theo tỷ lệ, hoàn tiền, sửa và hủy. Kiểm phần dư, số dư từng người và báo cáo sau lọc. Xem bất biến ở mục 4.",
   "route": "/trips/:tripId/expenses, /today",
-  "area": "Expenses, PersonalBalance, SplitExpense",
+  "area": "Chi phí chung",
   "api": "trips/{tripId}/expenses, trips/{tripId}/finance, trips/{tripId}/settlements",
   "data": "Sổ chung, sổ riêng, đối soát",
   "roles": "Chủ, quản lý quỹ, thành viên, người đã rời theo phạm vi",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Hai người ứng 60.000 và 40.000, chia 33.333 / 33.334 / 33.333. Hoàn 25.000 rồi hai bên cùng hoàn 75.000 còn lại chỉ một lần thành công. Thử 4 cách chia, sửa và hủy. Báo cáo lọc còn 120.001 trên tổng 155.001.",
   "repro": "Thử nhiều người trả, chia đều, chia theo tỷ lệ, hoàn tiền, sửa và hủy. Kiểm phần dư, số dư từng người và báo cáo sau lọc. Xem bất biến ở mục 4.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Báo cáo và tệp tải xuống nhận toàn bộ hàng dù sổ đã lọc.",
+  "changes": [
+    "Dùng cùng bộ lọc cho mọi chế độ và CSV, đối chiếu toàn bộ phiên bản ở máy chủ trước xuất."
+  ],
+  "test": "scripts/tm94/balance.mjs + scripts/tm94/quick.mjs",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite balance\npwsh -NoProfile -File scripts/tm94/check.ps1 -Suite quick",
+  "evidence": [
+    "finance/quick.json",
+    "finance/quick-filtered.png",
+    "finance/quick-csv.png",
+    "finance/balance.json",
+    "finance/balance-split-390.png",
+    "finance/balance-split-1440.png",
+    "finance/balance-refund.png",
+    "finance/balance-activity-warning.png",
+    "finance/balance-percent-difference.png",
+    "finance/balance-journal.png"
+  ],
+  "risk": "Sổ dùng số liệu giả lập, không gọi cổng thanh toán.",
+  "commit": "d544d1ec"
 },{
   "id": "TM-064",
   "name": "Chi phí cá nhân",
@@ -1999,20 +2012,26 @@
   "action": "Điểm mạnh về quyền riêng tư. Cần kiểm thử vai trò thành viên khác ở máy chủ.",
   "accept": "So hai tài khoản cùng nhóm. Khoản chỉ mình tôi không được xuất hiện trong ngân sách, báo cáo, thông báo, bản xuất hoặc cân đối chung ngay cả dưới dạng tổng.",
   "route": "/trips/:tripId/expenses, /today",
-  "area": "Expenses, PersonalBalance, SplitExpense",
+  "area": "Chi phí riêng",
   "api": "trips/{tripId}/expenses, trips/{tripId}/finance, trips/{tripId}/settlements",
   "data": "Sổ chung, sổ riêng, đối soát",
   "roles": "Chủ, quản lý quỹ, thành viên, người đã rời theo phạm vi",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Cùng nhóm, B có tổng quan trước và sau giống hệt nhau. Không có khoản riêng của A trong ngân sách, CSV chung, dòng, thông báo, báo cáo, số dư kể cả cộng gộp. Truy cập trực tiếp trả 404.",
   "repro": "So hai tài khoản cùng nhóm. Khoản chỉ mình tôi không được xuất hiện trong ngân sách, báo cáo, thông báo, bản xuất hoặc cân đối chung ngay cả dưới dạng tổng.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cần kiểm ở phản hồi máy chủ và tệp sau khi xuất.",
+  "changes": [
+    "Kiểm chéo quyền với hai khoản riêng VND và USD. Kiểm tệp tải xuống thực."
+  ],
+  "test": "scripts/tm94/quick.mjs · TM-064",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite quick",
+  "evidence": [
+    "finance/quick.json",
+    "finance/quick-csv.png",
+    "finance/quick-usd.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "d544d1ec"
 },{
   "id": "TM-065",
   "name": "Ghi nhanh",
@@ -2023,20 +2042,27 @@
   "action": "Giữ cùng cách nhập tiền khi viết bài.",
   "accept": "Gõ 125000 VND hiện 125.000. Thử loại tiền có phần lẻ, dán số, gửi lặp và mất mạng. Phạm vi riêng không tự chuyển thành chung, dữ liệu sau lưu đúng một lần.",
   "route": "/trips/:tripId/expenses, /today",
-  "area": "Expenses, PersonalBalance, SplitExpense",
+  "area": "Ghi nhanh",
   "api": "trips/{tripId}/expenses, trips/{tripId}/finance, trips/{tripId}/settlements",
   "data": "Sổ chung, sổ riêng, đối soát",
   "roles": "Chủ, quản lý quỹ, thành viên, người đã rời theo phạm vi",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Gõ và chèn 125000 định dạng đúng 125.000, Esc không ghi. Ngắt phản hồi và lần đọc đầu vẫn một lần ghi khi thử lại. USD 13,49 được lưu 1.349 đơn vị nhỏ.",
   "repro": "Gõ 125000 VND hiện 125.000. Thử loại tiền có phần lẻ, dán số, gửi lặp và mất mạng. Phạm vi riêng không tự chuyển thành chung, dữ liệu sau lưu đúng một lần.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Nguy cơ ghi lặp hoặc mất phạm vi riêng lúc lỗi.",
+  "changes": [
+    "Thử danh mục, phạm vi, đồng tiền lẻ, phản hồi mất và gửi lại mã thao tác."
+  ],
+  "test": "scripts/tm94/quick.mjs · TM-065",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite quick",
+  "evidence": [
+    "finance/quick.json",
+    "finance/quick-amount.png",
+    "finance/quick-lost.png",
+    "finance/quick-usd.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "d544d1ec"
 },{
   "id": "TM-066",
   "name": "Kỷ niệm",
