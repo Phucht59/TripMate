@@ -1854,20 +1854,26 @@
   "action": "Thử thêm hòa phiếu, đổi lựa chọn, hạn chốt và người rời nhóm ở môi trường test.",
   "accept": "Tạo vòng, đổi phiếu, thử hòa, đóng, bầu quá hạn, người rời nhóm. Kết quả theo quy tắc rõ ràng, chốt cùng lúc không sinh hai hoạt động.",
   "route": "/trips/:tripId/planner",
-  "area": "GroupIdeas, TripRounds",
+  "area": "Bình chọn hoạt động",
   "api": "trips/{tripId}/rounds, trips/{tripId}/team-tasks",
   "data": "Đề xuất, vòng bầu, việc",
   "roles": "Thành viên theo quyền",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "3–0 thành 2–1 rồi 1–1 khi một người rời. Không giải thích trả 422. Hai yêu cầu chốt nhận 200 và 409, sinh một hoạt động. Sau hạn trả 409.",
   "repro": "Tạo vòng, đổi phiếu, thử hòa, đóng, bầu quá hạn, người rời nhóm. Kết quả theo quy tắc rõ ràng, chốt cùng lúc không sinh hai hoạt động.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cần kiểm tra theo danh sách thành viên hiệu lực và hạn khóa.",
+  "changes": [
+    "Thử rời thật qua API, hòa và tranh chấp chốt, đóng tay và tự đóng."
+  ],
+  "test": "scripts/tm94/votes.mjs · TM-059",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite votes",
+  "evidence": [
+    "trips/votes.json",
+    "trips/votes-tie.png",
+    "trips/votes-deadline.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "f823e021"
 },{
   "id": "TM-060",
   "name": "Ý tưởng và việc nhóm",
@@ -1878,20 +1884,27 @@
   "action": "Chỉ kiểm tra mở và đổi tab, chưa xác nhận kết quả sau giao việc.",
   "accept": "Đề xuất địa điểm và dán liên kết thử, phân công, đổi người, hoàn thành rồi mở lại. Trạng thái tồn tại sau tải lại. Thành viên bị gỡ không còn nhận nhắc.",
   "route": "/trips/:tripId/planner",
-  "area": "GroupIdeas, TripRounds",
+  "area": "Đề xuất và việc nhóm",
   "api": "trips/{tripId}/rounds, trips/{tripId}/team-tasks",
   "data": "Đề xuất, vòng bầu, việc",
   "roles": "Thành viên theo quyền",
-  "status": "NOT RUN",
-  "observed": null,
+  "status": "PASS",
+  "observed": "Hai đề xuất, một nhập tay, một xác nhận từ ghim. Chuyển phân công, hoàn tất, mở lại và tải mới đúng. Số nhắc 0 → 1 → 0 → 1 → 0. Mất quyền nhận 404.",
   "repro": "Đề xuất địa điểm và dán liên kết thử, phân công, đổi người, hoàn thành rồi mở lại. Trạng thái tồn tại sau tải lại. Thành viên bị gỡ không còn nhận nhắc.",
-  "cause": null,
-  "changes": [],
-  "test": null,
-  "command": null,
-  "evidence": [],
-  "risk": null,
-  "commit": null
+  "cause": "Cần kiểm tra thay đổi chủ việc và quyền sau khi xóa thành viên.",
+  "changes": [
+    "Thử vòng đời việc nhóm và thông báo với hai tài khoản."
+  ],
+  "test": "scripts/tm94/team.mjs · TM-060",
+  "command": "pwsh -NoProfile -File scripts/tm94/check.ps1 -Suite team",
+  "evidence": [
+    "trips/team.json",
+    "trips/team-pin.png",
+    "trips/team-done.png",
+    "trips/team-reopened.png"
+  ],
+  "risk": "Đã thử trên Edge với tài khoản giả lập.",
+  "commit": "f823e021"
 },{
   "id": "TM-061",
   "name": "Hành lý và đặt chỗ",
