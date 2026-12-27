@@ -24,6 +24,7 @@
   .tm-moment-chip:active > span,.tm-moment-thumb:active {transform:scale(.94)}
 }
 .tm-dialog.tm-story-viewer .tm-story-frame {aspect-ratio:9/16}
-.tm-moment-chip:focus-visible {outline:none}
+.tm-main .tm-profile-moments .tm-moment-list button.tm-moment-chip:focus-visible {
+  outline:none;text-decoration:underline;text-underline-offset:.17em
+}
 .tm-moment-chip:focus-visible > span {outline:2px solid var(--tm-accent-ink);outline-offset:3px}
-.tm-moment-chip:focus-visible > :last-child {text-decoration:underline;text-underline-offset:.17em}

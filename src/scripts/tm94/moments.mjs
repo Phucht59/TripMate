@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {getFirebaseAdmin,usesFirebaseEmulators} from '../../services/api/lib/firebase-admin.mjs';
 import {call,makePhotoPost} from '../m6-pilot.mjs';
 import {ownerOf} from './trip-fixture.mjs';
-export async function run({p,login,record,shot,wait}){
+export async function run({p,login,record,shot,wait,dir}){
   assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
   assert.ok(usesFirebaseEmulators());
   const {db}=getFirebaseAdmin(),owner=await ownerOf(p),other=await login(1);
@@ -60,7 +60,10 @@ export async function run({p,login,record,shot,wait}){
     await p.locator('.tm-story-frame img').evaluate(el=>el.decode());await wait(420);
     const frame=await p.locator('.tm-story-viewer .tm-story-frame').boundingBox();
     assert.ok(frame.height>frame.width*1.7 && frame.y>=0 && frame.y+frame.height<=845);
-    await shot(p,'highlight');await p.keyboard.press('Escape');
+    // Fast-forwarding animations also advances the story meter and closes the viewer.
+    await p.screenshot({path:dir+'/highlight.png',animations:'allow'});
+    assert.ok(await p.locator('.tm-story-viewer[open]').isVisible());
+    await p.keyboard.press('Escape');
     await call(other,base+'/block',{enabled:true},'PUT');
     await call(other,base+'/moments?view=highlights',undefined,'GET',404);
     await call(other,display,undefined,'GET',404);assert.equal(await status(other),404);
