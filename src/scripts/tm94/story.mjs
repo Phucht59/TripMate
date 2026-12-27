@@ -28,7 +28,7 @@ export async function run({p,login,shot,record,wait,dir}){
   }
   await wait(320);await shot(p,'invalid');
   await file.setInputFiles('apps/web/public/assets/catalog/da-lat.webp');
-  await modal.locator('.tm-story-preview img').waitFor();
+  await modal.locator('.tm-story-preview canvas').waitFor();
   await modal.getByRole('textbox',{name:'Chú thích'}).fill(caption);
   await shot(p,'audience');
   await p.setViewportSize({width:1440,height:900});await wait(280);await shot(p,'desktop');

@@ -461,7 +461,7 @@ body:has(dialog[open]) .tm-outbox {visibility:hidden}
 .tm-story-frame .tm-photo-status button {color:white;background:#ffffff18;border:1px solid #ffffff3d}
 .tm-story-frame .tm-photo-status {background:transparent;color:white;position:absolute;top:45%;text-align:center;width:100%}
 .tm-story-meter {position:absolute;inset:.55rem .8rem auto;height:3px;background:#ffffff55;z-index:1;overflow:hidden;border-radius:3px}
-.tm-story-meter span {display:block;height:100%;background:white;transform-origin:left;animation:tm-tell 8s linear forwards;animation-play-state:var(--play)}
+.tm-story-meter span {display:block;height:100%;background:white;transform-origin:left;animation:tm-tell 15s linear forwards;animation-play-state:var(--play)}
 @keyframes tm-tell {from{transform:scaleX(0)} to{transform:scaleX(1)}}
 .tm-story-byline {position:absolute;inset:0 0 auto;display:flex;align-items:center;padding:1.1rem 3.1rem 2rem .85rem;background:linear-gradient(#000d,#0009 60%,transparent);gap:.15rem}
 .tm-story-byline a {min-width:0;flex:1;color:white;text-decoration:none}
@@ -493,7 +493,7 @@ body:has(dialog[open]) .tm-outbox {visibility:hidden}
 }
 .tm-story-compose .tm-form {gap:.55rem}
 @media (prefers-reduced-motion:reduce) {
-  .tm-story-viewer .tm-story-meter span {animation:tm-tell 8s steps(8) forwards!important;animation-play-state:var(--play)!important}
+  .tm-story-viewer .tm-story-meter span {animation:tm-tell 15s steps(15) forwards!important;animation-play-state:var(--play)!important}
 }
 
 .tm-inbox .tm-chat-catchup {

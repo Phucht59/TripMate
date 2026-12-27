@@ -1,5 +1,6 @@
 import './create-studio.css';
-import { Images } from 'lucide-react';
+import { StoryEditor } from './StoryEditor';
+import { blankScene,initialPhoto } from '@/lib/storyScene';
 import { storyDeadline } from '@/lib/storyTime';
 import { useNearTile } from '@/lib/useNearTile';
 import { usePageVisibility } from '@/lib/pageVisibility';
@@ -14,7 +15,6 @@ import { More, Message, Modal } from '@/components/tripmate/Controls';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import { api, type Page, TripMateError, operationKey, useMutation, usePaged, useResource } from '@/lib/api';
-import { PhotoPreview } from './PhotoPreview';
 import { useUploadSlots } from '@/state/postOutbox';
 import { uploadPhoto } from '@/lib/media';
 import { useWorkspace } from '@/state/workspace';
@@ -68,7 +68,7 @@ export function StoryView({ item, manage, index, count, mine, move, draft, updat
   const [typing, setTyping] = useState(false);
   const [menu, setMenu] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const start = useRef<{x:number;y:number} | null>(null);
+  const start = useRef<{x:number;y:number;at:number} | null>(null);
   const withdraw = useMutation(async () => {
     const generation = useSession.getState().generation;
     const path = '/v1/stories/' + item.id;
@@ -95,6 +95,22 @@ export function StoryView({ item, manage, index, count, mine, move, draft, updat
   });
   const busy = send.pending || withdraw.pending;
   const stopped = paused || !ready || held || hidden || typing || menu || busy || Boolean(draft?.text);
+  // A real clock keeps playback independent of animation settings and
+  // interruptions. Mounting the next story (or reopening) starts a new clock.
+  const remaining=useRef(15000);
+  const advance=useRef(move);
+  useLayoutEffect(()=>{advance.current=move},[move]);
+  useEffect(()=>{
+    if(stopped)return;
+    const since=performance.now();
+    const timer=window.setTimeout(()=>{
+      if(!document.hidden && item.deadline>performance.now())advance.current(1);
+    },remaining.current);
+    return ()=>{
+      window.clearTimeout(timer);
+      remaining.current=Math.max(0,remaining.current-(performance.now()-since));
+    };
+  },[stopped,item.deadline]);
   usePageVisibility(background => {
     setHidden(background || item.deadline <= performance.now());
     if (!background) return;
@@ -124,23 +140,29 @@ export function StoryView({ item, manage, index, count, mine, move, draft, updat
   }, [busy, move, item.deadline, pause]);
   return <>
     <div ref={frame} className="tm-story-frame" onPointerDown={event => {
-      if ((event.target as Element).closest('a,button,p') || !event.isPrimary || busy) return;
+      if ((event.target as Element).closest('a,button,p') || !event.isPrimary || event.button!==0 || busy) return;
       event.currentTarget.setPointerCapture(event.pointerId);
-      start.current = {x:event.clientX,y:event.clientY};
+      start.current = {x:event.clientX,y:event.clientY,at:performance.now()};
       hold(true);
     }} onLostPointerCapture={() => { start.current = null; hold(false); }}
     onPointerUp={event => {
       if (!start.current || !event.isPrimary) return;
       const dx = event.clientX - start.current.x;
       const dy = event.clientY - start.current.y;
+      const tap=performance.now()-start.current.at<330 && Math.hypot(dx,dy)<12;
       start.current = null;
       hold(false);
       if (Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)*1.4) move(dx<0 ? 1 : -1);
+      else if(tap && !busy && !menu){
+        const rect=event.currentTarget.getBoundingClientRect();
+        const previous=event.clientX-rect.left<rect.width*.32;
+        if(!previous || index>0)move(previous?-1:1);
+      }
     }}>
       {!hidden && <PrivatePhoto key={visit} path={`/v1/stories/${item.id}/photo`}
         alt={item.caption || t("Ảnh khoảnh khắc")} onReady={() => setReady(true)} onDenied={denied} retryable />}
       <div className="tm-story-meter" aria-hidden="true">{Array.from({length:count},(_,i)=>i!==index?<i key={i} data-past={i<index}/>:<i key={i}><span style={{'--play':stopped?'paused':'running'} as CSSProperties}
-        onAnimationEnd={() => { if (!stopped) move(1); }} /></i>)}</div>
+        /></i>)}</div>
       <div className="tm-story-byline">
         <Link to={'/u/'+item.author.handle}><strong>{item.author.displayName}</strong><small>@{item.author.handle}</small></Link>
         {count>1 && <small>{index+1}/{count}</small>}
@@ -206,13 +228,15 @@ function watchStoryWidth(strip: HTMLDivElement | null) {
 
 // Keep the full strip navigable. The scrolling container clips offscreen
 // buttons, so their private photos need no request until scroll or focus.
-function StoryChip({ item, open, denied }: {
-  item: Story; open: () => void; denied: () => void;
+function StoryChip({ item, count, open, denied }: {
+  item: Story; count:number; open: () => void; denied: () => void;
 }) {
   const { tile, visible } = useNearTile<HTMLButtonElement>(true);
-  return <button ref={tile} data-story-id={item.id} type="button" className="tm-story-chip"
+  return <button ref={tile} data-story-id={item.id} data-story-author={item.author.handle} type="button" className="tm-story-chip"
     title={item.author.displayName} aria-label={item.author.displayName} onClick={open}>
-    <span className="tm-story-portrait">
+    <span className="tm-story-portrait" data-set={count>1}>
+      {count>1 && <i aria-hidden="true" style={{'--segment':360/Math.min(count,12)+'deg'} as CSSProperties}/>}
+
       {visible && <PrivatePhoto storyPortrait path={`/v1/stories/${item.id}/photo`} alt="" feedPriority="low" onDenied={denied}/>}
       <Avatar handle={item.author.handle} name={item.author.displayName}/>
     </span>
@@ -255,25 +279,28 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
   const [file, setFile] = useState<File | null>(null);
   const [fileState,setFileState]=useState<'checking'|'invalid'>();
   const photoGeneration=useRef(0);
-  const drag=useRef<{id:number;start:number;value:number;horizontal:boolean;overflow:number}|null>(null);
-  const storyCaption=useRef<HTMLInputElement>(null);
+  const [source,setSource]=useState<HTMLImageElement|null>(null);
+  const [scene,changeScene]=useState(blankScene);
   async function choosePhoto(input:HTMLInputElement){
     const candidate=input.files?.[0];
     if(!candidate)return;
     input.value='';
     const generation=++photoGeneration.current;
-    drag.current=null;
     setFileState('checking');
     const url=URL.createObjectURL(candidate);
     try{
-      if(!candidate.type.startsWith('image/') || candidate.type==='image/svg+xml')throw new Error();
+      // Some native pickers omit the MIME type for WebP. Allow a raster
+      // extension in that case and still require the browser to decode it.
+      const raster=candidate.type ? candidate.type.startsWith('image/') && candidate.type!=='image/svg+xml'
+        : /\.(?:webp|jpe?g|png|avif|gif|heic|heif)$/i.test(candidate.name);
+      if(!raster)throw new Error();
       const image=new Image();
       image.src=url;
       await image.decode();
       if(generation!==photoGeneration.current)return;
-      setFocus(50);
+      setSource(image);
+      changeScene(previous=>({...previous,photo:initialPhoto()}));
       setAttempt({id:operationKey()});
-      fitPhoto(image.naturalWidth>image.naturalHeight);
       setFile(candidate);
       setFileState(undefined);
     }catch{
@@ -283,8 +310,6 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
     }finally{URL.revokeObjectURL(url)}
   }
   const [caption, setCaption] = useState('');
-  const [focus, setFocus] = useState(50);
-  const [fit,fitPhoto]=useState(false);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [attempt, setAttempt] = useState(() => ({ id: operationKey() }));
   const publicationId = attempt.id;
@@ -300,6 +325,8 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
     photoGeneration.current++;
     setFileState(undefined);
     setFile(null);
+    setSource(null);
+    changeScene(blankScene());
     setCaption('');
     setUploaded(undefined);
     setAttempt({ id: operationKey() });
@@ -310,7 +337,7 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
     const generation = useSession.getState().generation;
     // A lost response can leave the slot attached. Replay the exact publish
     // command to resolve its receipt without reserving or uploading again.
-    const photoId = pendingPhoto ?? await uploadPhoto(file, 'post', publicationId, 0, generation, fit?undefined:focus, slots.reserve);
+    const photoId = pendingPhoto ?? await uploadPhoto(file, 'post', publicationId, 0, generation, scene, slots.reserve);
     if (generation !== useSession.getState().generation) return;
     slots.confirm(photoId);
     setUploaded({ operationId: publicationId, photoId });
@@ -323,7 +350,17 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
   const refresh = stories.refresh;
   const [now, tick] = useState(() => performance.now());
   const [unavailable, setUnavailable] = useState<Set<string>>(() => new Set());
-  const live = stories.items.filter(item => item.deadline > now && !unavailable.has(item.id));
+  // Keep each author's stories together even when other people posted in
+  // between. The API returns recent first; play a person's set oldest first.
+  const authors=new Map<string,Story[]>();
+  for(const item of stories.items){
+    if(item.deadline<=now || unavailable.has(item.id))continue;
+    const queue=authors.get(item.author.handle);
+    if(queue)queue.push(item);
+    else authors.set(item.author.handle,[item]);
+  }
+  const sequences=[...authors.values()].map(queue=>queue.sort((a,b)=>a.expiresAt-b.expiresAt));
+  const live=sequences.flat();
   function hideStory(id: string) {
     setUnavailable(previous => new Set(previous).add(id));
   }
@@ -345,7 +382,7 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
     if (background && !open && !stories.loading && stories.data) setResumeDepth(stories.depth);
     if (background && row && strip === 'visible' && !stories.loading) {
       const chips = Array.from(row.querySelectorAll<HTMLButtonElement>('[data-story-id]'));
-      const selected = chips.find(chip => open ? chip.dataset.storyId === open.id : chip === document.activeElement);
+      const selected = chips.find(chip => open ? chip.dataset.storyAuthor===open.author.handle : chip === document.activeElement);
       const left = row.getBoundingClientRect().left;
       const chip = selected ?? chips.find(el => el.getBoundingClientRect().right > left);
       anchor.current = chip && chip.dataset.storyId ? {
@@ -463,7 +500,7 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
       {(waiting || press) && !compact && <div className="tm-story-wait" aria-hidden="true">
         {Array.from({length: 10}, (_, i) => <span key={i} />)}
       </div>}
-      {!press && strip === 'visible' && live.map(item => <StoryChip key={item.id} item={item}
+      {!press && strip === 'visible' && sequences.map(([item,...rest]) => <StoryChip key={item.id} item={item} count={1+rest.length}
         denied={() => hideStory(item.id)}
         open={() => {
           if (performance.now() >= item.deadline) return stories.refresh();
@@ -514,43 +551,10 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
         {fileState && <small role={fileState==='invalid'?'alert':'status'}>
           {t(fileState==='invalid'?'Không đọc được ảnh. Hãy chọn ảnh khác từ thiết bị.':'Đang kiểm tra ảnh…')}
         </small>}
-        <div className="tm-story-preview" data-fit={fit} style={{objectPosition:fit?'center':focus+'% '+focus+'%'}}
-          onPointerDown={event=>{
-            const img=event.currentTarget.querySelector('img');
-            if(locked || fit || !file || !img?.naturalHeight || event.target!==img || !event.isPrimary)return;
-            const scale=Math.max(img.clientWidth/img.naturalWidth,img.clientHeight/img.naturalHeight);
-            const x=scale*img.naturalWidth-img.clientWidth,y=scale*img.naturalHeight-img.clientHeight;
-            if(Math.max(x,y)<1)return;
-            const horizontal=x>y;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            drag.current={id:event.pointerId,start:horizontal?event.clientX:event.clientY,value:focus,horizontal,overflow:Math.max(x,y)};
-            setAttempt({id:operationKey()});
-          }}
-          onPointerMove={event=>{
-            const state=drag.current;
-            if(!state || state.id!==event.pointerId || locked || fit)return;
-            const delta=(state.horizontal?event.clientX:event.clientY)-state.start;
-            setFocus(Math.max(0,Math.min(100,Math.round(state.value-delta*100/state.overflow))));
-          }}
-          onLostPointerCapture={()=>{drag.current=null;}}
-          onDragStart={event=>event.preventDefault()}>
-          {file && <PhotoPreview file={file}/>}
-          <label className="tm-story-pick">
-            <Images size={file?17:31} aria-hidden="true"/><span>{t(file?'Đổi ảnh':'Chọn ảnh từ thiết bị')}</span>
-            <input ref={bindPicker} type="file" disabled={locked} accept="image/*" onChange={event=>void choosePhoto(event.currentTarget)}/>
-          </label>
-          {file && caption.trim() && <button type="button" className="tm-story-words" onClick={()=>storyCaption.current?.focus()}>{caption}</button>}
-        </div>
-        {file && <div className="tm-story-fit" role="group" aria-label={t('Vùng ảnh')}>
-          {[true,false].map(value=><button type="button" key={String(value)} disabled={locked}
-            aria-pressed={fit===value} onClick={()=>{if(value!==fit){fitPhoto(value);setAttempt({id:operationKey()});}}}>
-            {t(value?'Trọn ảnh':'Lấp đầy')}</button>)}
-        </div>}
-        {file && !fit && <label className="tm-story-focus">{t("Vùng ảnh")}
-          <input type="range" min="0" max="100" value={focus} disabled={locked}
-            onChange={event => { setFocus(Number(event.target.value)); setAttempt({ id: operationKey() }); }} />
-        </label>}
-        <label className="tm-story-caption"><span className="sr-only">{t("Chú thích")}</span><input ref={storyCaption} placeholder={t('Viết chú thích…')} disabled={locked} value={caption} maxLength={200} onChange={event => {setCaption(event.target.value);setAttempt({ id: operationKey() });}} /></label>
+        <StoryEditor image={source} scene={scene} locked={locked} pick={bindPicker}
+          choose={input=>void choosePhoto(input)} caption={caption}
+          describe={value=>{setCaption(value);setAttempt({id:operationKey()})}}
+          edit={next=>{changeScene(next);if(publish.error || uploaded)setAttempt({id:operationKey()})}}/>
         {!uncertain && <Message error={publish.error} />}
       </form>
     </Modal>}

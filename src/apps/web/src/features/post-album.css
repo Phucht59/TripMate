@@ -1,0 +1,119 @@
+/* The picture is the canvas. Its controls share one contrast treatment in both themes. */
+.tm-dialog-composer .tm-post-stage.tm-album-view {
+  --tm-photo-glass:rgb(17 20 24 / .66);
+  background:#101317;
+  border-radius:18px;
+  width:100%;
+  overflow:hidden;
+}
+.tm-album-view :is(.tm-album-top,.tm-album-base){
+  display:flex;
+  align-items:center;
+  position:absolute;
+  inset-inline:8px;
+  gap:8px;
+  pointer-events:none;
+}
+.tm-album-view .tm-album-top {top:8px}
+.tm-album-view .tm-album-base {bottom:8px}
+.tm-album-view .tm-album-top span,
+.tm-album-view :is(.tm-album-top,.tm-album-base) button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  padding-inline:13px;
+  border:1px solid rgb(255 255 255 / .18);
+  border-radius:30px;
+  min-height:44px;
+  color:white;
+  font-weight:600;
+  font-size:.84rem;
+  background:var(--tm-photo-glass);
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+  pointer-events:auto;
+}
+.tm-album-view .tm-album-top .tm-album-remove {width:44px;padding:0;margin-inline-start:auto}
+.tm-album-view .tm-album-top span {font-variant-numeric:tabular-nums;font-size:.76rem;min-height:28px;padding-inline:10px;pointer-events:none}
+.tm-album-view .tm-album-base button[aria-disabled=true] {cursor:default}
+.tm-album-view .tm-album-failed {display:grid;justify-items:center;gap:8px;color:white}
+.tm-album-view button:focus-visible {outline:3px solid white;outline-offset:2px}
+
+.tm-album-tray {min-width:0;width:100%;align-self:stretch}
+.tm-dialog-composer .tm-post-thumbs.tm-order-roll.tm-roll{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:clamp(6px,1.6vw,10px);
+  width:min(100%,440px);
+  overflow:visible;
+  padding:0;
+  isolation:isolate;
+}
+.tm-album-tray .tm-post-thumbs button{
+  position:relative;
+  display:grid;
+  place-items:center;
+  padding:0;
+  margin:0;
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  aspect-ratio:1;
+  border:none;
+  border-radius:12px;
+  overflow:hidden;
+  color:var(--tm-ink-primary);
+  background:var(--tm-mist);
+  -webkit-touch-callout:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.tm-album-tray .tm-post-thumbs .tm-strip-pick {cursor:grab;touch-action:pan-y}
+.tm-post-thumbs .tm-strip-pick img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.tm-post-thumbs .tm-strip-pick span {
+  position:absolute;
+  left:4px;
+  top:4px;
+  display:grid;
+  place-items:center;
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  font-size:12px;
+  font-weight:650;
+  color:white;
+  border:1px solid #fff9;
+  background:#0a161cbc;
+  pointer-events:none;
+}
+.tm-post-thumbs .tm-strip-pick[aria-pressed=true] span {background:var(--tm-accent-ink);color:var(--tm-surface-elevated);border-color:transparent}
+.tm-post-thumbs .tm-strip-pick[aria-pressed=true]::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  border:2px solid var(--tm-accent-ink);
+  box-shadow:inset 0 0 0 2px var(--tm-surface-elevated);
+  border-radius:inherit;
+  pointer-events:none;
+}
+.tm-album-tray .tm-strip-pick[data-dragging=true] {cursor:grabbing;z-index:2;box-shadow:0 7px 16px #0815244a;transition:none}
+.tm-album-tray .tm-post-thumbs[data-keyboard=true] button:focus,
+.tm-album-tray .tm-post-thumbs button:focus-visible {outline:3px solid var(--tm-ink-primary);outline-offset:-4px}
+.tm-album-tray .tm-post-thumbs button[aria-invalid=true] {color:var(--tm-accent-ink)}
+.tm-album-tray .tm-post-thumbs .tm-strip-add {background:var(--tm-mist);border:1px solid var(--tm-border-subtle);cursor:pointer}
+.tm-album-sort {display:flex;align-items:center;gap:2px;width:min(100%,440px);padding-top:3px}
+.tm-album-sort span {display:flex;align-items:center;gap:6px;color:var(--tm-ink-secondary);font-size:.8rem;font-weight:500;margin-inline-end:auto}
+.tm-album-sort button {color:var(--tm-ink-primary);min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%}
+.tm-album-sort button:disabled {opacity:.32}
+@media(hover:hover){
+  .tm-album-sort button:enabled:hover,.tm-album-tray .tm-post-thumbs .tm-strip-add:hover {background:var(--tm-hover-fill)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .tm-post-thumbs[data-ordering=true] .tm-strip-pick:not([data-dragging=true]) {transition:transform .16s cubic-bezier(.2,.74,.21,1)}
+  .tm-album-view button:active,.tm-album-sort button:enabled:active,.tm-post-thumbs .tm-strip-add:active {transform:scale(.96)}
+}
+@media(max-width:360px){
+  .tm-album-sort span svg {display:none}
+  .tm-post-thumbs .tm-strip-pick span {width:17px;height:17px;font-size:11px}
+}

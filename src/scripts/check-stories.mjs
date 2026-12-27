@@ -54,7 +54,17 @@ async function run(engine,theme) {
  const button=name=>page.getByRole('button',{name,exact:true});
  const frame=page.locator('.tm-story-frame');
  const ready=()=>page.waitForFunction(()=>document.querySelector('.tm-story-frame img')?.naturalWidth>0);
- const ratio=async loc=>loc.evaluate(el=>el.clientWidth/el.clientHeight);
+ const ratio=async loc=>loc.evaluate(el=>{
+   // Phone viewers fill the viewport, while the posted photograph stays
+   // letterboxed. Inspect the visible image, not the surrounding controls.
+   const image=el.querySelector('img');
+   if(image && getComputedStyle(image).objectFit==='contain'){
+     const scale=Math.min(image.clientWidth/image.naturalWidth,image.clientHeight/image.naturalHeight);
+     if(scale<=0 || !Number.isFinite(scale))throw Error('Missing photograph');
+     return image.naturalWidth*scale/(image.naturalHeight*scale);
+   }
+   return el.clientWidth/el.clientHeight;
+ });
  await page.locator('.tm-story-chip').first().click();await ready();
  report.viewer=await ratio(frame);await shot('viewer');
  await page.keyboard.press('ArrowRight');await page.waitForTimeout(220);
@@ -79,7 +89,8 @@ async function run(engine,theme) {
      await page.setViewportSize({width,height:844});
      const row=await frame.evaluate(el=>{
        const r=el.getBoundingClientRect(),d=el.closest('dialog'),input=d.querySelector('input').getBoundingClientRect();
-       return {width:innerWidth,ratio:r.width/r.height,overflow:d.scrollWidth-d.clientWidth,cut:input.bottom>innerHeight||r.left<0||r.right>innerWidth+1};
+       return {width:innerWidth,ratio:r.width/r.height,portraitScreen:matchMedia('(max-width:640px) and (orientation:portrait)').matches,
+     edgeToEdge:Math.abs(r.width-innerWidth)<1&&Math.abs(r.left)<1,contained:getComputedStyle(el.querySelector('img')).objectFit==='contain',overflow:d.scrollWidth-d.clientWidth,cut:input.bottom>innerHeight||r.left<0||r.right>innerWidth+1};
      });
      report.matrix.push(row);
      if([320,768,1440].includes(width))await shot('view-'+width);
@@ -90,12 +101,14 @@ async function run(engine,theme) {
  await button('Tạo tin').click();
  await page.locator('.tm-story-preview input').setInputFiles(photo);
  await page.getByLabel('Chú thích').fill('Đêm phố Hội');
- await page.waitForFunction(()=>document.querySelector('.tm-story-preview img')?.naturalWidth>0);
+ await page.locator('.tm-story-preview canvas').waitFor();
  report.preview=await ratio(page.locator('.tm-story-preview'));await page.waitForTimeout(400);
  await shot('compose');
  if(variant==='after'){
-   await page.getByRole('slider').press('End');
-   assert.equal(await page.locator('.tm-story-preview img').evaluate(el=>getComputedStyle(el).objectPosition),'100% 100%');
+   const ratio=await page.evaluate(async()=>{const img=new Image();img.src='/assets/catalog/hoi-an.webp';await img.decode();return img.naturalWidth/img.naturalHeight});
+   await page.getByRole('slider').fill(String(Math.round(100*ratio*16/9)));
+   await page.locator('.tm-story-preview canvas').press('End');
+   assert.ok(Number((await page.locator('.tm-story-preview').getAttribute('data-pan')).split(',')[0])<450);
    await shot('edge');
  }
  await button('Đăng tin').click();await page.locator('.tm-story-chip').filter({hasText:'Linh'}).click();await ready();
@@ -131,9 +144,9 @@ async function run(engine,theme) {
    const playState=()=>page.locator('.tm-story-meter span').evaluate(el=>getComputedStyle(el).animationPlayState);
    const pos=await frame.boundingBox();
    await page.mouse.move(pos.x+pos.width/2,pos.y+pos.height/2);await page.mouse.down();
-   assert.equal(await playState(),'paused');await page.mouse.up();assert.equal(await playState(),'running');
+   assert.equal(await playState(),'paused');await page.waitForTimeout(410);await page.mouse.up();assert.equal(await playState(),'running');
    if(engine===chromium && theme==='dark'){
-     await page.getByText('@tuan-phong',{exact:true}).waitFor({timeout:11000});report.autoNext=true;
+     await page.getByText('@tuan-phong',{exact:true}).waitFor({timeout:18000});report.autoNext=true;
    }
    const field=page.getByLabel('Trả lời qua tin nhắn');
    await field.fill('Test retry');
@@ -143,7 +156,7 @@ async function run(engine,theme) {
    }
    assert.deepEqual(replies[0],replies[1]);assert.equal(replies.length,2);
    assert.equal(await field.inputValue(),'Test retry');report.retry=true;
-   assert.deepEqual(report.matrix.filter(x=>x.overflow||x.cut||Math.abs(x.ratio-9/16)>.005),[]);
+   assert.deepEqual(report.matrix.filter(x=>x.overflow||x.cut||!x.contained||(x.portraitScreen?!x.edgeToEdge:Math.abs(x.ratio-9/16)>.005)),[]);
    assert.deepEqual(report.errors,[]);
  }
  await writeFile(dir+'/report.json',JSON.stringify(report,null,2)+'\n');

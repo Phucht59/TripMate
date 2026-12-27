@@ -15,6 +15,7 @@ import { type EditorialPhoto,PlaceShortcuts,PlaceChapters,PlacePhoto,revealChapt
 import { StoryReader,StoryLink,useStory } from './PlaceStory';
 import './place-reader.css';
 import './travel-search.css';
+import './place-overview.css';
 import { MapCredits } from './ComparePlaces';
 import { ReportPost } from './FeedSafety';
 import { OfferPlace } from './PlaceOffers';
@@ -27,7 +28,7 @@ import { ShareDiscovery } from './ShareDiscovery';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import { useLanguage,useTranslate } from '@/lib/language';
 import { useEffect,useLayoutEffect,useRef,useState } from 'react';
-import { Clock3,Ticket,ChevronRight,ChevronDown,MessageCirclePlus,PenLine,ArrowRight,ArrowLeft,Expand,LayoutGrid,Compass,Map as MapIcon,MapPin,Plus,Star } from 'lucide-react';
+import { Clock3,Ticket,ChevronRight,ChevronDown,MessageCirclePlus,PenLine,ArrowRight,ArrowLeft,Expand,LayoutGrid,Map as MapIcon,MapPin,Plus,Star } from 'lucide-react';
 import { Link,useLocation,useNavigate,useParams,useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
 import { visitLengths,type guideDetail,type placeReview,type ownReview } from '@tripmate/api-contract/social';
@@ -66,14 +67,20 @@ function PlaceEssentials({place,preview=false}:{place:Place;preview?:boolean}){
   const details=([
     ['hours',Clock3,en?'Opening hours':'Giờ mở cửa'],
     ['admission',Ticket,en?'Admission':'Giá vé'],
-  ] as const).filter(([field])=>factState(place[field],evidence[field])==='checked').map(([field,Icon,label])=>
-    <span key={field}><Icon size={17} aria-hidden="true"/><span className={preview?undefined:'sr-only'}>{label}</span>
-      <strong>{place[field]}</strong>
-    </span>);
+  ] as const).filter(([field])=>factState(place[field],evidence[field])==='checked').map(([field,Icon,label])=>{
+    const value=place[field]??'';
+    // Truncating a price or a conditional schedule can change its meaning.
+    // Keep the full terms in the practical section, one tap away.
+    const action=field==='hours'?(en?'View schedule':'Xem khung giờ'):(en?'View prices':'Xem bảng giá');
+    return <span key={field}><Icon size={17} aria-hidden="true"/><span className={preview?undefined:'sr-only'}>{label}</span>
+      <strong>{preview && value.length>52?action:value}</strong>
+    </span>;
+  });
   if(!details.length)return null;
   return preview?<button type="button" className="tm-visit-summary" onClick={()=>revealChapter('practical')}>
-    <span>{t('Trước khi đi')}<ChevronRight size={17} aria-hidden="true"/></span>
+    <span className="sr-only">{t('Trước khi đi')}</span>
     {details}
+    <ChevronRight size={17} aria-hidden="true"/>
   </button>:<div className="tm-visit-highlights">{details}</div>;
 }
 export function PlacePage() {
@@ -136,6 +143,16 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const hasMap = hasCoordinates(coords);
   const target=place.data && directionsTarget(place.data);
   const [detailMap,showDetailMap]=useState(view?.detailMap??false);
+  const revealMap=useRef(false);
+  useLayoutEffect(()=>{
+    if(!detailMap || !revealMap.current)return;
+    revealMap.current=false;
+    // Only move to the map after a deliberate tap, never when restoring a
+    // previously open map through Back or after returning from the gallery.
+    document.querySelector('.tm-place-content > .tm-atlas')?.scrollIntoView({
+      block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',
+    });
+  },[detailMap]);
   const allStories=params.get('chapter')==='stories';
   const photosOnly=allStories && params.get('photos')==='1';
   // A busy place can have a page full of stories ahead of its first question.
@@ -354,10 +371,6 @@ function PlaceDetail({ placeId }: {placeId: string}) {
     }
   },own??undefined);
   useSelectionMotion(angles, current?.id);
-  const heading=place.data && <>
-    <p className="tm-story-area"><MapPin size={16} aria-hidden="true"/>{place.data.destination} · {t(place.data.region)}</p>
-    <h1>{place.data.name}</h1>
-  </>;
   const cover=!storyId && !missingChapter && !(requestedNote && !note) && !place.error && !place.loading && place.data && current;
   return <section onClickCapture={rememberLink} className="tm-screen tm-place-page" data-cover={!!cover}>
     <header className="tm-page-header tm-guide-nav">
@@ -392,8 +405,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
         </div>}
         <div id="intro" tabIndex={-1}>
           {storyId ? <StoryReader source={story} album={photos.length?()=>openAlbum():undefined} key={storyId} postId={storyId} photoId={params.get('photo')??undefined} place={place.data}/> :
-          <div className="tm-place-intro">
-            {drawing && <figure className="tm-pin-banner"><img src={place.data.photo} alt=""/>
+          <div className="tm-place-intro tm-destination-intro">
+            {drawing && place.data.photo!==failedPhoto && <figure className="tm-pin-banner"><img src={place.data.photo} alt="" onError={event=>setFailedPhoto(event.currentTarget.getAttribute('src')??'')}/>
               <figcaption>{t('Minh họa')} · {t(place.data.category)}</figcaption></figure>}
             {current && <figure className="tm-place-hero">
               <div className="tm-photo-scene">
@@ -401,7 +414,6 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 <img src={current.src} alt={current.caption} fetchPriority="high" onLoad={event=>enterCover(event.currentTarget,onSite.indexOf(current))} onError={()=>current.id==='main'?setFailedPhoto(current.src):setCoverId('main')}/>
                 {photos.length===1 && <span><Expand size={16} aria-hidden="true"/>{albumAction}</span>}
               </button>
-              <div className="tm-photo-heading">{heading}</div>
               </div>
               {photos.length>1 && <figcaption ref={angles} className="tm-angle-switch">
                 {onSite.slice(0,3).map(image=><button key={image.id} type="button" onClick={()=>{choose(image.id);setCoverId(image.id)}}
@@ -415,23 +427,26 @@ function PlaceDetail({ placeId }: {placeId: string}) {
               </figcaption>}
             </figure>}
             <div className="tm-story-head">
-              {!current && heading}
+              <div className="tm-destination-title">
+                <p className="tm-story-area"><MapPin size={15} aria-hidden="true"/>
+                  {[place.data.destination,t(place.data.region),(!drawing || failedPhoto) && t(place.data.category)].filter(Boolean).join(' · ')}
+                </p>
+                <h1>{place.data.name}</h1>
+              </div>
+              {lead && <p className="tm-place-summary">{lead}</p>}
+              <PlaceEssentials preview place={place.data}/>
               <div className="tm-place-tasks" data-tools={user?"member":"guest"}>
                 {user ? <><button className="tm-button tm-primary" type="button" aria-label={t('Thêm vào chuyến đi')} onClick={()=>setAdding(true)}>
-                  <Plus size={20}/>{t('Thêm')}</button>
+                  <Plus size={20} aria-hidden="true"/>{t('Thêm vào chuyến đi')}</button>
                   <SaveButton short kind="place" id={place.data.id}/></> :
                   <Link to="/auth" className="tm-button tm-primary" state={{returnTo:pathname+search,saveName:requestedNote && note ? note.subject+' · '+place.data.destination:place.data.name}}>{t('Đăng nhập để lưu')}</Link>}
                 {target && !requestedNote && <PinDirections key={placeId} name={place.data.entrance?.label??place.data.name} point={target}/>}
                 {hasMap && <button type="button" className="tm-button tm-place-map-toggle" aria-expanded={detailMap}
                   aria-label={t(detailMap?'Ẩn bản đồ':'Xem bản đồ')} title={t('Xem bản đồ')}
-                  onClick={()=>showDetailMap(!detailMap)}><MapIcon size={19}/>{t('Bản đồ')}</button>}
+                  onClick={()=>{revealMap.current=!detailMap;showDetailMap(!detailMap)}}><MapIcon size={19}/></button>}
               </div>
-              {lead && <p className="tm-place-summary">{lead}</p>}
               {leadSource && <a className="tm-note-source" target="_blank" rel="noopener noreferrer" href={leadSource.source}>
                 {new URL(leadSource.source).hostname} · {leadSource.checkedAt.split('-').reverse().join('/')} ↗</a>}
-              {note && <button type="button" className="tm-note-prompt" onClick={()=>revealChapter('note-'+note.id)}>
-                <Compass size={20}/>{note.subject}<ArrowRight size={17}/></button>}
-              <PlaceEssentials preview place={place.data}/>
             </div>
           </div>}
         </div>
@@ -479,6 +494,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 <h3>{entry.subject}</h3>
                 <p>{entry.text}</p>
                 {entry.idea && user && <NoteActions note={entry} place={placeId} destination={place.data!.destination}/>}
+                <details className="tm-note-reference">
+                <summary>{entry.idea?(en?'Map & source':'Bản đồ và nguồn'):(en?'Source':'Nguồn tham khảo')}<ChevronDown size={15} aria-hidden="true"/></summary>
                 {entry.idea && (entry.options?.length?entry.options.map(option=>option.name):[entry.idea]).map(location=>
                   <a className="tm-find-address" key={location} target="_blank" rel="noopener noreferrer"
                     href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(location+' '+place.data!.destination)}>
@@ -486,13 +503,14 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 <a target="_blank" rel="noopener noreferrer" href={entry.source}>
                   <span>{new URL(entry.source).hostname} · <time dateTime={entry.checkedAt}>{entry.checkedAt.split('-').reverse().join('/')}&nbsp;↗</time></span>
                 </a>
+                </details>
                 </div>
               </article>)}
             </div>
             {!!place.data.sameArea?.length && !state?.nearbyId && <nav className="tm-actions tm-local-places" aria-label={t('Cùng điểm đến')}>
               {!!notes.length && <span>{t('Trong khu vực')}</span>}
               {place.data.sameArea.map(other=><Link key={other.id} to={'/places/'+other.id}
-                state={{nearbyId:placeId,nearbyName:place.data?.name}}><MapPin size={16}/>{other.name}</Link>)}
+                state={{nearbyId:placeId,nearbyName:place.data?.name}}><MapPin size={16} aria-hidden="true"/>{other.name}<ChevronRight size={16} aria-hidden="true"/></Link>)}
             </nav>}
           </section>}
           {(editions.length>0 || guides.error || guides.cursor) && <section id="guide" tabIndex={-1}>
@@ -632,7 +650,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
             <h2 className="sr-only">{t('Trước khi đi')}</h2>
             <details className="tm-visit-details">
               <summary>
-                {drawing || photo ? <img width={54} height={54} loading="lazy" alt="" src={drawing?place.data.photo:photos[0]?.thumb}/> :
+                {(drawing && place.data.photo!==failedPhoto) || photo ? <img width={54} height={54} loading="lazy" alt="" src={drawing?place.data.photo:photos[0]?.thumb}/> :
                   <span className="tm-visit-pin"><MapPin size={22} aria-hidden="true"/></span>}
                 <span><strong>{place.data.name}</strong>
                   <small>{en?'Details & sources':'Thông tin và nguồn'}</small>

@@ -68,6 +68,7 @@ import './post-reader.css';
 import { captureStops } from '@/lib/captureStop';
 import { composerChanged, blankPost, useWorkspace, type PostKind } from '@/state/workspace';
 import { PhotoPreview } from './PhotoPreview';
+import { PostAlbum } from './PostAlbum';
 import { StoryStrip } from './Stories';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 import { PostCard, GuideAttachment, PlaceTags, audiences, audienceIcons, elapsed, type Post } from './PostCard';
@@ -364,7 +365,6 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
   const hasPhotos = draft.kind==='photo' && draft.files.length>0;
   const [chosen,setSelected]=useState(0);
   const selected=Math.min(chosen,Math.max(0,draft.files.length-1));
-  const activePhoto=draft.files[selected];
   const directPicker=useRef<HTMLInputElement>(null);
   // A camera tap is a single request. A reload, restoring a draft or going
   // back must never launch the system picker again.
@@ -375,24 +375,11 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
       input.click();
     }
   },[pickOnOpen]);
-  const swipeX=useRef<number|null>(null);
-  const orderStrip = useRef<HTMLDivElement>(null);
-  const movedPhoto = useRef<File | null>(null);
-  useLayoutEffect(()=>{
-    const file=movedPhoto.current;
-    movedPhoto.current=null;
-    if(!file)return;
-    const index=draft.files.indexOf(file);
-    const target=orderStrip.current?.querySelectorAll('select')[index];
-    target?.focus({preventScroll:true});
-    target?.scrollIntoView({block:'nearest',inline:'nearest'});
-  },[draft.files]);
   function movePhoto(from:number,to:number){
     if(from===to || !draft.files[from] || !draft.files[to])return;
     // The order used for alt text must match both the preview and upload.
     const order=draft.files.map((file,i)=>({file,description:descriptions[i]}));
     order.splice(to,0,...order.splice(from,1));
-    movedPhoto.current=draft.files[from];
     setSelected(to);
     edit({files:order.map(item=>item.file),photoDescriptions:order.map(item=>item.description)});
   }
@@ -401,14 +388,6 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
   const checking = hasPhotos && (checked?.files!==draft.files || checked.attempt!==photoAttempt);
   const failed = hasPhotos && !checking ? checked?.failed ?? [] : [];
   const needsPhotos = checking || failed.length>0;
-  const revealFailure = useCallback((item:HTMLElement|null)=>{
-    const strip = item?.parentElement;
-    if (!item || !strip) return;
-    const photo = item.getBoundingClientRect();
-    const view = strip.getBoundingClientRect();
-    // Reveal the remove button without moving focus or scrolling the dialog.
-    if (photo.left < view.left || photo.right > view.right) strip.scrollLeft += photo.left - view.left;
-  },[]);
   useEffect(() => {
     if (!hasPhotos) return;
     const controller = new AbortController();
@@ -672,34 +651,15 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
           <span>{t('Giữ thông tin bổ sung cho bài này')} · {audience}</span>
         </label>}
         <div className="tm-post-visual">
-        {hasPhotos && activePhoto && !failed.includes(selected) && <div className="tm-post-stage" onTouchStart={event=>{swipeX.current=event.touches.length===1?event.touches[0].clientX:null;}}
-          onTouchEnd={event=>{
-            if(swipeX.current===null || event.changedTouches.length!==1)return;
-            const dx=event.changedTouches[0].clientX-swipeX.current;
-            swipeX.current=null;
-            if(Math.abs(dx)>52)setSelected(Math.max(0,Math.min(draft.files.length-1,selected+(dx>0?-1:1))));
-          }}>
-          <PhotoPreview file={activePhoto} alt={descriptions[selected] || t('Ảnh')+' '+(selected+1)}/>
-          {draft.files.length>1 && <>
-            <small aria-live="polite">{selected+1} / {draft.files.length}</small>
-            <button type="button" aria-pressed={selected===0} onClick={()=>movePhoto(selected,0)}>{t(selected===0?'Ảnh bìa':'Đặt làm bìa')}</button>
-          </>}
-        </div>}
-        {draft.kind==='photo' && <div ref={orderStrip} className="tm-roll tm-order-roll" data-single={draft.files.length===1} data-empty={!hasPhotos}>
-            {draft.files.map((file, index) => <figure key={index} data-current={index===selected} ref={failed[0]===index ? revealFailure : undefined}>
-              {failed.includes(index) ? <figcaption className="tm-failed-image">{t("Ảnh {n} bị lỗi").replace("{n}",String(index+1))}</figcaption>  : <button type="button" aria-label={t('Xem ảnh')+' '+(index+1)} className="tm-strip-pick" aria-pressed={index===selected} onClick={()=>setSelected(index)}><PhotoPreview file={file}/></button>}
-              <button type="button" className="tm-icon-button" aria-label={t('Bỏ ảnh')+' ' + (index + 1)}
-                onClick={() => { setFileError(''); setSelected(Math.max(0,selected-(index<selected?1:0))); edit({kind:draft.files.length===1?'status':'photo',files: draft.files.filter((_, i) => i !== index), photoDescriptions: descriptions.filter((_, i) => i !== index)}); }}><X size={16}/></button>
-              {draft.files.length>1 && <select aria-label={t('Đổi vị trí ảnh {n}').replace('{n}',String(index+1))}
-                value={index} onChange={event=>movePhoto(index,Number(event.currentTarget.value))}>
-                {draft.files.map((_,position)=><option key={position} value={position}>
-                  {t('Vị trí {n}').replace('{n}',String(position+1))}
-                </option>)}
-              </select>}
-            </figure>)}
-          {!hasPhotos && <label className="tm-add-image"><Camera size={28}/>{t("Chọn ảnh")}<small>{t('Tối đa 5 ảnh')}</small>
+        {hasPhotos ? <PostAlbum files={draft.files} descriptions={descriptions} selected={selected} failed={failed}
+          select={setSelected} move={movePhoto} add={()=>directPicker.current?.click()} remove={index=>{
+            setFileError('');
+            setSelected(Math.max(0,Math.min(index,draft.files.length-2)));
+            edit({kind:draft.files.length===1?'status':'photo',files:draft.files.filter((_,i)=>i!==index),photoDescriptions:descriptions.filter((_,i)=>i!==index)});
+          }}/> : draft.kind==='photo' && <div className="tm-roll tm-order-roll" data-empty="true">
+          <label className="tm-add-image"><Camera size={28}/>{t("Chọn ảnh")}<small>{t('Tối đa 5 ảnh')}</small>
             {filePicker}
-          </label>}
+          </label>
         </div>}
         </div>
         <div className="tm-post-fields">
@@ -709,10 +669,7 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
             t('Bạn gặp điều gì và cần lưu ý gì trước khi đi?'):purpose==='question' ? (questionStart?.city ? t('Bạn muốn hỏi gì về {city}?').replace('{city}',questionStart.city) : t("Bạn cần gợi ý gì cho chuyến đi?")) : purpose==='review' ?
             t("Bạn đã trải nghiệm điều gì ở đây?") : prompt || (hasPhotos?t('Viết chú thích…'):t("Bạn muốn kể gì về chuyến đi này?"))} maxLength={4000} /></label>
         <div className="tm-compose-tools" data-photograph={hasPhotos}>
-          {hasPhotos ? draft.files.length < 5 && <label className="tm-add-image">
-            <Plus size={19}/>{t("Thêm ảnh")}
-            {filePicker}
-          </label> :
+          {hasPhotos ? draft.files.length < 5 && <span hidden>{filePicker}</span> :
           <button type="button" aria-pressed={draft.kind === 'photo'} onClick={() => {
             if(draft.kind==='photo') edit({kind:'status'});
             else if(draft.files.length)edit({kind:'photo'});

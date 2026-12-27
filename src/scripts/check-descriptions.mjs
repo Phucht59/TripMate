@@ -78,6 +78,7 @@ try{
  if(variant==='after'){
   await toggle.click();
   for(let i=0;i<3;i++)await fields.nth(i).fill(labels[i]);
+  await p.locator('.tm-strip-pick').nth(1).click();
   await btn('Bỏ ảnh 2').click();
   assert.equal(await fields.nth(1).inputValue(),labels[2]);
   await fields.first().blur();

@@ -92,12 +92,13 @@ export async function run({p:root,login,wait,baseURL,browser,shot,record}){
         await press(p.getByRole('button',{name:'Tạo tin',exact:true}));
         const dialog=p.locator('.tm-story-compose[open]');
         await dialog.locator('input[type=file]').setInputFiles('apps/web/public/assets/catalog/da-lat.webp');
-        await dialog.locator('.tm-story-fit').waitFor();
-        await press(dialog.getByText('Lấp đầy',{exact:true}));
-        await dialog.locator('input[type=range]').waitFor();
-        await press(dialog.getByText('Trọn ảnh',{exact:true}));
-        assert.equal(await dialog.locator('.tm-story-preview img').evaluate(e=>getComputedStyle(e).objectFit),'contain');
-        assert.equal(await dialog.locator('input[type=range]').count(),0);
+        await dialog.locator('canvas').waitFor();
+        const slider=dialog.getByRole('slider',{name:'Kích thước ảnh'});
+        assert.equal(await slider.inputValue(),'100');
+        await press(dialog.getByRole('button',{name:'Phóng to'}));
+        assert.ok(Number(await slider.inputValue())>100);
+        await press(dialog.getByRole('button',{name:'Đặt lại ảnh'}));
+        assert.equal(await slider.inputValue(),'100');
       });
       await check('trips',async()=>{
         await p.goto('/trips');

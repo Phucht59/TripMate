@@ -3349,7 +3349,7 @@ try{
   assert.match(await failure.innerText(),/ảnh 3/);
   await failure.scrollIntoViewIfNeeded();
   const revealed=await btn('Bỏ ảnh 3').evaluate(button=>{
-    const view=button.closest('.tm-roll').getBoundingClientRect(),box=button.getBoundingClientRect();
+    const view=button.closest('.tm-post-stage').getBoundingClientRect(),box=button.getBoundingClientRect();
     return box.left>=view.left && box.right<=view.right;
   });
   assert(revealed,'failed photo must be removable without horizontal scrolling');
@@ -3548,7 +3548,8 @@ try{
   const storyDay=(await day.json()).id;
   await other.goto('/community');
   const chips=other.locator('.tm-story-chip'),dialog=other.locator('.tm-story-viewer');
-  await chips.nth(1).waitFor();
+  await chips.first().waitFor();
+  assert.equal(await chips.count(),1);
   const first=chips.first();
   const slide=dialog.locator('.tm-story-frame');
   const image=slide.locator('img');
@@ -3560,20 +3561,20 @@ try{
     return dialog.evaluate(n=>({focus:n.contains(document.activeElement),play:n.querySelector('.tm-story-meter span').style.getPropertyValue('--play'),
       ms:parseFloat(getComputedStyle(n.querySelector('.tm-story-frame img')).animationDuration)*1000}));
   };
-  const evening='Phố cổ Hội An lúc lên đèn',greenLanterns='Dưới hàng đèn lồng xanh ở Hội An';
+  const earlierStory='Phố cổ Hội An lúc lên đèn',laterStory='Dưới hàng đèn lồng xanh ở Hội An';
   const slides=[];
   for(const reduce of [false,true]){
     await other.emulateMedia({reducedMotion:reduce?'reduce':'no-preference'});
     await first.focus();await other.keyboard.press('Enter');
-    await slide.getByText(greenLanterns,{exact:true}).waitFor();
+    await slide.getByText(earlierStory,{exact:true}).waitFor();
     if(!reduce)await toggle.click();
     await dialog.locator('.tm-story-next').focus();
-    const forward=await step('Enter',evening);
-    const backward=await step('ArrowLeft',greenLanterns);
+    const forward=await step('Enter',laterStory);
+    const backward=await step('ArrowLeft',earlierStory);
     const response=dialog.locator('input');
     await response.fill('Mình gặp ở đâu?');
     await other.keyboard.press('ArrowRight');
-    assert(await slide.getByText(greenLanterns,{exact:true}).isVisible());
+    assert(await slide.getByText(earlierStory,{exact:true}).isVisible());
     await response.blur();
     const box=await image.boundingBox();
     const swipe=async dist=>{
@@ -3582,9 +3583,9 @@ try{
       await other.mouse.move(x+dist,y,{steps:8});await other.mouse.up();
     };
     await swipe(-20);await other.waitForTimeout(270);
-    assert(await slide.getByText(greenLanterns,{exact:true}).isVisible());
-    await swipe(-100);await slide.getByText(evening,{exact:true}).waitFor();
-    await swipe(100);await slide.getByText(greenLanterns,{exact:true}).waitFor();
+    assert(await slide.getByText(earlierStory,{exact:true}).isVisible());
+    await swipe(-100);await slide.getByText(laterStory,{exact:true}).waitFor();
+    await swipe(100);await slide.getByText(earlierStory,{exact:true}).waitFor();
     await other.waitForTimeout(330);
     const draft=await response.inputValue();
     await other.screenshot({path:out+(reduce?'reduced':'return')+'.png'});
@@ -3594,10 +3595,11 @@ try{
   }
   c.slides=slides;
   await p.reload();
-  const ownChip=p.locator('[data-story-id="'+storyDay+'"]');
+  const ownChip=p.locator('[data-story-id="'+id+'"]');
   await ownChip.click();
+  await p.locator('.tm-story-next').click();
   const own=p.locator('.tm-story-viewer');
-  await own.getByText(greenLanterns,{exact:true}).waitFor();
+  await own.getByText(laterStory,{exact:true}).waitFor();
   await own.getByRole('button',{name:'Tùy chọn tin'}).click();
   await own.getByRole('button',{name:'Xóa tin',exact:true}).click();
   const del='/v1/stories/'+storyDay;
@@ -3618,7 +3620,8 @@ try{
   await retry.click();
   const cleanupStatus=(await cleanup).status(),reread=(await withdrawn).status();
   await p.getByText('Tin không còn hiển thị. Chưa xác nhận xóa tệp ảnh.',{exact:true}).waitFor({timeout:5000});
-  assert.equal(await own.count(),0);assert.equal(await ownChip.count(),0);
+  assert.equal(await own.count(),0);assert.equal(await ownChip.count(),1);
+  assert.equal(await p.locator('[data-story-id="'+storyDay+'"]').count(),0);
   await wait(300);await shot('withdrawn');
   const outsider=(await other.request.get(del+'/photo',{headers:viewerHeaders})).status();
   const slot=(await db.doc('beta2Media/'+dayId).get()).data();

@@ -1,6 +1,7 @@
 import {recordReturn,checkReturn} from '@/lib/returnSignals';
 import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import '../itinerary.css';
+import './dayAgenda.css';
 import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
 import '../activity-form.css';
 import {useTripClock} from './useTripClock';
@@ -34,13 +35,13 @@ import { SlotChange } from './SlotChange';
 import { DayRail } from './DayRail';
 import { useAddressField } from './useAddressField';
 import { hasCoordinates } from '@/lib/placeCoordinates';
-import { useTranslate } from '@/lib/language';
+import { useLanguage, useTranslate } from '@/lib/language';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { searchText } from '@tripmate/api-contract/search';
 import { createPortal } from 'react-dom';
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDownUp, Clock3, CloudRain, TimerReset, SlidersHorizontal, Flag, Car, Footprints, Motorbike, ChevronDown, StickyNote, MapPinPlus, Route, Lightbulb, MapPin, Layers, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, LockKeyholeOpen, Undo2, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
+import { ArrowDownUp, ArrowRight, Search, RefreshCw, Clock3, CloudRain, TimerReset, SlidersHorizontal, Flag, Car, Footprints, Motorbike, ChevronDown, StickyNote, MapPinPlus, Route, Lightbulb, MapPin, Layers, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, LockKeyholeOpen, Undo2, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
 import type { z } from 'zod';
 import {VisitConsent,useProposalVisits} from './VisitConsent';
 import { visitsFor } from '@tripmate/api-contract/journey';
@@ -75,27 +76,61 @@ function LinkedDay({ stop }: { stop: Stop }) {
   return <small className="tm-linked-day">{date ? dayLabel(date) : t("Chưa chọn ngày")}</small>;
 }
 
-function DayStartPlace({scope,places,used,destination,suggest,pick}:{scope:string;places:CatalogPlace[];used:Set<string>;destination:string;suggest:boolean;pick:(place:CatalogPlace)=>void}){
+function DayStartPlace({scope,places,used,destination,suggest,pick}:{scope:string;places:CatalogPlace[];used:Set<string>;destination:string;suggest:boolean;pick:(place:CatalogPlace,suggested:boolean)=>void}){
   const t=useTranslate();
+  const en=useLanguage(state=>state.language==='en');
   const selected=useWorkspace(state=>state.dayIdeas[scope]);
+  const [query,search]=useState('');
+  const field=useRef<HTMLInputElement>(null);
   const saved=usePaged<{kind:string;id:string;available:boolean}>('/v1/saved?kind=place');
-  if(saved.loading)return null;
   const savedIds=new Set(saved.items.filter(row=>row.available && row.kind==='place').map(row=>row.id));
   const nearby=dayChoices(places,destination,used,savedIds);
+  // Explicit searches can include another city and return visits. Keep those
+  // distinct from automatic ideas, which only offer places outside the plan.
+  const term=searchText(query.trim());
+  const results=term ? [...nearby,...places.filter(item=>!nearby.includes(item))]
+    .filter(item=>searchText(item.name+' '+item.destination+' '+t(item.category)).includes(term)).slice(0,5) : [];
+  const placeholder=en?'Find a place':'Tìm địa điểm';
+  const clear=()=>{search('');field.current?.focus()};
   // The visitor may browse alternatives. Nothing is added until the activity editor is saved.
   const options=suggest ? nearby : nearby.filter(place=>savedIds.has(place.id));
-  if(!options.length)return null;
   const index=Math.max(0,options.findIndex(p=>p.id===selected));
   const place=options[index];
-  const title=savedIds.has(place.id) ? t('Đã lưu') : t('Gợi ý từ TripMate');
-  return <div className="tm-day-choice">
-    <button type="button" className="tm-schedule-idea tm-start-saved" onClick={()=>{recordReturn('opened');pick(place);}}
+  const title=place && savedIds.has(place.id) ? t('Đã lưu') : t('Gợi ý từ TripMate');
+  return <div className="tm-agenda-browse">
+    <div className="tm-agenda-search">
+      <Search size={18} aria-hidden/>
+      <input ref={field} type="search" placeholder={placeholder} aria-label={placeholder} value={query}
+        onChange={event=>search(event.currentTarget.value)}
+        onKeyDown={event=>{
+          if(event.nativeEvent.isComposing)return;
+          if(event.key==='Escape' && query){event.preventDefault();event.stopPropagation();clear()}
+          if(event.key==='ArrowDown' && results.length){
+            event.preventDefault();
+            event.currentTarget.closest('.tm-agenda-browse')?.querySelector<HTMLButtonElement>('.tm-agenda-results button')?.focus();
+          }
+        }}/>
+      {query && <button type="button" aria-label={t('Xóa tìm kiếm')} onClick={clear}><X size={17}/></button>}
+    </div>
+    {term ? <div className="tm-agenda-results">
+      {results.map(item=><button type="button" key={item.id} onClick={()=>pick(item,false)}>
+        {item.photo ? <img src={item.photo} alt="" width={48} height={48}/> : <MapPin size={18} aria-hidden/>}
+        <span>{item.name}<small>{item.destination}{used.has(item.id) && (en?' · In this trip':' · Đã có trong chuyến')}</small></span>
+        <Plus size={18} aria-hidden/>
+      </button>)}
+      {!results.length && <p role="status">{en?'No matches. Use Add activity to enter a name manually.':'Chưa tìm thấy. Chọn Thêm hoạt động để tự nhập tên.'}</p>}
+    </div> : !saved.loading && place && <div className="tm-day-choice">
+    <button type="button" className="tm-schedule-idea tm-start-saved" data-photo={!!place.photo} onClick={()=>{recordReturn('opened');pick(place,true);}}
       aria-label={t('Thêm hoạt động')+' · '+place.name+' · '+title}>
-      {place.photo ? <img src={place.photo} alt="" loading="lazy" width={52} height={52}/> : <MapPin size={22} aria-hidden/>}
-      <span aria-live="polite" aria-atomic="true"><small>{savedIds.has(place.id)?t('Đã lưu'):t('Chưa có trong lịch')} · {place.destination}</small>{place.name}</span><Plus size={16} aria-hidden/>
+      {place.photo && <img key={place.id} src={place.photo} alt="" loading="lazy" width={480} height={245}/>}
+      <span aria-live="polite" aria-atomic="true"><small>{title} · {place.destination}</small>{place.name}</span>
+      <b><Plus size={16} aria-hidden/>{en?'Add':'Thêm'}</b>
     </button>
     {options.length>1 && <button type="button" className="tm-icon-button" aria-label={t('Điểm tiếp theo')} title={t('Điểm tiếp theo')}
-      onClick={()=>useWorkspace.setState(s=>({dayIdeas:{...s.dayIdeas,[scope]:options[(index+1)%options.length].id}}))}><ChevronDown size={18} aria-hidden/></button>}
+      onClick={()=>useWorkspace.setState(s=>({dayIdeas:{...s.dayIdeas,[scope]:options[(index+1)%options.length].id}}))}>
+      <RefreshCw size={15} aria-hidden/>{en?'Another place':'Gợi ý khác'}
+    </button>}
+    </div>}
   </div>;
 }
 
@@ -518,6 +553,7 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
 
 export function PlannerPage() {
   const t = useTranslate();
+  const en = useLanguage(state=>state.language==='en');
   const { data, refresh, refreshing, readerTools, recheck } = useTrip();
   const { trip, role, activities } = data;
   useEffect(()=>{checkReturn('suggestion',activities.map(row=>trip.id+'/'+row.id));},[activities,trip.id]);
@@ -809,12 +845,12 @@ export function PlannerPage() {
     }
     openDraft(stop, day,undefined,editLocation);
   };
-  function openDraft(stop?:Stop, day?:string, pin?:{point:Point;label?:string},editLocation=false,saved?:CatalogPlace) {
+  function openDraft(stop?:Stop, day?:string, pin?:{point:Point;label?:string},editLocation=false,saved?:CatalogPlace,suggested=false) {
     const base = stopFields(stop, stop ? own.data?.stopNotes[stop.id] ?? '' : '');
     setPlanner(trip.id, { inspector: {
       tripId: trip.id, activityId: stop?.id ?? crypto.randomUUID(), operationId: operationKey(), baseRevision: trip.revision,
       ...base, base: stop ? base : undefined,editLocation,
-      ...(saved && {title:saved.name,placeId:saved.id,suggestedPlaceId:saved.id}),
+      ...(saved && {title:saved.name,placeId:saved.id,...(suggested && {suggestedPlaceId:saved.id})}),
       ...(pin && {placeId:'',coordinates:pin.point,location:pin.label?.slice(0,120).trim() || pin.point.join(', '),
         title:base.title || pin.label?.split(',')[0].slice(0,120) || ''}),
       date: base.date || (day && trip.startDate ? day : ''),
@@ -1021,7 +1057,7 @@ export function PlannerPage() {
       </details>}
       </div>
   </>;
-  return <div className="tm-stack tm-plan-layout tm-itinerary-page">
+  return <div className="tm-stack tm-plan-layout tm-itinerary-page tm-agenda">
     {!inspectorOpen && wide && overview}
     {trip.source && <p className="tm-muted">{t("Từ cẩm nang")} <Link to={`/guides/${trip.source.guideId}?version=${trip.source.version}`}>{trip.source.title}</Link> · @{trip.source.author} {t("· V")}{trip.source.version}</p>}
     {data.copyPreferences && <p className="tm-muted tm-copy-assumptions">
@@ -1122,14 +1158,14 @@ export function PlannerPage() {
             roads={new Map(Array.from(transfers,([id,leg])=>[id!,leg.road!.seconds]))}
             ordered={data.preparation?ordered:undefined} budget={budgetStatus(finance.data??undefined)} tripId={trip.id}/> :
             <strong>{dayStops.length} {t('hoạt động')}</strong>}
-          {!wide && (onlineMaps || currentStops.length>1 || scheduled) && <button type="button" className="tm-arrange-toggle"
+          {(onlineMaps || currentStops.length>1 || scheduled) && <button type="button" className="tm-arrange-toggle" aria-label={t('Công cụ ngày')}
             aria-controls={actionsId} aria-expanded={expandedDay===focused} onClick={()=>expandDay(expandedDay===focused?undefined:focused)}>
-            {t('Công cụ ngày')}<ChevronDown size={15} aria-hidden="true"/>
+            {en?'Adjust day':'Điều chỉnh ngày'}<ChevronDown size={15} aria-hidden="true"/>
           </button>}
           {addActivity}
         </div>
-        <div className="tm-itinerary-actions" id={actionsId} hidden={!wide && expandedDay!==focused}
-          onKeyDown={event=>{if(event.key==='Escape' && !wide){event.stopPropagation();expandDay(undefined);
+        <div className="tm-itinerary-actions" id={actionsId} hidden={expandedDay!==focused}
+          onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();expandDay(undefined);
             event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('.tm-arrange-toggle')?.focus();}}}>
           {pinAction}
           {currentStops.length>1 && <button type="button" aria-label={t('Xếp lại hoạt động')} title={t('Xếp lại hoạt động')}
@@ -1169,15 +1205,15 @@ export function PlannerPage() {
           {addActivity}
           {pinAction}
         </div>}
-        {canEdit && !!trip.destination && !inspectorOpen && !refreshing && places.data && <DayStartPlace
+        {canEdit && !inspectorOpen && !refreshing && !!places.data?.items.length && <DayStartPlace
           key={focused} scope={trip.id+'/'+focused} suggest={!idea.length && (!trip.startDate || focused>=today)}
           places={places.data.items} destination={trip.destination} used={new Set(activities.flatMap(item=>item.placeId ? [item.placeId] : []))}
-          pick={place=>openDraft(undefined,focused,undefined,false,place)}/>}
+          pick={(place,suggested)=>openDraft(undefined,focused,undefined,false,place,suggested)}/>}
         {canEdit && idea.length > 0 && <div><small className="tm-muted">{t("Chọn từ ý tưởng của chuyến đi")}</small>
           {idea.slice(0, 3).map(stop => <button type="button" className="tm-schedule-idea" key={stop.id} onClick={() => edit(stop, focused)}>{stop.title}<Plus size={16}/></button>)}
         </div>}
         {pins.length>0 && (wide || showOverview) && <small className="tm-muted">{t('Bản đồ đang hiển thị các điểm của cả chuyến.')}</small>}
-        {jump && <button type="button" className="tm-inline-action tm-jump-day" onClick={() => setDayFocus(jump[0],true)}>{t("Xem")} {dayLabel(jump[0])} · {jump[1].length} {t("hoạt động")}</button>}
+        {jump && <button type="button" className="tm-inline-action tm-jump-day" onClick={() => setDayFocus(jump[0],true)}>{t("Xem")} {dayLabel(jump[0])} · {jump[1].length} {t("hoạt động")} <ArrowRight size={16} aria-hidden/></button>}
       </div>}
       {days.filter(([day]) => day === focused).map(([day, stops]) => <section className="tm-stack tm-itinerary-stops" key={day}>
         <div className="tm-plan-line">{ordered.filter(stop=>stops.includes(stop)).map((stop,i,sorted) => {
@@ -1187,7 +1223,7 @@ export function PlannerPage() {
           const lang=document.documentElement.lang;
           const place=stop.placeId ? photos.get(stop.placeId) : undefined;
           const showLock=!!stop.time && canEdit && (wide || !!stop.timeLocked || expandedDay===focused);
-          return <div key={stop.id} className="tm-plan-step">
+          return <div key={stop.id} className="tm-plan-step" data-clock={!!stop.time} data-upcoming={stop===upcoming || undefined}>
             <ClockNotice issue={localClockIssue(trip.timezone,stop.date,stop.time)}/>
             {!stop.time && (!i || sorted[i-1].time) && <h4 className="tm-muted">{t("Chưa xếp giờ")}</h4>}
             {leg?.road && <div className="tm-transfer"><Icon size={16} aria-hidden="true"/>
@@ -1206,7 +1242,7 @@ export function PlannerPage() {
               {dayTools && unpinned.includes(stop) && <button type="button"
                 className={stop===firstMissing?'tm-pin-stop tm-first-pin':'tm-pin-stop'}
                 aria-label={t('Ghim vị trí')+' · '+stop.title+' · '+pinWarning}
-                onClick={()=>edit(stop,undefined,true)}>{t('Ghim vị trí')}</button>}
+                onClick={()=>edit(stop,undefined,true)}><MapPinPlus aria-hidden size={16}/>{t('Ghim vị trí')}</button>}
             </div>
           </div>;
         })}</div>

@@ -1,3 +1,4 @@
+import {paintStory,frameW,frameH,type StoryScene} from './storyScene';
 function encodePixels(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, quality: number) {
   const worker = new Worker(new URL('./encode.worker.ts', import.meta.url), { type: 'module' });
   return new Promise<Blob>((resolve, reject) => {
@@ -73,7 +74,7 @@ async function cameraPreview(image: ImageBitmap) {
   }
 }
 
-export async function webp(file: File, storyFocus?: number) {
+export async function webp(file: File, storyFocus?: number | StoryScene) {
   let image = await decode(file);
   if (storyFocus === undefined && typeof OffscreenCanvas !== 'undefined' && 'close' in image &&
       file.type === 'image/jpeg' && image.width * image.height >= 6_000_000) {
@@ -85,9 +86,10 @@ export async function webp(file: File, storyFocus?: number) {
   }
   const canvas = document.createElement('canvas');
   const crop = storyFocus !== undefined;
-  const focus = (storyFocus ?? 50) / 100;
-  const sourceWidth = crop ? Math.min(image.width, image.height * 9 / 16) : image.width;
-  const sourceHeight = crop ? Math.min(image.height, image.width * 16 / 9) : image.height;
+  const scene=typeof storyFocus==='object'?storyFocus:undefined;
+  const focus = typeof storyFocus==='number' ? storyFocus/100 : .5;
+  const sourceWidth = scene ? frameW : crop ? Math.min(image.width, image.height * 9 / 16) : image.width;
+  const sourceHeight = scene ? frameH : crop ? Math.min(image.height, image.width * 16 / 9) : image.height;
   const x = (image.width - sourceWidth) * focus;
   const y = (image.height - sourceHeight) * focus;
   const longest = Math.max(sourceWidth, sourceHeight);
@@ -117,7 +119,8 @@ export async function webp(file: File, storyFocus?: number) {
       context.imageSmoothingQuality = 'high';
       context.fillStyle = 'white';
       context.fillRect(0, 0, canvas.width, canvas.height);
-      if (intermediate) context.drawImage(intermediate, 0, 0, canvas.width, canvas.height);
+      if(scene)paintStory(context,image,scene);
+      else if (intermediate) context.drawImage(intermediate, 0, 0, canvas.width, canvas.height);
       else context.drawImage(image, x, y, sourceWidth, sourceHeight, 0, 0, canvas.width, canvas.height);
       const camera = image.width * image.height >= 6_000_000 && file.type === 'image/jpeg';
       for (const quality of [camera ? 84 : 88, 80, 72]) {
@@ -151,7 +154,7 @@ export function isDraftPhoto(file: File) { return processed.has(file); }
 // camera originals at once, even when composing again during an upload.
 const encodings = new WeakMap<File, Promise<Blob>>();
 let idle = Promise.resolve();
-export function prepareStory(file: File, focus: number) {
+export function prepareStory(file: File, focus: number | StoryScene) {
   const task = idle.then(() => webp(file, focus));
   idle = task.then(() => {}, () => {});
   return task;

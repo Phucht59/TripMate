@@ -75,7 +75,7 @@ async function run(engine,theme) {
   const publish=async()=>{
     await button('Tạo tin').click();
     await page.locator('.tm-story-preview input').setInputFiles(photo);
-    await page.waitForFunction(()=>document.querySelector('.tm-story-preview img')?.naturalWidth>0);
+    await page.locator('.tm-story-preview canvas').waitFor();
     await button('Đăng tin').click();
   };
   await publish();
@@ -97,7 +97,17 @@ async function run(engine,theme) {
  }
  const frame=page.locator('.tm-story-frame');
  const ready=()=>page.waitForFunction(()=>document.querySelector('.tm-story-frame img')?.naturalWidth>0);
- const ratio=async loc=>loc.evaluate(el=>el.clientWidth/el.clientHeight);
+ const ratio=async loc=>loc.evaluate(el=>{
+   // Phone viewers fill the viewport, while the posted photograph stays
+   // letterboxed. Inspect the visible image, not the surrounding controls.
+   const image=el.querySelector('img');
+   if(image && getComputedStyle(image).objectFit==='contain'){
+     const scale=Math.min(image.clientWidth/image.naturalWidth,image.clientHeight/image.naturalHeight);
+     if(scale<=0 || !Number.isFinite(scale))throw Error('Missing photograph');
+     return image.naturalWidth*scale/(image.naturalHeight*scale);
+   }
+   return el.clientWidth/el.clientHeight;
+ });
 
  const viewports=[[320,568],[390,844],[768,1024],[1440,900],[844,390],[568,320],[640,480]];
  await page.locator('.tm-story-chip').first().click();await ready();
@@ -136,7 +146,8 @@ async function run(engine,theme) {
    const close=d.querySelector('.tm-dialog-header button'),pause=d.querySelector('.tm-story-byline button');
    const visible=n=>{const r=box(n);return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
    const a=box(close),b=box(pause),r=box(el),input=d.querySelector('input');
-   return {width:innerWidth,height:innerHeight,ratio:r.width/r.height,top:r.top,bottom:r.bottom,
+   return {width:innerWidth,height:innerHeight,ratio:r.width/r.height,portraitScreen:matchMedia('(max-width:640px) and (orientation:portrait)').matches,
+     edgeToEdge:Math.abs(r.width-innerWidth)<1&&Math.abs(r.left)<1,contained:getComputedStyle(el.querySelector('img')).objectFit==='contain',top:r.top,bottom:r.bottom,
     diff:Math.abs(a.y+a.height/2-b.y-b.height/2),gap:a.x-b.right,controls:[close,pause,input,...d.querySelectorAll('.tm-story-next')].every(visible),
     hidden:Math.max(0,r.bottom-(box(input.parentElement).left>=r.right-1?box(d).bottom:box(input.parentElement).top)),overflow:d.scrollWidth-d.clientWidth};
   });
@@ -176,10 +187,11 @@ async function run(engine,theme) {
  for(const [focus,key] of [[0,'Home'],[50,null],[100,'End']]){
   await button('Tạo tin').click();
   await page.locator('.tm-story-preview input').setInputFiles({name:'portrait.png',mimeType:'image/png',buffer:Buffer.from(buffer,'base64')});
-  await page.waitForFunction(()=>document.querySelector('.tm-story-preview img')?.naturalWidth>0);
-  if(key)await page.getByRole('slider').press(key);
+  await page.locator('.tm-story-preview canvas').waitFor();
+  await page.getByRole('slider').fill('150');
+  if(key)await page.locator('.tm-story-preview canvas').press(key);
   const preview=await ratio(page.locator('.tm-story-preview'));
-  const position=await page.locator('.tm-story-preview img').evaluate(el=>getComputedStyle(el).objectPosition);
+  const position=await page.locator('.tm-story-preview').getAttribute('data-pan');
   await page.getByLabel('Chú thích').fill('Đêm phố Hội');
   await shot('preview-'+focus);
   await button('Đăng tin').click();
@@ -187,7 +199,7 @@ async function run(engine,theme) {
   const pixels=await frame.locator('img').evaluate(img=>{
    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
    const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
-   return {width:c.width,height:c.height,samples:Array.from({length:8},(_,i)=>[...ctx.getImageData(70,i*160+34,1,1).data].slice(0,3))};
+   return {width:c.width,height:c.height,samples:Array.from({length:8},(_,i)=>[...ctx.getImageData(87,i*200+42,1,1).data].slice(0,3))};
   });
   await shot('view-'+focus);
   const error=await page.evaluate(({focus,pixels})=>{
@@ -208,8 +220,8 @@ async function run(engine,theme) {
  if(variant==='after'){
   assert.deepEqual(report.errors,[]);
   assert(report.overlap<=0,JSON.stringify(report.overlap));
-  for(const r of report.matrix)assert(r.hidden<1&&r.controls&&r.diff<3&&r.gap>=0&&r.overflow<=1&&Math.abs(r.ratio-9/16)<.005,JSON.stringify(r));
-  for(const c of report.crops)assert(Math.abs(c.preview-9/16)<.005&&Math.abs(c.viewer-9/16)<.005&&c.width===720&&c.height===1280&&c.error<=12&&c.position===c.focus+'% '+c.focus+'%',JSON.stringify(c));
+  for(const r of report.matrix)assert(r.hidden<1&&r.controls&&r.diff<3&&r.gap>=0&&r.overflow<=1&&r.contained&&(r.portraitScreen?r.edgeToEdge:Math.abs(r.ratio-9/16)<.005),JSON.stringify(r));
+  for(const c of report.crops)assert(Math.abs(c.preview-9/16)<.005&&Math.abs(c.viewer-9/16)<.005&&c.width===900&&c.height===1600&&c.error<=12&&c.position==='450,'+(1200-c.focus*8),JSON.stringify(c));
  }
 
  } finally {await browser.close()}

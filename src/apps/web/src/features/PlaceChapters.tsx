@@ -67,6 +67,10 @@ export function PlaceChapters({name,children,album,experienceTitle,ready,sparse,
   const previous=useRef<string[]>([]);
   // Read the actual permitted sections. Empty and withdrawn chapters have no tab.
   const sections=Children.toArray(children).filter(child=>isValidElement<{id:Chapter}>(child));
+  // Lead with the local editor's note and a short, dependable planning
+  // section. Keep the same order in the index, in the sheet and in the DOM.
+  const experience=sections.findIndex(child=>child.props.id==='experiences');
+  if(experience>0)sections.unshift(...sections.splice(experience,1));
   if(sparse){
     const practical=sections.findIndex(child=>child.props.id==='practical');
     const insert=sections.findIndex(child=>['guide','reviews','questions'].includes(child.props.id));
@@ -167,7 +171,7 @@ export function PlaceChapters({name,children,album,experienceTitle,ready,sparse,
     else requestAnimationFrame(()=>revealChapter(id));
   }
   return <><nav ref={ref} className="tm-place-index" aria-label={t('Nội dung địa điểm')}>
-    <button type="button" aria-haspopup="dialog" onClick={()=>setOpen(true)}><List size={19}/>{t('Mục lục')}<span aria-hidden="true" className="tm-reading-position">{t(current==='experiences'?experienceTitle:chapters[current as Chapter]?.[0] ?? chapters.intro[0])}</span><ChevronDown size={15}/></button>
+    <button type="button" aria-haspopup="dialog" title={t('Mục lục')} aria-label={t('Mục lục')} onClick={()=>setOpen(true)}><List size={19} aria-hidden="true"/><span>{t('Mục lục')}</span><ChevronDown size={15} aria-hidden="true"/></button>
     {ids.map(id=><button key={id} type="button"
       data-chapter={id} aria-current={id===current?'location':undefined} onClick={()=>choose(id)}>{t(id==='experiences'?experienceTitle:chapters[id][0])}</button>)}
     {open && <Modal sheet title={name} className="tm-chapter-sheet" close={()=>setOpen(false)}>

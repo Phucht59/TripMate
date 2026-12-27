@@ -222,12 +222,12 @@ async function motion(p,row,out){
     assert.equal(await body(p).inputValue(),note.repeat(6));
     if(width===350){
       const roll=d.locator('.tm-order-roll');
-      const controls=roll.locator('select');
+      const controls=roll.locator('.tm-strip-pick');
       await pick(p).setInputFiles(['bai-sao','dai-noi','ha-long'].map(n=>'apps/web/public/assets/catalog/'+n+'.webp'));
       await controls.nth(4).waitFor();
       const last=controls.nth(4);
       await last.focus();
-      await last.selectOption('0');
+      await last.press('Alt+Home');
       await p.waitForTimeout(350);
       const visible=async index=>controls.nth(index).evaluate(n=>{
         const r=n.getBoundingClientRect(),container=n.closest('.tm-roll').getBoundingClientRect();
@@ -236,7 +236,7 @@ async function motion(p,row,out){
       });
       assert(await visible(0),'Fifth photo moved outside the visible strip');
       await p.screenshot({path:out+row.engine+'-five.png'});
-      await controls.first().selectOption('4');
+      await controls.first().press('Alt+End');
       await p.waitForTimeout(350);
       assert(await visible(4),'First photo moved outside the visible strip');
       const order=await roll.locator('img').evaluateAll(nodes=>nodes.map(img=>img.alt));
@@ -291,7 +291,7 @@ const draftMedia=async p=>dialog(p).locator('.tm-order-roll img').evaluateAll(as
 })));
 async function reorder(p,row,out){
   const strip=dialog(p).locator('.tm-order-roll');
-  const controls=strip.locator('select');
+  const controls=strip.locator('.tm-strip-pick');
   const descriptions=dialog(p).locator('.tm-photo-descriptions');
   const fields=descriptions.locator('textarea');
   await controls.nth(1).waitFor();
@@ -304,9 +304,8 @@ async function reorder(p,row,out){
   const move=async(from,to)=>{
     const source=controls.nth(from);
     assert(await source.evaluate(n=>document.activeElement===n));
-    const keyboard=['edge','chrome'].includes(row.engine);
-    if(keyboard)await p.keyboard.press(to<from?'ArrowUp':'ArrowDown');
-    else await source.selectOption(String(to));
+    const keyboard=true;
+    await source.press(to<from?'Alt+ArrowLeft':'Alt+ArrowRight');
     const target=controls.nth(to);
     assert(await target.evaluate(n=>document.activeElement===n));
     await p.waitForTimeout(160);

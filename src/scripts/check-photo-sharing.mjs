@@ -423,6 +423,7 @@ export async function checkPhotoSharing(page,shot){
           await page.locator('.tm-compose-tools input[type=file]').setInputFiles(await photoWithFix(page));
           await button('Bỏ ảnh 2').waitFor();
           assert.equal(await exif.count(),0);
+          await page.locator('.tm-strip-pick').first().click();
           await button('Bỏ ảnh 1').click();
           await exif.waitFor();
           await page.evaluate(()=>window.finishLocation());

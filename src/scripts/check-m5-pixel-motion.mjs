@@ -126,10 +126,10 @@ export async function measureInteractions({p,f,baseURL,record,log,wait,touch,but
   const files=locate('.tm-composer-form input[type=file]');
   const images=p.locator('.tm-order-roll img');
   await sample('add-photos',()=>files.setInputFiles(photos),()=>images.nth(1).waitFor());
-  const select=locate('.tm-order-roll select');
+  const thumbnail=locate('.tm-order-roll .tm-strip-pick');
   const previous=await images.first().getAttribute('alt');
   assert.equal(previous,'da-lat.webp');
-  await sample('reorder-photos',()=>select.selectOption({index:1}),async()=>{
+  await sample('reorder-photos',()=>thumbnail.press('Alt+ArrowRight'),async()=>{
     assert.equal(await images.nth(1).getAttribute('alt'),previous);
   });
   await escape();

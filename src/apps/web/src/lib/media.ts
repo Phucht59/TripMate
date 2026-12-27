@@ -1,3 +1,4 @@
+import type {StoryScene} from './storyScene';
 import { api, TripMateError } from './api';
 import { useSession } from './session';
 
@@ -5,7 +6,7 @@ import { preparePhoto, prepareStory } from './photoCodec';
 export { webp } from './photoCodec';
 
 export async function uploadPhoto(file: File, scope: 'post' | 'trip', targetId: string, index: number,
-  generation = useSession.getState().generation, storyFocus?: number, onReserved?: (id: string, slot: number) => void, inspect?: (hash:string)=>void) {
+  generation = useSession.getState().generation, storyFocus?: number | StoryScene, onReserved?: (id: string, slot: number) => void, inspect?: (hash:string)=>void) {
   const blob = await (storyFocus === undefined ? preparePhoto(file) : prepareStory(file, storyFocus));
   const ticket = await reserve(blob, scope, targetId, index, generation,undefined,undefined,inspect);
   onReserved?.(ticket.id, ticket.slot);

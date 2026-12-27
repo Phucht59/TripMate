@@ -66,6 +66,30 @@ export async function run({p,shot,wait,record}){
   await p.keyboard.press('Escape');await input.waitFor({state:'hidden'});
   const day1=(await read()).activities;
   await pill.nth(1).click();await p.locator('.tm-start-saved').waitFor();await shot(p,'empty');
+  const field=p.locator('.tm-agenda-search input');
+  const results=p.locator('.tm-agenda-results');
+  for(const [width,height] of [[1440,900],[320,700],[390,844]]){
+   await p.setViewportSize({width,height});
+   await field.fill('zzzzzz');await results.locator('[role=status]').waitFor();
+   await field.press('Escape');assert.equal(await field.inputValue(),'');
+   await field.fill('ho xuan huong');
+   const match=results.getByRole('button').filter({hasText:'Hồ Xuân Hương'}).first();
+   await match.waitFor();assert.match(await match.innerText(),/Đã có trong chuyến/);
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await shot(p,'search-'+width);
+   await field.press('ArrowDown');
+   assert.ok(await results.locator('button').first().evaluate(b=>b===document.activeElement));
+   await match.click();await input.waitFor();
+   assert.equal(await input.inputValue(),'Hồ Xuân Hương');
+   assert.match(await p.locator('.tm-activity-note .tm-slot-date').innerText(),/Ngày 2/);
+   assert.ok((await p.locator('.tm-activity-note .tm-stop-field').first().innerText()).includes('Hồ Xuân Hương'));
+   if(width>=1200)await p.locator('.tm-planner-inspector header button').click();
+   else await p.keyboard.press('Escape');
+   await input.waitFor({state:'hidden'});await field.waitFor();
+   assert.equal(await pill.nth(1).getAttribute('aria-current'),'date');
+   assert.deepEqual((await read()).activities,day1);
+   await record({width,accentInsensitive:true,repeatedPlace:true,dayKept:true,cancelUnchanged:true});
+  }
   await p.locator('.tm-start-saved').click();await input.waitFor();assert.equal(await input.inputValue(),garden.name);
   const notes=p.locator('form.tm-activity-note .tm-stop-field').last();
   await notes.locator('summary').click();assert.equal(await notes.locator('textarea').inputValue(),'');
