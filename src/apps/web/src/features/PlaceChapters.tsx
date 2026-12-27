@@ -10,41 +10,14 @@ export const chapters={
   experiences:['Ăn & chơi',Compass],guide:['Cẩm nang',BookOpen],
   reviews:['Đánh giá',Star],questions:['Hỏi đáp',CircleHelp],practical:['Trước khi đi',MessageSquareText]
 } as const;
-type Chapter=keyof typeof chapters;
+export type Chapter=keyof typeof chapters;
 
-// Use the resolved sticky offset, including the device's safe area.
-function stickyInset(bar:HTMLElement){
-  return parseFloat(getComputedStyle(bar).top)||0;
-}
-
-function align(target:HTMLElement,bar:HTMLElement){
-  const gap=stickyInset(bar)+(target.id==='intro'?0:bar.getBoundingClientRect().height+14);
-  const top=scrollY+target.getBoundingClientRect().top-gap;
-  // Sparse places can end less than a viewport below the selected chapter.
-  // Reserve only the space a jump needs, then release it as details expand.
-  const reader=bar.parentElement;
-  if(reader){
-    const prior=parseFloat(reader.style.getPropertyValue('--tm-chapter-tail')) || 0;
-    const needed=(target.id==='practical'||target.id==='postcard')?Math.max(0,Math.ceil(top+innerHeight-document.documentElement.scrollHeight+prior)):0;
-    if(needed!==prior)reader.style.setProperty('--tm-chapter-tail',needed+'px');
-  }
-  window.scrollTo({top,behavior:'instant'});
-}
-
-export function revealChapter(id:string){
-  const target=document.getElementById(id);
-  const bar=target?.closest('.tm-reading-body')?.querySelector<HTMLElement>('.tm-place-index');
-  if(!target || !bar)return;
-  target.focus({preventScroll:true});
-  bar.dispatchEvent(new CustomEvent('chapterjump',{detail:target}));
-}
-
-// Links into the existing reader. Only offer chapters the reader can reach.
-export function PlaceShortcuts({name,thumb,album,experiences}:{
-  name:string;thumb:string;album:()=>void;experiences?:string;
+// Each entry identifies a destination state. A link to a chapter never needs
+// another chapter to load, mount or calculate its height first.
+export function PlaceShortcuts({name,thumb,album,experiences,jump}:{
+  name:string;thumb:string;album:()=>void;experiences?:string;jump:(id:Chapter)=>void;
 }){
   const t=useTranslate();
-  const jump=(id:Chapter)=>requestAnimationFrame(()=>revealChapter(id));
   return <ActionMenu label={t('Thao tác với')+' '+name} className="tm-place-shortcuts"
     trigger={<Ellipsis aria-hidden="true" size={22}/>}>
     <div className="tm-shortcut-title"><img alt="" src={thumb}/><strong>{name}</strong></div>
@@ -54,141 +27,88 @@ export function PlaceShortcuts({name,thumb,album,experiences}:{
   </ActionMenu>;
 }
 
-type IndexProps={name:string;experienceTitle:string;album?:(()=>void);children:ReactNode;ready:boolean;sparse:boolean;checking?:boolean};
+type IndexProps={
+  name:string;experienceTitle:string;album?:()=>void;children:ReactNode;
+  active:Chapter;onSelect:(id:Chapter)=>void;focusId?:string;compact:boolean;
+};
 
-export function PlaceChapters({name,children,album,experienceTitle,ready,sparse,checking}:IndexProps){
+export function PlaceChapters({name,children,album,experienceTitle,active,onSelect,focusId,compact}:IndexProps){
   const t=useTranslate();
   const [open,setOpen]=useState(false);
-  const [current,setCurrent]=useState('intro');
   const en=useLanguage(s=>s.language==='en');
   const chapterTitle=(id:Chapter)=>id==='postcard'?(en?'Postcard':'Bưu thiếp'):t(id==='experiences'?experienceTitle:chapters[id][0]);
   const ref=useRef<HTMLElement>(null);
   const drag=useRef<number>(0);
-  const anchor=useRef<HTMLElement|null>(null);
-  const pending=useRef<{id:string;index:number}|null>(null);
-  const previous=useRef<string[]>([]);
-  // Read the actual permitted sections. Empty and withdrawn chapters have no tab.
   const sections=Children.toArray(children).filter(child=>isValidElement<{id:Chapter}>(child));
-  // Lead with the local editor's note and a short, dependable planning
-  // section. Keep the same order in the index, in the sheet and in the DOM.
-  const experience=sections.findIndex(child=>child.props.id==='experiences');
-  if(experience>0)sections.unshift(...sections.splice(experience,1));
-  if(sparse){
-    const practical=sections.findIndex(child=>child.props.id==='practical');
-    const insert=sections.findIndex(child=>['guide','reviews','questions'].includes(child.props.id));
-    if(insert>=0 && practical>insert)sections.splice(insert,0,...sections.splice(practical,1));
-  }
-  const ids=sections.map(child=>child.props.id);
+  const ids=(['experiences','practical','postcard','stories','questions','reviews','guide'] as const)
+    .filter(id=>sections.some(child=>child.props.id===id));
   const keys:Chapter[]=album?['intro','photos',...ids]:['intro',...ids];
   const source=ids.join(' ');
+  const shown=sections.find(child=>child.props.id===active);
+  const prior=useRef<Chapter | undefined>(undefined);
   useLayoutEffect(()=>{
     const bar=ref.current;
     if(!bar)return;
-    const sections=bar.nextElementSibling!;
-    const targets=[...sections.querySelectorAll<HTMLElement>(':scope>section[id]')];
-    // Hide a withdrawn section immediately. If the reader jumped to it,
-    // preserve only its ordinal during the permission check, never its text.
-    const old=anchor.current;
-    if(old && !old.isConnected){
-      const index=previous.current.indexOf(old.id);
-      if(index>=0 && document.activeElement===document.body)pending.current={id:old.id,index};
-      anchor.current=null;
-    }
-    previous.current=targets.map(node=>node.id);
-    if(pending.current && !checking){
-      const {id,index}=pending.current;
-      pending.current=null;
-      if(document.activeElement===document.body){
-        const next=targets.find(node=>node.id===id)??targets[Math.min(index,targets.length-1)];
-        if(next){
-          next.focus({preventScroll:true});
-          anchor.current=next;
-        }else bar.querySelector('button')?.focus({preventScroll:true});
-      }
-    }
-    let frame=0;
-    function update(){
-      frame=0;
-      const inset=stickyInset(bar!);
-      const y=inset+bar!.getBoundingClientRect().height+16;
-      const last=targets.at(-1);
-      const end=scrollY>0 && scrollY+innerHeight>=document.documentElement.scrollHeight-2;
-      const pinned=anchor.current;
-      if(pinned?.isConnected){
-        const at=pinned.getBoundingClientRect().top;
-        if(Math.abs(at-y+2)<3 || (end && at>=y-3) || pinned.id==='intro' && (scrollY<2 || Math.abs(at-inset)<3)){
-          setCurrent(pinned.closest('section[id]')?.id??'intro');return;
-        }
-      }
-      anchor.current=null;
-      const active=end?last:targets.filter(el=>el.getBoundingClientRect().top<=y).at(-1);
-      setCurrent(active?.id??'intro');
-    }
-    function scroll(){if(!frame)frame=requestAnimationFrame(update)}
     const edge=()=>{
       bar.toggleAttribute('data-more',bar.scrollLeft+bar.clientWidth<bar.scrollWidth-2);
       bar.toggleAttribute('data-earlier',bar.scrollLeft>2);
     };
-    function realign(){
-      edge();
-      if(anchor.current?.isConnected)align(anchor.current,bar!);
-      update();
+    const selected=bar.querySelector<HTMLElement>(':scope>button[aria-current]');
+    const menu=bar.firstElementChild?.clientWidth??0;
+    if(selected){
+      const left=selected.offsetLeft, right=left+selected.offsetWidth;
+      if(left<bar.scrollLeft+menu+8)bar.scrollLeft=left-menu-12;
+      else if(right>bar.scrollLeft+bar.clientWidth-8)bar.scrollLeft=right-bar.clientWidth+12;
     }
-    function jump(event:Event){
-      pending.current=null;
-      anchor.current=(event as CustomEvent<HTMLElement>).detail;
-      realign();
-    }
-    const abandon=()=>{pending.current=null};
-    const gestures=['wheel','pointerdown','keydown'] as const;
-    for(const type of gestures)window.addEventListener(type,abandon,{passive:true});
-    const observer=new ResizeObserver(realign);
-    for(const node of [bar,sections,document.getElementById('intro'),...targets])if(node)observer.observe(node);
-    realign();
+    const observer=new ResizeObserver(edge);
+    observer.observe(bar);
+    edge();
     bar.addEventListener('scroll',edge,{passive:true});
-    bar.addEventListener('chapterjump',jump);
-    window.addEventListener('scroll',scroll,{passive:true});
-    window.addEventListener('resize',realign);
-    return ()=>{
-      for(const type of gestures)window.removeEventListener(type,abandon);
-      bar.removeEventListener('scroll',edge);
-      cancelAnimationFrame(frame);observer.disconnect();bar.removeEventListener('chapterjump',jump);
-      window.removeEventListener('scroll',scroll);window.removeEventListener('resize',realign);
-    };
-  },[source,checking]);
+    return ()=>{bar.removeEventListener('scroll',edge);observer.disconnect()};
+  },[active,source,en,compact]);
   useLayoutEffect(()=>{
     const bar=ref.current;
-    const selected=bar?.querySelector<HTMLElement>(':scope>button[aria-current]');
-    if(!bar)return;
-    if(!selected){bar.scrollLeft=0;return}
-    const left=selected.offsetLeft, right=left+selected.offsetWidth;
-    const menu=bar.firstElementChild?.clientWidth??0;
-    if(bar.scrollWidth>bar.clientWidth && matchMedia('(max-width:767px)').matches){
-      bar.scrollLeft=left-menu-16;
-      return;
-    }
-    if(left<bar.scrollLeft+menu+8)bar.scrollLeft=left-menu-12;
-    else if(right>bar.scrollLeft+bar.clientWidth-8)bar.scrollLeft=right-bar.clientWidth+12;
-  },[current,source]);
+    const panel=bar?.nextElementSibling?.firstElementChild;
+    if(!bar || !(panel instanceof HTMLElement))return;
+    const last=prior.current;
+    prior.current=active;
+    if(!focusId || (!last && document.querySelector('dialog[open]')))return;
+    const note=document.getElementById(focusId);
+    const target=note && panel.contains(note)?note:panel;
+    target.focus({preventScroll:true});
+  },[active,focusId]);
   function choose(id:Chapter){
     setOpen(false);
     if(id==='photos')album?.();
-    else requestAnimationFrame(()=>revealChapter(id));
+    else onSelect(id);
   }
   return <><nav ref={ref} className="tm-place-index" aria-label={t('Nội dung địa điểm')}>
     <button type="button" aria-haspopup="dialog" title={t('Mục lục')} aria-label={t('Mục lục')} onClick={()=>setOpen(true)}><List size={19} aria-hidden="true"/><span>{t('Mục lục')}</span><ChevronDown size={15} aria-hidden="true"/></button>
-    {ids.map(id=><button key={id} type="button"
-      data-chapter={id} aria-current={id===current?'location':undefined} onClick={()=>choose(id)}>{chapterTitle(id)}</button>)}
+    {ids.map(id=><button key={id} type="button" id={'place-tab-'+id}
+      data-chapter={id} aria-controls={active===id?id:undefined} aria-current={active===id?'location':undefined}
+      onKeyDown={event=>{
+        if(event.altKey || event.ctrlKey || event.metaKey)return;
+        const buttons=ref.current?.querySelectorAll<HTMLButtonElement>('button[data-chapter]');
+        if(!buttons?.length)return;
+        const i=ids.indexOf(id);
+        const jump=event.key==='ArrowRight'?i+1:event.key==='ArrowLeft'?i-1:event.key==='Home'?0:event.key==='End'?ids.length-1:null;
+        if(jump===null)return;
+        event.preventDefault();
+        const button=buttons[(jump+ids.length)%ids.length];
+        button.focus({preventScroll:true});
+        button.scrollIntoView({block:'nearest',inline:'center',behavior:'instant'});
+      }}
+      onClick={()=>choose(id)}>{chapterTitle(id)}</button>)}
     {open && <Modal sheet title={name} className="tm-chapter-sheet" close={()=>setOpen(false)}>
       <div className="tm-chapter-links" onTouchStart={e=>{drag.current=e.touches[0].clientY}}
         onTouchEnd={e=>{if(e.changedTouches[0].clientY-drag.current>90 && !e.currentTarget.parentElement?.scrollTop)setOpen(false)}}>
         {keys.map(id=>{const [,Icon]=chapters[id];return <button type="button" key={id}
-          aria-current={current===id?'location':undefined} onClick={()=>choose(id)}>
-          <Icon size={20}/>{chapterTitle(id)}{current===id && <Check size={18}/>}</button>})}
+          aria-current={active===id?'location':undefined} onClick={()=>choose(id)}>
+          <Icon size={20}/>{chapterTitle(id)}{active===id && <Check size={18}/>}</button>})}
       </div>
     </Modal>}
   </nav>
-    <div className="tm-place-sections" aria-busy={!ready}>{sections}</div>
+    <div className="tm-place-sections" data-chapter={active} key={active}>{shown}</div>
   </>;
 }
 

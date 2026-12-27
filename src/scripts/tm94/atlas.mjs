@@ -113,6 +113,7 @@ export async function verifyAtlas({login,f,verify,db,shot,record,staff,reader}){
     page=user.tab;
     await page.setViewportSize({width:390,height:844});
     await page.goto('/places/da-lat');
+    await page.locator('.tm-place-index [data-chapter=practical]').click();
     const details=page.locator('#practical .tm-visit-details');
     await details.waitFor();
     if(await details.getAttribute('open')===null)await details.locator('summary').click();

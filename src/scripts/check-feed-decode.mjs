@@ -34,7 +34,7 @@ for(const name of ['dai-noi','hoi-an','son-tra']){
   const row={postId:'post',bytes:source.length,sha256:createHash('sha256').update(source).digest('hex')};
   const db={doc:()=>({get:async()=>({data:()=>row})})};
   const times=[[],[]];
-  let expected;
+  const expected=[];
   for(let n=0;n<14;n++){
     for(const index of n%2?[1,0]:[0,1]){
       const id=name+'-'+n;
@@ -46,17 +46,19 @@ for(const name of ['dai-noi','hoi-an','son-tra']){
       if(n>=2)times[index].push(ms);
       assert(waited);
       assert(source.equals(bytes));
-      assert.equal(!!preview,name!=='son-tra');
-      expected??=preview??bytes;
-      assert(expected.equals(preview??bytes));
+      assert.equal(!!preview,index===1||name!=='son-tra');
+      expected[index]??=preview??bytes;
+      assert(expected[index].equals(preview??bytes));
       const hit=await read();
       assert(!hit.waited);
-      assert(expected.equals(hit.preview??hit.bytes));
+      assert(expected[index].equals(hit.preview??hit.bytes));
       assert.equal(downloads-count,1);
     }
   }
-  const {width,height}=await sharp(expected).metadata();
-  console.log(name,width,height,expected.length,'n',times[0].length,'p50/p90/max',times.map(quantiles));
+  const {width,height}=await sharp(expected[1]).metadata();
+  assert.equal(width,840);
+  assert(expected[1].length<expected[0].length);
+  console.log(name,width,height,expected.map(file=>file.length),'n',times[0].length,'p50/p90/max',times.map(quantiles));
 }
 
 // Both request orders must share the transfer but never the representation.
@@ -133,8 +135,13 @@ for(source of [alpha,await sharp(cover).resize(900,1500).webp({quality:89}).toBu
   for(const api of versions){
     const {preview}=await api.readAttachedMedia(files,'portrait','post',undefined,true,true);
     assert(preview);
-    if(previous)assert(preview.equals(previous));
-    previous=preview;
+    const info=await sharp(preview).metadata();
+    if(previous) {
+      assert.equal(info.hasAlpha,previous.hasAlpha);
+      assert(Math.abs(info.width/info.height-previous.width/previous.height)<.002);
+      assert(info.height<=1200&&info.width<=840);
+    }
+    previous=info;
   }
 }
-console.log('PASS identical portrait and transparency output');
+console.log('PASS portrait proportions and transparency');

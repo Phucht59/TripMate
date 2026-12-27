@@ -3,7 +3,7 @@ import {initializeApp,deleteApp,type FirebaseApp} from 'firebase/app';
 import {connectAuthEmulator,getAuth,signInWithEmailAndPassword} from 'firebase/auth';
 import sharp from 'sharp';
 import {afterAll,beforeAll,describe,expect,it,vi} from 'vitest';
-import {postcardView,type CardDesign} from '@tripmate/api-contract/journey';
+import {postcardView,type CardDesign,type CardLayer} from '@tripmate/api-contract/journey';
 import {createAuthority} from '../index.ts';
 import {getFirebaseAdmin,usesFirebaseEmulators} from '../lib/firebase-admin.mjs';
 
@@ -40,7 +40,7 @@ const save=(expected:string,shared=false,art:CardDesign|null=design)=>({
 });
 
 describe.skipIf(!usesFirebaseEmulators())('Postcard authorization and artwork on Auth + Firestore emulators',()=>{
-  const app=createAuthority({publicBrowsing:true});
+  const app=createAuthority({publicBrowsing:true,storiesEnabled:true});
   let owner:Member,other:Member;
   beforeAll(async()=>{
     vi.stubEnv('TRIPMATE_SHARED_VISIT','on');
@@ -78,6 +78,172 @@ describe.skipIf(!usesFirebaseEmulators())('Postcard authorization and artwork on
     const {revision}=await view(path,owner);
     return {ref,path,revision,saved:db.doc('beta2Accounts/'+owner.uid+'/postcards/post-'+ref.id)};
   }
+  async function request(path:string,actor?:Member,method='GET',status=200){
+    const response=await app.request('/v1/'+path,{
+      method,headers:actor?{authorization:'Bearer '+actor.token}:{},
+    });
+    expect(response.status,await response.clone().text()).toBe(status);
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    return response.json();
+  }
+
+  it('issues a private stamp once, reopens both faces and only deletes the matching revision',async()=>{
+    const {db}=getFirebaseAdmin();
+    const route='check-ins/'+placeId,path='stamp/'+placeId;
+    await request(route,undefined,'POST',401);
+    await request('check-ins/unknown-place',owner,'POST',404);
+    await denied(404,path,owner);
+    const [a,b]=await Promise.all([request(route,owner,'POST'),request(route,owner,'POST')]);
+    expect(a).toEqual(b);
+    const issued=postcardView.parse(a);
+    expect(issued).toMatchObject({shared:false,editable:true,placeId,design:null});
+    expect(await request('check-ins',owner)).toEqual({items:[{placeId,createdAt:issued.createdAt}],nextCursor:null});
+    expect(await request('check-ins',other)).toEqual({items:[],nextCursor:null});
+    await denied(404,path);
+    await denied(404,path,other);
+    await denied(422,path,owner,save(issued.revision,true));
+    const inside:CardDesign={...design,layout:'letter',layers:[
+      {kind:'drawing',color:'#4622ea',thickness:8,lines:[[0,0,1130,820],[320,120]],...pose},
+      {kind:'text',color:'#041b1c',text:'Hẹn mùa sau',font:'poster',align:'right',label:true,...pose},
+    ]};
+    const write={...save(issued.revision),design:{...design,layout:'travel'},inside};
+    const saved=await view(path,owner,write);
+    expect(saved).toMatchObject({design:write.design,inside,createdAt:issued.createdAt});
+    expect(await view(path,owner,write)).toEqual(saved);
+    expect(await request(route,owner,'POST')).toEqual(saved);
+    expect(await view(path,owner)).toEqual(saved);
+    const preview=await view(path+'?side=cover',owner);
+    expect(preview).toEqual({...saved,inside:undefined,revision:'preview'});
+    await denied(409,path,owner,{...save(preview.revision),inside:null});
+    await denied(409,path,owner,save(saved.revision));
+    await denied(404,path,other,write);
+    await request(route+'?expected='+saved.revision,other,'DELETE',404);
+    await request(route+'?expected='+issued.revision,owner,'DELETE',409);
+    await request(route+'?expected='+saved.revision,owner,'DELETE');
+    expect((await db.doc('beta2Accounts/'+owner.uid+'/postcards/'+path.replace('/','-')).get()).exists).toBe(false);
+    await denied(404,path,owner);
+    const again=postcardView.parse(await request(route,owner,'POST'));
+    expect(again.revision).not.toBe(issued.revision);
+    expect(again.design).toBeNull();
+    await denied(409,path,owner,write);
+    await request(route+'?expected='+again.revision,owner,'DELETE');
+  },30_000);
+
+  it('paginates only this owner’s lightweight stamps with a deterministic tie break',async()=>{
+    const {db}=getFirebaseAdmin();
+    const collection=db.collection('beta2Accounts/'+other.uid+'/checkIns');
+    const rows=Array.from({length:27},(_,i)=>collection.doc('p'+(100+i)));
+    await Promise.all(rows.map(ref=>ref.create({createdAt:22,token:operation()})));
+    const first=await request('check-ins',other);
+    expect(first.items).toHaveLength(24);
+    const second=await request('check-ins?cursor='+first.nextCursor,other);
+    expect(second.nextCursor).toBeNull();
+    expect([...first.items,...second.items]).toEqual(rows.map(ref=>({createdAt:22,placeId:ref.id})).reverse());
+    expect(await request('check-ins',owner)).toEqual({items:[],nextCursor:null});
+    await request('check-ins?cursor='+first.nextCursor,owner,'GET',409);
+  },30_000);
+
+  it('hydrates only authorized memories and never persists captions, paths or source images',async()=>{
+    const {db}=getFirebaseAdmin();
+    const {path,revision,saved}=await checkIn();
+    const own=db.collection('beta2Posts').doc(),foreign=db.collection('beta2Posts').doc();
+    const story=db.collection('beta2Stories').doc(),media=db.collection('beta2Media').doc();
+    const cover=db.collection('beta2Media').doc(),now=Date.now();
+    const post={body:'Bí mật trên đảo',kind:'photo',createdAt:now,
+      visibility:'private',withdrawn:false,mediaIds:[cover.id],placeIds:[]};
+    await Promise.all([
+      own.create({...post,uid:owner.uid}),
+      foreign.create({...post,uid:other.uid,visibility:'public',kind:'status',mediaIds:[]}),
+      story.create({uid:owner.uid,createdAt:now-90000000,photoId:media.id,caption:'Sóng đêm',archive:true,expiresAt:now-10}),
+      media.create({uid:owner.uid,storyId:story.id}),cover.create({uid:owner.uid,postId:own.id}),
+    ]);
+    const postMemory={id:own.id,source:'post',text:post.body,image:'/v1/posts/'+own.id+'/media/'+cover.id,createdAt:now};
+    const storyMemory={id:story.id,source:'story',text:'Sóng đêm',image:'/v1/stories/'+story.id+'/photo',createdAt:now-90000000};
+    const picker='postcard-memories?kind=';
+    expect((await request(picker+'post',owner)).items).toContainEqual(postMemory);
+    expect((await request(picker+'story',owner)).items).toEqual([storyMemory]);
+    expect((await request(picker+'story',other)).items).toEqual([]);
+    await request(picker+'post',undefined,'GET',401);
+    const memory=(source:'story'|'post',id:string):CardLayer=>({
+      kind:'memory',source,id,frame:'ink',crop:{x:-.7,y:.65,zoom:2.3},...pose,
+    });
+    const front:CardDesign={...design,layers:[memory('post',own.id)]};
+    const inside:CardDesign={...design,layers:[memory('story',story.id),memory('post',own.id)]};
+    const input={...save(revision,false,front),inside};
+    await denied(422,path,owner,{...input,shared:true});
+    await denied(422,path,owner,{...input,design:{...front,layers:[memory('post',foreign.id)]}});
+    await denied(422,path,owner,{...input,inside:{...inside,layers:[{...memory('story',story.id),text:'forged'}]}});
+    const value=await view(path,owner,input);
+    expect(value.memories).toEqual([postMemory,storyMemory]);
+    expect((await view(path+'?side=cover',owner)).memories).toEqual([postMemory]);
+    expect(await view(path,owner,input)).toEqual(value);
+    const disabled=createAuthority({publicBrowsing:true,storiesEnabled:false});
+    const headers={authorization:'Bearer '+owner.token};
+    expect((await disabled.request('/v1/'+picker+'story',{headers})).status).toBe(404);
+    const gated=await disabled.request('/v1/postcards/'+path,{headers});
+    expect(postcardView.parse(await gated.json()).memories).toEqual([postMemory]);
+    const bytes=(await saved.get()).data()!;
+    expect(bytes.artwork.toString()+bytes.inside.toString()).not.toMatch(/Sóng đêm|Bí mật|\/v1\//);
+    expect(await view(path,other)).toEqual({editable:false,revision:'viewer',shared:false,placeId,design:null});
+    await Promise.all([media.update({retiring:true}),cover.update({removedAt:now})]);
+    expect((await view(path,owner)).memories).toEqual([]);
+    await Promise.all([media.update({retiring:false}),cover.update({removedAt:null})]);
+    await own.update({body:'Chuyện đã sửa'});
+    await story.update({archive:false});
+    const updated=await view(path,owner);
+    expect(updated.memories).toEqual([{...postMemory,text:'Chuyện đã sửa'}]);
+    expect((await request(picker+'story',owner)).items).toEqual([]);
+    await denied(422,path,owner,{...input,expected:value.revision,operationId:operation()});
+    await story.update({archive:true,withdrawn:true});
+    await own.update({withdrawn:true});
+    expect((await view(path,owner)).memories).toEqual([]);
+    const reset=await view(path,owner,{...save(value.revision,false,null),inside:null});
+    expect(reset.design).toBeNull();
+    expect((await saved.get()).get('inside')).toBeNull();
+  },30_000);
+
+  it('guards both sides of a public card and validates stroke, image and crop limits before saving',async()=>{
+    const {path,revision}=await checkIn();
+    const stroke={kind:'drawing',...pose,color:'#ea7655',thickness:12};
+    const invalid=[
+      [{...stroke,lines:[[1,2,3]]}],
+      [{...stroke,lines:[[1,1501]]}],
+      [{...stroke,lines:[Array(4000).fill(1)]},{...stroke,lines:[[2,3]]}],
+      photo('data:image/webp;base64,AAAA').layers,
+      [{kind:'photo',...pose,frame:'round',image:'data:image/webp;base64,AAAA',crop:{zoom:4.1,x:0,y:0}}],
+    ];
+    for(const layers of invalid)await denied(422,path,owner,{...save(revision,true),inside:{...design,layers}});
+    const inside:CardDesign={...design,layout:'plain'};
+    const published=await view(path,owner,{...save(revision,true),inside});
+    expect((await view(path)).inside).toEqual(inside);
+    expect((await view(path+'?side=cover')).inside).toBeUndefined();
+    await denied(409,path,owner,save(published.revision,true));
+    await view(path,owner,{...save(published.revision),inside});
+    expect((await view(path)).inside).toBeUndefined();
+  },30_000);
+
+  it('accepts three cropped photos on each face without relaxing limits for unrelated requests',async()=>{
+    const {path,revision}=await checkIn();
+    const bytes=await sharp(randomBytes(400*400*3),{raw:{width:400,height:400,channels:3}})
+      .webp({quality:75}).toBuffer();
+    const image='data:image/webp;base64,'+bytes.toString('base64');
+    const large:CardDesign={...design,layers:[...design.layers,...Array.from({length:3},(_,i):CardLayer=>({
+      ...pose,x:i*.25,kind:'photo',image,frame:'round',crop:{x:i-1,y:0,zoom:2},
+    }))]};
+    const write={...save(revision,false,large),inside:large};
+    expect(JSON.stringify(write).length).toBeGreaterThan(500*1024);
+    const result=await view(path,owner,write);
+    expect(result).toMatchObject({design:large,inside:large});
+    expect(await view(path,owner)).toEqual(result);
+    const preview=await view(path+'?side=cover',owner);
+    expect(JSON.stringify(preview).length).toBeLessThan(JSON.stringify(result).length*.51);
+    const oversize=await app.request('/v1/check-ins/'+placeId,{
+      method:'POST',headers:{authorization:'Bearer '+owner.token,'content-type':'application/json'},
+      body:JSON.stringify(write),
+    });
+    expect(oversize.status).toBe(413);
+    await denied(413,path,owner,{...write,extra:'x'.repeat(500*1024)});
+  },30_000);
 
   it('does not publish a private design with a public check-in, and revokes a shared design immediately',async()=>{
     const {path,revision}=await checkIn();

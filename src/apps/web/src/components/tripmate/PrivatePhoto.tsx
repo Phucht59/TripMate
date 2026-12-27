@@ -110,22 +110,16 @@ export function usePhotoAlbum(next: string | undefined, onDenied: (id: string) =
   return album;
 }
 
-function fitsFeedPreview() {
-  if (!window.matchMedia('(min-width: 1024px)').matches) return true;
-  const density = window.devicePixelRatio;
-  if (density <= 1) return window.matchMedia('(max-width: 1920px)').matches;
-  // A 720px feed fits at 125%, but a taller photo viewer can immediately
-  // request the original on open. Limit this to short laptop viewports.
-  return density <= 1.25 && window.matchMedia('(max-width: 1440px) and (max-height: 720px)').matches;
-}
-
 // Scoped to the currently open public album. Keep compressed files only.
 // The server checks the reader, post and attachment again on every revisit.
 async function readAlbumPhoto(path: string, generation: number, signal: AbortSignal, candidate?: AlbumFile, feedPriority?: RequestPriority, tile=false) {
   signal.throwIfAborted();
   const options = { binary: true, generation, signal, priority: feedPriority };
   if (!candidate || !crypto.subtle) {
-    const feedPhoto = tile?'tile':feedPriority !== undefined && fitsFeedPreview();
+    // The stream stays a single column even on high-density desktops.
+    // The detail reader upgrades the visible preview to the original when
+    // its actual fitted size needs more pixels, after fresh authorization.
+    const feedPhoto = tile?'tile':feedPriority !== undefined;
     return api<Blob>(path, { ...options, feedPhoto });
   }
   const verify = () => api<PhotoResponse>(path, { ...options, checkPhoto: true });
@@ -475,7 +469,7 @@ export function PrivatePhoto({ tile, ambient, storyPortrait, feedPriority, onFre
   if (image.source) {
     // The leading feed image has already passed the viewport check. A second
     // lazy-load gate can stall its local blob while waiting for another frame.
-    const eager = opening || initialPriority === 'high';
+    const eager = opening || initialPriority === 'high' || storyPortrait;
     const displayedSource=upgrade?.from === image.source ? upgrade.source : image.source;
     const photo = <img ref={opening ? displayed : element => {
       if (element && image.tile) return markSource(element, path, generation, image.tile.file, image.tile.refresh);

@@ -19,7 +19,7 @@ import { resolveEditorial, detailSchema, placeDetail, discoverySchema, discoverP
 import { catalog, verifyPlaces } from './catalog.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { placeOffers, questionPlaces, blocked, blockRefs, inDiscussion, resolveTripAccess } from './trip-access.ts';
-import { matchesAsset, attachedMediaMetadata, mediaForPost, rememberPublishedAlbum, readAttachedMedia, retireMedia } from './media.ts';
+import { matchesAsset, attachedMediaMetadata, mediaForPost, rememberPublishedAlbum, readAttachedMedia, retireMedia, forgetPublicAlbum } from './media.ts';
 import { readGuide, readGuideCard } from './guides.ts';
 
 const reactionTurn = createWriteTurn();
@@ -57,6 +57,7 @@ const audiences = new WeakMap<Firestore, Map<string, AudiencePath>>();
 // Keys are reader-specific. A confirmed withdrawal applies to every reader
 // on this worker, even if another visitor observed the change first.
 function forgetPostPaths(store: Firestore, id: string) {
+  forgetPublicAlbum(store,id);
   hints.get(store)?.delete(id);
   const entries = audiences.get(store);
   if (!entries) return;
@@ -186,7 +187,10 @@ export async function readPost(store: Firestore, id: string, row: FirebaseFirest
     forgetPostPaths(store, id);
     return null;
   }
-  if (row.visibility !== 'public' || row.groupId !== undefined) hints.get(store)?.delete(id);
+  if (row.visibility !== 'public' || row.groupId !== undefined) {
+    hints.get(store)?.delete(id);
+    forgetPublicAlbum(store,id);
+  }
   const known = audiences.get(store);
   if (visitor && row.visibility === 'public' && !row.groupId) {
     known?.delete(writeKey(visitor, id));

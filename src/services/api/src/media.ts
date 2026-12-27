@@ -9,6 +9,9 @@ import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { resolveTripAccess, tripPermissions, preparationEnabled } from './trip-access.ts';
 
 const maxBytes = 1024 * 1024;
+const feedMinimum = 40 * 1024;
+const feedWidth = 840;
+const feedHeight = 1200;
 const ticketTtl = 7200;
 
 function provider() {
@@ -40,7 +43,8 @@ function provider() {
   return { base, bucket, send };
 }
 
-async function readValidatedObject(id: string, expected?: { bytes: number; sha256: string }, compact = false) {
+type Representation = boolean|'portrait';
+async function readValidatedObject(id: string, expected?: { bytes: number; sha256: string }, compact:Representation = false) {
   const response = await provider().send(id, 'GET');
   if (response.status === 404 || response.status === 400) throw new ApiError(404, 'media-missing');
   if (!response.ok || !response.body) throw new ApiError(503, 'media-unavailable');
@@ -74,11 +78,36 @@ export async function readObject(id: string) {
   return (await readValidatedObject(id)).bytes;
 }
 
+// Concurrent readers of the same immutable attachment may share work while
+// the provider is responding. No file survives the transfer. Each request
+// independently checks its current actor, story and slot before AND after it.
+type StoryTransfer = ReturnType<typeof readValidatedObject>;
+const storyLoads = new WeakMap<Firestore,Map<string,StoryTransfer>>();
+export async function readStoryImage(store:Firestore, id:string, expected:{bytes:number;sha256:string}, small:boolean) {
+  const active = storyLoads.get(store) ?? new Map<string,StoryTransfer>();
+  storyLoads.set(store,active);
+  const key = id+':'+expected.bytes+':'+expected.sha256;
+  let work = active.get(key);
+  if (!work) {
+    work = readValidatedObject(id,expected,small?'portrait':false);
+    if (active.size<24) {
+      active.set(key,work);
+      const done = () => active.delete(key);
+      void work.then(done,done);
+    }
+  }
+  const image = await work;
+  // A portrait request joining an original still needs a small response.
+  const portrait = !small ? undefined : 'portrait' in image ? image.portrait :
+    image.bytes.length>=16*1024 ? await encodePortrait(await imageDecoder(image.bytes),image.bytes.length) : undefined;
+  return {bytes:image.bytes,portrait};
+}
+
 export async function cleanWebp(bytes: Buffer) {
   return Boolean(await validateImage(bytes));
 }
 
-async function validateImage(bytes: Buffer, compact = false) {
+async function validateImage(bytes: Buffer, compact:Representation = false) {
   if (bytes.length > maxBytes || bytes.length < 20 || bytes.toString('ascii', 0, 4) !== 'RIFF' ||
       bytes.readUInt32LE(4) + 8 !== bytes.length || bytes.toString('ascii', 8, 12) !== 'WEBP') return false;
   let offset = 12;
@@ -99,14 +128,23 @@ async function validateImage(bytes: Buffer, compact = false) {
     const meta = await decoder.metadata();
     if (meta.format !== 'webp' || meta.width > 1600 || meta.height > 1600 || (meta.pages ?? 1) !== 1) return false;
     const size = { width: meta.width, height: meta.height };
+    // A successful strict portrait decode validates the same input as the
+    // full-size branch. Avoid a second WebP decode for every visible author.
+    if (compact==='portrait' && bytes.length>=16*1024) {
+      const portrait = await encodePortrait(decoder,bytes.length);
+      if (portrait) return {size,variant:undefined,portrait};
+      // Failure or saturation must never admit an undecodable original.
+      await (await imageDecoder(bytes)).resize(1,1).raw().toBuffer();
+      return {size,variant:undefined,portrait:undefined};
+    }
     // A successful resize decodes the source under the same strict limits.
     // If resizing fails, still require the normal decode before accepting it.
-    const attempt = compact && bytes.length >= 128 * 1024 && encoding < 2 && needsResize(size);
+    const attempt = compact===true && bytes.length >= feedMinimum && encoding < 2 && needsResize(size);
     if (attempt) {
       encoding++;
       try {
         // Release the validated original to concurrent full-size readers
-        // before encoding. At most two 960 x 1280 RGBA buffers are in flight.
+        // before encoding. At most two 840 x 1200 RGBA buffers are in flight.
         const { data, info } = await fitFeed(decoder).raw().toBuffer({ resolveWithObject: true });
         const {default: sharp} = await import('sharp');
         const image = sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } });
@@ -148,7 +186,8 @@ export async function attachedMediaMetadata(db: Firestore, mediaId: string, post
   return { bytes: row.bytes, sha256: row.sha256 };
 }
 
-// Per worker, at most 12 originals (1 MiB) plus one derivative (<=75%) each.
+// The original 12 MiB budget fits many more typical 50–120 KiB photos than
+// a fixed count of twelve. Both optional derivatives stay <=75% each.
 // Never store a reader,
 // an authorization decision or an HTTP response. A fresh, authorized post and
 // a live attachment with the same digest are prerequisites even on a hit.
@@ -160,6 +199,11 @@ type PublicFile = Transfer<{
   postId: string; digest: string; size: number; expires: number; preview?: Variant; tile?: Variant;
 };
 const publicFiles = new WeakMap<Firestore, Map<string, PublicFile>>();
+
+export function forgetPublicAlbum(store:Firestore, postId:string) {
+  const files = publicFiles.get(store);
+  if (files) for (const [id, entry] of files) if (entry.postId===postId) files.delete(id);
+}
 
 function expirePublicFiles(files: Map<string, PublicFile>) {
   const now = Date.now();
@@ -173,8 +217,8 @@ let encoding = 0;
 // portraits. Queue at most one visible strip, never cache members' images.
 let portraitTail = Promise.resolve();
 let portraits = 0;
-export async function storyPortrait(bytes: Buffer<ArrayBuffer>) {
-  if (portraits >= 8 || bytes.length < 16 * 1024) return;
+async function encodePortrait(image:Sharp, originalSize:number) {
+  if (portraits >= 8) return;
   const previous = portraitTail;
   let release!: () => void;
   portraitTail = new Promise<void>(resolve => { release = resolve });
@@ -183,23 +227,18 @@ export async function storyPortrait(bytes: Buffer<ArrayBuffer>) {
   try {
     if (encoding >= 2) return;
     encoding++;
-    return await encodePortrait(bytes);
+    try {
+      const small = await image.resize({ width: 240, height: 240, fit: 'cover', withoutEnlargement: true })
+        .webp({ quality: 82, effort: 2 }).toBuffer();
+      return small.length <= originalSize * .75 ? small : undefined;
+    } catch {
+      return;
+    } finally {
+      encoding--;
+    }
   } finally {
     portraits--;
     release();
-  }
-}
-
-async function encodePortrait(bytes: Buffer<ArrayBuffer>) {
-  try {
-    const small = await (await imageDecoder(bytes))
-      .resize({ width: 240, height: 240, fit: 'cover', withoutEnlargement: true })
-      .webp({ quality: 82, effort: 2 }).toBuffer();
-    return small.length <= bytes.length * .75 ? small : undefined;
-  } catch {
-    return;
-  } finally {
-    encoding--;
   }
 }
 
@@ -210,17 +249,17 @@ async function imageDecoder(bytes: Buffer) {
 }
 
 function needsResize(size: { width: number; height: number }) {
-  return size.width > 960 || size.height > 1280;
+  return size.width > feedWidth || size.height > feedHeight;
 }
 
 // Only a currently authorized public file can produce this smaller representation.
 // Keep it in the original's digest-scoped slot.
 function fitFeed(image: Sharp) {
-  return image.resize({ width: 960, height: 1280, fit: 'inside', withoutEnlargement: true });
+  return image.resize({ width: feedWidth, height: feedHeight, fit: 'inside', withoutEnlargement: true });
 }
 
-async function encodeFeed(image: Sharp, originalSize: number, quality=82) {
-  const small = await image.webp({ quality, effort: 2 }).toBuffer();
+async function encodeFeed(image: Sharp, originalSize: number, quality=77, effort=1) {
+  const small = await image.webp({ quality, effort }).toBuffer();
   return small.length <= originalSize * .75 ? small : undefined;
 }
 
@@ -258,13 +297,13 @@ export async function readAttachedMedia(db: Firestore, mediaId: string, postId: 
       const compactGrid=process.env.TRIPMATE_DISC_RERANK==='on';
       const width=compactGrid?360:480;
       entry.tile=trackPreview(imageDecoder(bytes).then(image=>encodeFeed(
-        image.resize({width,height:width*4/3,fit:'inside',withoutEnlargement:true}),bytes.length,compactGrid?74:82)));
+        image.resize({width,height:width*4/3,fit:'inside',withoutEnlargement:true}),bytes.length,compactGrid?74:82,2)));
     }
     const variant=entry.tile;
     const recheck=waited || Boolean(variant && !variant.ready);
     return {bytes,waited:recheck,fileStart,preview:variant && await variant.file};
   }
-  if (!compact || bytes.length < 128 * 1024 || (size && !needsResize(size))) {
+  if (!compact || bytes.length < feedMinimum || (size && !needsResize(size))) {
     return { bytes, waited, fileStart, preview: undefined };
   }
   if (prepared) entry.preview = prepared;
@@ -293,14 +332,26 @@ function reusePublicFile(db: Firestore, mediaId: string, postId: string,
   const now = Date.now();
   const prior = files.get(mediaId);
   if (prior && prior.expires > now && prior.postId === postId &&
-      prior.digest === row.sha256 && prior.size === row.bytes) return prior;
+      prior.digest === row.sha256 && prior.size === row.bytes) {
+    // LRU reorder never extends the hard expiry.
+    files.delete(mediaId);
+    files.set(mediaId, prior);
+    return prior;
+  }
 
-  const ttl = 60_000;
+  const ttl = 6 * 60_000;
   const file = read();
   const entry: PublicFile = { ready: false, postId, digest: row.sha256, size: row.bytes, expires: now + ttl, file };
   files.delete(mediaId);
   files.set(mediaId, entry);
-  if (files.size > 12) files.delete(files.keys().next().value!);
+  let size = 0;
+  for (const cached of files.values()) size += cached.size;
+  while (files.size > 128 || size > 12*maxBytes) {
+    const oldest = files.keys().next().value;
+    if (oldest===undefined) break;
+    size -= files.get(oldest)!.size;
+    files.delete(oldest);
+  }
   const forget = () => {
     if (files.get(mediaId) === entry) files.delete(mediaId);
   };

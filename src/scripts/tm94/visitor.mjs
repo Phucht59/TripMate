@@ -32,6 +32,15 @@ export async function run({p,record,shot,wait}){
   assert.equal(await p.locator('.tm-story-head h1').innerText(),'Bảo tàng Quảng Ninh');
   assert.match(await p.locator('.tm-pin-banner figcaption').innerText(),/Minh họa.*Văn hóa/);
   await shot(p,'museum');
+  const index=p.locator('.tm-place-index');
+  const openChapter=async id=>{
+    await index.locator('button[data-chapter="'+id+'"]').click();
+    await p.locator('#'+id).waitFor();
+    assert.equal(new URL(p.url()).searchParams.get('chapter'),id);
+    assert.deepEqual(await p.locator('.tm-place-sections>section').evaluateAll(rows=>rows.map(el=>el.id)),[id]);
+    assert.equal(await index.locator('button[aria-current]').getAttribute('data-chapter'),id);
+  };
+  assert.ok(await p.locator('.tm-place-stamp-slot button').evaluate(el=>el.getBoundingClientRect().bottom<innerHeight));
   await btn('Mục lục').click();await p.locator('dialog[open]').getByText('Trước khi đi',{exact:true}).first().click();
   await view('practical');
   const sources=practical.locator('.tm-visit-details>summary');
@@ -48,6 +57,8 @@ export async function run({p,record,shot,wait}){
   assert.match(await practical.locator('[data-fact=coordinates] a').getAttribute('href'),/openstreetmap|wikivoyage/);
   await p.locator('.tm-place-tasks [data-save-kind=place][aria-disabled=false]').click();
   await p.locator('.tm-place-tasks [data-save-kind=place][aria-pressed=true]').waitFor();
+  await p.goBack();await p.waitForURL('**'+path);
+  await p.locator('.tm-pin-banner').waitFor();
   await p.goBack();await cover.waitFor();await wait(850);
   const delta=Math.abs(await position()-y);
   assert.equal(await input.inputValue(),'ha long');assert.ok(delta<=5,'delta '+delta);
@@ -113,18 +124,22 @@ export async function run({p,record,shot,wait}){
     await p.waitForFunction(()=>document.querySelectorAll('.tm-angle-switch button[aria-pressed]')[1]?.getAttribute('aria-pressed')==='true');
     await hero.press('ArrowLeft');
     assert.equal(await angles.first().getAttribute('aria-pressed'),'true');
-    const tips=p.locator('.tm-experience-list article');
-    if(await p.locator('.tm-more-tips').count()){
-      assert.equal(await tips.count(),3);
-      const more=p.locator('.tm-more-tips');
-      await more.click();assert.ok(await tips.count()>3);
-      await wait(300);
-      assert.ok(await tips.nth(3).evaluate(el=>el.getBoundingClientRect().top>=0 && el.getBoundingClientRect().top<innerHeight/2));
-      await more.click();assert.equal(await tips.count(),3);
-      await wait(300);
-      assert.ok(await more.evaluate(el=>el.getBoundingClientRect().top>=0 && el.getBoundingClientRect().bottom<innerHeight-60));
-    }
-    await p.locator('button[data-chapter=postcard]').click();
+    await openChapter('experiences');
+    const tip=p.locator('.tm-experience-list article');
+    assert.equal(await tip.count(),1);
+    const first=await tip.getAttribute('id');
+    await p.locator('.tm-note-rail button').nth(1).click();
+    await p.waitForURL(/note=/);
+    assert.notEqual(await tip.getAttribute('id'),first);
+    assert.equal(await tip.getAttribute('id'),'note-'+new URL(p.url()).searchParams.get('note'));
+    await p.goBack();await p.waitForURL('**?chapter=experiences');
+    assert.equal(await tip.getAttribute('id'),first);
+    await openChapter('practical');
+    await openChapter('questions');
+    await openChapter('reviews');
+    await openChapter('guide');
+    await openChapter('stories');
+    await openChapter('postcard');
     const art=p.locator('#postcard canvas');
     const save=p.locator('.tm-print-postcard:enabled');
     await save.waitFor();

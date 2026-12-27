@@ -8,24 +8,48 @@ import { pageReader } from './page-reader.ts';
 import { checkMediaAudience, enabledAuthor, enabledAuthors, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { sendMessage, startChat } from './inbox.ts';
-import { retireMedia, mediaForPost, readObject, matchesAsset, storyPortrait } from './media.ts';
+import { retireMedia, mediaForPost, readStoryImage } from './media.ts';
 
 const params = z.object({ storyId: entityId });
 const ttl = 24 * 60 * 60 * 1000;
 
 // Feed expiry is independent of the private archive. Never revive an old
 // post for which the author did not choose retention.
-function readable(row:FirebaseFirestore.DocumentData | undefined, viewer:string) {
+export function readable(row:FirebaseFirestore.DocumentData | undefined, viewer:string) {
   return !!row && !row.withdrawn && (row.expiresAt>Date.now() ||
     (row.archive===true && (row.uid===viewer || (row.highlightOwner===row.uid && !!row.highlight))));
 }
 
+// Remember document paths only for a viewer who received this story. Never
+// remember a permission, caption, file or attachment digest between requests.
+type StoryPath = { owner:string; photo:string; until:number };
+const paths = new WeakMap<Firestore,Map<string,StoryPath>>();
+function rememberPaths(store: Firestore, viewer:string, id:string, row:FirebaseFirestore.DocumentData) {
+  if (typeof row.uid!=='string' || !entityId.safeParse(row.photoId).success) return;
+  const entries = paths.get(store) ?? new Map<string,StoryPath>();
+  const key = writeKey(viewer,id);
+  entries.delete(key);
+  entries.set(key,{owner:row.uid,photo:row.photoId,until:Date.now()+90_000});
+  if (entries.size>512) entries.delete(entries.keys().next().value!);
+  paths.set(store,entries);
+}
+
 async function readStory(store: Firestore, uid: string, id: string, withPhoto = false) {
-  const row = (await store.doc(`beta2Stories/${id}`).get()).data();
+  const reader = pageReader(store);
+  const hint = withPhoto ? paths.get(store)?.get(writeKey(uid,id)) : undefined;
+  const plan = hint && hint.until > Date.now() ? hint : undefined;
+  // Coalesce the story, author, both block directions and slot into one
+  // Firestore batch. Read through the returned row again below so even a
+  // changed association resolves to current documents in this request.
+  const [parent] = await Promise.all([
+    reader.get(store.doc('beta2Stories/'+id)),
+    plan && enabledAuthor(store,plan.owner,uid,reader),
+    plan && reader.get(store.doc('beta2Media/'+plan.photo)),
+  ]);
+  const row = parent.data();
   if (!row || !readable(row,uid)) return null;
   // Only batch metadata. Do not read storage before the block and
   // attachment checks, or carry these decisions across a download.
-  const reader = pageReader(store);
   const [person, slot] = await Promise.all([
     enabledAuthor(store, row.uid, uid, reader),
     withPhoto ? reader.get(store.doc('beta2Media/' + row.photoId)) : undefined,
@@ -60,6 +84,7 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
       const row=doc.data();
       if(row.uid!==owner || !readable(row,viewer) || (view==='live' && !(row.expiresAt>serverNow)) ||
         (view==='highlights' && (!row.highlight || row.highlightOwner!==owner)))return [];
+      rememberPaths(store,viewer,doc.id,row);
       return [profileMoment.parse({...row,id:doc.id,author,highlight:row.highlight??null})];
     });
     const expired=view==='live' && page.rows.at(-1)?.get('expiresAt')<=serverNow;
@@ -128,6 +153,7 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
       const row = doc.data();
       const author = authors[index];
       if (!author || !row || row.uid !== owners[index] || row.withdrawn || !(row.expiresAt > Date.now())) return [];
+      rememberPaths(store,uid,doc.id,row);
       return [story.parse({ ...row, id: doc.id, author })];
     });
     const last = page.rows.at(-1)?.data();
@@ -185,10 +211,9 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
     if (!result) throw new ApiError(404, 'unavailable');
     const file = result.file;
     if (!file || file.uid !== result.owner || file.storyId !== storyId || file.retiring || file.removedAt) throw new ApiError(404, 'unavailable');
-    const bytes = await readObject(result.photo);
-    if (!matchesAsset(bytes, { bytes: file.bytes, sha256: file.sha256 })) throw new ApiError(422, 'media-format');
     // Include encoding time in the window covered by the final permission check.
-    const portrait = c.req.header('accept') === storyPortraitRepresentation ? await storyPortrait(bytes) : undefined;
+    const {bytes,portrait} = await readStoryImage(store,result.photo,{bytes:file.bytes,sha256:file.sha256},
+      c.req.header('accept') === storyPortraitRepresentation);
     const fresh = pageReader(store);
     const [parent, slot] = await Promise.all([
       fresh.get(store.doc('beta2Stories/' + storyId)),

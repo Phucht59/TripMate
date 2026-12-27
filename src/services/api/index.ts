@@ -253,8 +253,8 @@ export function createAuthority({
     }
   });
   const limit=(maxSize:number)=>bodyLimit({maxSize,onError:c=>problem(c,413,'body-too-large')});
-  const standardLimit=limit(24*1024),artworkLimit=limit(500*1024);
-  app.use('*',(c,next)=>c.req.method==='POST' && /^\/v1\/postcards\/(?:visit|post)\/[A-Za-z0-9_-]{1,128}$/.test(c.req.path)
+  const standardLimit=limit(24*1024),artworkLimit=limit(940*1024);
+  app.use('*',(c,next)=>c.req.method==='POST' && /^\/v1\/postcards\/(?:visit|post|stamp)\/[A-Za-z0-9_-]{1,128}$/.test(c.req.path)
     ? artworkLimit(c,next):standardLimit(c,next));
   app.notFound(c => problem(c, 404, 'route-not-found'));
   app.onError((error, c) => {
@@ -362,7 +362,7 @@ export function createAuthority({
   registerGroupAlbum(scope);
   registerRecap(scope);
   registerFootprints(scope);
-  registerPostcards(scope);
+  registerPostcards(scope,storiesEnabled);
   registerRecommendations(scope);
   registerPlaceOffers(scope);
   registerInvites(scope);

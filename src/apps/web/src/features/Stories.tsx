@@ -38,6 +38,9 @@ async function readStories(path:string, options?:Parameters<typeof api>[1]):Prom
 const firstStories = (path:string,signal:AbortSignal) => readStories(path,{signal});
 
 type Capabilities = z.infer<typeof capabilities>;
+// Public switches need neither an ID token nor a cross-origin auth preflight.
+const readCapabilities = (path:string, signal:AbortSignal) =>
+  api<Capabilities>(path,{signal,auth:'never'});
 
 type Draft = { text: string; replyId: string; messageId: string };
 export function StoryView({ item, manage, index, count, mine, move, draft, update, denied, deleted, paused, pause }: {
@@ -251,7 +254,7 @@ function StoryChip({ item, count, open, denied }: {
 function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }: Recovery) {
   const t = useTranslate();
   const session = useSession();
-  const capability = useResource<Capabilities>(session.verified ? '/v1/capabilities' : null);
+  const capability = useResource<Capabilities>(session.verified ? '/v1/capabilities' : null, readCapabilities);
   const [open, setOpen] = useState<Story | null>(null);
   const [pendingCleanup, setPendingCleanup] = useState<string>();
   // A deliberate pause belongs to this viewing session, not to one slide.
@@ -261,7 +264,11 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
   // and reply draft while dropping every portrait behind it. Re-read the
   // list before showing any chip, including when the viewer expires.
   const [resumeDepth, setResumeDepth] = useState(0);
-  const stories = usePaged<Story>(!profileEntry && capability.data?.stories && (open || strip !== 'hidden') ? '/v1/stories' : null,
+  // Start this visit's signed read while the public switches are in flight.
+  // The server also gates the list. Off, failure or logout drops the entire
+  // request and no portrait, caption or profile is shown before confirmation.
+  const listEnabled = session.verified && !profileEntry && (capability.loading || capability.data?.stories);
+  const stories = usePaged<Story>(listEnabled && (open || strip !== 'hidden') ? '/v1/stories' : null,
     false, resumeDepth, firstStories, undefined, undefined, readStories);
   if (strip === 'viewer' && !open) {
     setStrip('visible');
@@ -357,7 +364,7 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
   // Keep each author's stories together even when other people posted in
   // between. The API returns recent first; play a person's set oldest first.
   const authors=new Map<string,Story[]>();
-  for(const item of stories.items){
+  for(const item of capability.data?.stories ? stories.items : []){
     if(item.deadline<=now || unavailable.has(item.id))continue;
     const queue=authors.get(item.author.handle);
     if(queue)queue.push(item);
@@ -513,7 +520,7 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
         }} />)}
       {!press && strip === 'visible' && <More cursor={stories.cursor} pending={stories.more.pending} onMore={() => void stories.more.run(undefined)} />}
     </div>
-    {!press && !combined && <Message error={stories.error} retry={stories.refresh} />}
+    {capability.data?.stories && !press && !combined && <Message error={stories.error} retry={stories.refresh} />}
     {open && unavailable.has(open.id) && <Modal title={t("Khoảnh khắc")} close={() => setOpen(null)}>
       <p role="status">{pendingCleanup === open.id
         ? t("Tin không còn hiển thị. Chưa xác nhận xóa tệp ảnh.")

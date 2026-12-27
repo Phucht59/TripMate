@@ -84,8 +84,8 @@ export async function checkFeedPhoto({api,db,writer,uid,viewer}){
     assert.match(a.headers.get('cache-control'),/no-store/);
     assert.deepEqual(Buffer.from(await b.arrayBuffer()),small);
     const info=await sharp(small).metadata();
-    assert.equal(info.width,960);
-    assert.equal(info.height,720);
+    assert.equal(info.width,840);
+    assert.equal(info.height,630);
     assert(!info.exif&&!info.xmp&&!info.icc);
     assert(small.length<=.75*source.length);
     const cold=reads;
@@ -350,7 +350,7 @@ export async function checkFeedPhoto({api,db,writer,uid,viewer}){
           const oldDesktop=priorDesktop||before||baseline||shader||variants&&process.env.TRIPMATE_RELEASE?.startsWith('c454f2f');
           const smallLaptop=scale&&!priorScale&&['scaled','edgeScaled','laptopScaled'].includes(mode);
           const largeDesktop=mode==='retina'||mode==='ultra'||mode.toLowerCase().endsWith('scaled')&&!smallLaptop;
-          const requestsPreview=!priorTablet&&!priorScroll&&!(width>=1024&&(oldDesktop||largeDesktop));
+          const requestsPreview=!priorTablet&&!priorScroll&&!(width>=1024&&(oldDesktop||priorScale&&largeDesktop));
           const compact=requestsPreview&&mode!=='legacy';
           assert.equal(files.length,1);
           assert.equal(files[0].accept===feedPhotoRepresentation,requestsPreview);
@@ -381,7 +381,7 @@ export async function checkFeedPhoto({api,db,writer,uid,viewer}){
             continue;
           }
           assert.equal(files[0].size,compact?small.length:source.length);
-          assert.equal(await thumb.evaluate(el=>el.naturalWidth),compact?960:1350);
+          assert.equal(await thumb.evaluate(el=>el.naturalWidth),compact?840:1350);
           if(phases){
             await page.waitForFunction(()=>window.photoMarks.frame>0);
             const marks=await page.evaluate(()=>{
@@ -422,7 +422,7 @@ export async function checkFeedPhoto({api,db,writer,uid,viewer}){
             });
             console.log(desktop?'DESKTOP':'TABLET',engine.name(),mode,width,files[0].size,...metrics);
             assert.equal(metrics[3],0);
-            if(desktop&&compact)assert(metrics[1]*(await page.evaluate(()=>devicePixelRatio))<=960);
+            if(desktop&&compact)assert(metrics[1]<=840);
             if(scale&&engine===chromium&&mode==='scaled')await thumb.screenshot({path:'.local/launch/v4-scaled-cover-'+(priorScale?'before':'after')+'.png'});
             if(desktop&&engine===chromium&&mode==='regular')await thumb.screenshot({path:'.local/launch/v4-desktop-cover-'+(priorDesktop?'before':'after')+'.png'});
             if(engine===chromium&&mode==='compact')await thumb.screenshot({path:'.local/launch/v4-tablet-cover-'+(priorTablet?'before':'after')+'.png'});
@@ -494,17 +494,19 @@ export async function checkFeedPhoto({api,db,writer,uid,viewer}){
             await page.waitForTimeout(450);
             assert.equal(files.at(-1).status,503);
             assert.equal(await slide.getAttribute('src'),tile);
-            assert.equal(await slide.evaluate(el=>el.naturalWidth),960);
+            assert.equal(await slide.evaluate(el=>el.naturalWidth),840);
           }else{
-            if(dense&&!priorTablet)await page.waitForFunction(()=>document.querySelector('.tm-detail-photo img')?.naturalWidth===1350);
+            const upgrade=compact&&!priorTablet&&await slide.evaluate(el=>
+              Math.min(el.clientWidth/840,el.clientHeight/630)*devicePixelRatio>1);
+            if(upgrade)await page.waitForFunction(()=>document.querySelector('.tm-detail-photo img')?.naturalWidth===1350);
             await page.waitForTimeout(300);
-            assert.equal(files.length,dense&&!priorTablet?2:1);
+            assert.equal(files.length,upgrade?2:1);
             await page.goBack();
             assert.equal(await thumb.getAttribute('src'),tile);
             await thumb.click();
             await slide.waitFor();
-            if(dense&&!priorTablet)await page.waitForFunction(()=>document.querySelector('.tm-detail-photo img')?.naturalWidth===1350);
-            assert.equal(files.length,dense&&!priorTablet?2:1);
+            if(upgrade)await page.waitForFunction(()=>document.querySelector('.tm-detail-photo img')?.naturalWidth===1350);
+            assert.equal(files.length,upgrade?2:1);
           }
           if(catalog){
             assert.equal(catalogReads,process.argv.includes('--prior-catalog')||mode==='desktop'?1:0);

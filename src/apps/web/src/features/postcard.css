@@ -25,3 +25,6 @@
 .tm-postcard-edit .tm-design-print{width:100%;gap:8px;color:var(--tm-ink-primary);border:1px solid var(--tm-edge);border-radius:12px;font-weight:620}
 .tm-main .tm-reading-body #postcard[tabindex="-1"]:focus-visible{outline:none}
 .tm-main .tm-reading-body #postcard:focus-visible .tm-place-postcard>h2{box-shadow:-4px 0 var(--tm-bg-canvas),-7px 0 var(--tm-accent-ink)}
+.tm-postcard-edit>.tm-postmark-cta{width:100%;border-radius:14px;background:var(--tm-ink-primary);color:var(--tm-bg-canvas)}
+.tm-postcard-edit .tm-print-postcard{padding-inline:8px;color:var(--tm-ink-primary);background:none;font-size:14px}
+.tm-postmark-collection{font-size:14px;color:var(--tm-teal);text-align:center;font-weight:600}

@@ -946,14 +946,13 @@ export function ProfilePage() {
         {openingPending && <Message loading />}
         {tab === 'Bài viết' && !openingPending && !guideSection && <>
           <Message error={posts.error} loading={posts.loading || pages.searching} retry={posts.refresh} />
-          {format==='visits' && !pages.denied && (!hidden || ownVisits) && !posts.error && places.data && (isSelf||arranged.length>0) &&
+          {format==='visits' && (!hidden || ownVisits) && places.data && (isSelf||(!posts.error&&!pages.denied&&arranged.length>0)) &&
             <WhileLoading fallback={<Message loading/>}>
               <PostcardShelf key={current.handle} owner={isSelf} preview={publicOnly} privateMap={isSelf && !!self.data?.profileMap} posts={arranged} places={places.data.items}/>
             </WhileLoading>}
+          {format==='visits' && !places.data && <Message error={places.error} loading={places.loading} retry={places.refresh}/>}
           {firstVisit && posts.data && !posts.error && !posts.loading && !pages.denied && !posts.cursor && !arranged.length && <div className="tm-profile-start tm-first-visit">
-            <h3>{t('Chia sẻ nơi bạn từng ghé')}</h3>
-            <p className="tm-muted">{t('Chọn một địa điểm trong danh mục khi viết bài, rồi bật chia sẻ đã ghé. Bản đồ riêng vẫn chỉ mình bạn xem được.')}</p>
-            <Link className="tm-button tm-primary" to="/community?create=post&pick=place">{t('Viết bài check-in')}</Link>
+            <Link className="tm-text-button" to="/community?create=post&pick=place">{t('Viết bài check-in')}</Link>
             <button type="button" className="tm-text-button" onClick={()=>setSelected('Bản đồ dấu chân')}>{t('Bản đồ riêng')}</button>
           </div>}
           {!firstVisit && posts.data && !posts.cursor && !stories.length && !requested && (isSelf

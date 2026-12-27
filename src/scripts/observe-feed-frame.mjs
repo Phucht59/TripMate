@@ -5,7 +5,7 @@ export function observeFeedFrame(mode){
   const read=Response.prototype.blob,create=URL.createObjectURL;
   Response.prototype.blob=async function(){
     const blob=await read.call(this);
-    blobs.set(blob,{source:this.url,small:blob.size<128*1024});
+    blobs.set(blob,{source:this.url,small:blob.size<40*1024});
     return blob;
   };
   URL.createObjectURL=function(blob){
@@ -33,7 +33,7 @@ export function observeFeedFrame(mode){
   function identify(img){
     const file=urls.get(img.src);
     if(!file)return {};
-    const fit=img.naturalWidth<=960&&img.naturalHeight<=1280;
+    const fit=img.naturalWidth<=840&&img.naturalHeight<=1200;
     return {source:file.source,category:file.small?'below-byte-threshold':fit?'fits-dimensions':'large-original'};
   }
   requestAnimationFrame(function measure(){

@@ -1,26 +1,39 @@
-import type {CardDesign,CardLayer} from '@tripmate/api-contract/journey';
+import type {CardDesign,CardLayer,CardMemory} from '@tripmate/api-contract/journey';
 import {landscape,inks,type CardPlace} from './postcardArt';
 
 export const tones=['#e38559','#287d82','#855786','#ad5880','#679775'];
 export const marks=['post','date','pin','plane','heart','star'] as const;
+import {drawInk,drawPicture,memoryKey,pressPaper,strokeBox} from './postcardPress';
 type Context=CanvasRenderingContext2D;
 type Point={x:number;y:number};
 export const clamp=(v:number,min:number,max:number)=>Math.min(max,Math.max(min,v));
 export const degrees=(v:number)=>((v%360+540)%360)-180;
 export const dateOf=(place:CardPlace)=>place.day?.split('-').reverse().join(' · ')??place.destination;
-export function initialCard(place:CardPlace,choice?:number,message?:string):CardDesign{
+export function initialCard(place:CardPlace,choice?:number,message?:string,en=false):CardDesign{
   const tone=choice??([...place.placeId].reduce((s,ch)=>s*13%997+ch.charCodeAt(0),0)%5);
-  return {version:1,layout:place.photo && !place.photo.startsWith('/assets/pins/') && /Bảo tàng|Khu di tích|Chùa|Nhà thờ|Cầu |Cổng |Cung |Chợ |Tháp |Quảng trường|Nhà hát|Bưu điện|Lăng |Ga |Nhà ga/i.test(place.name)?'bleed':'print',variation:0,tone,layers:[
-    {kind:'text',x:.32,y:.85,rotation:0,scale:1.06,font:'book',text:place.name.slice(0,140),color:'#172839',label:false},
-    {kind:'text',x:.32,y:.934,rotation:0,scale:.64,font:'pen',text:message?.trim()||dateOf(place),color:'#172839',label:false},
-    {kind:'stamp',mark:'post',x:.88,y:.88,rotation:-12,scale:.74},
+  const area=place.destination||place.name;
+  const title=(en?'A day in ':'Một ngày ở ')+area;
+  const note=[place.name===area?'':place.name,place.day?dateOf(place):'Việt Nam'].filter(Boolean).join('   ·   ');
+  return {version:1,layout:'travel',variation:0,tone,layers:[
+    {kind:'text',x:.346,y:.829,rotation:0,scale:1.17,font:'book',align:'left',text:title.slice(0,140),color:inks[tone][6],label:false},
+    {kind:'text',x:.346,y:.925,rotation:0,scale:.73,font:'type',align:'left',text:message?.trim()||note.slice(0,140),color:inks[tone][5],label:false},
+    {kind:'stamp',mark:place.day?'date':'post',x:.885,y:.872,rotation:-12,scale:.8},
+  ]};
+}
+export function innerCard(place:CardPlace,tone:number):CardDesign{
+  return {version:1,layout:'letter',tone,variation:0,layers:[
+    {kind:'text',text:place.destination+(place.day?'  ·  '+dateOf(place):''),font:'type',x:.29,y:.14,
+      scale:.72,rotation:-3,label:false,color:inks[tone][5],align:'left'},
+    {kind:'stamp',mark:'plane',x:.865,y:.79,rotation:39,scale:.54}
   ]};
 }
 export function layerSize(layer:CardLayer){
-  const len=layer.kind==='text' ? Math.max(1,...layer.text.split('\n').map(line=>[...line].length)):0;
-  const w=layer.kind==='photo'?510:layer.kind==='stamp'?276:clamp(46*len+54,146,850);
-  const h=layer.kind==='photo'?438:layer.kind==='stamp'?276:layer.text.split('\n').length*86+26;
-  return {w,h};
+  if(layer.kind==='drawing')return strokeBox(layer.lines);
+  if(layer.kind==='stamp')return {w:276,h:276};
+  if(layer.kind==='photo'||layer.kind==='memory')return {w:510,h:layer.kind==='photo'?438:540};
+  const len=Math.max(1,...layer.text.split('\n').map(line=>[...line].length));
+  const w=layer.align && layer.align!=='center'?850:clamp(46*len+54,146,850);
+  return {w,h:layer.text.split('\n').length*86+26};
 }
 export function containsLayer(layer:CardLayer,point:Point){
   const {w,h}=layerSize(layer),angle=layer.rotation*Math.PI/180;
@@ -32,6 +45,10 @@ export function drawGround(place:CardPlace,layout:CardDesign['layout'],tone:numb
   const base=document.createElement('canvas');base.width=1500;base.height=1000;
   const c=base.getContext('2d')!;
   const palette=inks[tone];
+  if(layout==='travel'||layout==='letter'||layout==='plain'){
+    pressPaper(c,place,layout,palette,tone,variation);
+    return base;
+  }
   landscape(c,place,tone,variation,false);
   if(layout==='bleed'){
     // Print the local catalogue photograph in the selected ink palette.
@@ -84,7 +101,7 @@ function drawSticker(c:Context,mark:typeof marks[number],place:CardPlace,palette
     c.strokeStyle='#fff7e7';c.lineJoin='round';c.lineWidth=24;c.stroke(path);c.fill(path,'evenodd');
   }
 }
-export function paintCard(c:Context,base:HTMLCanvasElement,place:CardPlace,art:CardDesign,images:Map<string,HTMLImageElement>){
+export function paintCard(c:Context,base:HTMLCanvasElement,place:CardPlace,art:CardDesign,images:Map<string,HTMLImageElement>,memories?:CardMemory[]){
   c.save();c.scale(c.canvas.width/1500,c.canvas.height/1000);
   c.drawImage(base,0,0);
   for(const layer of art.layers){
@@ -92,22 +109,16 @@ export function paintCard(c:Context,base:HTMLCanvasElement,place:CardPlace,art:C
     c.save();c.translate(layer.x*1500,layer.y*1000);c.rotate(layer.rotation*Math.PI/180);c.scale(layer.scale,layer.scale);
     if(layer.kind==='text'){
       if(layer.label){c.fillStyle=layer.color.toLowerCase()==='#ffffff'?'#192424e6':'#fff9eae8';c.beginPath();c.roundRect(-w/2,-h/2,w,h,19);c.fill()}
-      c.textAlign='center';c.textBaseline='middle';c.fillStyle=layer.color;
-      c.font=layer.font==='pen'?'italic 70px Georgia, serif':layer.font==='bold'?'800 68px system-ui':'bold 80px Newsreader, Georgia, serif';
+      c.textAlign=layer.align??'center';c.textBaseline='middle';c.fillStyle=layer.color;
+      c.font={pen:'italic 70px Georgia, serif',bold:'800 68px system-ui',book:'bold 80px Newsreader, Georgia, serif',
+        type:'bold 52px monospace',poster:'900 79px system-ui'}[layer.font];
       const lines=layer.text.split('\n');
-      lines.forEach((line,n)=>c.fillText(line,0,(n-(lines.length-1)/2)*86+4,w-34));
-    }else if(layer.kind==='photo'){
-      const img=images.get(layer.image);
-      if(img){
-        c.shadowColor='#1b172745';c.shadowBlur=22;c.shadowOffsetY=13;c.fillStyle='#fffbef';
-        c.fillRect(-w/2,-h/2,w,h);c.shadowColor='transparent';
-        const inset=layer.frame==='instant'?18:0,dx=w-2*inset,dy=h-inset*4;
-        const ratio=Math.max(dx/img.naturalWidth,dy/img.naturalHeight);
-        c.drawImage(img,(img.naturalWidth-dx/ratio)/2,(img.naturalHeight-dy/ratio)/2,dx/ratio,dy/ratio,-w/2+inset,-h/2+inset,dx,dy);
-        if(layer.frame==='tape'){
-          c.rotate(-.07);c.fillStyle='#e6c689c4';c.fillRect(-99,-h/2-21,196,56);
-        }
-      }
+      const x=layer.align==='left'?17-w/2:layer.align==='right'?w/2-17:0;
+      lines.forEach((line,n)=>c.fillText(layer.font==='poster'?line.toLocaleUpperCase('vi'):line,x,(n-(lines.length-1)/2)*86+4,w-34));
+    }else if(layer.kind==='drawing')drawInk(c,layer);
+    else if(layer.kind==='photo'||layer.kind==='memory'){
+      const memory=layer.kind==='memory'?memories?.find(m=>memoryKey(m)===memoryKey(layer)):undefined;
+      drawPicture(c,layer,w,h,images.get(layer.kind==='photo'?layer.image:memory?.image??''),memory);
     }else drawSticker(c,layer.mark,place,inks[art.tone]);
     c.restore();
   }
