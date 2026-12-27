@@ -70,16 +70,17 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   .tm-shell > #tm-create-actions {
-    transition: opacity 145ms ease-out, transform 210ms cubic-bezier(.2,.85,.25,1);
+    transition:opacity .14s ease-out,transform .26s cubic-bezier(.22,.8,.2,1),border-radius .26s ease;
   }
   .tm-shell > #tm-create-actions[inert] {
     opacity: 0;
-    transform: scale(.94);
+    transform:translateY(var(--origin-shift,0px)) scale(.48);
+    border-radius:44px;
     transition-duration: 135ms;
     transition-timing-function: ease-in;
   }
   @starting-style {
-    .tm-shell > #tm-create-actions { opacity: 0; transform: scale(.9); }
+    .tm-shell > #tm-create-actions { opacity:0;transform:translateY(var(--origin-shift,0px)) scale(.42);border-radius:54px; }
   }
 }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {

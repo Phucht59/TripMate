@@ -1,0 +1,727 @@
+{
+  "before": "74f58de800dd907c88e0136ae31f567d88de961b",
+  "suites": [
+    {
+      "name": "morph",
+      "engine": "159.0.4402.78",
+      "date": "2026-12-27T05:37:33.752Z",
+      "passed": true
+    },
+    {
+      "name": "shell",
+      "engine": "159.0.4402.78",
+      "date": "2026-12-27T05:35:38.238Z",
+      "passed": true
+    },
+    {
+      "name": "keyboard",
+      "engine": "159.0.4402.78",
+      "date": "2026-12-27T05:27:46.517Z",
+      "passed": true
+    },
+    {
+      "name": "visitor",
+      "engine": "159.0.4402.78",
+      "date": "2026-12-27T05:36:52.611Z",
+      "passed": true
+    },
+    {
+      "name": "usability",
+      "engine": "159.0.4402.78",
+      "date": "2026-12-27T05:31:31.823Z",
+      "passed": true
+    }
+  ],
+  "webTests": 228,
+  "units": [
+    "milliseconds",
+    "widthPx",
+    "heightPx"
+  ],
+  "motion": [
+    {
+      "direction": "expand",
+      "initial": [
+        256,
+        214
+      ],
+      "end": [
+        390,
+        844
+      ],
+      "samples": 9
+    },
+    {
+      "direction": "collapse",
+      "initial": [
+        390,
+        844
+      ],
+      "end": [
+        54.5938,
+        54.5938
+      ],
+      "samples": 13
+    }
+  ],
+  "cases": [
+    {
+      "direction": "expand",
+      "frames": [
+        [
+          134,
+          256,
+          214
+        ],
+        [
+          138,
+          256,
+          214
+        ],
+        [
+          141,
+          264.797,
+          255.391
+        ],
+        [
+          273,
+          372.688,
+          762.672
+        ],
+        [
+          281,
+          374.406,
+          770.703
+        ],
+        [
+          384,
+          386.641,
+          828.266
+        ],
+        [
+          423,
+          388.547,
+          837.172
+        ],
+        [
+          430,
+          388.75,
+          838.188
+        ],
+        [
+          683,
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "direction": "collapse",
+      "frames": [
+        [
+          63,
+          390,
+          844
+        ],
+        [
+          69,
+          363.625,
+          781.922
+        ],
+        [
+          90,
+          335.859,
+          716.578
+        ],
+        [
+          211,
+          82.0469,
+          119.203
+        ],
+        [
+          312,
+          57.9688,
+          62.5625
+        ],
+        [
+          317,
+          56.8125,
+          59.8281
+        ],
+        [
+          352,
+          55.0781,
+          55.7344
+        ],
+        [
+          355,
+          54.9062,
+          55.3281
+        ],
+        [
+          361,
+          54.7656,
+          55
+        ],
+        [
+          368,
+          54.6719,
+          54.7656
+        ],
+        [
+          375,
+          54.6094,
+          54.6406
+        ],
+        [
+          381,
+          54.5938,
+          54.5938
+        ],
+        [
+          389,
+          54.5938,
+          54.5938
+        ]
+      ]
+    },
+    {
+      "touch": true,
+      "foldTapAndDrag": true
+    },
+    {
+      "album": true,
+      "practical": 63.921875
+    },
+    {
+      "engine": "edge",
+      "id": "hoi-an",
+      "width": 390,
+      "colorScheme": "dark",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "id": "hoi-an",
+      "width": 390,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "id": "hoi-an",
+      "width": 320,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "id": "hoi-an",
+      "width": 768,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "id": "hoi-an",
+      "width": 1440,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "id": "ha-long",
+      "width": 390,
+      "colorScheme": "dark",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "id": "ha-long",
+      "width": 390,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "id": "ha-long",
+      "width": 320,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "id": "ha-long",
+      "width": 768,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "id": "ha-long",
+      "width": 1440,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "id": "vn-bao-tang-quang-ninh",
+      "width": 390,
+      "colorScheme": "dark",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "id": "vn-bao-tang-quang-ninh",
+      "width": 390,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "id": "vn-bao-tang-quang-ninh",
+      "width": 320,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "id": "vn-bao-tang-quang-ninh",
+      "width": 768,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "id": "vn-bao-tang-quang-ninh",
+      "width": 1440,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "edge",
+      "action": 0,
+      "modes": [
+        "post"
+      ],
+      "reduced": false,
+      "completed": true
+    },
+    {
+      "engine": "edge",
+      "action": 1,
+      "modes": [],
+      "reduced": true,
+      "completed": true
+    },
+    {
+      "engine": "edge",
+      "action": 2,
+      "modes": [
+        "open"
+      ],
+      "reduced": false,
+      "completed": true
+    },
+    {
+      "engine": "edge",
+      "action": 3,
+      "modes": [
+        "open"
+      ],
+      "reduced": false,
+      "completed": true
+    },
+    {
+      "engine": "webkit",
+      "action": 0,
+      "modes": [
+        "post"
+      ],
+      "reduced": false,
+      "completed": true
+    },
+    {
+      "engine": "webkit",
+      "action": 1,
+      "modes": [],
+      "reduced": true,
+      "completed": true
+    },
+    {
+      "engine": "webkit",
+      "action": 2,
+      "modes": [
+        "surface"
+      ],
+      "reduced": false,
+      "completed": true
+    },
+    {
+      "engine": "webkit",
+      "action": 3,
+      "modes": [
+        "surface"
+      ],
+      "reduced": false,
+      "completed": true
+    },
+    {
+      "engine": "webkit",
+      "id": "ha-long",
+      "width": 390,
+      "colorScheme": "dark",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "webkit",
+      "id": "ha-long",
+      "width": 390,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "webkit",
+      "id": "ha-long",
+      "width": 320,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "webkit",
+      "id": "ha-long",
+      "width": 768,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "webkit",
+      "id": "ha-long",
+      "width": 1440,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "firefox",
+      "action": 0,
+      "modes": [
+        "post"
+      ],
+      "reduced": false,
+      "completed": true
+    },
+    {
+      "engine": "firefox",
+      "action": 1,
+      "modes": [],
+      "reduced": true,
+      "completed": true
+    },
+    {
+      "engine": "firefox",
+      "action": 2,
+      "modes": [
+        "surface"
+      ],
+      "reduced": false,
+      "completed": true
+    },
+    {
+      "engine": "firefox",
+      "action": 3,
+      "modes": [
+        "surface"
+      ],
+      "reduced": false,
+      "completed": true
+    },
+    {
+      "engine": "firefox",
+      "id": "ha-long",
+      "width": 390,
+      "colorScheme": "dark",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "firefox",
+      "id": "ha-long",
+      "width": 390,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "firefox",
+      "id": "ha-long",
+      "width": 320,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "firefox",
+      "id": "ha-long",
+      "width": 768,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "engine": "firefox",
+      "id": "ha-long",
+      "width": 1440,
+      "colorScheme": "light",
+      "overflow": 0,
+      "aligned": true,
+      "broken": 0
+    },
+    {
+      "errors": []
+    }
+  ],
+  "further": {
+    "shell": [
+      {
+        "id": "TM-003",
+        "url": "/community",
+        "mouse": true,
+        "enter": true,
+        "touch": true,
+        "outsideRestored": true,
+        "links": 4
+      },
+      {
+        "id": "TM-003",
+        "url": "/explore",
+        "mouse": true,
+        "enter": true,
+        "touch": true,
+        "outsideRestored": true,
+        "links": 4
+      },
+      {
+        "id": "TM-003",
+        "url": "/trips",
+        "mouse": true,
+        "enter": true,
+        "touch": true,
+        "outsideRestored": true,
+        "links": 4
+      },
+      {
+        "id": "TM-003",
+        "url": "/today",
+        "mouse": true,
+        "enter": true,
+        "touch": true,
+        "outsideRestored": true,
+        "links": 4
+      },
+      {
+        "id": "TM-003",
+        "url": "/saved",
+        "mouse": true,
+        "enter": true,
+        "touch": true,
+        "outsideRestored": true,
+        "links": 4
+      },
+      {
+        "id": "TM-003",
+        "selected": "/community?create=post"
+      },
+      {
+        "id": "TM-003",
+        "selected": "/community?create=post&pick=place"
+      },
+      {
+        "id": "TM-003",
+        "selected": "/trips/new"
+      },
+      {
+        "id": "TM-003",
+        "selected": "/guides/new"
+      },
+      {
+        "id": "TM-007",
+        "width": 844,
+        "height": 390,
+        "scale": 1,
+        "insets": [
+          534,
+          55,
+          101,
+          75
+        ]
+      },
+      {
+        "id": "TM-007",
+        "width": 390,
+        "height": 286,
+        "scale": 1,
+        "insets": [
+          107,
+          27,
+          28,
+          68
+        ]
+      },
+      {
+        "id": "TM-007",
+        "width": 390,
+        "height": 844,
+        "scale": 2,
+        "insets": [
+          12,
+          12,
+          189,
+          10
+        ]
+      },
+      {
+        "id": "TM-007",
+        "width": 390,
+        "height": 844,
+        "scale": 1,
+        "insets": [
+          107,
+          27,
+          556,
+          74
+        ]
+      }
+    ],
+    "keyboard": [
+      {
+        "id": "TM-004",
+        "width": 1440,
+        "steps": [
+          16,
+          7,
+          7,
+          1,
+          2
+        ],
+        "announcements": 1,
+        "dialog": [
+          "Thêm vào chuyến đi"
+        ],
+        "focusRestored": true
+      },
+      {
+        "id": "TM-004",
+        "width": 390,
+        "steps": [
+          10,
+          7,
+          8,
+          1,
+          2
+        ],
+        "announcements": 1,
+        "dialog": [
+          "Thêm vào chuyến đi"
+        ],
+        "focusRestored": true
+      }
+    ],
+    "visitor": [
+      {
+        "id": "TM-040",
+        "source": true,
+        "illustration": true,
+        "contents": true,
+        "saved": true,
+        "query": true,
+        "delta": 0
+      },
+      {
+        "id": "TM-041",
+        "realCatalog": "missing, missing, undated",
+        "simulatedDetailResponses": [
+          {
+            "name": "mixed",
+            "states": {
+              "hours": "checked",
+              "admission": "stale",
+              "coordinates": "checked"
+            },
+            "allowed": true
+          },
+          {
+            "name": "expired",
+            "states": {
+              "hours": "stale",
+              "admission": "checked",
+              "coordinates": "stale"
+            },
+            "allowed": false
+          },
+          {
+            "name": "disputed",
+            "states": {
+              "hours": "checked",
+              "admission": "checked",
+              "coordinates": "disputed"
+            },
+            "allowed": false
+          },
+          {
+            "name": "no-point",
+            "states": {
+              "hours": "checked",
+              "admission": "checked",
+              "coordinates": "missing"
+            },
+            "allowed": false
+          }
+        ]
+      }
+    ]
+  }
+}

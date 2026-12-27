@@ -1,3 +1,4 @@
+import {returnFromCreate} from '@/components/tripmate/composeMotion';
 import '../journey-polish.css';
 import { RegionTransfer, transferFor } from './RegionTransfer';
 import { transferIssue, type Transfer } from '@tripmate/api-contract/journey';
@@ -513,7 +514,7 @@ function TripForm({ source }: { source?: RouteSource }) {
           <DateClash result={dates} />
   </>;
   return <section className="tm-screen" data-from-post={!!source}>
-    <header className="tm-page-header tm-writing-header">{weekend ? <button type="button" className="tm-icon-button" aria-label={t("Quay lại gợi ý")} onClick={()=>navigate(-1)}><ArrowLeft size={20}/></button> : origin
+    <header className="tm-page-header tm-writing-header">{state?.quickCreate && window.history.state?.idx>0 ? <button type="button" className="tm-icon-button" aria-label={t("Quay lại")} onClick={()=>returnFromCreate(()=>navigate(-1))}><ArrowLeft size={20}/></button> : weekend ? <button type="button" className="tm-icon-button" aria-label={t("Quay lại gợi ý")} onClick={()=>navigate(-1)}><ArrowLeft size={20}/></button> : origin
       ? <button type="button" className="tm-icon-button" aria-label={origin.label} title={origin.label} onClick={() => navigate(-1)}><ArrowLeft size={20}/></button>
       : mode==='saved' && state?.savedOrigin && window.history.state?.idx>0
       ? <button type="button" className="tm-icon-button" aria-label={t("Đã lưu")} onClick={() => navigate(-1)}><ArrowLeft size={20}/></button>

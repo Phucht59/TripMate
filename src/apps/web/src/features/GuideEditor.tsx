@@ -1,3 +1,4 @@
+import {returnFromCreate} from '@/components/tripmate/composeMotion';
 import {discoveryEnabled} from './Distribution';
 import { assessGuide } from '@tripmate/api-contract/social';
 import {announceGuideWithdrawal} from '@/lib/guideAccess';
@@ -6,7 +7,7 @@ import { GuideArticle } from './GuideArticle';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { CheckCircle2, Circle, ArrowLeft, ArrowDown, ArrowUp, Ellipsis, MapPin, Plus, Trash2 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { ConfirmRemoval, Message, Modal } from '@/components/tripmate/Controls';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
@@ -98,6 +99,7 @@ export function GuideEditorPage() {
   const t = useTranslate();
   const places = useCatalog<CatalogPlace>();
   const navigate = useNavigate();
+  const {state}=useLocation();
   const en=useLanguage(s=>s.language==='en');
   const stored = useWorkspace(state => state.guideDraft);
   const setGuide = useWorkspace(state => state.setGuide);
@@ -151,7 +153,7 @@ export function GuideEditorPage() {
   }
   return <section className="tm-screen">
     <header className="tm-page-header tm-writing-header">
-      <Link to="/community" aria-label={t("Về Cộng đồng")}><ArrowLeft size={20}/></Link><h1>{t("Viết cẩm nang")}</h1>
+      {state?.quickCreate && window.history.state?.idx>0 ? <button type="button" className="tm-icon-button" aria-label={t("Quay lại")} onClick={()=>returnFromCreate(()=>navigate(-1))}><ArrowLeft size={20}/></button> : <Link to="/community" aria-label={t("Về Cộng đồng")}><ArrowLeft size={20}/></Link>}<h1>{t("Viết cẩm nang")}</h1>
       {stored && <button className="tm-text-button" type="button" disabled={save.pending} onClick={()=>setConfirm('draft')}>{t("Xóa nháp")}</button>}
     </header>
     <form className="tm-screen-body tm-form tm-explore tm-write-guide" onSubmit={event=>event.preventDefault()}>

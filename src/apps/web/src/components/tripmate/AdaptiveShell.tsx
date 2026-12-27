@@ -1,5 +1,8 @@
 import { noticeLink } from '@/lib/noticeReturn';
 import '../../create-menu.css';
+import './dock.css';
+import {useComposeLink} from './composeMotion';
+import {useDock} from './useDock';
 import { SavedNotice } from './SavedNotice';
 import { usePageVisibility } from '@/lib/pageVisibility';
 import { useDesktop } from '@/lib/useDesktop';
@@ -84,12 +87,13 @@ const createActions = [
   { label: 'Viết cẩm nang', description: 'Chia sẻ cẩm nang từ trải nghiệm của bạn', href: '/guides/new', Icon: NotebookPen },
 ] as const;
 
-export function CreateLinks({ dismiss }: { dismiss?: () => void }) {
+export function CreateLinks({ floating=false }: { floating?: boolean }) {
   const t = useTranslate();
+  const open=useComposeLink();
   return createActions.map(({ label, description, href, Icon }) => <Link to={href} key={href} aria-label={t(label)}
-    onClick={dismiss}>
+    onClick={floating?event=>open(event,href):undefined}>
     <Icon size={20} strokeWidth={1.75} aria-hidden="true"/>
-    <span><strong>{t(label)}</strong>{!dismiss && <small>{t(description)}</small>}</span>
+    <span><strong>{t(label)}</strong>{!floating && <small>{t(description)}</small>}</span>
   </Link>);
 }
 
@@ -159,6 +163,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const sameVisit = !!menu && menu.generation===generation && menu.visit===locationKey && !!user;
   if (menu && !sameVisit) setMenu(null);
   const createOpen = sameVisit && !menu.closing;
+  const dock=useDock(locationKey,createOpen);
   function fold() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     setMenu(previous => !previous || reduce ? null : { ...previous, closing: true });
@@ -177,7 +182,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
     const prior = previousPath.current;
     previousPath.current = pathname;
     const node = main.current;
-    if (!node || prior === pathname || overlay || action === 'REPLACE' ||
+    if (document.documentElement.dataset.composeMotion || document.documentElement.dataset.surfaceMotion || !node || prior === pathname || overlay || action === 'REPLACE' ||
         matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     // Scope motion to a route change. Typing, filters and delayed refreshes
     // must never replay it. Leave fixed chrome and scroll restoration alone.
@@ -252,6 +257,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       panel.style.top = above ? 'auto' : low+gap+'px';
       panel.style.bottom = above ? root.clientHeight-high+gap+'px' : 'auto';
       panel.style.left = left+'px';
+      panel.style.setProperty('--origin-shift',(above?gap:-gap)+'px');
       panel.style.transformOrigin = Math.max(0, Math.min(width,center-left))+'px '+(above ? 'bottom' : 'top');
     }
     align();
@@ -348,7 +354,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
         inert={!createOpen} onTransitionEnd={event => {
           if (!createOpen && event.target === event.currentTarget && event.propertyName === 'opacity') setMenu(null);
         }}>
-        <CreateLinks dismiss={()=>setMenu(null)}/>
+        <CreateLinks floating/>
       </div>}
       {user && !visit.hidden && !overlay && !pathname.startsWith('/saved') &&
         <SavedNotice key={generation+':'+pathname} generation={generation}/>}
@@ -359,7 +365,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
         <InboxShortcut chat={chat} generation={generation} epoch={visit.epoch} publish={setShortcut} />}
       {/* Keep the touch layout's CSS glass on narrow desktop windows too.
           Compiling the optical shader here can block the first feed frame. */}
-      <div data-glass-host="" className="tm-glass tm-glass-fallback tm-glass--floating-dock tm-mobile-bottom">
+      <div ref={dock} data-glass-host="" className="tm-glass tm-glass-fallback tm-glass--floating-dock tm-mobile-bottom">
         <nav aria-label={t("Điều hướng chính")}>
           <NavItem item={navigation[0]} />
           <NavItem item={navigation[2]} />

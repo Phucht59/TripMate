@@ -1,6 +1,6 @@
 import {Children,isValidElement,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {ActionMenu} from '@/components/tripmate/ActionMenu';
-import {Ellipsis, BookOpen, Camera, ChevronLeft, ChevronRight, ChevronDown, CircleHelp, Compass, List, MessageSquareText, NotebookText, Star, ZoomIn, ZoomOut, Check} from 'lucide-react';
+import {LayoutGrid,Ellipsis, BookOpen, Camera, ChevronLeft, ChevronRight, ChevronDown, CircleHelp, Compass, List, MessageSquareText, NotebookText, Star, ZoomIn, ZoomOut, Check} from 'lucide-react';
 import catalogImages from './catalog-images.json';
 import {Modal} from '@/components/tripmate/Controls';
 import {useTranslate} from '@/lib/language';
@@ -104,7 +104,9 @@ export function PlaceChapters({name,children,album,experienceTitle,ready,sparse,
       setCurrent(active?.id??'intro');
     }
     function scroll(){if(!frame)frame=requestAnimationFrame(update)}
+    const edge=()=>bar.toggleAttribute('data-more',bar.scrollLeft+bar.clientWidth<bar.scrollWidth-2);
     function realign(){
+      edge();
       if(anchor.current?.isConnected)align(anchor.current,bar!);
       update();
     }
@@ -119,11 +121,13 @@ export function PlaceChapters({name,children,album,experienceTitle,ready,sparse,
     const observer=new ResizeObserver(realign);
     for(const node of [bar,sections,document.getElementById('intro'),...targets])if(node)observer.observe(node);
     realign();
+    bar.addEventListener('scroll',edge,{passive:true});
     bar.addEventListener('chapterjump',jump);
     window.addEventListener('scroll',scroll,{passive:true});
     window.addEventListener('resize',realign);
     return ()=>{
       for(const type of gestures)window.removeEventListener(type,abandon);
+      bar.removeEventListener('scroll',edge);
       cancelAnimationFrame(frame);observer.disconnect();bar.removeEventListener('chapterjump',jump);
       window.removeEventListener('scroll',scroll);window.removeEventListener('resize',realign);
     };
@@ -168,11 +172,13 @@ export type EditorialPhoto={
   id:string;src:string;thumb:string;caption:string;scope:'here'|'area';noteId?:string;
   credit:{title:string;author:string;license:string;url:string;licenseUrl?:string};
 };
-export function PlacePhoto({name,photos,selected,close,choose,loaded}:{
-  name:string;photos:EditorialPhoto[];selected:string;close:()=>void;choose:(id:string)=>void;loaded:(id:string)=>void;
+export function PlacePhoto({name,photos,selected,close,choose,loaded,startGrid}:{
+  startGrid?:boolean;name:string;photos:EditorialPhoto[];selected:string;close:()=>void;choose:(id:string)=>void;loaded:(id:string)=>void;
 }){
   const t=useTranslate();
+  const [grid,setGrid]=useState(!!startGrid && photos.length>1);
   const [zoom,setZoom]=useState(false);
+  const viewer=useRef<HTMLButtonElement>(null);
   const [error,setError]=useState<string>();
   const touch=useRef<{x:number;y:number}>(undefined);
   const frame=useRef<HTMLDivElement>(null);
@@ -180,6 +186,7 @@ export function PlacePhoto({name,photos,selected,close,choose,loaded}:{
   const image=photos[index];
   const {credit}=image;
   function move(by:number){
+    if(grid){setGrid(false);requestAnimationFrame(()=>viewer.current?.focus({preventScroll:true}))}
     if(photos.length<2)return;
     setZoom(false);setError(undefined);
     choose(photos[(index+by+photos.length)%photos.length].id);
@@ -199,11 +206,29 @@ export function PlacePhoto({name,photos,selected,close,choose,loaded}:{
   },[zoom]);
   return <Modal title={name} wide className="tm-place-lightbox" close={close}
     onKeyDown={event=>{
-      if(zoom || !['ArrowLeft','ArrowRight'].includes(event.key))return;
+      if(grid || zoom || !['ArrowLeft','ArrowRight'].includes(event.key))return;
       event.preventDefault();move(event.key==='ArrowLeft'?-1:1);
     }}
-    headerAction={error!==image.id && <button className="tm-icon-button" type="button" aria-label={t(zoom?'Thu nhỏ':'Phóng to')} onClick={()=>toggle()}>
-      {zoom?<ZoomOut/>:<ZoomIn/>}</button>}>
+    headerAction={<>
+      {photos.length>1 && <button className="tm-icon-button" type="button" ref={viewer}
+        aria-pressed={grid} aria-label={t('Tất cả ảnh')} onClick={()=>{setZoom(false);setGrid(!grid)}}>
+        <LayoutGrid size={20}/>
+      </button>}
+      {!grid && error!==image.id && <button className="tm-icon-button" type="button" aria-label={t(zoom?'Thu nhỏ':'Phóng to')} onClick={()=>toggle()}>
+      {zoom?<ZoomOut/>:<ZoomIn/>}</button>}</>}>
+    {grid?<div className="tm-photo-collection">
+      {(['here','area'] as const).map(scope=>{
+        const group=photos.filter(photo=>photo.scope===scope);
+        return !!group.length && <section key={scope}>
+          <h3>{t(scope==='area'?'Quanh khu vực':'Ảnh tại đây')} <small>{group.length}</small></h3>
+          <div>{group.map(photo=><button type="button" key={photo.id} aria-current={image.id===photo.id || undefined}
+            onClick={()=>move(photos.indexOf(photo)-index)}>
+            <img alt="" src={photo.thumb} loading="lazy" onError={e=>{e.currentTarget.hidden=true}}/>
+            <span>{photo.caption}</span>
+          </button>)}</div>
+        </section>
+      })}
+    </div>:<>
     <div className="tm-full-frame" ref={frame} data-zoom={zoom} tabIndex={zoom?0:undefined}
       style={{aspectRatio:width+'/'+height}} data-portrait={height>width}
       onTouchStart={e=>{
@@ -238,5 +263,6 @@ export function PlacePhoto({name,photos,selected,close,choose,loaded}:{
       </div>
       {photos.length>1 && <button className="tm-icon-button" aria-label={t('Ảnh tiếp theo')} onClick={()=>move(1)}><ChevronRight/></button>}
     </div>
+    </>}
   </Modal>;
 }

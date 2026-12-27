@@ -2931,6 +2931,7 @@ export const english: Readonly<Record<string, string>> = {
   "Tự nhập": "Added manually",
   "Chưa lưu được thứ tự. Hãy tải lại lịch trình.": "Couldn’t save the order. Reload the itinerary.",
   "Mục lục": "Contents",
+  "Tất cả ảnh": "All photos",
   "Quanh khu vực": "Nearby",
   "Ảnh tại đây": "Photos here",
   "Tổng quan": "Overview",
