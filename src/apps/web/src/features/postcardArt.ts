@@ -1,4 +1,4 @@
-export type CardPlace={name:string;destination:string;placeId:string;category:string;photo?:string;coordinates?:[number,number]|null;day?:string};
+export type CardPlace={name:string;destination:string;placeId:string;category:string;photo?:string;photoCredit?:{title:string;url:string;license:string;author:string};coordinates?:[number,number]|null;day?:string};
 type Painter=CanvasRenderingContext2D;
 // All inks work with the same screen print. Draw at export size so
 // neither font substitution nor a different crop changes the saved picture.

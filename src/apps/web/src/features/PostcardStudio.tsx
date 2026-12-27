@@ -184,6 +184,8 @@ export function PostcardStudio({place,initial,view,path,audience,onSave,close}:P
             aria-pressed={art.tone===i} onClick={()=>edit({...art,tone:i})}><i style={{background:'linear-gradient(140deg,'+inks[i][0]+' 47%,'+tone+' 48%)'}}/></button>)}
             <button type="button" disabled={art.layout==='paper'} className="tm-reprint" aria-label={txt('Đổi nét vẽ','Vary illustration')}
              onClick={()=>edit({...art,variation:(art.variation+1)%10000})}><Shuffle/></button></div>
+          {art.layout==='bleed' && place.photoCredit && <a className="tm-art-source" href={place.photoCredit.url}
+            target="_blank" rel="noreferrer">{txt('Ảnh gốc','Original photo')} · {place.photoCredit.author} · {place.photoCredit.license} ↗</a>}
           <p>{txt('Chạm vào chữ hoặc dấu trên bìa để sửa. Kéo để di chuyển, dùng hai ngón tay để xoay và đổi cỡ.','Tap a layer to edit. Drag to move, pinch and twist to resize and turn.')}</p>
         </div>}
         {mode==='stamps' && <div className="tm-press-marks">

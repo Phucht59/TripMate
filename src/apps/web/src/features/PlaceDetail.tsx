@@ -727,7 +727,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
             </div>}
           </section>
           {!storyId && <section id="postcard" tabIndex={-1}>
-            <Postcard photo={place.data.photo} name={place.data.name} destination={place.data.destination} placeId={placeId} category={place.data.category}/>
+            <Postcard photoCredit={place.data.photoCredit} photo={place.data.photo} name={place.data.name} destination={place.data.destination} placeId={placeId} category={place.data.category}/>
           </section>}
         </PlaceChapters>
         <DataSuggestions place={place.data}/>

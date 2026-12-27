@@ -96,3 +96,4 @@ dialog.tm-dialog.tm-card-room{width:min(1100px,96vw);max-width:100%;max-height:9
 @media(max-width:358px){.tm-card-room .tm-dialog-header>h2{font-size:13px}.tm-room-actions button{min-width:32px}.tm-print-tools{padding-inline:12px}.tm-print-row.tm-choices button{font-size:12px}}
 @media(hover:hover){.tm-card-room button:enabled:hover:not([aria-pressed=true],.tm-room-save){background:color-mix(in srgb,var(--tm-ink-primary) 8%,transparent)}}
 @media(prefers-reduced-motion:no-preference){.tm-keepsake canvas{transition:transform .28s ease}.tm-keepsake>button:hover canvas{transform:rotate(0) translateY(-3px)}}
+.tm-art-source{font-size:.8rem;color:var(--tm-ink-secondary);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}

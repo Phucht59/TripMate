@@ -71,7 +71,7 @@ export function PostcardShelf({posts,places,privateMap,preview,owner}:{
     const catalog=new Map(personal.data.places.map(p=>[p.id,p]));
     for(const visit of visits.items){
       const place=visit.placeId && catalog.get(visit.placeId);
-      if(!visit.hidden && place)rows.push({kind:'visit',place,id:visit.id,day:visit.day});
+      if(!visit.hidden && place)rows.push({kind:'visit',place:available.get(place.id)??place,id:visit.id,day:visit.day});
     }
   }
   const destinations=[...new Set(rows.map(r=>r.place.destination))];

@@ -23,3 +23,5 @@
 }
 @media(forced-colors:active){.tm-postcard-edit>button,.tm-postcard-edit>div>button{border:1px solid ButtonText}}
 .tm-postcard-edit .tm-design-print{width:100%;gap:8px;color:var(--tm-ink-primary);border:1px solid var(--tm-edge);border-radius:12px;font-weight:620}
+.tm-main .tm-reading-body #postcard[tabindex="-1"]:focus-visible{outline:none}
+.tm-main .tm-reading-body #postcard:focus-visible .tm-place-postcard>h2{box-shadow:-4px 0 var(--tm-bg-canvas),-7px 0 var(--tm-accent-ink)}

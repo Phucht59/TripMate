@@ -111,6 +111,14 @@ export function paintCard(c:Context,base:HTMLCanvasElement,place:CardPlace,art:C
     }else drawSticker(c,layer.mark,place,inks[art.tone]);
     c.restore();
   }
+  if(art.layout==='bleed' && place.photoCredit){
+    const {author,title,license}=place.photoCredit;
+    c.fillStyle=inks[art.tone][7];
+    c.fillRect(0,970,1500,30);
+    c.fillStyle=inks[art.tone][6];c.textAlign='center';c.textBaseline='middle';
+    c.font='500 18px system-ui';
+    c.fillText([title,author,license,'Crop + tint','heytripmate.me/places/'+place.placeId].join('  ·  '),750,985,1450);
+  }
   c.restore();
 }
 export async function readPhoto(file:File){
