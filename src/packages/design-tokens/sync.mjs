@@ -41,6 +41,10 @@ ${vars(layout.breakpoints, 'tm-breakpoint-', value => value + 'px')}
   --tm-feed-max-width: ${layout.feedMaxReadingWidth}px;
   --tm-right-rail-width: ${layout.rightRailWidth}px;
   --tm-inspector-width: ${layout.inspectorWidth}px;
+  --tm-motion-press: ${motion.pressMs}ms;
+  --tm-motion-expand: ${motion.expandMs}ms;
+  --tm-ease-settle: ${motion.settle};
+  --tm-ease-exit: ${motion.exit};
   --tm-motion-standard: ${motion.standardMs}ms;
   --tm-motion-fast: ${motion.fastMs}ms;
   --tm-motion-sheet: ${motion.sheetMs}ms;
@@ -101,6 +105,10 @@ ${palette(light, false)}
     )
 }
 
+object TripMateMotion {
+${Object.entries(motion).map(([key, value]) => `    const val ${capitalize(key)} = ${JSON.stringify(value)}`).join('\n')}
+}
+
 object TripMateRadius {
 ${Object.entries(radius).map(([key, value]) => `    val ${capitalize(key)} = ${value}.dp`).join('\n')}
 }
@@ -132,6 +140,10 @@ import UIKit
 public enum TripMateTokens {
     public enum Colors {
 ${swiftColors}
+    }
+
+    public enum Motion {
+${Object.entries(motion).map(([key, value]) => `        public static let ${key} = ${JSON.stringify(value)}`).join('\n')}
     }
 
     public enum Radius {

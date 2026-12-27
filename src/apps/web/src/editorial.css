@@ -9,7 +9,7 @@
   --tm-spark: color-mix(in srgb, var(--tm-accent-ink) 18%, var(--tm-paper));
   --tm-glaze: color-mix(in srgb,var(--tm-paper) 90%,transparent);
   --tm-rise: 0 12px 34px #06292816, 0 2px 6px #0625280c;
-  --tm-settle: cubic-bezier(.22,.86,.32,1.09);
+  --tm-settle: var(--tm-ease-settle);
   --tm-editor: Newsreader, Georgia, serif;
 }
 [data-theme=dark] {--tm-rise:0 10px 32px #0005, inset 0 1px #ffffff0e}
@@ -257,15 +257,15 @@
   }
   .tm-photo-consent input:before,.tm-group-ideas details summary svg {transition:translate .24s var(--tm-settle),rotate .22s ease}
   .tm-dialog .tm-photo-consent input {transition:background-color .18s ease}
-  :is(.tm-icon-button,.tm-button,.tm-day-rail button,.tm-chapters button,.tm-photo-pin,.tm-height-control) {transition:scale .1s ease-out,background-color .16s ease,color .16s ease}
-  :is(.tm-icon-button,.tm-button,.tm-day-rail button,.tm-chapters button,.tm-height-control):enabled:active {scale:.955}
-  .tm-post-actions .tm-heart[data-reacted=true] svg {animation:tm-pop-heart .2s var(--tm-settle)}
-  .tm-post-actions .tm-post-action-icon[aria-pressed=true] svg {animation:tm-save-drop .22s var(--tm-settle)}
-  .tm-today-timeline [data-stop=visited] svg {animation:tm-pop-heart .32s var(--tm-settle)}
-  .tm-dialog-post-detail:not(.tm-viewing) .tm-detail-discussion {animation:tm-read-in .28s var(--tm-settle)}
-  .tm-viewing .tm-detail-photo .tm-media-grid>img {animation:tm-photo-in .32s ease-out}
-  .tm-day-rail [data-preview=true] {animation:tm-read-in .18s ease-out}
-  .tm-plan-timeline .tm-plan-row {transition:background-color .16s,box-shadow .2s}
+  :is(.tm-icon-button,.tm-button,.tm-day-rail button,.tm-chapters button,.tm-photo-pin,.tm-height-control) {transition:scale var(--tm-motion-fast) var(--tm-ease-standard),background-color var(--tm-motion-fast),color var(--tm-motion-fast)}
+  :is(.tm-icon-button,.tm-button,.tm-day-rail button,.tm-chapters button,.tm-height-control):enabled:active {scale:.97;transition-duration:var(--tm-motion-press)}
+  .tm-post-actions .tm-heart[data-reacted=true] svg {animation:tm-pop-heart var(--tm-motion-standard) var(--tm-settle)}
+  .tm-post-actions .tm-post-action-icon[aria-pressed=true] svg {animation:tm-save-drop var(--tm-motion-standard) var(--tm-settle)}
+  .tm-today-timeline [data-stop=visited] svg {animation:tm-pop-heart var(--tm-motion-sheet) var(--tm-settle)}
+  .tm-dialog-post-detail:not(.tm-viewing) .tm-detail-discussion {animation:tm-read-in var(--tm-motion-sheet) var(--tm-settle)}
+  .tm-viewing .tm-detail-photo .tm-media-grid>img {animation:tm-photo-in var(--tm-motion-sheet) ease-out}
+  .tm-day-rail [data-preview=true] {animation:tm-read-in var(--tm-motion-fast) ease-out}
+  .tm-plan-timeline .tm-plan-row {transition:background-color var(--tm-motion-fast),box-shadow var(--tm-motion-standard)}
   .tm-plan-timeline .tm-plan-row:active {box-shadow:var(--tm-rise)}
 }
 @keyframes tm-pop-heart {0%{scale:.8}55%{scale:1.23}100%{scale:1}}
@@ -396,7 +396,7 @@
 @media(prefers-reduced-motion:no-preference){
   .tm-atlas .tm-map-pin b {transition:background-color .18s,color .18s,scale .16s}
   .tm-atlas .tm-map-pin:active b {scale:.92}
-  .tm-reading-spread .tm-guide-day:not([hidden]) {animation:tm-read-in .2s ease-out}
+  .tm-reading-spread .tm-guide-day:not([hidden]) {animation:tm-read-in var(--tm-motion-standard) var(--tm-ease-standard)}
 }
 
 .tm-post-body:empty {display:none}
@@ -430,8 +430,8 @@
 }
 
 @media(prefers-reduced-motion:no-preference){
-  .tm-pin-label,.tm-place-callout img,.tm-day-line h2,.tm-reading-spread .tm-guide-day:only-of-type {animation:tm-reveal-stop .22s cubic-bezier(.2,.7,.25,1)}
-  .tm-atlas .tm-map-pin[aria-pressed=true] b {animation:tm-pin-select .26s var(--tm-settle)}
+  .tm-pin-label,.tm-place-callout img,.tm-day-line h2,.tm-reading-spread .tm-guide-day:only-of-type {animation:tm-reveal-stop var(--tm-motion-standard) var(--tm-ease-standard)}
+  .tm-atlas .tm-map-pin[aria-pressed=true] b {animation:tm-pin-select var(--tm-motion-sheet) var(--tm-settle)}
   .tm-atlas-row button,.tm-place-callout button,.tm-zoom button {transition:background-color .16s,scale .14s}
   .tm-atlas-row button:active,.tm-place-callout button:active,.tm-zoom button:enabled:active {scale:.92}
 }

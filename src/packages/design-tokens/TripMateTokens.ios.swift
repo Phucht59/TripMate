@@ -27,6 +27,17 @@ public enum TripMateTokens {
         public static let danger = dynamicColor(dark: 0xF05A5A, darkAlpha: 1, light: 0xD63B3B, lightAlpha: 1)
     }
 
+    public enum Motion {
+        public static let pressMs = 85
+        public static let fastMs = 140
+        public static let standardMs = 220
+        public static let sheetMs = 280
+        public static let expandMs = 340
+        public static let easing = "cubic-bezier(0.22, 1, 0.36, 1)"
+        public static let settle = "cubic-bezier(0.2, 0.84, 0.22, 1.065)"
+        public static let exit = "cubic-bezier(0.4, 0, 0.8, 0.45)"
+    }
+
     public enum Radius {
         public static let sm: CGFloat = 8
         public static let md: CGFloat = 12

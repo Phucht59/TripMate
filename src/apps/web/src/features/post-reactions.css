@@ -11,16 +11,16 @@
 
 @media (prefers-reduced-motion:no-preference){
   .tm-post-actions .tm-icon-button.tm-heart[data-reacted=true] svg {
-    animation:tm-heart-on .22s ease-out;
+    animation:tm-heart-on var(--tm-motion-standard) var(--tm-ease-standard);
   }
   .tm-post-actions .tm-icon-button.tm-heart[data-reacted=false] svg {
-    animation:tm-heart-off .18s ease-out;
+    animation:tm-heart-off var(--tm-motion-fast) var(--tm-ease-standard);
   }
   .tm-post-actions .tm-heart[data-reacted] .tm-heart-count {
-    animation:tm-heart-number .18s ease-out;
+    animation:tm-heart-number var(--tm-motion-fast) var(--tm-ease-standard);
   }
   .tm-post-actions .tm-icon-button.tm-forward[aria-expanded=true] svg {
-    animation:tm-send-lift .24s ease-out;
+    animation:tm-send-lift var(--tm-motion-standard) var(--tm-ease-standard);
   }
   .tm-post-actions .tm-save-action .tm-brand-icon {
     transition:transform .19s cubic-bezier(.2,.8,.24,1.14);

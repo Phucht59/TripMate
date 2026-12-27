@@ -98,7 +98,7 @@
 @keyframes tm-active-route {from{opacity:.35;transform:scaleX(.55)}}
 @media(prefers-reduced-motion:no-preference) {
   :is(.tm-topbar,.tm-mobile-bottom) nav .tm-nav-link[aria-current]::after {
-    animation:tm-active-route 190ms cubic-bezier(.2,.8,.2,1);
+    animation:tm-active-route var(--tm-motion-standard) var(--tm-ease-standard);
   }
 }
 .tm-main .tm-screen.tm-discover-page[data-atlas=false] {

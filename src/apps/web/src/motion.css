@@ -1,0 +1,64 @@
+/* Shared feedback. Keep hit areas, overlay anchors, and scroll positions stable.
+   The destination content itself is handled by useNavigationMotion. */
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :is(.tm-text-button,.tm-inline-action,.tm-chip,.tm-admin-action,
+      .tm-studio-places button,.tm-profile-tabs button,.tm-page-tabs a,
+      .tm-visit-summary button,.tm-action-menu-panel > :is(a,button)) {
+    transition:color var(--tm-motion-fast),background-color var(--tm-motion-fast),
+      border-color var(--tm-motion-fast),scale var(--tm-motion-fast) var(--tm-ease-standard);
+  }
+  :is(.tm-chip,.tm-admin-action,.tm-inline-action,.tm-text-button,
+      .tm-studio-places button,.tm-action-menu-panel > :is(a,button)):not(:disabled,[aria-disabled=true]):active {
+    scale:.976;
+    transition-duration:var(--tm-motion-press);
+  }
+  /* Press the symbol alone when the label and underline must stay fixed. */
+  :is(.tm-profile-tabs button,.tm-story-strip button,.tm-moment-chip,.tm-notice-row,.tm-settings-nav a)
+    > :is(svg,.tm-story-self,.tm-notice-symbol,span:first-child:not(.sr-only)) {
+    transition:scale var(--tm-motion-standard) var(--tm-ease-settle);
+  }
+  :is(.tm-profile-tabs button,.tm-story-strip button,.tm-moment-chip,.tm-notice-row,.tm-settings-nav a):active
+    > :is(svg,.tm-story-self,.tm-notice-symbol,span:first-child:not(.sr-only)) {
+    scale:.92;
+    transition-duration:var(--tm-motion-press);
+  }
+  :is(.tm-profile-story[data-text-only=false],.tm-moment-thumb) > img {
+    transition:scale var(--tm-motion-sheet) var(--tm-ease-standard);
+  }
+  :is(.tm-profile-story[data-text-only=false],.tm-moment-thumb):active > img {
+    scale:.985;
+    transition-duration:var(--tm-motion-press);
+  }
+  :is(.tm-profile-story[data-text-only=true],.tm-thread-link,.tm-notice-row,.tm-settings-nav a) {
+    transition:background-color var(--tm-motion-fast),color var(--tm-motion-fast);
+  }
+  :is(.tm-form,.tm-auth,.tm-chat-input,.tm-screen,.tm-dialog)
+    :where(input:not([type=range],[type=file],[type=checkbox],[type=radio]),textarea,select,.tm-search-field) {
+    transition:border-color var(--tm-motion-fast),background-color var(--tm-motion-fast),box-shadow var(--tm-motion-fast);
+  }
+  :is(.tm-check,.tm-check-row,.tm-photo-consent) input[type=checkbox] {
+    transition:scale var(--tm-motion-fast) var(--tm-ease-settle),background-color var(--tm-motion-fast);
+  }
+  :is(.tm-check,.tm-check-row,.tm-photo-consent) input[type=checkbox]:enabled:active {
+    scale:.9;
+    transition-duration:var(--tm-motion-press);
+  }
+  :is(.tm-date-clash,.tm-chat-catchup,.tm-plan-conflict,.tm-declined-toggle) {
+    animation:tm-feedback-in var(--tm-motion-standard) var(--tm-ease-standard);
+  }
+  .tm-settings-content details[open] > :not(summary) {
+    animation:tm-feedback-in var(--tm-motion-standard) var(--tm-ease-standard);
+  }
+  .tm-settings-nav a::after {transition:translate var(--tm-motion-fast) var(--tm-ease-standard)}
+  .tm-settings-nav a:active::after {translate:2px 0}
+  @keyframes tm-feedback-in {from {opacity:.4;translate:0 4px}}
+  @media (hover:hover) and (pointer:fine) {
+    :is(.tm-profile-story[data-text-only=false],.tm-moment-thumb):hover:not(:active) > img {scale:1.025}
+    .tm-profile-grid .tm-profile-story[data-text-only=true]:hover {background-color:var(--tm-hover-fill)}
+  }
+}
+@media (forced-colors:active) {
+  :is(.tm-notice-mode,.tm-inbox-list .tm-segments,.tm-profile-tabs) button[aria-pressed=true] {
+    outline:2px solid Highlight;outline-offset:-3px;
+  }
+}

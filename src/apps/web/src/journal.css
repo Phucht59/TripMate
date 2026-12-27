@@ -21,12 +21,10 @@
   .tm-postcard img,.tm-expense-categories button svg {transition:transform .32s cubic-bezier(.23,.9,.3,1)}
   .tm-postcard:active img {transform:scale(1.035)}
   .tm-expense-categories button[aria-pressed=true] svg {transform:scale(1.14)}
-  .tm-dialog.tm-dialog-sheet[open]:not(.tm-dialog-expense,.tm-dialog-post-detail) {animation:tm-lift-in var(--tm-sheet-enter,260ms) cubic-bezier(.18,.86,.32,1) both}
+  .tm-dialog.tm-dialog-sheet[open]:not(.tm-dialog-expense,.tm-dialog-post-detail) {animation:tm-lift-in var(--tm-sheet-enter,var(--tm-motion-sheet)) var(--tm-ease-standard) both}
   .tm-dialog-sheet .tm-dialog-body > form {animation:none}
-  .tm-plan-timeline > section {animation:tm-day-in .2s ease-out}
 }
 @keyframes tm-lift-in {from{opacity:.45;translate:0 32px}to{opacity:1;translate:0 0}}
-@keyframes tm-day-in {from{opacity:.6;translate:0 5px}}
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){
  .tm-shell .tm-mobile-bottom.tm-glass {background:var(--tm-bg-canvas);backdrop-filter:none}
 }
@@ -361,8 +359,8 @@
 .tm-outbox progress::-moz-progress-bar {background:var(--tm-accent-ink)}
 @media (forced-colors:active) {.tm-outbox progress {appearance:auto}}
 @media (prefers-reduced-motion:no-preference) {
-  .tm-dialog-composer {--tm-sheet-enter:280ms}
-  .tm-dialog-composer .tm-roll figure,.tm-dialog-composer .tm-draft-preview,.tm-outbox {animation:tm-photo-appear 150ms ease-out}
+  .tm-dialog-composer {--tm-sheet-enter:var(--tm-motion-sheet)}
+  .tm-dialog-composer .tm-roll figure,.tm-dialog-composer .tm-draft-preview,.tm-outbox {animation:tm-photo-appear var(--tm-motion-fast) var(--tm-ease-standard)}
 }
 @keyframes tm-photo-appear {from {opacity:0} to {opacity:1}}
 .tm-outbox small {display:block;font-weight:var(--tm-weight-regular)}
@@ -458,7 +456,7 @@ body:has(dialog[open]) .tm-outbox {visibility:hidden}
 .tm-story-frame img {pointer-events:none}
 @media (prefers-reduced-motion:no-preference) {
   @keyframes tm-story-photo {from{opacity:.55}}
-  .tm-story-viewer .tm-story-frame img {animation:tm-story-photo 260ms cubic-bezier(.2,.8,.2,1)}
+  .tm-story-viewer .tm-story-frame img {animation:tm-story-photo var(--tm-motion-sheet) var(--tm-ease-standard)}
 }
 .tm-story-frame .tm-photo-status button {color:white;background:#ffffff18;border:1px solid #ffffff3d}
 .tm-story-frame .tm-photo-status {background:transparent;color:white;position:absolute;top:45%;text-align:center;width:100%}
@@ -647,7 +645,7 @@ body:has(dialog[open]) .tm-outbox {visibility:hidden}
   .tm-invite-roles button {transition:background-color .16s ease,color .16s ease,border-color .16s ease}
   .tm-invite-roles button svg {transition:transform .18s ease}
   .tm-invite-roles button[aria-pressed=true] svg {transform:translateY(-2px)}
-  .tm-invite-result,.tm-invite-match > div {animation:tm-invite-in .18s ease-out}
+  .tm-invite-result,.tm-invite-match > div {animation:tm-invite-in var(--tm-motion-standard) var(--tm-ease-standard)}
   @keyframes tm-invite-in {from {opacity:0;transform:translateY(3px)}}
 }
 @media (min-width:1024px) {
@@ -860,7 +858,7 @@ body:has(a[data-opening-photo="above"]) .tm-dialog.tm-dialog-post-detail.tm-view
 .tm-dialog-post-detail .tm-detail-photo img { animation:none }
 .tm-dialog.tm-dialog-post-detail[open] { animation:none }
 @media (prefers-reduced-motion:no-preference) {
-  .tm-dialog-post-detail[open] .tm-dialog-header { animation:tm-photo-tools 140ms ease-out }
+  .tm-dialog-post-detail[open] .tm-dialog-header { animation:tm-photo-tools var(--tm-motion-fast) var(--tm-ease-standard) }
 }
 @keyframes tm-photo-tools { from { opacity:.8; translate:0 -3px } }
 

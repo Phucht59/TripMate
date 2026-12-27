@@ -10,25 +10,25 @@
 :root[data-compose-motion=open][data-compose-target],
 :root[data-compose-motion=return]:not([data-compose-target]),
 :root[data-compose-motion=return][data-compose-target] [data-create-trigger],
-:root[data-compose-motion=post][data-compose-target] .tm-dialog-composer .tm-dialog-panel {
+:root[data-compose-motion=post][data-compose-target] :is(.tm-dialog-composer,.tm-story-compose) .tm-dialog-panel {
   view-transition-name:tm-compose;
 }
-:root[data-compose-motion] .tm-dialog-composer .tm-dialog-panel { animation:none;transition:none }
+:root[data-compose-motion] :is(.tm-dialog-composer,.tm-story-compose) .tm-dialog-panel { animation:none;transition:none }
 :root[data-compose-motion]::view-transition-group(tm-compose){
-  animation-duration:350ms;
-  animation-timing-function:cubic-bezier(.22,.8,.2,1);
+  animation-duration:var(--tm-motion-expand);
+  animation-timing-function:var(--tm-ease-standard);
   z-index:2;
 }
 :root[data-compose-motion]::view-transition-image-pair(tm-compose){
   isolation:isolate;overflow:hidden;background:var(--tm-panel);
-  animation:tm-unfold 350ms cubic-bezier(.22,.8,.2,1) both;
+  animation:tm-unfold var(--tm-motion-expand) var(--tm-ease-standard) both;
 }
 :root[data-compose-motion]::view-transition-old(tm-compose),
 :root[data-compose-motion]::view-transition-new(tm-compose){
   height:100%;object-fit:cover;mix-blend-mode:normal;
 }
-:root[data-compose-motion]::view-transition-old(tm-compose){animation:tm-hide-content 105ms ease-in both}
-:root[data-compose-motion]::view-transition-new(tm-compose){animation:tm-show-content 220ms 50ms ease-out both}
+:root[data-compose-motion]::view-transition-old(tm-compose){animation:tm-hide-content var(--tm-motion-press) var(--tm-ease-exit) both}
+:root[data-compose-motion]::view-transition-new(tm-compose){animation:tm-show-content var(--tm-motion-standard) 50ms var(--tm-ease-standard) both}
 :root[data-compose-motion=open]::view-transition-old(root),
 :root[data-compose-motion=return]::view-transition-new(root){animation:none}
 .tm-compose-surface{
@@ -38,8 +38,8 @@
 .tm-compose-surface span{display:flex;align-items:center;gap:10px}
 .tm-compose-surface svg{color:var(--tm-accent-ink)}
 
-:root[data-compose-motion=return]::view-transition-image-pair(tm-compose){animation:tm-fold 300ms ease both}
-:root:is([data-compose-motion=return],[data-compose-motion=post])::view-transition-group(tm-compose){animation-duration:300ms}
+:root[data-compose-motion=return]::view-transition-image-pair(tm-compose){animation:tm-fold var(--tm-motion-sheet) ease both}
+:root:is([data-compose-motion=return],[data-compose-motion=post])::view-transition-group(tm-compose){animation-duration:var(--tm-motion-sheet)}
 :root[data-compose-motion=post]::view-transition-image-pair(tm-compose){border-radius:24px;animation:none}
 @keyframes tm-unfold{from{border-radius:24px}65%{border-radius:32px}to{border-radius:0}}
 @keyframes tm-fold{from{border-radius:0}to{border-radius:50px}}
@@ -73,7 +73,7 @@
   }
   .tm-shell .tm-mobile-bottom.tm-glass nav[data-tracking] .tm-nav-link[aria-current]::after{opacity:0}
   .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock nav[data-tracking]::before{
-    transition:scale 135ms ease;scale:1.04 1.13;transform-origin:0 50%;
+    transition:scale var(--tm-motion-fast) ease;scale:1.04 1.13;transform-origin:0 50%;
     transform:translateX(calc((var(--lens,0)*100% - 2%) / 1.04));
     background:var(--tm-glass-edge),color-mix(in srgb,var(--tm-accent-soft) 78%,var(--tm-panel));
     box-shadow:inset 0 0 0 1px var(--tm-fine-line),inset 0 1px 2px #ffffff80,0 5px 17px #0b192926;
@@ -83,6 +83,6 @@
 }
 @media (max-width:1023px) and (prefers-reduced-motion:no-preference){
   .tm-shell .tm-mobile-bottom.tm-glass nav:not([data-tracking])::before {
-    transition:transform .34s var(--tm-glass-bend),scale .2s ease;
+    transition:transform var(--tm-motion-expand) var(--tm-glass-bend),scale var(--tm-motion-standard) ease;
   }
 }

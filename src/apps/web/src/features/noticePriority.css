@@ -5,9 +5,12 @@
 .tm-notice-list .tm-notice-mode.tm-theme-options{
   background:var(--tm-mist);padding:3px;border-radius:15px;border:0;gap:2px
 }
-.tm-notice-list .tm-notice-mode.tm-theme-options button{border-radius:12px;min-height:44px}
+.tm-notice-list .tm-notice-mode.tm-theme-options button{position:relative;isolation:isolate;border-radius:12px;min-height:44px}
 .tm-notice-list .tm-notice-mode.tm-theme-options button[aria-pressed=true]:not(.tm-primary){
-  color:var(--tm-ink-primary);background:var(--tm-panel);box-shadow:0 1px 3px #0002;font-weight:630
+  color:var(--tm-ink-primary);background:none;box-shadow:none;font-weight:630
+}
+.tm-notice-list .tm-notice-mode.tm-theme-options button[aria-pressed=true]::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--tm-panel);box-shadow:0 1px 3px #0002
 }
 .tm-notice-list .tm-notice-picker:not([hidden]){
   display:flex;align-items:center;justify-content:space-between;gap:8px;

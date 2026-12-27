@@ -95,7 +95,7 @@ const password = 'T'+randomBytes(32).toString('hex');
       await page.locator('.tm-bio').waitFor();
       await page.waitForLoadState('networkidle');
       await page.getByRole('link',{name:'Viết bài đầu tiên',exact:true}).waitFor();
-      assert.equal(await page.locator('.tm-profile-tabs button').count(),5);
+      assert.deepEqual(await page.locator('.tm-profile-tabs button').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label'))),['Ảnh','Bài chữ','Check-in đã chia sẻ','Cẩm nang']);
       assert(await page.locator('.tm-profile-tabs').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await page.screenshot({path:'.local/launch/ui-profile.png',animations:'disabled'});
       await page.locator('.tm-profile-tabs').getByRole('button',{name:'Cẩm nang'}).click();

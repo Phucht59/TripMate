@@ -71,7 +71,7 @@ export async function run({p,login,record,shot,wait,dir}){
     assert.equal(await p.evaluate(()=>history.state.usr.photoId),photo.mediaIds[1]);
     await p.goBack();await p.locator('.tm-studio-place').waitFor();
     await record({checkinPlaces:2,albumCovers:2,secondPhoto:true});
-    await button('Tất cả').click();
+    await p.locator('.tm-profile-tabs [aria-label="Ảnh"]').click();
     await p.locator('.tm-passport-nav summary').click();
     await button('Xem như khách').click();
     await button('Đóng xem trước').waitFor();
@@ -153,6 +153,24 @@ export async function run({p,login,record,shot,wait,dir}){
     await visitor.locator('.tm-profile-tabs [aria-label="Bài chữ"]').click();
     await visitor.locator('.tm-profile-byline .tm-avatar img').first().waitFor();
     await wait(360);await shot(visitor,'text-390');
+    const note=visitor.locator('[data-content=text] .tm-profile-story').first();
+    assert.equal(await visitor.locator('.tm-profile-grid [data-text-only=false]').count(),0);
+    await note.click();await visitor.locator('.tm-dialog-post-detail[open]').waitFor();
+    await visitor.goBack();await note.waitFor();
+    assert.equal(new URL(visitor.url()).searchParams.get('view'),'text');
+    for(const width of [320,390,768,1440]){
+      await visitor.setViewportSize({width,height:width>760?910:815});await wait(220);
+      const metrics=await visitor.locator('.tm-profile-tabs').evaluate(el=>({
+        overflow:el.scrollWidth-el.clientWidth,
+        labels:[...el.querySelectorAll('button span')].map(label=>label.offsetWidth>0?label.innerText.trim():''),
+        buttons:[...el.querySelectorAll('button')].map(b=>[b.offsetWidth,b.offsetHeight]),
+        tabs:el.querySelectorAll('[aria-pressed=true]').length
+      }));
+      assert.ok(metrics.overflow<=1 && metrics.tabs===1 && metrics.buttons.every(([w,h])=>w>=44&&h>=44),JSON.stringify(metrics));
+      assert.deepEqual(metrics.labels,['Ảnh','Bài chữ','Check-in','Cẩm nang']);
+      await shot(visitor,'notes-'+width);await record({width,notes:metrics});
+    }
+    await visitor.setViewportSize({width:390,height:844});
     await visitor.locator('.tm-profile-tabs [aria-label="Ảnh"]').click();
     await wait(320);
     await visitor.setViewportSize({width:1440,height:900});await wait(520);await shot(visitor,'visitor-1440');

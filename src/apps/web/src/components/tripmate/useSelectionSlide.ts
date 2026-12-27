@@ -1,3 +1,4 @@
+import { canMove } from '@/lib/motion';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 // Animate only the mark, never the labels or the hit targets. Read both
@@ -10,7 +11,7 @@ export function useSelectionSlide(list: RefObject<HTMLElement | null>, selection
     const to = group?.querySelector<HTMLElement>(':scope > :is([aria-current],[aria-pressed=true])') ?? null;
     previous.current = to;
     if (!group || !from || !to || from === to || from.parentElement !== group ||
-        !matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+        !canMove()) return;
     const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
     if (!a.width || !b.width) return;
     const x = a.left - b.left + (a.width - b.width) / 2;

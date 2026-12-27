@@ -94,13 +94,13 @@
   @keyframes tm-feedback {from {opacity:.78}}
   @keyframes tm-appearance {from {opacity:.4;transform:scaleX(.4)}}
   .tm-appearance button[aria-pressed=true]::after {
-    animation:tm-appearance 180ms cubic-bezier(.2,.8,.2,1);
+    animation:tm-appearance var(--tm-motion-standard) var(--tm-ease-standard);
   }
   .tm-saved-notice:not(:empty),.tm-checkin-receipt,.tm-undo-order {
-    animation:tm-feedback 160ms ease-out;
+    animation:tm-feedback var(--tm-motion-fast) var(--tm-ease-standard);
   }
   .tm-message[role=alert],.tm-pin-problem[role=alert] {
-    animation:tm-feedback 150ms ease-out;
+    animation:tm-feedback var(--tm-motion-fast) var(--tm-ease-standard);
   }
 }
 

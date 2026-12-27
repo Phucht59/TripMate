@@ -367,7 +367,7 @@
   color:white;background:linear-gradient(105deg,#00826f,#005e5e);
 }
 @media(prefers-reduced-motion:no-preference){
-  .tm-postage {animation:tm-stamp-arrive .22s ease-out}
+  .tm-postage {animation:tm-stamp-arrive var(--tm-motion-standard) var(--tm-ease-standard)}
   @keyframes tm-stamp-arrive {from{transform:translate(2px,-4px) rotate(11deg);opacity:.6}}
   .tm-invite-form>button[type=submit]:enabled svg {transition:transform .18s ease}
   .tm-invite-form>button[type=submit]:active svg {transform:translate(2px,-2px)}
@@ -475,7 +475,7 @@
   .tm-hub-tools a:active,.tm-city-ideas button:active,.tm-focus-stop:active,.tm-balance-jump:active {scale:.97}
   .tm-invite-sheet .tm-invite-roles>span {transition:transform .18s cubic-bezier(.22,.72,.24,1)}
   .tm-spend-gauge i {transition:width .22s ease-out}
-  .tm-main .tm-today-content .tm-next-description {animation:tm-today-enter .18s ease-out}
+  .tm-main .tm-today-content .tm-next-description {animation:tm-today-enter var(--tm-motion-standard) var(--tm-ease-standard)}
   @keyframes tm-today-enter {from{opacity:.6;transform:translateY(4px)}}
 }
 

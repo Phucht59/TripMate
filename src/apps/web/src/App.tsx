@@ -8,6 +8,7 @@ import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useM
 import { PostOutbox } from '@/components/tripmate/PostOutbox';
 import { CommunityRoute, OpeningFeed, createFeedEntry, type FirstFeed } from '@/features/CommunityRoute';
 import { SavedRoute } from '@/features/SavedRoute';
+import { useNavigationMotion } from '@/components/tripmate/useNavigationMotion';
 import { AdaptiveShell, CreateLinks } from '@/components/tripmate/AdaptiveShell';
 import { SettingsLayout, ThemePicker, NotificationSettings } from '@/components/tripmate/SettingsLayout';
 import { usePreferences, useWorkspace } from '@/state/workspace';
@@ -299,6 +300,7 @@ export function WorkspaceRoutes() {
   // independently of the profile, once the active session is known.
   const underlay = (notices || detail) && (background?.pathname?.startsWith('/') && !/^\/(notifications|posts)(\/|$)/.test(background.pathname)
     ? background : notices ? '/community' : undefined);
+  useNavigationMotion(location.pathname, location.search, Boolean(detail || notices));
   return <>
   {user && <PostOutbox />}
   <Routes location={underlay || location}>

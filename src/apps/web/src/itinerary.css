@@ -408,9 +408,7 @@
   .tm-main .tm-itinerary-page .tm-plan-line .tm-plan-node:has(button.tm-plan-row:hover,a.tm-plan-row:hover){background:var(--tm-mist);box-shadow:none}
 }
 @media(prefers-reduced-motion:no-preference) {
-  .tm-itinerary-page .tm-itinerary-stops {animation:tm-itinerary-arrive .21s cubic-bezier(.22,.72,.25,1)}
-  .tm-itinerary-page .tm-itinerary-actions button,.tm-itinerary-page .tm-plan-node{transition:background-color .15s ease,box-shadow .15s ease,border-color .15s ease}
-  @keyframes tm-itinerary-arrive{from{opacity:.72;transform:translateY(4px)}}
+  .tm-itinerary-page .tm-itinerary-actions button,.tm-itinerary-page .tm-plan-node{transition:background-color var(--tm-motion-fast),box-shadow var(--tm-motion-fast),border-color var(--tm-motion-fast)}
 }
 @media (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
   .tm-main .tm-itinerary-page .tm-plan-days .tm-plan-day-list button[aria-current]::after {
@@ -504,7 +502,7 @@
  font-size:.81rem;display:block;margin:2px 0;line-height:1.45;font-variant-numeric:tabular-nums
 }
 @media(prefers-reduced-motion:no-preference){
- .tm-itinerary-tools[data-compact=true] .tm-itinerary-actions:not([hidden]){animation:tm-actions-open .19s ease-out}
+ .tm-itinerary-tools[data-compact=true] .tm-itinerary-actions:not([hidden]){animation:tm-actions-open var(--tm-motion-standard) var(--tm-ease-standard)}
  @keyframes tm-actions-open{from{opacity:0;transform:translateY(-4px)}}
 }
 

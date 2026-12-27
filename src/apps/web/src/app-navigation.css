@@ -93,9 +93,9 @@
     .tm-shell[data-side] .tm-topbar > div {padding-top:6px}
   }
   @media(prefers-reduced-motion:no-preference){
-    .tm-shell[data-side] .tm-topbar {transition:width .22s ease}
-    .tm-shell[data-side] {transition:padding-inline-start .22s ease}
-    .tm-shell[data-side] .tm-topbar .tm-nav-link svg {transition:scale .18s ease}
+    .tm-shell[data-side] .tm-topbar {transition:width var(--tm-motion-standard) var(--tm-ease-standard)}
+    .tm-shell[data-side] {transition:padding-inline-start var(--tm-motion-standard) var(--tm-ease-standard)}
+    .tm-shell[data-side] .tm-topbar .tm-nav-link svg {transition:scale var(--tm-motion-fast) var(--tm-ease-standard)}
     .tm-shell[data-side] .tm-topbar .tm-nav-link:hover svg {scale:1.08}
     .tm-shell[data-side] .tm-topbar .tm-nav-link:active svg {scale:.94}
   }

@@ -9,6 +9,7 @@ export async function run({p,login,record,shot,wait}){
  const profile='.tm-profile-content',tabs='.tm-profile-tabs button';
  const btn=name=>p.getByRole('button',{name,exact:true}).first();
  const privatePost=await makePhotoPost(owner,{body:'Ảnh riêng kiểm tra hồ sơ',visibility:'private',placeIds:['da-lat'],files:[['da-lat','Bên hồ']]});
+ await makePhotoPost(owner,{body:'Ảnh công khai kiểm tra hồ sơ',placeIds:['ha-long'],files:[['ha-long','Vịnh · lumoplank · CC0']]});
  const hasMap=(await call(owner,'/v1/account')).profileMap;
  const scenarios=[
    ['',/\/v1\/community\?handle=demo-owner/ ,'.tm-profile-story',/Nơi nào khiến bạn muốn quay lại/],
@@ -87,8 +88,8 @@ export async function run({p,login,record,shot,wait}){
    const gate=new Promise(resolve=>{release=resolve});
    await p.route(re,async r=>{await gate;await r.fulfill({status:503,json:{code:'unavailable'}})},{times:1});
    try{
-    await p.goto('/profile?tab='+key);await p.locator(tabs).nth(4).waitFor();
-    await p.locator(profile+' .tm-loading').first().waitFor();if(index<=1)assert.equal(await p.locator(tabs).nth(index===1?4:0).getAttribute('aria-pressed'),'true');
+    await p.goto('/profile?tab='+key);await p.locator(tabs).nth(3).waitFor();
+    await p.locator(profile+' .tm-loading').first().waitFor();if(index<=1)assert.equal(await p.locator(tabs).nth(index===1?3:0).getAttribute('aria-pressed'),'true');
     else assert.equal(await p.locator('.tm-private-title').innerText(),['Kỷ niệm','Bản đồ riêng','Riêng tư'][index-2]);
     if(key==='private')await shot(p,'loading');
    }finally{release()}
@@ -114,13 +115,30 @@ export async function run({p,login,record,shot,wait}){
   const res=await other.request.get(source+'/media/'+privatePost.mediaIds[0],{headers:guest.headers});assert.equal(res.status(),404);
   for(const key of ['map','private','memories']){
    await other.goto('/u/demo-owner?tab='+key);await other.locator('.tm-profile-story').first().waitFor();
-   assert.equal(await other.locator(tabs).count(),5);
-   assert.equal(await other.locator('.tm-profile-grid [data-feed-id]').count(),feed.items.length);
+   assert.deepEqual((await other.locator(tabs).allInnerTexts()).map(s=>s.trim()),['Ảnh','Bài chữ','Check-in','Cẩm nang']);
+   const photos=feed.items.filter(row=>row.kind==='photo');
+   const notes=feed.items.filter(row=>row.kind==='status');
+   const shares=feed.items.filter(row=>row.kind==='trip');
+   assert.ok(photos.length>0 && notes.length>0);
+   const ids=async()=>other.locator('.tm-profile-grid [data-feed-id]').evaluateAll(rows=>rows.map(row=>row.dataset.feedId).sort());
+   assert.deepEqual(await ids(),photos.map(row=>row.id).sort());
+   await other.locator(tabs+'[aria-label="Bài chữ"]').click();
+   await other.locator('[data-content=text] .tm-profile-story').first().waitFor();
+   assert.deepEqual(await ids(),notes.map(row=>row.id).sort());
+   assert.equal(await other.locator('.tm-profile-grid [data-text-only=false]').count(),0);
+   if(shares.length){
+    await other.locator(tabs+'[aria-label="Cẩm nang"]').click();
+    await other.locator('.tm-guide-reshare').first().waitFor();
+    assert.deepEqual(await ids(),shares.map(row=>row.id).sort());
+    if(key==='map')await shot(other,'guide-shares');
+   }
+   await other.locator(tabs+'[aria-label="Ảnh"]').click();
+   await other.locator('[data-content=photos] .tm-profile-story').first().waitFor();
    assert.equal(await other.locator('.tm-private-title,.tm-self-tools,.tm-passport-nav summary').count(),0);
    assert.equal(await other.locator('.tm-footprint-summary,.tm-atlas-profile,.tm-footprint-map,[data-feed-id="'+privatePost.id+'"]').count(),0);
   }
   assert.equal(privateReads,0);await shot(other,'visitor');
-  await record({id:'TM-089',visitorTabs:2,privateReads,privateMedia:404,privatePost:404,countMatches:true});
+  await record({id:'TM-089',visitorTabs:4,splitFeed:true,privateReads,privateMedia:404,privatePost:404,countMatches:true});
   if(hasMap){
    assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');assert.ok(usesFirebaseEmulators());
    const {db}=getFirebaseAdmin(),base=db.collection('beta2Accounts/beta2-demo-owner/memories');

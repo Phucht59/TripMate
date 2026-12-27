@@ -183,9 +183,9 @@
   .tm-invite-roles > span {transition:transform 260ms cubic-bezier(.2,.85,.3,1.08)}
   .tm-invite-after input {transition:background-color .2s}
   .tm-invite-after input:before {transition:transform .23s cubic-bezier(.22,.85,.27,1.08)}
-  .tm-role-copy span,.tm-invite-people,.tm-travel-dates .tm-date-pair,.tm-month-grid,.tm-date-quick small {animation:tm-settle .2s ease-out}
-  .tm-voyage-art {animation:tm-landfall .56s cubic-bezier(.16,.73,.32,1)}
-  .tm-stamp {animation:tm-postmark .35s cubic-bezier(.15,.7,.28,1)}
+  .tm-role-copy span,.tm-invite-people,.tm-travel-dates .tm-date-pair,.tm-month-grid,.tm-date-quick small {animation:tm-settle var(--tm-motion-standard) var(--tm-ease-standard)}
+  .tm-voyage-art {animation:tm-landfall var(--tm-motion-expand) var(--tm-ease-standard)}
+  .tm-stamp {animation:tm-postmark var(--tm-motion-expand) var(--tm-ease-settle)}
   .tm-month-grid button,.tm-date-quick button,.tm-date-field,.tm-invite-people button {transition:transform .16s ease,background-color .16s ease}
   .tm-month-grid button:active,.tm-date-quick button:active,.tm-date-field:active,.tm-invite-people button:active {transform:scale(.965)}
   @keyframes tm-settle {from{opacity:0;transform:translateY(4px)}}

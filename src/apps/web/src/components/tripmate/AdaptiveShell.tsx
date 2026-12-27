@@ -3,6 +3,7 @@ import '../../create-menu.css';
 import './dock.css';
 import {useComposeLink} from './composeMotion';
 import {useDock} from './useDock';
+import { canMove, motion } from '@/lib/motion';
 import {useSelectionSlide} from './useSelectionSlide';
 import { SavedNotice } from './SavedNotice';
 import { usePageVisibility } from '@/lib/pageVisibility';
@@ -184,34 +185,17 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const sections=useRef<HTMLElement>(null);
   useSelectionSlide(sections, pathname);
   function fold() {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = !canMove();
     setMenu(previous => !previous || reduce ? null : { ...previous, closing: true });
   }
   useLayoutEffect(() => {
     if (!menu?.closing) return;
     // Also release a panel closed before it painted or while the tab was hidden.
-    const timeout = window.setTimeout(() => setMenu(null), 200);
+    const timeout = window.setTimeout(() => setMenu(null), motion.fastMs + 60);
     return () => window.clearTimeout(timeout);
   }, [menu]);
   const panelRef = useRef<HTMLDivElement>(null);
   const action = useNavigationType();
-  const main = useRef<HTMLElement>(null);
-  const previousPath = useRef(pathname);
-  useLayoutEffect(() => {
-    const prior = previousPath.current;
-    previousPath.current = pathname;
-    const node = main.current;
-    if (document.documentElement.dataset.composeMotion || document.documentElement.dataset.surfaceMotion || !node || prior === pathname || overlay || action === 'REPLACE' ||
-        matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    // Scope motion to a route change. Typing, filters and delayed refreshes
-    // must never replay it. Leave fixed chrome and scroll restoration alone.
-    const tabs = ['/community', '/explore', '/trips', '/profile', '/today', '/saved'];
-    node.dataset.arrival = tabs.includes(prior) && tabs.includes(pathname) ? 'tab'
-      : action === 'POP' ? 'back' : 'forward';
-    const clear = () => { delete node.dataset.arrival; };
-    const timer = window.setTimeout(clear, 550);
-    return () => { window.clearTimeout(timer); clear(); };
-  }, [action, pathname, overlay]);
   const opener = useRef<typeof menu>(null);
   useLayoutEffect(() => {
     // A history traversal can commit the new route before popstate reaches
@@ -402,7 +386,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       </div>}
       {user && !visit.hidden && !overlay && !pathname.startsWith('/saved') &&
         <SavedNotice key={generation+':'+pathname} generation={generation}/>}
-      <main ref={main} className="tm-main" id="main-content" tabIndex={-1}>
+      <main className="tm-main" id="main-content" tabIndex={-1}>
         <InboxHint.Provider value={visit.hidden ? null : hint}><Outlet /></InboxHint.Provider>
       </main>
       {desktop && user && !visit.hidden && tripWorkspace && !overlay &&

@@ -1,3 +1,4 @@
+import { canMove, motion } from '@/lib/motion';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 // Move just the selection, keeping hit targets and labels stationary. Both
@@ -10,7 +11,7 @@ export function useSelectionMotion(row: RefObject<HTMLElement | null>, value?: s
     const next = row.current?.querySelector<HTMLElement>('button[aria-pressed="true"] .tm-selection') ?? null;
     last.current = next;
     if (!previous?.isConnected || !next?.animate || previous === next ||
-        matchMedia('(prefers-reduced-motion:reduce), (forced-colors:active)').matches) return;
+        !canMove()) return;
     const from = previous.getBoundingClientRect();
     running.current?.cancel();
     const to = next.getBoundingClientRect();
@@ -20,7 +21,7 @@ export function useSelectionMotion(row: RefObject<HTMLElement | null>, value?: s
     running.current = next.animate([
       { transform: 'translateX('+dx+'px) scaleX('+from.width/to.width+')' },
       { transform: 'none' },
-    ], { id:'tm-selection', duration:295, easing:'cubic-bezier(.22,.85,.22,1.06)' });
+    ], { id:'tm-selection', duration:motion.sheetMs, easing:motion.settle });
   }, [row, value]);
   useLayoutEffect(() => () => running.current?.cancel(), []);
 }

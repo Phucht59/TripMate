@@ -1,3 +1,5 @@
+import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
+import { useSelectionSlide } from '@/components/tripmate/useSelectionSlide';
 import {returnFromCreate} from '@/components/tripmate/composeMotion';
 import '../journey-polish.css';
 import './tripWorkspace.css';
@@ -121,6 +123,8 @@ export function TripsPage() {
   const t = useTranslate();
   const [view] = useState(() => useWorkspace.getState().tripList);
   const [filter,setFilter]=useState<TripFilter>();
+  const results = useRef<HTMLDivElement>(null);
+  usePanelMotion(results,filter?.kind==='date'?filter.value:'','trips');
   const trips = usePaged<TripEntry>('/v1/trips?totals=shared', false, view.depth);
   const depth = useRef(view.depth);
   const pendingTop = useRef(view.top);
@@ -160,7 +164,7 @@ export function TripsPage() {
       {filter?.value && available.length>0 && !matches.length && <p className="tm-empty-search" role="status">
         {t('Chưa tìm thấy chuyến phù hợp.')} <button className="tm-inline-action" type="button" onClick={()=>setFilter(undefined)}>{t('Bỏ lọc')}</button>
       </p>}
-      <div className="tm-trip-groups">{phases.map(state => {
+      <div ref={results} className="tm-trip-groups">{phases.map(state => {
         const entries = matches.filter(entry => phase(entry.trip, clock) === state);
         return entries.length > 0 && <section className="tm-stack tm-trip-group" data-phase={state} key={state}>
           <h2>{t(phaseLabels[state])}{!trips.cursor && <span>{entries.length}</span>}</h2>
@@ -762,6 +766,7 @@ export function TripWorkspace() {
   const [readerTools, setReaderTools] = useState<HTMLDivElement | null>(null);
   const [expenseTools, setExpenseTools] = useState<HTMLDivElement | null>(null);
   const { pathname } = useLocation();
+  const tripTabs = useRef<HTMLElement>(null);
   const readerRoute = pathname.endsWith('/planner');
 
   const current = useResource<TripResult>(`/v1/trips/${tripId}`, loadPlan, true);
@@ -770,6 +775,7 @@ export function TripWorkspace() {
   // Deliberately drop an old result when a fresh response denies access.
   const retired = current.error instanceof TripMateError && [403, 404, 410].includes(current.error.status);
   const data = retired ? undefined : current.data;
+  useSelectionSlide(tripTabs, data ? pathname : undefined);
   useLayoutEffect(() => {
     if (tripId && (retired || (data && data.role !== 'OWNER'))) useWorkspace.getState().setPublication(tripId,null);
     if (tripId && (retired || (data && (data.trip.state !== 'OPEN' || !['OWNER', 'EDITOR'].includes(data.role))))) {
@@ -794,7 +800,7 @@ export function TripWorkspace() {
       {data && <>
         {data.role === 'VIEWER' && readerRoute ? <div className="tm-reader-tools tm-actions" ref={setReaderTools} /> :
         <div className="tm-segments tm-trip-tabs">
-          <nav aria-label={t("Các mục của chuyến đi")} className="tm-page-tabs">
+          <nav ref={tripTabs} aria-label={t("Các mục của chuyến đi")} className="tm-page-tabs">
             <NavLink {...tabNavigation} to="planner">{t("Lịch trình")}</NavLink>
             {data.role !== 'VIEWER' && <><NavLink {...tabNavigation} to="expenses">{t("Chi phí")}</NavLink><NavLink {...tabNavigation} to="memories">{t("Kỷ niệm")}</NavLink><NavLink {...tabNavigation} to="members">{t("Thành viên")}</NavLink></>}
           </nav>

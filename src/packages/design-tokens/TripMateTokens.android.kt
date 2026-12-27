@@ -79,6 +79,17 @@ object TripMatePalettes {
     )
 }
 
+object TripMateMotion {
+    const val PressMs = 85
+    const val FastMs = 140
+    const val StandardMs = 220
+    const val SheetMs = 280
+    const val ExpandMs = 340
+    const val Easing = "cubic-bezier(0.22, 1, 0.36, 1)"
+    const val Settle = "cubic-bezier(0.2, 0.84, 0.22, 1.065)"
+    const val Exit = "cubic-bezier(0.4, 0, 0.8, 0.45)"
+}
+
 object TripMateRadius {
     val Sm = 8.dp
     val Md = 12.dp

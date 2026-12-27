@@ -1,3 +1,4 @@
+import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import '../itinerary.css';
 import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
 import '../activity-form.css';
@@ -660,6 +661,8 @@ export function PlannerPage() {
   const jump = days.find(([, stops], i) => i > currentIndex && stops.length) ?? days.filter(([, stops]) => stops.length).at(-1);
   const dayList = useRef<HTMLElement>(null);
   useSelectionSlide(dayList, focused ?? undefined);
+  const timeline = useRef<HTMLElement>(null);
+  usePanelMotion(timeline, focused ?? undefined, 'day');
   const [blocked, setBlocked] = useState(false);
   useLayoutEffect(() => {
     const list = dayList.current;
@@ -1080,7 +1083,7 @@ export function PlannerPage() {
       </nav>}
       {!ideasAfter && ideaPanel}
     </section>
-    <section className="tm-stack tm-plan-timeline">
+    <section ref={timeline} className="tm-stack tm-plan-timeline">
         {currentStops.map(stop => {
           const clashes = inspectSlot(activities,stop).overlaps.filter(({item}) => !currentStops.includes(item) || stop.id < item.id);
           if (!clashes.length) return null;

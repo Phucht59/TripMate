@@ -266,9 +266,9 @@
 .tm-route-menu .tm-action-menu-panel button small{display:block;color:var(--tm-ink-secondary);font-size:.83rem}
 .tm-sample-browser .tm-sample-open>svg:first-child{width:2rem;height:2rem;margin:0 .25rem}
 @media(prefers-reduced-motion:no-preference){
-  .tm-route-menu[open] .tm-action-menu-panel,.tm-place-shortcuts[open] .tm-action-menu-panel{animation:tm-unfold-options 260ms cubic-bezier(.17,.85,.22,1.04)}
+  .tm-route-menu[open] .tm-action-menu-panel,.tm-place-shortcuts[open] .tm-action-menu-panel{animation:tm-unfold-options var(--tm-motion-sheet) var(--tm-ease-settle)}
   @keyframes tm-unfold-options{from{opacity:0;transform:scale(.56);border-radius:48px}to{opacity:1;transform:scale(1);border-radius:24px}}
-  .tm-sample-browser .tm-sample-open{animation:tm-show-sample .18s ease-out}
+  .tm-sample-browser .tm-sample-open{animation:tm-show-sample var(--tm-motion-standard) var(--tm-ease-standard)}
   @keyframes tm-show-sample{from{opacity:.5;transform:translateY(3px)}}
 }
 @media(max-width:360px){
@@ -395,29 +395,18 @@ dialog.tm-dialog .tm-route-actions button.tm-button{justify-content:center}
   }
 }
 
-/* Scope motion to the new screen. Translate only short, non-sticky content
-   so that fixed layers, text inputs and restored scroll positions stay put. */
 @media(prefers-reduced-motion:no-preference){
-  .tm-main[data-arrival]{--arrival-x:12px;--arrival-y:0px}
-  .tm-main[data-arrival=back]{--arrival-x:-10px}
-  .tm-main[data-arrival=tab]{--arrival-x:0px;--arrival-y:6px}
-  .tm-main[data-arrival]>.tm-screen:not(.tm-place-page){animation:tm-arrival-fade 175ms ease-out}
-  .tm-main[data-arrival] :is(.tm-page-header h1,.tm-story-head,.tm-profile-heading,.tm-explore-header h1){
-    animation:tm-heading-in 290ms cubic-bezier(.2,.82,.21,1)
-  }
-  @keyframes tm-arrival-fade{from{opacity:.68}}
-  @keyframes tm-heading-in{from{translate:var(--arrival-x) var(--arrival-y);opacity:.38}}
   .tm-shell .tm-mobile-bottom nav .tm-nav-link[aria-current] svg{
-    animation:tm-tab-settle .18s cubic-bezier(.2,0,0,1)
+    animation:tm-tab-settle var(--tm-motion-standard) var(--tm-ease-settle)
   }
   @keyframes tm-tab-settle{from{scale:.94}to{scale:1}}
   .tm-auth .tm-sample-open,.tm-auth-form .tm-button,.tm-place-tasks .tm-button,
   .tm-place-shortcuts summary,.tm-route-menu summary,.tm-moment-photo{
-    transition:scale 200ms cubic-bezier(.2,.82,.22,1.1)
+    transition:scale var(--tm-motion-standard) var(--tm-ease-settle)
   }
   .tm-auth .tm-sample-open:active,.tm-auth-form .tm-button:active,.tm-place-tasks .tm-button:active,
   .tm-place-shortcuts summary:active,.tm-route-menu summary:active,.tm-moment a:active .tm-moment-photo{
-    scale:.975;transition-duration:75ms
+    scale:.975;transition-duration:var(--tm-motion-press)
   }
 }
 

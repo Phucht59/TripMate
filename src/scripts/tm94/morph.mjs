@@ -46,9 +46,12 @@ export async function run({p,record,shot,browser,baseURL,dir,f}){
     await trace();await tab.locator('.tm-writing-header button').first().tap();
     await tab.waitForURL('**/community');await measure('collapse');
     await tab.locator('.tm-post').first().waitFor();await shot(tab,'returned');
+    const resting=await nav.boundingBox();
     await tab.evaluate(()=>scrollBy({top:420,behavior:'smooth'}));await wait(920);
     const pinned=await nav.boundingBox();
-    assert.ok(pinned.y>=0 && pinned.y<20 && pinned.width>200);
+    assert.ok(Math.abs(pinned.y-resting.y)<2 && pinned.width>200);
+    const gap=viewport.height-pinned.y-pinned.height;
+    assert.ok(gap>=0 && gap<36,'dock stays above the bottom inset');
     assert.equal(await nav.locator('a:visible').count(),4);
     await shot(tab,'pinned');
     await tab.evaluate(()=>scrollTo({top:0,behavior:'smooth'}));await wait(600);
@@ -106,9 +109,12 @@ export async function run({p,record,shot,browser,baseURL,dir,f}){
       await page.goto('/trips');await page.locator('[name=email]').fill(f.accounts[0]);await page.locator('[name=password]').fill(f.password);
       await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await page.waitForURL('**/trips');
       const trigger=page.locator('[data-create-trigger]:visible');
-      for(const [n,selector] of ['.tm-dialog-composer[open]','.tm-dialog-composer[open]','.tm-trip-create','.tm-write-guide'].entries()){
+      for(const [n,selector,reduce=false] of [
+        [0,'.tm-dialog-composer[open]'],[1,'.tm-story-compose[open]'],[1,'.tm-story-compose[open]',true],
+        [2,'.tm-trip-create'],[3,'.tm-write-guide'],
+      ]){
         step='load '+n;await page.goto('/community');await page.locator('.tm-post').first().waitFor();
-        await page.emulateMedia({reducedMotion:n===1?'reduce':'no-preference'});
+        await page.emulateMedia({reducedMotion:reduce?'reduce':'no-preference'});
         await trigger.click();await page.waitForTimeout(350);
         await page.evaluate(()=>{
           window.surfaces=[];
@@ -122,9 +128,9 @@ export async function run({p,record,shot,browser,baseURL,dir,f}){
         await page.locator(selector).waitFor();await page.waitForTimeout(580);
         assert.equal(await page.locator('html[data-compose-motion],html[data-surface-motion]').count(),0);
         const modes=await page.evaluate(()=>[...new Set(window.surfaces)]);
-        assert.equal(modes.length>0,n!==1,engine+' action '+n);
+        assert.equal(modes.length>0,!reduce,engine+' action '+n);
         step='back '+n;if(n>=2){await page.locator('.tm-writing-header button').first().click();await page.waitForURL('**/community');await page.waitForTimeout(500)}
-        await record({engine,action:n,modes,reduced:n===1,completed:true});
+        await record({engine,action:n,modes,reduced:reduce,completed:true});
       }
       if(engine!=='edge')await place(page,engine,'ha-long');
     }catch(e){await record({engine,step,error:e.message.slice(0,155)});await shot(page,engine+'-failure').catch(()=>{});throw e}finally{await ctx.close();if(other!==browser)await other.close()}

@@ -1,3 +1,6 @@
+import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
+import { useSelectionSlide } from '@/components/tripmate/useSelectionSlide';
+import { canMove, motion } from '@/lib/motion';
 import type {expensesOverview} from '@tripmate/api-contract/journey';
 import {money} from './expenseMoney';
 import {ReportConfirmation,type ReportResult} from './ReportStatus';
@@ -262,10 +265,10 @@ function uncertainSend(error?: Error) {
   return !!error && (!(error instanceof TripMateError) || error.status >= 500 || error.status === 408);
 }
 
-function chatArrival(el: HTMLElement | null, duration: number) {
-  if (!el?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+function chatArrival(el: HTMLElement | null, duration = motion.standardMs) {
+  if (!el?.animate || !canMove()) return;
   const animation = el.animate([{ opacity: .55, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
-    { duration, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    { id:'tm-message', duration, easing:motion.easing });
   return () => animation.cancel();
 }
 
@@ -347,7 +350,7 @@ function ChatComposer({ threadId, trip, recheck, pinRef }: {
   const pending = !!delivery && !delivery.error;
   const sendingLabel = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    if (pending) return chatArrival(sendingLabel.current, 160);
+    if (pending) return chatArrival(sendingLabel.current, motion.fastMs);
   }, [pending]);
   const separate = !!delivery && delivery.draft !== draft;
   const occupied = Boolean(draft.text || draft.attachment || draft.placeName || delivery);
@@ -590,6 +593,9 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   const list = useRef<HTMLElement>(null);
   const directory = useWorkspace(state => state.inboxList);
   const { box, query: search } = directory;
+  const boxes = useRef<HTMLDivElement>(null);
+  useSelectionSlide(boxes, box);
+  usePanelMotion(list, box, 'mailbox');
   const updateList = (patch: Partial<typeof directory>) => {
     const state = useWorkspace.getState();
     state.update('inboxList', { ...state.inboxList, ...patch });
@@ -844,7 +850,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   const hasHistory = Boolean(messages.data);
   const opened = !denied && current.data?.id === threadId && hasHistory;
   useLayoutEffect(() => {
-    if (opened) return chatArrival(log.current, 200);
+    if (opened) return chatArrival(log.current);
   }, [opened, threadId]);
   const received = messages.items[0]?.mine === false;
   useEffect(() => {
@@ -956,7 +962,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
       outgoing.current = undefined;
       const bubble = Array.from(log.current?.querySelectorAll<HTMLElement>('[data-message-id]') ?? [])
         .find(el => el.dataset.messageId === receipt.id);
-      if (bubble) chatArrival(bubble, 180);
+      if (bubble) chatArrival(bubble);
     }
   }, [threadId, historyId, current.data, denied, delivery, messages.items]);
   const revalidateMessages = messages.refresh;
@@ -1135,7 +1141,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         </div>
         <label className="tm-search-field"><Search size={18} /><input type="search" placeholder={t("Tìm hội thoại…")} aria-label={t("Tìm hội thoại")}
           value={search} onChange={event => setSearch(event.target.value)} /></label>
-        <div className="tm-segments tm-theme-options" role="group" aria-label={t("Hộp thư")}>
+        <div ref={boxes} className="tm-segments tm-theme-options" role="group" aria-label={t("Hộp thư")}>
           <button type="button" aria-pressed={box === 'main'} onClick={() => chooseBox('main')}>{t("Chính")}</button>
           <button type="button" aria-pressed={box === 'waiting'} onClick={() => chooseBox('waiting')}>{t("Tin nhắn chờ")}</button>
         </div>

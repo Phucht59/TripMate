@@ -290,8 +290,8 @@
   .tm-nav-link,.tm-profile-tabs button,.tm-theme-options button,.tm-page-tabs a,.tm-chip,.tm-button,.tm-icon-button,.tm-notice-row {transition:background-color .16s ease,box-shadow .16s ease,color .16s ease,scale .12s ease;}
   .tm-nav-link:active, .tm-button:enabled:active,.tm-chip:enabled:active {scale:.98;}
   .tm-trip-album,.tm-place-card,.tm-saved-image-card,.tm-plan-row {transition:translate .18s ease,box-shadow .18s ease,border-color .16s ease;}
-  .tm-plan-cover img,.tm-chat-preview img,.tm-detail-photo img {animation:tm-image-reveal .22s ease-out;}
-  .tm-sidebar-brand .tm-wordmark,.tm-desktop-nav .tm-nav-label {animation:tm-image-reveal .18s ease;}
+  .tm-plan-cover img,.tm-chat-preview img,.tm-detail-photo img {animation:tm-image-reveal var(--tm-motion-standard) var(--tm-ease-standard);}
+  .tm-sidebar-brand .tm-wordmark,.tm-desktop-nav .tm-nav-label {animation:tm-image-reveal var(--tm-motion-standard) var(--tm-ease-standard);}
   @media(max-width:767px) {.tm-dialog-sheet[open] {animation-name:tm-sheet-reveal;}}
   @media(hover:hover) {
     .tm-trip-album:hover,.tm-place-card:hover,.tm-saved-image-card:hover,button.tm-plan-row:hover {translate:0 -2px;box-shadow:var(--tm-lift);border-color:var(--tm-ink-muted);}

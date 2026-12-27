@@ -1,10 +1,11 @@
+import { canMove, motion as timing, motionPreference } from '@/lib/motion';
+
 // The dock expands around its lower edge. Keep text invisible during the
 // compressed part of the motion and let a second tap reverse the actual frame.
 const motions = new WeakMap<HTMLElement, { body:Animation; labels:Animation[]; closing:boolean }>();
-const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function expandGlass(surface: HTMLElement, anchor: HTMLElement) {
-  if (reduce() || !surface.animate || !anchor.offsetWidth) return;
+  if (!canMove() || !surface.animate || !anchor.offsetWidth) return;
   const from = anchor.getBoundingClientRect();
   const to = surface.getBoundingClientRect();
   if (!to.height || !to.width) return;
@@ -27,17 +28,17 @@ export function expandGlass(surface: HTMLElement, anchor: HTMLElement) {
     frame(.68,0,-2,.985,1.035,Math.min(radius+4,28)),
     frame(.87,0,0,1.003,.994,radius),
     frame(1,0,0,1,1,radius),
-  ], { duration:420, easing:'linear' });
+  ], { duration:timing.expandMs, easing:'linear' });
   const labels = Array.from(surface.querySelectorAll(dock ? '.tm-dialog-header,.tm-dialog-body' : 'a'),
-    el => el.animate([{opacity:0},{opacity:0,offset:.44},{opacity:1,offset:.8},{opacity:1}],{duration:420}));
+    el => el.animate([{opacity:0},{opacity:0,offset:.44},{opacity:1,offset:.8},{opacity:1}],{duration:timing.expandMs}));
   if (dock) labels.push(surface.animate([
     { boxShadow:'inset 0 0 0 1px #ffffff35' },
     { boxShadow:'inset 0 0 52px 9px #ffffff52', offset:.2 },
     { boxShadow:'inset 0 1px 0 #ffffff00' },
-  ], {duration:420}));
+  ], {duration:timing.expandMs}));
   const state = { body, labels, closing:false };
   motions.set(surface,state);
-  const preference = matchMedia('(prefers-reduced-motion: reduce)');
+  const preference = matchMedia(motionPreference);
   const stop = () => { for (const a of [body,...labels]) a.finish(); };
   preference.addEventListener('change',stop,{once:true});
   const release = () => preference.removeEventListener('change',stop);
@@ -46,7 +47,7 @@ export function expandGlass(surface: HTMLElement, anchor: HTMLElement) {
 
 export function foldGlass(surface:HTMLElement, close:()=>void) {
   const motion = motions.get(surface);
-  if (!motion || reduce()) return close();
+  if (!motion || !canMove()) return close();
   if (motion.closing) return;
   motion.closing = true;
   const {body, labels} = motion;

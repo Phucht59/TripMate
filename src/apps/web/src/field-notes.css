@@ -1,5 +1,5 @@
 /* Reading and editing have different focal points. */
-:root { --tm-rail-photo:clamp(4rem,5.25vw,6.75rem); --tm-enter:cubic-bezier(.2,.74,.26,1); }
+:root { --tm-rail-photo:clamp(4rem,5.25vw,6.75rem); --tm-enter:var(--tm-ease-standard); }
 .tm-kind-short,.tm-pocket-guides {display:none;}
 .tm-dialog-composer .tm-dialog-header:has(.tm-audience-return) h2 {
   position:absolute; inline-size:1px; block-size:1px; clip-path:inset(50%); overflow:hidden;
@@ -96,8 +96,8 @@
 .tm-checkin-receipt {display:flex;align-items:center;flex-wrap:wrap;gap:var(--tm-space-sm);font-size:var(--tm-caption);}
 .tm-checkin-receipt a {color:var(--tm-accent-ink);padding-block:.65rem;}
 @media(prefers-reduced-motion:no-preference) {
-  .tm-dialog[open] {animation-duration:166ms;animation-timing-function:var(--tm-enter);}
-  .tm-dialog-drawer[open] {animation-duration:184ms;}
+  .tm-dialog[open] {animation-duration:var(--tm-motion-standard);animation-timing-function:var(--tm-enter);}
+  .tm-dialog-drawer[open] {animation-duration:var(--tm-motion-sheet);}
   .tm-day-progress span,.tm-plan-day-list button,.tm-composer-form .tm-theme-options button {transition:background-color .16s ease,color .14s ease;}
 }
 @media (prefers-reduced-transparency:no-preference) {
@@ -125,7 +125,7 @@
 /* An opaque panel moves in one plane. Text never fades against the page. */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes tm-notices-in { from { transform: translateX(-14px); } }
-  .tm-dialog.tm-dialog-drawer[open] {animation:tm-notices-in 170ms var(--tm-enter);will-change:transform;}
+  .tm-dialog.tm-dialog-drawer[open] {animation:tm-notices-in var(--tm-motion-standard) var(--tm-enter);will-change:transform;}
 }
 /* A focused amount field is ready immediately, with a stationary native caret. */
 .tm-dialog.tm-dialog-expense[open] {animation:none;will-change:transform;}

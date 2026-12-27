@@ -1,3 +1,4 @@
+import { canMove, motion } from '@/lib/motion';
 import {MemoryPlacePicker} from './MemoryPlacePicker';
 import './community-reading.css';
 import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
@@ -1775,8 +1776,8 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
       else if (line.bottom > bounds.bottom) panel.scrollBy({ top: line.bottom - bounds.bottom + 1, behavior: "instant" });
     }
     reveal();
-    if (desktop && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      reply.animate([{ backgroundColor: 'var(--tm-mist)' }, { backgroundColor: 'transparent' }], { duration: 800 });
+    if (desktop && canMove()) {
+      reply.animate([{ backgroundColor: 'var(--tm-mist)' }, { backgroundColor: 'transparent' }], { id:'tm-reply', duration: motion.expandMs + motion.sheetMs, easing:motion.easing });
     }
     const observer = new ResizeObserver(reveal);
     observer.observe(panel);

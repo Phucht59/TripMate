@@ -1,0 +1,116 @@
+import {useLayoutEffect,useRef,type RefObject} from 'react';
+import {useNavigationType} from 'react-router-dom';
+import {arrival,canMove,motion,motionPreference,type Arrival} from '@/lib/motion';
+
+const panes:Partial<Record<Arrival,string>>={
+  profile:'.tm-profile-content > :is(.tm-profile-grid,.tm-studio-map,.tm-profile-start,.tm-authored-guide,.tm-atlas-profile,.tm-empty)',
+  feed:'.tm-feed-page .tm-feed, .tm-group-boards, .tm-community-board .tm-feed, .tm-feed-page .tm-empty',
+  workspace:'.tm-trip-content',
+  saved:'div.tm-saved-grid',
+  thread:'.tm-inbox-thread',
+  rooms:'.tm-inbox-list',
+};
+
+// Animate only freshly authorized DOM. No snapshots of the outgoing view, no
+// delayed route commits, and no transforms on scroll containers or fixed UI.
+export function useNavigationMotion(pathname:string, search:string, overlay:boolean) {
+  const action=useNavigationType();
+  const last=useRef({pathname,search});
+  useLayoutEffect(()=>{
+    if(overlay)return;
+    const next={pathname,search};
+    const from=last.current;
+    const cue=arrival(from,next,action);
+    last.current=next;
+    if (!cue || !canMove())return;
+    const root=document.getElementById('root');
+    const html=document.documentElement;
+    if(!root || html.dataset.composeMotion || html.dataset.surfaceMotion)return;
+    const active:Animation[]=[];
+    const media=matchMedia(motionPreference);
+    let observer:MutationObserver|undefined;
+    let timer:number|undefined;
+    const stopWatching=()=>{
+      observer?.disconnect();
+      window.clearTimeout(timer);
+    };
+    const clear=()=>{
+      stopWatching();
+      for(const item of active)item.cancel();
+      media.removeEventListener('change',clear);
+      document.removeEventListener('visibilitychange',clear);
+    };
+    const present=()=>{
+      const pane=from.pathname.startsWith('/settings') && pathname.startsWith('/settings')
+        ? '.tm-settings-content' : panes[cue];
+      const selector=pane ?? '.tm-main > .tm-screen, .tm-main > .tm-stack, main.tm-auth, .tm-admin';
+      const target=Array.from(root.querySelectorAll<HTMLElement>(selector))
+        .find(el=>!el.closest('[hidden],[inert],[style*="display: none"]'));
+      if(!target)return false;
+      stopWatching();
+      if (html.dataset.composeMotion || html.dataset.surfaceMotion || document.hidden || media.matches)return true;
+      // Photo/place handoffs and the notice inspector have their own entrance.
+      if(target.matches('.tm-place-page,.tm-notice-page,.tm-notice-drawer'))return true;
+      const effect=(el:Element,frames:Keyframe[],id:string,duration:number)=>{
+        active.push(el.animate(frames,{id:'tm-'+id+'-'+cue, duration, easing:motion.easing}));
+      };
+      effect(target,[{opacity:pane ? .63 : .78},{opacity:1}],'arrive',motion.standardMs);
+      const heading=target.querySelector([
+        '.tm-page-header h1','.tm-profile-heading','.tm-inbox-list h1','.tm-trip-header h1',
+        '.tm-settings-nav-title','.tm-settings-content > header h1','.tm-auth-title',
+        '.tm-story-head','.tm-explore-header h1','.tm-admin h1',
+      ].join(','));
+      const distance=cue==='back'?-12:cue==='forward'?12:0;
+      if (heading)effect(heading,[{translate:distance+'px '+(distance?0:6)+'px',opacity:.4},{translate:'0 0',opacity:1}],'heading',motion.sheetMs);
+      if (cue==='profile' || cue==='feed') {
+        // Limit the cascade to the first visible rows, never the whole list.
+        const children=target.querySelectorAll(':scope > :is(.tm-profile-story,.tm-guide-reshare,.tm-feed-entry):nth-child(-n+3)');
+        children.forEach((card,i)=>{
+          effect(card,[{translate:'0 '+(5+2*i)+'px'},{translate:'0 0'}],'row',motion.standardMs+i*22);
+        });
+      }
+      // Release references to rows and headings even if the route stays open.
+      void Promise.allSettled(active.map(item=>item.finished)).then(()=>{
+        active.length=0;
+        media.removeEventListener('change',clear);
+        document.removeEventListener('visibilitychange',clear);
+      });
+      return true;
+    };
+    media.addEventListener('change',clear);
+    document.addEventListener('visibilitychange',clear);
+    if(!present()){
+      // Lazy routes initially contain only their Suspense fallback. Stop
+      // listening as soon as the destination mounts or the gesture is stale.
+      observer=new MutationObserver(present);
+      observer.observe(root,{childList:true,subtree:true});
+      timer=window.setTimeout(stopWatching,750);
+    }
+    return clear;
+  },[pathname,search,overlay,action]);
+}
+
+// A local selection changes only one pane. Keep scroll, focus and controls
+// stationary. Do not replay when background data arrives for the same choice.
+export function usePanelMotion(
+  pane:RefObject<HTMLElement | null>, value:string | undefined,
+  name:'day' | 'notices' | 'library' | 'mailbox' | 'visits' | 'trips',
+) {
+  const previous=useRef(value);
+  useLayoutEffect(()=>{
+    const before=previous.current;
+    previous.current=value;
+    const node=pane.current;
+    if (!node || before===undefined || value===undefined || before===value || !canMove()) return;
+    const media=matchMedia(motionPreference);
+    const animation=node.animate([{opacity:.64},{opacity:1}],{
+      id:'tm-panel-'+name, duration:motion.standardMs, easing:motion.easing,
+    });
+    const stop=()=>animation.cancel();
+    media.addEventListener('change',stop,{once:true});
+    return ()=>{
+      media.removeEventListener('change',stop);
+      stop();
+    };
+  },[name,pane,value]);
+}

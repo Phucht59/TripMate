@@ -1,3 +1,4 @@
+import { canMove, motion } from '@/lib/motion';
 import type { MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -34,7 +35,7 @@ async function expandSurface(back:boolean,commit:()=>void,selector:string,source
   document.body.append(surface);
   const full='inset(0px 0px 0px 0px round 0px)';
   const inset=(box:DOMRect,r:number)=>'inset('+[box.top,innerWidth-box.right,innerHeight-box.bottom,box.left].join('px ')+'px round '+r+'px)';
-  const timing={easing:'cubic-bezier(.22,.8,.2,1)',fill:'both' as const};
+  const timing={easing:motion.easing,fill:'both' as const};
   const play=async (frames:Keyframe[],duration:number)=>{
     const animation=surface.animate(frames,{...timing,duration});
     await animation.finished.catch(()=>{});
@@ -43,15 +44,15 @@ async function expandSurface(back:boolean,commit:()=>void,selector:string,source
   try{
     if(!back && from){
       const clipped=inset(from,24);
-      await play([{clipPath:clipped,opacity:0},{clipPath:clipped,opacity:.96,offset:.1},{clipPath:full,opacity:1}],305);
-    }else await play([{opacity:0},{opacity:1}],95);
+      await play([{clipPath:clipped,opacity:0},{clipPath:clipped,opacity:.96,offset:.1},{clipPath:full,opacity:1}],motion.expandMs);
+    }else await play([{opacity:0},{opacity:1}],motion.pressMs);
     if(source && !source.isConnected)return;
     commit();
     await ready(selector);
     const trigger=Array.from(document.querySelectorAll<HTMLElement>('[data-create-trigger]')).find(node=>node.offsetWidth);
     if(back && trigger){
-      await play([{clipPath:full,opacity:1},{clipPath:inset(trigger.getBoundingClientRect(),30),opacity:0}],310);
-    }else await play([{opacity:1},{opacity:0}],150);
+      await play([{clipPath:full,opacity:1},{clipPath:inset(trigger.getBoundingClientRect(),30),opacity:0}],motion.sheetMs);
+    }else await play([{opacity:1},{opacity:0}],motion.fastMs);
   }finally{
     surface.remove();
     delete root.dataset.surfaceMotion;
@@ -62,7 +63,7 @@ async function expandSurface(back:boolean,commit:()=>void,selector:string,source
 // sheet) that same identity. The browser interpolates both size and position.
 function morph(mode:'open'|'post'|'return',commit:()=>void,selector:string,source?:HTMLAnchorElement){
   const root=document.documentElement;
-  if(matchMedia('(prefers-reduced-motion:reduce)').matches || document.hidden){
+  if(!canMove()){
     commit();return;
   }
   if(root.dataset.composeMotion || root.dataset.surfaceMotion)return;
@@ -95,8 +96,9 @@ export function useComposeLink(){
     if(event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
     event.preventDefault();
     const post=href.startsWith('/community');
-    morph(post?'post':'open',()=>navigate(href,{state:{quickCreate:true}}),
-      post?'.tm-dialog-composer[open] .tm-dialog-panel':href==='/trips/new'?'.tm-trip-create':'.tm-write-guide',event.currentTarget);
+    const target=href==='/community?create=story' ? '.tm-story-compose[open] .tm-dialog-panel' :
+      post ? '.tm-dialog-composer[open] .tm-dialog-panel' : href==='/trips/new' ? '.tm-trip-create' : '.tm-write-guide';
+    morph(post?'post':'open',()=>navigate(href,{state:{quickCreate:true}}),target,event.currentTarget);
   };
 }
 

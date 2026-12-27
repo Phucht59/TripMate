@@ -1,3 +1,5 @@
+import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
+import { useSelectionSlide } from '@/components/tripmate/useSelectionSlide';
 import { AtSign, Bell, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ListFilter, MessageCircle, Send, UserPlus } from 'lucide-react';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -199,9 +201,12 @@ export function NotificationsPage() {
       {Object.entries(categories).map(([value,label])=><option key={value} value={value}>{t(label)}</option>)}
     </select>
   </label>;
+  const modes = useRef<HTMLDivElement>(null);
+  useSelectionSlide(modes, mode);
+  usePanelMotion(list, mode + ':' + filter, 'notices');
   const content = <div className="tm-notice-list tm-stack">
     <div className="tm-actions tm-page-with-actions">
-      <div className="tm-segments tm-theme-options tm-notice-mode" role="group" aria-label={t("Trạng thái thông báo")}>
+      <div ref={modes} className="tm-segments tm-theme-options tm-notice-mode" role="group" aria-label={t("Trạng thái thông báo")}>
         <button type="button" aria-pressed={mode === 'unread'} onClick={() => change('mode','unread')}>{t("Chưa đọc")}
           {mode === 'unread' && notices.data && rows.length > 0 && <span> ({rows.length}{notices.cursor ? '+' : ''})</span>}
         </button>

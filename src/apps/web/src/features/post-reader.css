@@ -308,15 +308,15 @@
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
   .tm-dialog.tm-dialog-post-detail[open]:not(.tm-viewing) {
     /* Keep viewport controls fixed while the reader opens. */
-    animation: tm-reader-fade 150ms ease-out;
-    &::backdrop { animation: tm-reader-fade 150ms ease-out; }
-    & .tm-discussion-scroll { animation: tm-reader-enter 220ms cubic-bezier(.2,.85,.3,1); }
-    & .tm-media-grid:not([data-direction]) > img { animation: tm-reader-photo 240ms cubic-bezier(.2,.85,.3,1); }
+    animation: tm-reader-fade var(--tm-motion-fast) var(--tm-ease-standard);
+    &::backdrop { animation: tm-reader-fade var(--tm-motion-fast) var(--tm-ease-standard); }
+    & .tm-discussion-scroll { animation: tm-reader-enter var(--tm-motion-standard) var(--tm-ease-standard); }
+    & .tm-media-grid:not([data-direction]) > img { animation: tm-reader-photo var(--tm-motion-sheet) var(--tm-ease-standard); }
     & .tm-media-grid[data-direction=previous] { --slide-in: -14px; }
     & .tm-media-grid[data-direction=next] { --slide-in: 14px; }
-    & .tm-media-grid[data-direction] > img { animation: tm-reader-slide 220ms cubic-bezier(.2,.85,.3,1); }
+    & .tm-media-grid[data-direction] > img { animation: tm-reader-slide var(--tm-motion-standard) var(--tm-ease-standard); }
     & :is(.tm-dialog-header, .tm-gallery-nav, .tm-post-step) > button {
-      transition: scale 150ms ease-out, background-color 150ms;
+      transition: scale var(--tm-motion-fast) var(--tm-ease-standard), background-color var(--tm-motion-fast);
       &:active { scale: .93; }
     }
   }

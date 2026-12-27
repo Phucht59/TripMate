@@ -48,6 +48,10 @@
   --tm-feed-max-width: 680px;
   --tm-right-rail-width: 300px;
   --tm-inspector-width: 340px;
+  --tm-motion-press: 85ms;
+  --tm-motion-expand: 340ms;
+  --tm-ease-settle: cubic-bezier(0.2, 0.84, 0.22, 1.065);
+  --tm-ease-exit: cubic-bezier(0.4, 0, 0.8, 0.45);
   --tm-motion-standard: 220ms;
   --tm-motion-fast: 140ms;
   --tm-motion-sheet: 280ms;

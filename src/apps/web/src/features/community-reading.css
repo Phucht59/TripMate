@@ -101,8 +101,8 @@
     & .tm-discussion-compose .tm-comment-field {background:var(--tm-mist);border-color:transparent}
   }
   @media(prefers-reduced-motion:no-preference){
-    .tm-dialog.tm-dialog-post-detail .tm-photo-context {animation:tm-thread-appear .22s ease-out}
-    .tm-dialog.tm-dialog-post-detail:not(.tm-viewing) .tm-detail-discussion {animation:tm-thread-appear .22s ease-out}
+    .tm-dialog.tm-dialog-post-detail .tm-photo-context {animation:tm-thread-appear var(--tm-motion-standard) var(--tm-ease-standard)}
+    .tm-dialog.tm-dialog-post-detail:not(.tm-viewing) .tm-detail-discussion {animation:tm-thread-appear var(--tm-motion-standard) var(--tm-ease-standard)}
   }
 }
 @keyframes tm-thread-appear {from{opacity:.3;translate:0 8px}}

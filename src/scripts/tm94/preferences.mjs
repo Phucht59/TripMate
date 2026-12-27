@@ -91,7 +91,7 @@ export async function run({p,shot,record,wait,f}){
   const key='tripmate.tab.guide.v1';
   await go('/guides/new');await p.locator('.tm-write-guide [name=title]').fill('Bản nháp cần dọn');
   await p.waitForFunction(key=>sessionStorage.getItem(key)?.includes('Bản nháp cần dọn'),key);
-  await go('/profile?tab=private');await p.locator('.tm-profile-tabs button').nth(4).waitFor();
+  await go('/profile?tab=private');await p.locator('.tm-profile-tabs').getByRole('button',{name:'Bài chữ',exact:true}).waitFor();
   await p.locator('.tm-passport-nav summary').click();
   await p.locator('.tm-passport-nav a[href="/settings"]').click();
   await p.getByRole('button',{name:'Đăng xuất',exact:true}).click();

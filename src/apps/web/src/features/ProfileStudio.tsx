@@ -1,3 +1,4 @@
+import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowDown,ArrowUp,Camera,Check,ChevronRight,ImagePlus,LockKeyhole,PanelTop,X} from 'lucide-react';
@@ -156,9 +157,10 @@ function ArrangeGrid({display,posts,refresh,close}:EditorProps & {posts:Post[]})
       <div className="tm-grid-start">
         <strong>{t('Khi mở hồ sơ')}</strong>
         <div role="group" aria-label={t('Nội dung hiển thị đầu tiên')}>
-          {([['all','Tất cả'],['photos','Ảnh'],['text','Bài chữ']] as const).map(([id,name])=>
+          {([['all','Tự động'],['photos','Ảnh'],['text','Bài chữ']] as const).map(([id,name])=>
             <button type="button" key={id} aria-pressed={defaultView===id} onClick={()=>chooseView(id)}>{t(name)}</button>)}
         </div>
+        {defaultView==='all' && <small className="tm-muted">{t('Ưu tiên ảnh, sau đó đến bài chữ và cẩm nang đã chia sẻ.')}</small>}
       </div>
       <p className="tm-muted">{t('Chọn tối đa 9 bài ảnh công khai để xếp lên đầu hồ sơ.')}</p>
       {!choices.length && !order.length && <p className="tm-muted">{t('Đăng một bài ảnh công khai để bắt đầu. Ảnh riêng tư và bài chỉ dành cho người theo dõi không thể ghim.')}</p>}
@@ -236,6 +238,8 @@ export function SharedVisits({posts,places,render,more,openPrivate}:{
   const pins=ids.flatMap(id=>byId.get(id)??[]);
   const place=byId.get(selected);
   const current=groups.get(selected);
+  const photos=useRef<HTMLDivElement>(null);
+  usePanelMotion(photos,selected,'visits');
   useEffect(()=>{
     const strip=rail.current;
     const active=strip?.querySelector<HTMLElement>('[aria-pressed=true]');
@@ -263,7 +267,7 @@ export function SharedVisits({posts,places,render,more,openPrivate}:{
           <strong>{place?.name??t('Check-in đã chia sẻ')}</strong>
           <small>{current.posts.length} {t('bài viết',current.posts.length)} · {current.photos} {t('ảnh',current.photos)}</small>
         </div>
-        <div className="tm-profile-grid" key={selected}>
+        <div ref={photos} className="tm-profile-grid" key={selected}>
           {current.posts.map(post=>post.mediaIds.length ? post.mediaIds.map((_,i)=>render(post,i)) : render(post))}
         </div>
       </div>

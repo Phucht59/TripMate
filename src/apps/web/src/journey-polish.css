@@ -286,7 +286,7 @@
    stop change. A transform on its text parent would move that origin. */
 @media(prefers-reduced-motion:no-preference) {
   .tm-main .tm-today-content .tm-on-route:has(.tm-today-landscape) .tm-next-description {
-    animation:tm-cover-fade .18s ease-out;
+    animation:tm-cover-fade var(--tm-motion-standard) var(--tm-ease-standard);
   }
   @keyframes tm-cover-fade {from {opacity:.65}}
 }

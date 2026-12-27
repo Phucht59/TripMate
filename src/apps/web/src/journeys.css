@@ -132,7 +132,7 @@ main.tm-auth[data-keyboard="true"] {margin-block-end:var(--tm-viewport-inset)}
   .tm-trip-content .tm-plan-day-list button {min-width:4.6rem;border-radius:15px}
 }
 @media (prefers-reduced-motion:no-preference) {
-  .tm-roll figure,.tm-next-stop,.tm-dialog-body > form {animation:tm-arrive .19s ease-out}
+  .tm-roll figure,.tm-next-stop,.tm-dialog-body > form {animation:tm-arrive var(--tm-motion-standard) var(--tm-ease-standard)}
   .tm-rating label svg {transition:fill .14s ease,color .14s ease}
   .tm-compose-tools button:active,.tm-rating label:active svg {transform:scale(.96)}
 }

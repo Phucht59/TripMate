@@ -1,3 +1,4 @@
+import { canMove, motion } from '@/lib/motion';
 import { expandGlass, foldGlass } from './glassMotion';
 import { useTranslate } from '@/lib/language';
 import { useId, useLayoutEffect, useRef, type KeyboardEventHandler, type ReactNode } from 'react';
@@ -53,7 +54,7 @@ export function Modal({ onKeyDown, dismissInPlace, title, emblem, headerAction, 
   function dismiss() {
     if (busy) return;
     const dialog = ref.current;
-    if (dismissInPlace || !dialog || matchMedia('(prefers-reduced-motion: reduce)').matches) return close();
+    if (dismissInPlace || !dialog || !canMove()) return close();
     if (className === 'tm-create-sheet' || (className === 'tm-attachment-sheet' && matchMedia('(max-width:767px)').matches)) return foldGlass(dialog, () => { if (dialog.open && dialog === ref.current) close(); });
     if (leaving.current) return;
     leaving.current = true;
@@ -62,7 +63,7 @@ export function Modal({ onKeyDown, dismissInPlace, title, emblem, headerAction, 
     const offset = dialog.classList.contains('tm-dialog-post-detail') && matchMedia('(min-width:1024px)').matches
       ? 'none' : drawer ? '-12px 0' : sheet && matchMedia('(width < 768px)').matches ? '0 24px' : '0 6px';
     const animation = dialog.animate([{ opacity: 1 }, { opacity: 0, translate: offset }], {
-      duration: className === 'tm-dialog-composer' ? 190 : 130, easing: 'ease-in',
+      duration: className === 'tm-dialog-composer' ? motion.standardMs : motion.fastMs, easing: motion.exit,
     });
     const finish = () => {
       leaving.current = false;

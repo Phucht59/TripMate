@@ -101,7 +101,7 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
   .tm-guide-mention a>span:nth-child(2){flex:1}
 }
 @media(prefers-reduced-motion:no-preference){
-  .tm-story-layout,.tm-story-head{animation:tm-read-in .2s ease-out}
+  .tm-story-layout,.tm-story-head{animation:tm-read-in var(--tm-motion-standard) var(--tm-ease-standard)}
   @keyframes tm-read-in{from{transform:translateY(5px);opacity:.75}to{transform:none;opacity:1}}
 }
 
@@ -483,8 +483,8 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
 
 @media (prefers-reduced-motion:no-preference) {
   .tm-dialog.tm-dialog-sheet:has(.tm-disc-actions,.tm-chapter-links),
-  .tm-dialog.tm-dialog-sheet.tm-filter-sheet {--tm-sheet-enter:180ms}
-  .tm-dialog.tm-dialog-sheet:has(.tm-private-idea-note) {--tm-sheet-enter:160ms}
+  .tm-dialog.tm-dialog-sheet.tm-filter-sheet {--tm-sheet-enter:var(--tm-motion-standard)}
+  .tm-dialog.tm-dialog-sheet:has(.tm-private-idea-note) {--tm-sheet-enter:var(--tm-motion-standard)}
 }
 
 /* Give the image the first read. Only a saved item carries the filled accent. */
@@ -643,7 +643,7 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
   .tm-main .tm-place-page .tm-place-index{gap:3px}
 }
 @media(prefers-reduced-motion:no-preference){
-  .tm-photo-collection button,.tm-place-lightbox .tm-full-frame[data-zoom=false] img{animation:tm-photo-reveal .24s cubic-bezier(.22,.8,.2,1)}
+  .tm-photo-collection button,.tm-place-lightbox .tm-full-frame[data-zoom=false] img{animation:tm-photo-reveal var(--tm-motion-sheet) var(--tm-ease-standard)}
   .tm-photo-collection button:active{scale:.975}
   .tm-photo-collection button{transition:scale .16s ease-out}
 }

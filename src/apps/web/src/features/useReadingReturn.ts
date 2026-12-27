@@ -1,3 +1,4 @@
+import { canMove, motion } from '@/lib/motion';
 import {useLayoutEffect,type MouseEvent} from 'react';
 import {useLocation} from 'react-router-dom';
 import {rememberCover} from './placeMotion';
@@ -32,9 +33,9 @@ export function useReadingReturn(){
           const top=Math.max(60,Math.min(innerHeight-115,mark.top));
           window.scrollBy({top:link.getBoundingClientRect().top-top,behavior:'instant'});
           const photo = link.querySelector<HTMLElement>('.tm-moment-photo');
-          if (photo?.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+          if (photo?.animate && canMove()) {
             photo.animate([{ scale: '0.965', opacity: .82 }, { scale: '1', opacity: 1 }],
-              { id: 'tm-return', duration: 265, easing: 'cubic-bezier(.22,.82,.25,1.12)' });
+              { id: 'tm-return', duration: motion.sheetMs, easing: motion.settle });
           }
         }
         stop();

@@ -1,3 +1,4 @@
+import { canMove, motion } from '@/lib/motion';
 import './post-reactions.css';
 import {useGroupSignal} from '@/lib/chatSignal';
 import { forwardSlot } from '@/state/forwardRecovery';
@@ -138,14 +139,14 @@ export function likeDetailPhoto(event:MouseEvent<HTMLDivElement>) {
   if (!button || !button.getClientRects().length || button.matches(':disabled,[aria-disabled=true],[aria-busy=true]')) return;
   // Share the button's optimistic state, generation check, retry and rollback.
   button.click();
-  if (!matchMedia('(prefers-reduced-motion:no-preference)').matches ||
+  if (!canMove() ||
       typeof KeyframeEffect==='undefined' || !('pseudoElement' in KeyframeEffect.prototype)) return;
   grid.animate([
     {opacity:0,transform:'scale(.48) rotate(-12deg)'},
     {opacity:1,transform:'scale(1.08) rotate(3deg)',offset:.29},
     {opacity:1,transform:'scale(1)',offset:.56},
     {opacity:0,transform:'scale(.87)'}
-  ],{pseudoElement:'::after',duration:540,easing:'ease-out'});
+  ],{pseudoElement:'::after',duration:motion.expandMs+motion.standardMs,easing:'ease-out'});
 }
 
 export function Interaction({item,children,shareOptions}:{item:Post;children?:ReactNode;shareOptions?:ReactNode}) {

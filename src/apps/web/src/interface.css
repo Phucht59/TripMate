@@ -69,7 +69,7 @@
   .tm-shell .tm-topbar .tm-nav-link,.tm-shell .tm-create-popover.tm-static-panel a,
   .tm-feed-page .tm-community-header .tm-page-tabs button,
   .tm-shell .tm-feed-page :is(.tm-button,.tm-icon-button,.tm-rail-person a,.tm-guide-teaser) {
-    transition:background-color .16s ease,color .16s ease,box-shadow .2s ease,scale .16s ease
+    transition:background-color var(--tm-motion-fast),color var(--tm-motion-fast),box-shadow var(--tm-motion-standard),scale var(--tm-motion-fast) var(--tm-ease-standard)
   }
   .tm-shell .tm-feed-page :is(.tm-button,.tm-icon-button,.tm-rail-person a,.tm-guide-teaser):active {scale:.985}
 }
@@ -102,10 +102,13 @@
 }
 .tm-main .tm-feed-page .tm-community-header .tm-page-tabs button[aria-pressed=true]::after{transform:scaleX(1);opacity:1}
 @media(prefers-reduced-motion:no-preference){
+  .tm-inbox-list .tm-segments button[data-glide]::before,
+  .tm-notice-mode button[data-glide]::before,
+  .tm-main .tm-trip-tabs .tm-page-tabs a[data-glide]::after,
   .tm-shell .tm-topbar nav [data-glide]::after,
   .tm-main .tm-feed-page .tm-community-header .tm-page-tabs button[data-glide]::after,
   .tm-main .tm-itinerary-page .tm-plan-day-list button[data-glide]::after {
-    animation:tm-selection-slide .3s var(--tm-glass-bend);pointer-events:none;
+    animation:tm-selection-slide var(--tm-motion-sheet) var(--tm-ease-settle);pointer-events:none;
   }
   @keyframes tm-selection-slide {
     from {transform:var(--slide-from) scale(.97,.98)}

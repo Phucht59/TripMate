@@ -1,3 +1,4 @@
+import { canMove, motion } from '@/lib/motion';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, GripVertical, LockKeyhole } from 'lucide-react';
 import { fitsVisit, inspectSlot, maxTripDays, minuteOfDay, tripSpan } from '@tripmate/api-contract';
@@ -44,7 +45,7 @@ export function ArrangeDay({draft,data,close,save}:{
       move.focus.focus({preventScroll:true});
       move.focus.scrollIntoView({block:'nearest',behavior:'instant'});
     }
-    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced=!canMove();
     const animations:Animation[]=[];
     const bounds=list.current.closest('.tm-dialog-body')?.getBoundingClientRect();
     if (!reduced) {
@@ -57,7 +58,7 @@ export function ArrangeDay({draft,data,close,save}:{
       rows.forEach((row,index)=>{
         if(!offsets[index])return;
         animations.push(row.animate([{transform:'translateY('+offsets[index]+'px)'},{transform:'none'}],
-          {duration:200,easing:'cubic-bezier(.2,.8,.2,1)'}));
+          {duration:motion.standardMs,easing:motion.easing}));
       });
     }
     return ()=>animations.forEach(a=>a.cancel());
