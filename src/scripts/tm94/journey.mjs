@@ -33,6 +33,8 @@ export async function run({p,login,record,shot,wait}){
   if(await b.inputValue()===bay)await b.selectOption(await a.inputValue()===museum ? ids[1] : museum);
   await a.selectOption(bay);await b.selectOption(museum);
   assert.match(await compare.getByRole('status').innerText(),/11,9 km theo đường thẳng/);
+  await compare.evaluate(panel=>Promise.allSettled(panel.getAnimations({subtree:true})
+    .filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished)));
   await shot(p,'compare');await p.keyboard.press('Escape');await compare.waitFor({state:'hidden'});
   const map=p.locator('.tm-atlas'),save=map.locator('.tm-save-action[aria-disabled=false]');
   let writes=0;

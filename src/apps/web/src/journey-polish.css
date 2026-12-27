@@ -30,6 +30,35 @@
   gap:6px;
   line-height:1.4;
 }
+/* Keep both the selection and the way back to automatic mode legible
+   even when the trigger is just a short trip title. */
+.tm-main .tm-today-header .tm-action-menu > .tm-action-menu-panel {
+  width:min(19rem,calc(100vw - 28px));
+  min-inline-size:0;
+  max-inline-size:calc(100vw - 28px);
+  border:1px solid var(--tm-fine-line);
+  padding:6px;
+  border-radius:20px;
+  box-shadow:0 2px 6px #101b2309,0 10px 28px #101b2320
+}
+.tm-main .tm-today-header .tm-action-menu-panel > button {
+  gap:10px;min-height:46px;padding:10px 12px;line-height:1.35;font-weight:550;border-radius:14px
+}
+.tm-main .tm-today-header .tm-action-menu-panel > button > svg {flex:none}
+.tm-main .tm-today-header .tm-today-choice {
+  display:block;padding:8px 12px 10px;margin-bottom:3px;
+  border-bottom:1px solid var(--tm-fine-line);font-size:.835rem
+}
+.tm-main .tm-today-header .tm-action-menu-panel > button[aria-pressed=true] {
+  justify-content:space-between;background:var(--tm-mist)
+}
+.tm-main .tm-today-header .tm-today-option {min-width:0}
+.tm-main .tm-today-header .tm-today-option small {color:var(--tm-ink-secondary)}
+@media(max-width:1023px){
+  .tm-shell .tm-main .tm-page-header.tm-today-header .tm-action-menu > summary {
+    padding-inline:12px 10px;border:1px solid var(--tm-fine-line);gap:8px;font-weight:550
+  }
+}
 .tm-main .tm-trips-home>.tm-page-header .tm-primary {border-radius:50px;padding-inline:17px}
 .tm-main .tm-trips-home .tm-trip-group>h2,
 .tm-main .tm-today-content .tm-today-agenda h2 {

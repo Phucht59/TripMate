@@ -223,6 +223,19 @@
   align-items: baseline;
 }
 .tm-library .tm-saved-caption svg { flex: none; align-self: flex-start; margin-top: .17em; }
+.tm-library .tm-saved-check .tm-saved-caption small > span {
+  display: block;
+  padding: 0;
+}
+.tm-main .tm-library .tm-saved-catalog > .tm-saved-plan {
+  margin-block: 0;
+}
+.tm-main .tm-library .tm-saved-catalog > .tm-saved-plan + .tm-saved-plan {
+  margin-top: -14px;
+}
+.tm-main .tm-library .tm-saved-catalog > .tm-saved-plan + .tm-saved-plan > div {
+  border-top: 0;
+}
 .tm-main .tm-library .tm-saved-grid .tm-plan-saved {
   justify-content: flex-start;
   gap: 5px;

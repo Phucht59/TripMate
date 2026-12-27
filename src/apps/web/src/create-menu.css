@@ -1,116 +1,92 @@
-/* Keep the open menu and its + button on the same plane. Outside pointer
-   events still belong to AdaptiveShell, including the first dismissing tap. */
-.tm-shell > .tm-create-veil {
-  position: fixed;
-  z-index: 148;
-  inset: 0;
-  background: light-dark(#0a19252b, #05090c70);
-  pointer-events: none;
+/* Shared with the mobile dock. An opaque base keeps old browsers readable. */
+.tm-shell {
+  --tm-nav-glass: var(--tm-panel);
+  --tm-nav-depth: inset 0 1px 1px light-dark(#ffffffab,#ffffff14),
+    0 2px 6px #101b2310, 0 8px 22px #101b231a;
 }
-.tm-shell > :is(.tm-topbar,.tm-mobile-bottom):has([data-create-trigger][aria-expanded=true]) {
-  z-index: 149;
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .tm-shell { --tm-nav-glass: color-mix(in srgb, var(--tm-panel) 90%, transparent); }
 }
 .tm-shell > #tm-create-actions {
-  background: var(--tm-panel);
   color: var(--tm-ink-primary);
+  /* Keep the glass at the rim and insulate labels from sharp text behind
+     the panel when the browser advertises blur but does not composite it. */
+  --tm-menu-scrim: color-mix(in srgb,var(--tm-panel) 78%,transparent);
+  background: var(--tm-nav-glass);
+  background-image: linear-gradient(transparent, var(--tm-menu-scrim) 18px,
+    var(--tm-menu-scrim) calc(100% - 18px), transparent);
   border: 1px solid var(--tm-fine-line);
-  border-radius: 26px;
-  padding: 7px;
+  border-radius: 24px;
+  padding: 6px;
   max-width: none;
   overflow: auto;
   scrollbar-width: thin;
-  box-shadow: 0 2px 6px #09151f0b, 0 16px 48px #09151f30;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  box-shadow: var(--tm-nav-depth);
+  -webkit-backdrop-filter: saturate(1.7) blur(23px);
+  backdrop-filter: saturate(1.7) blur(23px);
 }
 .tm-shell > #tm-create-actions a {
+  display: flex;
+  align-items: center;
   position: relative;
-  min-height: 72px;
-  padding: 9px 12px;
-  gap: 13px;
-  border: 0;
-  border-radius: 19px;
   color: inherit;
+  min-height: 50px;
+  padding: 8px 13px;
+  gap: 13px;
+  border: none;
+  border-radius: 17px;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
-.tm-shell > #tm-create-actions a > span { min-width: 0; }
+.tm-shell > #tm-create-actions a svg {
+  width: 20px;
+  height: 20px;
+  color: inherit;
+  flex: none;
+}
 .tm-shell > #tm-create-actions a strong {
-  display: block;
-  font-size: 1rem;
-  line-height: 1.35;
-  font-weight: 640;
-  letter-spacing: -.018em;
-  text-wrap: balance;
-}
-.tm-shell > #tm-create-actions a small {
-  display: block;
-  margin-top: 2px;
-  font-size: .8125rem;
-  line-height: 1.4;
-  color: var(--tm-ink-secondary);
-  text-wrap: pretty;
-}
-.tm-shell > #tm-create-actions a .tm-create-stamp {
-  width: 50px;
-  height: 50px;
-  padding: 0;
-  border-radius: 0;
-  background: none;
+  font-size: .975rem;
+  font-weight: 550;
+  line-height: 1.36;
+  letter-spacing: -.012em;
 }
 .tm-shell > #tm-create-actions a + a::before {
   content: "";
   position: absolute;
-  inset: 0 14px auto 75px;
+  inset: 0 14px auto 46px;
   height: 1px;
   background: var(--tm-fine-line);
 }
-.tm-shell > #tm-create-actions a:is(:active,:focus-visible) {
-  background: var(--tm-accent-soft);
-}
+.tm-shell > #tm-create-actions[data-compact=true] a { min-height: 44px; padding-block: 5px; }
+.tm-shell > #tm-create-actions[data-narrow=true] a svg { display: none; }
+.tm-shell > #tm-create-actions[data-narrow=true] a + a::before { left: 13px; }
+.tm-shell > #tm-create-actions a:is(:active,:focus-visible) { background: var(--tm-hover-fill); }
 .tm-shell > #tm-create-actions a:focus-visible {
-  outline: 2px solid var(--tm-accent-ink);
+  outline: 2px solid var(--tm-ink-primary);
   outline-offset: -2px;
 }
-.tm-shell > #tm-create-actions[data-compact=true] a {
-  min-height: 52px;
-  gap: 11px;
-  padding: 6px 10px;
+@media (hover:hover) {
+  .tm-shell > #tm-create-actions a:hover { background: var(--tm-hover-fill); }
 }
-.tm-shell > #tm-create-actions[data-compact=true] .tm-create-stamp {
-  width: 40px;
-  height: 40px;
-}
-.tm-shell > #tm-create-actions[data-compact=true] a small,
-.tm-shell > #tm-create-actions[data-narrow=true] .tm-create-stamp { display: none; }
-.tm-shell > #tm-create-actions[data-compact=true] a + a::before { left: 61px; }
-.tm-shell > #tm-create-actions[data-narrow=true] a + a::before { left: 10px; }
-@media (hover: hover) {
-  .tm-shell > #tm-create-actions a:hover { background: var(--tm-mist); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .tm-shell > .tm-create-veil { transition: opacity 150ms ease-out; }
-  .tm-shell > .tm-create-veil[data-closing=true] { opacity: 0; }
+@media (prefers-reduced-motion:no-preference) {
   .tm-shell > #tm-create-actions {
-    transition: opacity 165ms ease-out, transform 220ms cubic-bezier(.2,.8,.2,1);
+    transition: opacity 145ms ease-out, transform 210ms cubic-bezier(.2,.85,.25,1);
   }
   .tm-shell > #tm-create-actions[inert] {
     opacity: 0;
     transform: scale(.94);
-    transition-duration: 140ms;
+    transition-duration: 135ms;
     transition-timing-function: ease-in;
   }
   @starting-style {
-    .tm-shell > .tm-create-veil { opacity: 0; }
     .tm-shell > #tm-create-actions { opacity: 0; transform: scale(.9); }
   }
-  .tm-shell > #tm-create-actions a { transition: background-color 130ms ease, scale 130ms ease; }
-  .tm-shell > #tm-create-actions a:active { scale: .98; }
 }
-@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  .tm-shell > .tm-create-veil { display: none; }
-  .tm-shell > #tm-create-actions { border-color: var(--tm-ink-secondary); }
-}
-@media (forced-colors: active) {
-  .tm-shell > #tm-create-actions a:focus-visible { outline-color: Highlight; }
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .tm-shell > #tm-create-actions {
+    background: var(--tm-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--tm-ink-secondary);
+  }
 }

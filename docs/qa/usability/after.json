@@ -1,0 +1,108 @@
+{
+  "suite": "usability",
+  "base": "297d028fd93225fb994b63d35c84c817522a1ad6",
+  "date": "2026-12-27T03:22:11.887Z",
+  "engine": "159.0.4402.78",
+  "observations": [
+    {
+      "phase": "after-",
+      "case": "create",
+      "theme": "light",
+      "width": 256,
+      "height": 214,
+      "blur": "saturate(1.7) blur(23px)",
+      "navBlur": "saturate(1.7) blur(23px)",
+      "visibleLabels": [
+        "Viết bài",
+        "Bài viết gắn địa điểm",
+        "Tạo chuyến đi mới",
+        "Viết cẩm nang"
+      ],
+      "touch": true,
+      "monochrome": true,
+      "inView": true,
+      "screen": 390
+    },
+    {
+      "phase": "after-",
+      "case": "create",
+      "theme": "dark",
+      "width": 256,
+      "height": 214,
+      "blur": "saturate(1.7) blur(23px)",
+      "navBlur": "saturate(1.7) blur(23px)",
+      "visibleLabels": [
+        "Viết bài",
+        "Bài viết gắn địa điểm",
+        "Tạo chuyến đi mới",
+        "Viết cẩm nang"
+      ],
+      "touch": true,
+      "monochrome": true,
+      "inView": true,
+      "screen": 390
+    },
+    {
+      "phase": "after-",
+      "case": "create",
+      "theme": "light",
+      "width": 256,
+      "height": 214,
+      "blur": "saturate(1.7) blur(23px)",
+      "navBlur": "saturate(1.7) blur(23px)",
+      "visibleLabels": [
+        "Viết bài",
+        "Bài viết gắn địa điểm",
+        "Tạo chuyến đi mới",
+        "Viết cẩm nang"
+      ],
+      "touch": true,
+      "monochrome": true,
+      "inView": true,
+      "screen": 320
+    },
+    {
+      "phase": "after-",
+      "case": "create",
+      "theme": "light",
+      "width": 256,
+      "height": 214,
+      "blur": "saturate(1.7) blur(23px)",
+      "navBlur": "none",
+      "visibleLabels": [
+        "Viết bài",
+        "Bài viết gắn địa điểm",
+        "Tạo chuyến đi mới",
+        "Viết cẩm nang"
+      ],
+      "touch": true,
+      "monochrome": true,
+      "inView": true,
+      "screen": 1440
+    },
+    {
+      "opaqueFallback": true
+    },
+    {
+      "phase": "after-",
+      "case": "saved",
+      "choosing": "Đà Lạt",
+      "restored": "Đà Lạt"
+    },
+    {
+      "phase": "after-",
+      "case": "today",
+      "canReset": true
+    },
+    {
+      "autoRestored": true
+    },
+    {
+      "touchOpenCloseAndCreate": true,
+      "videoBytes": 668703
+    },
+    {
+      "errors": []
+    }
+  ]
+}

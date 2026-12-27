@@ -199,3 +199,22 @@
 }
 .tm-main .tm-picked-order label span{overflow-wrap:anywhere;font-weight:500;color:var(--tm-ink-primary)}
 .tm-main .tm-picked-order select{min-height:44px;width:100%}
+
+.tm-main .tm-trip-create .tm-stop-picker {
+  background:var(--tm-panel);
+  border:1px solid var(--tm-fine-line);
+  border-radius:16px;
+  padding:4px 12px
+}
+.tm-main .tm-trip-create .tm-stop-picker > summary {
+  display:flex;align-items:center;gap:12px;min-height:46px;
+  padding:6px 0;list-style:none;line-height:1.4;color:var(--tm-ink-primary);
+  font-size:.985rem;font-weight:600
+}
+.tm-stop-picker > summary::-webkit-details-marker {display:none}
+.tm-stop-picker > summary > img {flex:none;object-fit:cover;border-radius:11px}
+.tm-stop-picker > summary > span {flex:1;min-width:0}
+.tm-stop-picker > summary small {display:block;color:var(--tm-ink-secondary);font-size:.81rem;font-weight:475}
+.tm-stop-picker > summary > svg {flex:none;color:var(--tm-ink-secondary)}
+.tm-stop-picker[open] > summary > svg {transform:rotate(180deg)}
+.tm-stop-picker .tm-placement {margin-block:8px}

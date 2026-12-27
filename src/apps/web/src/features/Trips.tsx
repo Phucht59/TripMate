@@ -389,6 +389,10 @@ function TripForm({ source }: { source?: RouteSource }) {
   const consistent=!!weekend && includeFirst && city===weekend.place.destination && start===weekend.query.start && end===weekend.query.end && !undated;
   const agendaProblem=activeAgenda && weekend?validateAgenda(activeAgenda,weekend,timezone,consistent,language):undefined;
   const complete = chosen.length === selection.length && chosen.length > 0;
+  // A trip started with selected stops should open on the selection, even
+  // when the library contains dozens of other places.
+  const fromSavedSelection = mode==='saved' && !!state?.savedOrigin && !!state?.selected?.length;
+  const singleSavedStop = fromSavedSelection && complete && chosen.length===1 ? chosen[0] : undefined;
   const write = useMutation(async ({form, createdAt}: {form: FormData; createdAt: number}) => {
     if (mode !== 'blank' && (!complete || invalidDay)) throw new Error('Chọn lại các địa điểm còn trong Đã lưu.');
     if(activeAgenda && weekend){
@@ -545,11 +549,17 @@ function TripForm({ source }: { source?: RouteSource }) {
         </details>}
         {mode === 'saved' && <>
           <Message error={saved.error ?? places.error} loading={saved.loading || places.loading} retry={() => { saved.refresh(); places.refresh(); }}/>
-          {available.length > 0 && (plan ? <details className="tm-journey-settings">
-            <summary>{t("Chọn điểm dừng")} · {chosen.length}</summary>
+          {available.length > 0 && (plan || fromSavedSelection ? <details className="tm-journey-settings tm-stop-picker">
+            <summary>
+              {singleSavedStop ? <>
+                <img width={46} height={46} src={singleSavedStop.photo} alt=""/>
+                <span><small>{t("Điểm đã chọn")}</small>{singleSavedStop.name}</span>
+              </> : <span>{t("Chọn điểm dừng")} · {chosen.length}</span>}
+              <ChevronDown size={17} aria-hidden="true"/>
+            </summary>
             <PlacePicker choices={available} selected={selection} change={setSelection} max={20} />
           </details> : <PlacePicker choices={available} selected={selection} change={setSelection} max={20} />)}
-          {complete && <details className="tm-journey-settings tm-picked-order" open={chosen.length<=3}>
+          {complete && !singleSavedStop && <details className="tm-journey-settings tm-picked-order" open={chosen.length<=3}>
             <summary>{t("Thứ tự")} · {chosen.length} {t("địa điểm")}</summary>
             {schedule && <small className="tm-muted">{language==='en'?'The suggested schedule groups stops by city. Check the final order below.':'Lịch gợi ý gom điểm theo thành phố. Xem thứ tự theo ngày ở dưới.'}</small>}
             {chosen.map((place,index)=><label key={place.id}>
@@ -1108,15 +1118,26 @@ export function TodayPage() {
     personal.refresh();
   },personal.data);
   const visitBusy=check.pending || undo.pending || skip.pending || arrival.pending;
+  function chooseTrip(id: string) {
+    chooseStop(undefined);
+    setReceipt(undefined);
+    // An explicit link and the saved preference can each override the automatic trip.
+    if (location.state?.todayTrip) navigate('/today', {replace:true, state:{...location.state, todayTrip:undefined}});
+    useWorkspace.getState().update('todayTrip', id);
+  }
   return <>{disconnected && <TripOffline/>}<Activity mode={access}><section className="tm-screen">
     <header className="tm-page-header tm-today-header"><h1>{t("Hôm nay")}</h1>
       {plan && <time className="tm-local-time" title={plan.trip.timezone}><Clock3 size={16} aria-hidden="true"/>{now} · {t('Giờ địa phương')}</time>}
-      {plan && (options.length > 1 || trips.cursor) && <div className="tm-actions">
+      {plan && (haveChoice || options.length > 1 || trips.cursor) && <div className="tm-actions">
         <ActionMenu label={`${t('Chuyến đi đang xem')} · ${stage} · ${plan.trip.title}${dayNumber ? ' · ' + t('Ngày') + ' ' + dayNumber : ''}`} trigger={<>{plan.trip.title}{dayNumber && ' · ' + t('Ngày') + ' ' + dayNumber} <ChevronDown size={16} /></>}>
           <small className="tm-today-choice">{t(haveChoice?'Đang xem chuyến bạn đã chọn.':activeTrip?'Ưu tiên chuyến đang diễn ra.':upcoming?'Ưu tiên chuyến sắp khởi hành gần nhất.':selected?.available && !selected.trip.startDate?'Ưu tiên chuyến chưa chốt ngày.':'Đang xem chuyến vừa kết thúc gần nhất.')}</small>
+          {haveChoice && <button type="button" onClick={() => chooseTrip('')}>
+            <RotateCw size={16} aria-hidden="true"/>{t('Tự chọn chuyến đi')}
+          </button>}
           {options.map(entry => entry.available && <button type="button" key={entry.id} aria-pressed={entry.id === selected?.id}
-            onClick={() => { chooseStop(undefined); if (location.state?.todayTrip) navigate('/today',{replace:true,state:{...location.state,todayTrip:undefined}}); useWorkspace.getState().update('todayTrip', entry.id); setReceipt(undefined); }}>
+            onClick={() => chooseTrip(entry.id)}>
               <span className="tm-today-option">{entry.trip.title}<small>{t(roleLabels[entry.role])} · {entry.trip.startDate ? formatDate(entry.trip.startDate) : t("Chưa chốt ngày")}</small></span>
+              {entry.id === selected?.id && <Check size={16} aria-hidden="true"/>}
             </button>)}
         </ActionMenu>
 

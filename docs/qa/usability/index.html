@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TripMate · Trải nghiệm trên điện thoại</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light dark;font:100%/1.52 system-ui,sans-serif;--bg:light-dark(#f5f6f7,#101416);--card:light-dark(#fff,#1b2226);--ink:light-dark(#172428,#f4f6f7);--soft:light-dark(#476068,#bbcace);--edge:light-dark(#d9e0e3,#344247);--brand:light-dark(#ab3a13,#ffac8d)}
+body{background:var(--bg);color:var(--ink);margin:0}
+button,select{background:transparent;font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,a:focus-visible,video:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+main{max-width:1200px;margin:auto;padding:clamp(16px,3vw,38px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+header strong{font-size:1.27rem;letter-spacing:-.045em}
+header strong span{color:var(--brand)}
+select{padding:7px 12px;max-width:100%;background:var(--card);border:1px solid var(--edge);border-radius:13px;min-height:44px;font-weight:550}
+article{display:grid;grid-template-columns:minmax(230px,.82fr) minmax(0,2fr);gap:clamp(16px,3.5vw,60px);align-items:start}
+h1{font-size:clamp(1.6rem,2.8vw,2.2rem);margin:.25em 0;letter-spacing:-.046em;line-height:1.18}
+p,footer{color:var(--soft);margin:14px 0;text-wrap:pretty}
+nav:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin-top:24px}
+button{border-radius:99px;padding:7px 13px;min-height:44px;border:1px solid transparent;font-weight:550;font-size:.93rem}
+button:hover{color:var(--brand)}
+button[aria-pressed=true]{background:var(--card);border-color:var(--edge);color:var(--brand)}
+section{display:flex;justify-content:center;gap:clamp(14px,2vw,28px);min-width:0}
+figure{margin:0;min-width:0;width:min(100%,390px,calc(44svh - 60px))}
+figcaption{text-align:center;font-size:.9rem;font-weight:600;margin-bottom:10px}
+figure.wide{width:100%}
+a{color:var(--brand)}
+figure a{display:block;border-radius:20px}
+img,video{display:block;height:auto;width:100%;border:1px solid var(--edge);box-shadow:0 5px 20px #041a2409;border-radius:20px}
+footer{font-size:.86rem;border-top:1px solid var(--edge);padding-top:16px;margin:26px 0 0}
+@media(max-width:830px){article{display:block}nav{margin:12px 0 16px}p{margin:8px 0 0}header{margin-bottom:14px}figure{width:min(390px,100%)}}
+@media(max-width:600px){section{align-items:center;flex-direction:column}select{width:100%}nav{gap:2px}button{padding-inline:10px}}
+</style>
+</head>
+<body>
+<main>
+<header><strong><span>TripMate</span> · Dùng thử</strong>
+<select aria-label="Thao tác">
+<option value="create">Dấu + trên thanh điều hướng</option>
+<option value="following">Cộng đồng · Đang theo dõi</option>
+<option value="choose">Chọn điểm dừng</option>
+<option value="cancel">Hủy chọn điểm dừng</option>
+<option value="preview">Thêm vào chuyến đi</option>
+<option value="switch">Đổi chuyến trong Hôm nay</option>
+<option value="date">Viết mẹo du lịch</option>
+<option value="journey">Một ngày ở Hạ Long</option>
+</select></header>
+<article>
+<div><h1></h1><p></p><nav aria-label="Chế độ xem"></nav></div>
+<section aria-live="polite" aria-label="Ảnh và video"></section>
+</article>
+<footer>Tài khoản và dữ liệu giả lập · Nhấn vào ảnh để phóng to · <a href="../planner-ui/index.html#subscribed">So sánh bảng tin đã có bài</a> · <a href="README.md">Đọc đánh giá chi tiết</a></footer>
+</main>
+<script>
+const data={
+ create:['Tạo nhanh','Bốn dòng, mỗi dòng một hành động. Menu và nút + dùng chung hiệu ứng kính với thanh điều hướng. Chọn Video để xem thao tác mở, đóng và tạo chuyến.',{'Trước và sau':['before-create-390-light','after-create-390-light'],'Video':['quick-create.webm'],'Nền tối':['after-create-390-dark'],'320 px':['after-create-320-light'],'Máy tính':['after-create-1440-light']}],
+ following:['Đang theo dõi','Khi chưa có bài từ người đang theo dõi, bạn có thể đọc đoạn trích trước khi quyết định theo dõi ai. Ở hai ảnh mở dấu +, phần nền sau chữ được làm đục hơn để giữ nhãn dễ đọc.',{'Nền sáng':['following-390-light'],'Nền tối':['following-390-dark'],'WebKit · mở dấu +':['webkit-following-390'],'Firefox · mở dấu +':['firefox-following-390'],'Máy tính':['following-1440-light']}],
+ choose:['Tìm một nơi đã lưu','Tìm “Đà Lạt” rồi bấm Chọn điểm dừng. Từ khóa được giữ lại để bạn tiếp tục chọn ngay trong kết quả đang xem.',{'Trước và sau':['before-choose','after-choose']}],
+ cancel:['Trở lại kết quả cũ','Đổi từ khóa thành “Hội An” trong lúc chọn rồi bấm Hủy. Bạn trở lại danh sách “Đà Lạt” ban đầu.',{'Trước và sau':['before-cancel','after-cancel']}],
+ preview:['Xem đúng nơi vừa chọn','Chọn một nơi từ thư viện hơn 20 điểm. Màn hình kế tiếp hiển thị ngay nơi đã chọn và ô chọn chuyến. Mở hàng địa điểm để thêm hoặc bỏ điểm.',{'Trước và sau':['before-preview','after-preview']}],
+ switch:['Quay về chuyến đang đi','Sau khi xem chuyến khác, bấm Tự chọn chuyến đi. Lần mở sau vẫn ưu tiên chuyến đang diễn ra.',{'Trước và sau':['before-switch','after-switch'],'Kết quả':['after-automatic'],'320 px':['after-switch-320']}],
+ date:['Sửa ngày kiểm tra','Nếu ngày kiểm tra sớm hơn tháng trải nghiệm, chỉ dẫn cạnh ô ngày sẽ giải thích cách sửa. Ngày kiểm tra có thể bỏ trống.',{'Xem thông báo':['visit-date']}],
+ journey:['Một ngày ở Hạ Long','So sánh hai địa điểm, đánh dấu trên bản đồ, lập lịch và xem việc tiếp theo trong ngày. Tất cả diễn ra trên bản thử.',{'So sánh':['compare'],'Bản đồ':['pin'],'Lịch nháp':['draft'],'Hôm nay':['today']}]
+};
+const select=document.querySelector('select'),nav=document.querySelector('nav'),gallery=document.querySelector('section');
+function show(mode){
+ const [title,description,modes]=data[select.value];
+ const current=mode || Object.keys(modes)[0];
+ document.querySelector('h1').textContent=title;
+ document.querySelector('p').textContent=description;
+ for(const button of nav.children)button.setAttribute('aria-pressed',String(button.textContent===current));
+ const files=modes[current];
+ gallery.querySelector('video')?.pause();
+ gallery.replaceChildren(...files.map((file,index)=>{
+   const frame=document.createElement('figure'),label=document.createElement('figcaption');
+   label.textContent=files.length===2?(index?'Sau':'Trước'):current;
+   frame.append(label);
+   if(file.endsWith('.webm')){
+     const player=document.createElement('video');
+     player.controls=true;player.playsInline=true;player.muted=true;player.preload='metadata';
+     player.poster='images/dock.png';player.src=file;player.setAttribute('aria-label','Mở và đóng menu rồi chọn Tạo chuyến đi mới');
+     frame.append(player);
+   }else{
+     const link=document.createElement('a'),img=document.createElement('img');
+     img.alt=title+' · '+label.textContent;
+     img.src=link.href='images/'+file+'.png';
+     if(file.includes('1440'))frame.className='wide';
+     link.append(img);frame.append(link);
+   }
+   return frame;
+ }));
+}
+function render(){
+ const key=location.hash.slice(1);
+ select.value=Object.hasOwn(data,key)?key:'create';
+ nav.replaceChildren(...Object.keys(data[select.value][2]).map(label=>{
+    const button=document.createElement('button');button.textContent=label;
+    button.onclick=()=>show(label);return button;
+ }));
+ nav.hidden=nav.children.length<2;
+ show();
+}
+select.onchange=()=>{location.hash=select.value};
+window.addEventListener('hashchange',render);render();
+</script>
+</body>
+</html>

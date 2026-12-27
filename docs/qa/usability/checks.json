@@ -1,0 +1,705 @@
+{
+  "from": "297d028fd93225fb994b63d35c84c817522a1ad6",
+  "before": "2026-12-27T03:09:18.925Z",
+  "after": "2026-12-27T03:22:11.887Z",
+  "engine": "159.0.4402.78",
+  "webTests": 228,
+  "suites": [
+    {
+      "name": "usability",
+      "date": "2026-12-27T03:22:11.887Z",
+      "checks": [],
+      "ok": true
+    },
+    {
+      "name": "shell",
+      "date": "2026-12-27T03:22:56.105Z",
+      "checks": [
+        "TM-001",
+        "TM-003",
+        "TM-006",
+        "TM-007",
+        "TM-005",
+        "TM-002"
+      ],
+      "ok": true
+    },
+    {
+      "name": "select",
+      "date": "2026-12-27T03:19:06.038Z",
+      "checks": [
+        "trip-preview",
+        "saved-stop-search",
+        "selection-order",
+        "before-move",
+        "TM-046"
+      ],
+      "ok": true
+    },
+    {
+      "name": "now",
+      "date": "2026-12-27T03:21:33.115Z",
+      "checks": [
+        "TM-070",
+        "TM-071",
+        "TM-072",
+        "TM-075"
+      ],
+      "ok": true
+    },
+    {
+      "name": "composer",
+      "date": "2026-12-27T03:19:36.651Z",
+      "checks": [
+        "TM-018/019/027",
+        "TM-021",
+        "TM-020",
+        "TM-018/027"
+      ],
+      "ok": true
+    },
+    {
+      "name": "journey",
+      "date": "2026-12-27T03:20:14.655Z",
+      "checks": [
+        "A-discovery",
+        "A-create",
+        "A-team",
+        "A-today",
+        "A-publish"
+      ],
+      "ok": true
+    },
+    {
+      "name": "library",
+      "date": "2026-12-27T03:14:52.480Z",
+      "checks": [
+        "TM-043"
+      ],
+      "ok": true
+    },
+    {
+      "name": "design",
+      "date": "2026-12-27T03:15:28.939Z",
+      "checks": [],
+      "ok": true
+    },
+    {
+      "name": "matrix",
+      "date": "2026-12-27T03:24:07.117Z",
+      "checks": [],
+      "ok": true
+    },
+    {
+      "name": "create",
+      "date": "2026-12-27T03:20:59.149Z",
+      "checks": [
+        "TM-049",
+        "TM-047"
+      ],
+      "ok": true
+    }
+  ],
+  "matrix": [
+    {
+      "engine": "edge",
+      "version": "159.0.4402.78",
+      "name": "explore",
+      "widths": [
+        320,
+        375,
+        390,
+        430,
+        768,
+        1024,
+        1280,
+        1440,
+        1528,
+        1920
+      ],
+      "outside": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "engine": "edge",
+      "version": "159.0.4402.78",
+      "name": "planner",
+      "widths": [
+        320,
+        375,
+        390,
+        430,
+        768,
+        1024,
+        1280,
+        1440,
+        1528,
+        1920
+      ],
+      "outside": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "engine": "edge",
+      "version": "159.0.4402.78",
+      "name": "today",
+      "widths": [
+        320,
+        375,
+        390,
+        430,
+        768,
+        1024,
+        1280,
+        1440,
+        1528,
+        1920
+      ],
+      "outside": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "engine": "edge",
+      "version": "159.0.4402.78",
+      "name": "following",
+      "widths": [
+        320,
+        375,
+        390,
+        430,
+        768,
+        1024,
+        1280,
+        1440,
+        1528,
+        1920
+      ],
+      "outside": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "name": "explore",
+      "widths": [
+        320,
+        375,
+        390,
+        430,
+        768,
+        1024,
+        1280,
+        1440,
+        1528,
+        1920
+      ],
+      "outside": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "name": "planner",
+      "widths": [
+        320,
+        375,
+        390,
+        430,
+        768,
+        1024,
+        1280,
+        1440,
+        1528,
+        1920
+      ],
+      "outside": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "name": "today",
+      "widths": [
+        320,
+        375,
+        390,
+        430,
+        768,
+        1024,
+        1280,
+        1440,
+        1528,
+        1920
+      ],
+      "outside": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "name": "following",
+      "widths": [
+        320,
+        375,
+        390,
+        430,
+        768,
+        1024,
+        1280,
+        1440,
+        1528,
+        1920
+      ],
+      "outside": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "name": "explore",
+      "widths": [
+        320,
+        375,
+        390,
+        430,
+        768,
+        1024,
+        1280,
+        1440,
+        1528,
+        1920
+      ],
+      "outside": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "name": "planner",
+      "widths": [
+        320,
+        375,
+        390,
+        430,
+        768,
+        1024,
+        1280,
+        1440,
+        1528,
+        1920
+      ],
+      "outside": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "name": "today",
+      "widths": [
+        320,
+        375,
+        390,
+        430,
+        768,
+        1024,
+        1280,
+        1440,
+        1528,
+        1920
+      ],
+      "outside": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "name": "following",
+      "widths": [
+        320,
+        375,
+        390,
+        430,
+        768,
+        1024,
+        1280,
+        1440,
+        1528,
+        1920
+      ],
+      "outside": 0,
+      "overflow": 0,
+      "errors": []
+    }
+  ],
+  "following": {
+    "tested": 30,
+    "firstAuthorVisible": 30,
+    "minTriggerPx": 44
+  },
+  "pages": 48,
+  "largeText": 6,
+  "contrastMin": 5.83,
+  "motion": [
+    {
+      "reduced": "no-preference",
+      "total": 60,
+      "intermediate": 39
+    },
+    {
+      "reduced": "reduce",
+      "total": 35,
+      "intermediate": 0
+    }
+  ],
+  "shell": [
+    {
+      "id": "TM-003",
+      "url": "/community",
+      "mouse": true,
+      "enter": true,
+      "touch": true,
+      "outsideRestored": true,
+      "links": 4
+    },
+    {
+      "id": "TM-003",
+      "url": "/explore",
+      "mouse": true,
+      "enter": true,
+      "touch": true,
+      "outsideRestored": true,
+      "links": 4
+    },
+    {
+      "id": "TM-003",
+      "url": "/trips",
+      "mouse": true,
+      "enter": true,
+      "touch": true,
+      "outsideRestored": true,
+      "links": 4
+    },
+    {
+      "id": "TM-003",
+      "url": "/today",
+      "mouse": true,
+      "enter": true,
+      "touch": true,
+      "outsideRestored": true,
+      "links": 4
+    },
+    {
+      "id": "TM-003",
+      "url": "/saved",
+      "mouse": true,
+      "enter": true,
+      "touch": true,
+      "outsideRestored": true,
+      "links": 4
+    },
+    {
+      "id": "TM-003",
+      "selected": "/community?create=post"
+    },
+    {
+      "id": "TM-003",
+      "selected": "/community?create=post&pick=place"
+    },
+    {
+      "id": "TM-003",
+      "selected": "/trips/new"
+    },
+    {
+      "id": "TM-003",
+      "selected": "/guides/new"
+    },
+    {
+      "id": "TM-007",
+      "inner": 320,
+      "usable": 305,
+      "left": 37,
+      "right": 293,
+      "top": 559,
+      "bottom": 773,
+      "viewport": 844,
+      "links": [
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "id": "TM-007",
+      "inner": 375,
+      "usable": 360,
+      "left": 92,
+      "right": 348,
+      "top": 556.75,
+      "bottom": 770.75,
+      "viewport": 844,
+      "links": [
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "id": "TM-007",
+      "inner": 390,
+      "usable": 375,
+      "left": 107,
+      "right": 363,
+      "top": 555.703125,
+      "bottom": 769.703125,
+      "viewport": 844,
+      "links": [
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "id": "TM-007",
+      "inner": 430,
+      "usable": 415,
+      "left": 147,
+      "right": 403,
+      "top": 555,
+      "bottom": 769,
+      "viewport": 844,
+      "links": [
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "id": "TM-007",
+      "width": 844,
+      "height": 390,
+      "scale": 1,
+      "insets": [
+        534,
+        55,
+        101,
+        75
+      ]
+    },
+    {
+      "id": "TM-007",
+      "width": 390,
+      "height": 286,
+      "scale": 1,
+      "insets": [
+        107,
+        27,
+        28,
+        68
+      ]
+    },
+    {
+      "id": "TM-007",
+      "width": 390,
+      "height": 844,
+      "scale": 2,
+      "insets": [
+        12,
+        12,
+        189,
+        10
+      ]
+    },
+    {
+      "id": "TM-007",
+      "width": 390,
+      "height": 844,
+      "scale": 1,
+      "insets": [
+        107,
+        27,
+        556,
+        74
+      ]
+    }
+  ],
+  "now": [
+    {
+      "manualTripPersisted": true,
+      "automaticTripRestored": true,
+      "automaticAfterDirectLink": true
+    },
+    {
+      "id": "TM-070",
+      "clock": "19:00",
+      "overdue": "08:00",
+      "visited": "09:15",
+      "tomorrow": "07:00",
+      "automaticWrites": 0
+    },
+    {
+      "id": "TM-071",
+      "privacyVisibleBefore": true,
+      "arrivalPrivate": true,
+      "arrivalUndone": true,
+      "completionMemoryCounts": [
+        1,
+        2,
+        1,
+        2,
+        1
+      ],
+      "otherCount": 0,
+      "locationCalls": 0
+    },
+    {
+      "id": "TM-072",
+      "privateSkip": true,
+      "otherUnchanged": true,
+      "notices": 0,
+      "unavailable": 503,
+      "cacheReadOnly": true,
+      "retainedAt": "19:00",
+      "retryAt": "19:07",
+      "denied": 403,
+      "deniedRetained": false
+    },
+    {
+      "id": "TM-075",
+      "from": "08:15",
+      "to": "09:15",
+      "replayed": true,
+      "revisions": 1,
+      "history": 1,
+      "accessible": true,
+      "notice": 1,
+      "linked": true
+    }
+  ],
+  "selection": [
+    {
+      "id": "trip-preview",
+      "targetTop": 311,
+      "catalogSize": 24,
+      "editable": true
+    },
+    {
+      "id": "saved-stop-search",
+      "entryQueryKept": true,
+      "previewQueryKept": true,
+      "restoredFilters": [
+        "post",
+        "place"
+      ],
+      "clearedSelection": true
+    },
+    {
+      "id": "TM-046",
+      "limit": 20,
+      "zeroDisabled": true,
+      "oneRetained": true,
+      "twentyFirstDisabled": true,
+      "serverReject": 422,
+      "filterKept": true,
+      "order": true,
+      "reordered": true,
+      "cancelNoWrite": true
+    }
+  ],
+  "composer": [
+    {
+      "visitValidation": {
+        "futureMonth": true,
+        "earlyRecheck": true,
+        "sameMonthAllowed": true
+      }
+    }
+  ],
+  "library": [
+    {
+      "id": "TM-043",
+      "writes": 1,
+      "probes": 1,
+      "connection": "reset after commit",
+      "sameAccountContexts": 2,
+      "other": 0,
+      "unbookmarked": true,
+      "undo": true,
+      "reloaded": true
+    }
+  ],
+  "journey": [
+    {
+      "id": "A-discovery",
+      "query": "ha long",
+      "places": [
+        "vn-bao-tang-quang-ninh",
+        "vn-hang-sung-sot",
+        "ha-long"
+      ],
+      "compare": true,
+      "back": true,
+      "saved": 2,
+      "retainedAfterReload": 3
+    },
+    {
+      "id": "A-create",
+      "cancelCreated": 0,
+      "attempts": 2,
+      "sameOperation": true,
+      "created": 1,
+      "scheduled": [
+        "vn-bao-tang-quang-ninh",
+        "vn-hang-sung-sot",
+        "ha-long"
+      ],
+      "outsider": 404
+    },
+    {
+      "id": "A-team",
+      "broughtForwardDays": 1,
+      "inviteAccepted": true,
+      "wrongRecipient": 404,
+      "roundAccess": 404,
+      "ballots": [
+        2,
+        0
+      ],
+      "decision": "Hạ Long",
+      "history": 1,
+      "scheduled": 3
+    },
+    {
+      "id": "A-today",
+      "sharedVND": 125000,
+      "ledgerOutside": 404,
+      "visits": 3,
+      "memberVisits": 0,
+      "visitOutside": 404
+    },
+    {
+      "id": "A-publish",
+      "selected": 3,
+      "criteria": 4,
+      "tier": "explore",
+      "indexRevision": 1,
+      "publicDiscovery": true,
+      "privateTrip": 404,
+      "privateFields": false
+    }
+  ]
+}

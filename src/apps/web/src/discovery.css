@@ -849,6 +849,8 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-experience-note {gap:2px;padding:10px 14px;margin-block:6px;background:var(--tm-mist);border-radius:16px}
 .tm-experience-note [data-stale=true] {color:var(--tm-accent-ink);font-weight:var(--tm-weight-semibold)}
 .tm-experience-fields small,.tm-experience-note span {color:var(--tm-ink-secondary)}
+.tm-dialog .tm-experience-fields > small[role=status] {font-size:.875rem;line-height:1.45}
+.tm-dialog .tm-experience-fields:has([aria-invalid=true]) > small[role=status] {color:var(--tm-danger-ink);font-weight:550}
 .tm-dialog .tm-form .tm-experience-fields label {display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;justify-content:space-between}
 .tm-dialog .tm-form .tm-experience-fields input {width:auto;min-height:44px;max-width:100%;min-width:0;font-size:16px}
 

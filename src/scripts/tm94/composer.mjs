@@ -48,7 +48,27 @@ export async function run({p,login,f,wait,shot,record}){
   }
   await field.fill(body);
   if(!i){
-    await type.selectOption('tip');await month.fill('2025-01');
+    await type.selectOption('tip');
+    const recheck=dialog.locator('[name=experienceRecheck]');
+    const visitHint=dialog.locator('.tm-experience-fields [role=status]');
+    const invalidField=async (field,message)=>{
+      assert.equal(await field.getAttribute('aria-invalid'),'true');
+      assert.equal(await field.getAttribute('aria-describedby'),await visitHint.getAttribute('id'));
+      assert.equal(await visitHint.innerText(),message);
+      assert.ok(await visitHint.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=14));
+      assert.ok(await previewBtn.isDisabled() && await send.isDisabled());
+    };
+    await month.fill('2099-01');
+    await invalidField(month,'Chọn tháng hiện tại hoặc một tháng trước đó.');
+    await month.fill('2025-01');await recheck.fill('2024-12-31');
+    await invalidField(recheck,'Chọn ngày từ tháng trải nghiệm trở đi.');
+    assert.equal(await month.getAttribute('aria-invalid'),null);
+    await shot(p,'visit-date');
+    await recheck.fill('2025-01-01');
+    assert.equal(await recheck.getAttribute('aria-invalid'),null);
+    assert.ok(await previewBtn.isEnabled() && await send.isEnabled());
+    await recheck.fill('');
+    await record({visitValidation:{futureMonth:true,earlyRecheck:true,sameMonthAllowed:true}});
     await type.selectOption('caution');assert.equal(await month.inputValue(),'2025-01');
     await type.selectOption('review');assert.equal(await month.inputValue(),'2025-01');
     await type.selectOption('question');await btn('Giữ loại bài').click();

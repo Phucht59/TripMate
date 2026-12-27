@@ -4,6 +4,44 @@ import {ownerOf,newPlan,joinPlan,key} from './trip-fixture.mjs';
 
 const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
 const title='Hai ngày cùng bạn';
+async function checkAutomaticTrip(p,owner,shot,record){
+  const draft='Chuyến chưa ấn định ngày';
+  await newPlan(owner,{title:draft,startDate:null,endDate:null});
+  p.setDefaultTimeout(9000);
+  await p.setViewportSize({width:390,height:844});
+  await p.goto('/today');
+  const picker=p.locator('.tm-today-header summary').first();
+  const reset=p.getByRole('button',{name:'Tự chọn chuyến đi',exact:true});
+  const automatic=p.locator('.tm-today-choice').filter({hasText:'Ưu tiên chuyến đang diễn ra.'});
+  const capture=async name=>{
+    const menu=p.locator('.tm-today-header details[open] .tm-action-menu-panel');
+    await menu.evaluate(el=>Promise.allSettled(el.getAnimations().map(motion=>motion.finished)));
+    assert.equal(await menu.locator('button[aria-pressed=true] svg').count(),1);
+    await shot(p,name);
+  };
+  await picker.click();
+  await p.locator('.tm-today-option').filter({hasText:draft}).click();
+  await picker.filter({hasText:draft}).waitFor();
+  await p.reload();await picker.filter({hasText:draft}).click();
+  await reset.waitFor();
+  await capture('trip-picker');
+  await picker.focus();await p.keyboard.press('Home');
+  assert.ok(await reset.evaluate(el=>el===document.activeElement));
+  await p.keyboard.press('Enter');
+  await picker.filter({hasNotText:draft}).click();
+  await automatic.waitFor();
+  assert.equal(await reset.count(),0);
+  await p.reload();await picker.click();await automatic.waitFor();
+  await capture('automatic-trip');
+  // Directly launching Today from the trip list uses a history override.
+  await p.goto('/trips');
+  await p.locator('.tm-day-launch').first().click();
+  await picker.click();await reset.click();
+  await picker.click();await automatic.waitFor();
+  await p.reload();await picker.click();await automatic.waitFor();
+  await record({manualTripPersisted:true,automaticTripRestored:true,automaticAfterDirectLink:true});
+}
+
 async function openToday(tab){
   tab.setDefaultTimeout(9000);
   await tab.bringToFront();
@@ -35,6 +73,7 @@ export async function run({p,login,record,shot,wait}){
   const plan=await read();
   const original=await privateOf(member);
   const prior=await changed();
+  await checkAutomaticTrip(p,owner,shot,record);
   await p.addInitScript(()=>{
     window.geoCalls=0;
     Object.defineProperty(navigator,'geolocation',{configurable:true,value:{

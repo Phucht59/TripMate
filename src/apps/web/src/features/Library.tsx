@@ -207,6 +207,12 @@ export function SavedPage() {
   const [title, setTitle] = useState('');
   const [query, search] = useState(view?.query ?? '');
   const [kind, setKind] = useState<SavedItem['kind'] | ''>(view?.kind ?? '');
+  // Stop selection is temporary. Keep the library's filter intact even when
+  // the traveller refines their selection and returns from a trip preview.
+  const [stopQuery, searchStops] = useState(() => selecting ? useWorkspace.getState().savedView.stopQuery ?? query : '');
+  const filterQuery = selecting ? stopQuery : query;
+  const filterKind = selecting ? 'place' : kind;
+  const changeQuery = selecting ? searchStops : search;
   const [missingPhotos, setMissingPhotos] = useState<Set<string>>(() => new Set());
   function denyPhoto(id:string) {
     setMissingPhotos(previous => new Set(previous).add(id));
@@ -360,9 +366,9 @@ export function SavedPage() {
     row.kind === 'post' && (withdrawn.includes(row.id) || paused.includes(row.id) || checking.includes(row.id))
       ? { kind: row.kind, id: row.id, collectionId: row.collectionId, available: false }
       : row
-  ).filter(row => (!kind || row.kind === kind) && (!query ||
+  ).filter(row => (!filterKind || row.kind === filterKind) && (!filterQuery ||
     (row.kind === 'post' && row.id === resume && paused.includes(row.id) && !withdrawn.includes(row.id)) ||
-    row.available && matchesSearch(query,row.title, row.kind==='place'?byId.get(row.id)?.destination:undefined)));
+    row.available && matchesSearch(filterQuery,row.title, row.kind==='place'?byId.get(row.id)?.destination:undefined)));
   const searching = !displayed.length && entries.cursor && entries.depth < 3 &&
     !entries.loading && !entries.error && !entries.more.error;
   useEffect(() => {
@@ -373,15 +379,13 @@ export function SavedPage() {
   const [planning,plan] = useState<string>();
   const selectedPlace = planning && byId.get(planning);
   const choose = () => {
-    search('');
-    setKind(selecting ? '' : 'place');
     if (selecting) {
       update('savedSelection', []);
-      update('savedView',{key:entryKey,query:'',kind:'',depth:entries.depth,scrollTop:window.scrollY});
-    }
+      update('savedView',{key:entryKey,query,kind,depth:entries.depth,scrollTop:window.scrollY});
+    } else searchStops(query);
     setSelecting(!selecting);
   };
-  const groupsToPlan=discoveryEnabled && selecting && !query && !selected.length && !entries.loading && !entries.error
+  const groupsToPlan=discoveryEnabled && selecting && !stopQuery && !selected.length && !entries.loading && !entries.error
     ? savedGroups(displayed.flatMap(row=>row.available && row.kind==='place' && !busy(row)?byId.get(row.id)??[]:[])):[];
   const currentCollection=collections.items.find(group=>group.id===collectionId);
   const collectionAction=renaming?t('Đổi tên bộ sưu tập'):t('Tạo bộ sưu tập');
@@ -424,7 +428,7 @@ export function SavedPage() {
       </section>}
       <div className="tm-stack tm-saved-catalog">
       <div className="tm-library-tools">
-        <label className="tm-search-field"><Search size={18} /><input type="search" value={query} onChange={event => search(event.target.value)}
+        <label className="tm-search-field"><Search size={18} /><input type="search" value={filterQuery} onChange={event => changeQuery(event.target.value)}
           aria-label={t("Tìm trong Đã lưu")} placeholder={selecting ? t("Tìm địa điểm đã lưu…") : t("Tìm trong Đã lưu…")} /></label>
         {!selecting && <div className="tm-actions" role="group" aria-label={t("Loại nội dung đã lưu")}>
           {([['', 'Tất cả'], ...Object.entries(savedLabels)] as [typeof kind, string][]).map(([value, label]) =>
@@ -432,7 +436,7 @@ export function SavedPage() {
         </div>}
       </div>
       {groupsToPlan.slice(0,2).map(group=><SavedPlan key={group.ids[0]} group={group} origin="saved"
-        onPreview={()=>update('savedView',{key:entryKey,query,kind,depth:entries.depth,scrollTop:window.scrollY,selecting:true})}/>)}
+        onPreview={()=>update('savedView',{key:entryKey,query,kind,stopQuery,depth:entries.depth,scrollTop:window.scrollY,selecting:true})}/>)}
       <h2 className="tm-saved-title">{selecting ? t("Chọn địa điểm cho chuyến đi") :
         currentCollection?.title ?? (collectionId === 'default' ? t('Chưa phân loại') : t("Mục đã lưu"))}</h2>
       {selecting && <small className="tm-muted">{t("Bước tiếp theo cho bạn xem lại thứ tự, tạo chuyến mới hoặc chọn chuyến có sẵn.")}</small>}
@@ -447,8 +451,8 @@ export function SavedPage() {
         </Link></Empty>}
       {entries.data && !entries.cursor && items.length > 0 && displayed.length === 0 && <Empty>
         {t("Không có mục phù hợp.")}{' '}
-        {(query || (!selecting && kind)) && <button className="tm-inline-action" type="button"
-          onClick={() => { search(''); if (!selecting) setKind(''); }}>{t("Xóa tìm kiếm")}</button>}
+        {(filterQuery || (!selecting && kind)) && <button className="tm-inline-action" type="button"
+          onClick={() => { changeQuery(''); if (!selecting) setKind(''); }}>{t("Xóa tìm kiếm")}</button>}
       </Empty>}
       <div className="tm-place-grid tm-saved-grid" onClickCapture={event => {
         if (!selecting && event.target instanceof Element && event.target.closest('a.tm-saved-image-card')) {
@@ -491,7 +495,7 @@ export function SavedPage() {
       <span role="status">{t("Đã chọn")} {selected.length}/20</span>
       <button type="button" className="tm-button tm-primary" disabled={!selected.length || selected.length > 20}
         onClick={() => {
-          update('savedView', {key:entryKey, query, kind, depth:entries.depth, scrollTop:window.scrollY});
+          update('savedView', {key:entryKey, query, kind, stopQuery, depth:entries.depth, scrollTop:window.scrollY});
           navigate('/trips/new?from=saved', { state: { selected, savedOrigin:true } });
         }}>{t("Thêm vào chuyến đi")}</button>
       <button type="button" className="tm-button" onClick={() => update('savedSelection', [])}>{t("Bỏ chọn")}</button>
