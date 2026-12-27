@@ -113,7 +113,11 @@ export async function verifyAtlas({login,f,verify,db,shot,record,staff,reader}){
     page=user.tab;
     await page.setViewportSize({width:390,height:844});
     await page.goto('/places/da-lat');
+    const details=page.locator('#practical .tm-visit-details');
+    await details.waitFor();
+    if(await details.getAttribute('open')===null)await details.locator('summary').click();
     const landing=page.locator('[data-fact=entrance]').filter({hasText:'Bến thử nghiệm'});
+    await landing.waitFor({state:'visible'});
     await landing.scrollIntoViewIfNeeded();
     assert.match(await landing.innerText(),/11[.]941, 108[.]445/);
     assert.equal(await landing.getAttribute('data-state'),'checked');
