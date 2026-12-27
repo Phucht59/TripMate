@@ -349,6 +349,11 @@
  .tm-main .tm-feed-page .tm-community-header .tm-page-tabs button[aria-pressed]{background:transparent;font-weight:500}
  .tm-main .tm-feed-page .tm-community-header .tm-page-tabs button[aria-pressed=true]{font-weight:680}
 }
+@media(max-width:359px){
+ .tm-main .tm-feed-page[data-following=true] .tm-community .tm-feed .tm-feed-tools:has(.tm-follow-questions){gap:2px;padding-inline:0}
+ .tm-main .tm-feed-page[data-following=true] .tm-community .tm-feed .tm-feed-tools .tm-composer-trigger button:first-child{padding-inline:3px}
+ .tm-main .tm-feed-page[data-following=true] .tm-follow-questions{padding-inline:9px 3px;gap:5px}
+}
 @media(hover:hover){
  .tm-main .tm-feed-page[data-following=true] .tm-feed-tools button:hover{color:var(--tm-teal)}
 }

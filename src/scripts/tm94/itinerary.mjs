@@ -170,6 +170,10 @@ export async function run({p,wait,shot,f,record,login}){
   await p.locator('.tm-feed .tm-post').first().waitFor();
   await p.addStyleTag({content:'html {font-size:125% !important}'});
   await check('large-subscribed','.tm-feed .tm-post');
+  const start=await p.locator('.tm-feed .tm-post').first().boundingBox();
+  assert.ok(start.y<200,'large text following at '+start.y);
+  const tools=await p.locator('.tm-feed-tools').first().boundingBox();
+  assert.ok(tools.height<65,'wrapped toolbar at 125%');
   await p.locator('[data-create-trigger]:visible').click();
   await p.locator('#tm-create-actions:not([inert])').waitFor();
   await check('large-plus','#tm-create-actions a');
