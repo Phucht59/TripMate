@@ -1,6 +1,5 @@
 import {afterPlan,planChanges} from './disc/feedback.ts';
 import {resolveEditorial} from './place-detail.ts';
-import { usesFirebaseEmulators } from '../lib/firebase-admin.mjs';
 import { checkTripSize } from './trip-size.ts';
 import {todayIndex, todayCandidates, directoryReaders, refreshPointers, tripPointer} from './today-index.ts';
 import {leftVoluntarily} from './personal-balance.ts';
@@ -19,7 +18,7 @@ import { catalog, discoverable, verifyPlaces } from './catalog.ts';
 import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { pageReader } from './page-reader.ts';
-import { teamIdeas, groupRounds, resolveTripAccess, scheduledSummary, tripPermissions, notifySchedule } from './trip-access.ts';
+import { teamIdeas, groupRounds, resolveTripAccess, scheduleWindow, scheduledSummary, tripCardSummary, tripPermissions, notifySchedule } from './trip-access.ts';
 import { initializeTrip, validateWallTimes, offsetDate, writePlan, type PlanStop, type PriorOrder } from './trip-write.ts';
 
 type Mutation = z.infer<typeof mutation>;
@@ -330,8 +329,7 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
       };
       return { actor, actorState, savePersonal };
     };
-    const scopedReads = process.env.TRIPMATE_SCOPED_PLAN_READS !== 'off' &&
-      process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation' && usesFirebaseEmulators();
+    const scopedReads = process.env.TRIPMATE_SCOPED_PLAN_READS !== 'off';
     const eager = scopedReads ? undefined : await loadPersonal();
     if (input.action === 'reminder') {
       const { actor, actorState } = eager ?? await loadPersonal();
@@ -537,9 +535,7 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
       activities = previous ? activities.map(item=>item.id===stop.id?stop:item) : [...activities,stop];
       // Keep the initial private record for account export. On later edits,
       // compare inside this transaction so a retry sees concurrent changes.
-      const skipUnchanged = process.env.TRIPMATE_SKIP_UNCHANGED_NOTES !== 'off' &&
-        process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation' &&
-        !!process.env.FIRESTORE_EMULATOR_HOST && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
+      const skipUnchanged = process.env.TRIPMATE_SKIP_UNCHANGED_NOTES !== 'off';
       const sameNote = input.privateNote
         ? actorState.stopNotes[stop.id] === input.privateNote
         : !Object.hasOwn(actorState.stopNotes, stop.id);
@@ -551,7 +547,14 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
     }
     if (input.action === 'remove-stop') {
       if (!activities.some(stop => stop.id === input.stopId)) throw new ApiError(409, 'stop-removed', { currentRevision: trip.revision });
-      activities = activities.filter(stop => stop.id !== input.stopId);
+      // The successor's transport belongs to the retired leg. Do not carry
+      // its mode onto a different route or expose the removed ID to viewers.
+      activities = activities.filter(stop => stop.id !== input.stopId).map(stop => {
+        if (stop.arrival?.from !== input.stopId) return stop;
+        const next = { ...stop };
+        delete next.arrival;
+        return next;
+      });
       tx.set(retired(input.stopId), { removed: true });
     }
     if (input.action === 'append-saved' || input.action === 'append-post') {
@@ -701,7 +704,9 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
       if(input.action!=='set-time-lock')checkLocks(original,activities,summary.timezone!==trip.timezone);
       if(activities!==original)validateWallTimes(summary.timezone,activities,summary.timezone===trip.timezone?original:[]);
       summary.revision += 1;
+      const window = scheduleWindow(summary, activities);
       tx.set(ref, { ...summary, ownerUid: access.ownerUid,
+        ...((window || trip.scheduleWindow) && { scheduleWindow: window }),
         ...(input.action === 'remove-stop' && { hasRetiredStops: true }) }, { merge: true });
       writePlan(ref, tx, summary, activities,priorOrder);
       if(directory.length && (input.action==='dates' || tripPointer(tripId,trip,original).throughDay!==tripPointer(tripId,summary,activities).throughDay)){
@@ -755,12 +760,14 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
           const mine=totals && !access && await leftVoluntarily(store,tx,row.id,uid);
           return { id: row.id, available: false as const,...(mine&&{personalBalance:true as const}) };
         }
-        const data = retainedTrip ? retainedTrip.trip : access.trip;
-        const flexible = data.startDate && !data.endDate;
-        const plan = retainedTrip ?? (flexible ? (await tx.get(store.doc(`beta2Trips/${row.id}/plans/current`))).data() : null);
-        if (flexible && plan?.revision !== access.trip.revision) throw new ApiError(503, 'authority-unavailable');
         // Only the authorized detail view resolves the original guide.
-        const summary = scheduledSummary({ ...data, id: row.id, source: undefined }, plan?.activities);
+        const data = { ...(retainedTrip ? retainedTrip.trip : access.trip), id: row.id, source: undefined };
+        let summary = retainedTrip ? scheduledSummary(data, retainedTrip.activities) : tripCardSummary(data);
+        if (!summary) {
+          const plan = (await tx.get(store.doc(`beta2Trips/${row.id}/plans/current`))).data();
+          if (!plan || plan.revision !== access.trip.revision) throw new ApiError(503, 'authority-unavailable');
+          summary = scheduledSummary(data, plan.activities);
+        }
         const shared = totals && tripPermissions.contribute(access.role)
           ? (await tx.get(store.doc(`beta2Trips/${row.id}/financial/current`))).data() : null;
         return { id: row.id, available: true as const, trip: summary, role: access.role,

@@ -41,11 +41,13 @@ for(let i=0;i<100;i++){
 fixture.create(account.collection('hiddenPosts').doc(key(5)),{at:123});
 await fixture.commit();
 const {createAuthority}=await import('../services/api/index.ts');
-const stats=watchRequests(db,createAuthority());
+const app=createAuthority();
+const stats=watchRequests(db,app);
 const measure=(name,suffix='')=>stats.measure(actor,name,'community?mode=following'+suffix);
 const summary=[];
 const baseline=process.argv.includes('--baseline');
-process.env.TRIPMATE_BOUNDED_FOLLOWING=baseline?'off':'on';
+if (baseline) process.env.TRIPMATE_BOUNDED_FOLLOWING='off';
+else delete process.env.TRIPMATE_BOUNDED_FOLLOWING;
 try{
   let count=0;
   for(const n of [0,1,30,31,60,61,300,1200]){
@@ -69,6 +71,37 @@ try{
     }
     assert.deepEqual(seen,n?expected:[]);
     summary.push({relations:n,pages,visible:seen.length});
+    if(!baseline && n>60){
+      for(const row of stats.rows.filter(r=>r.name.startsWith(n+'-page-'))){
+        assert.ok(row.queries<=3 && row.results<=61+20+1,JSON.stringify(row));
+      }
+    }
+  }
+  if(!baseline && process.argv.includes('--timing')){
+    // Compare both strategies on the same warm emulator. Alternate order,
+    // consume the entire response and store only anonymous timing samples.
+    const samples={bounded:[],legacy:[]};
+    try{
+      for(let round=0;round<=10;round++){
+        let reference;
+        for(const strategy of round%2?['legacy','bounded']:['bounded','legacy']){
+          if(strategy==='legacy')process.env.TRIPMATE_BOUNDED_FOLLOWING='off';
+          else delete process.env.TRIPMATE_BOUNDED_FOLLOWING;
+          const start=performance.now();
+          const response=await app.request('/v1/community?mode=following',actor);
+          const page=await response.json();
+          const elapsed=performance.now()-start;
+          assert.equal(response.status,200);
+          const ids=page.items.map(post=>post.id);
+          assert.ok(ids.length>0);
+          if(reference)assert.deepEqual(ids,reference);
+          reference=ids;
+          if(round)samples[strategy].push(Math.round(elapsed*10)/10);
+        }
+      }
+    }finally{delete process.env.TRIPMATE_BOUNDED_FOLLOWING}
+    await mkdir('.local/m5-following',{recursive:true});
+    await writeFile('.local/m5-following/warm-ms.json',JSON.stringify(samples,null,2)+'\n');
   }
   for(const suffix of ['&placeId=da-lat','&handle=demo-companion']){
     const page=await measure(suffix.includes('placeId')?'place':'profile',suffix);
@@ -103,6 +136,16 @@ try{
   }
   await relation.delete();
   assert.equal((await measure('mid-page-unfollow','&cursor='+after)).items.length,0);
+  // Hidden or ineligible rows must advance the raw cursor without a lookup
+  // for each of their (distinct) authors, even with a large following list.
+  const privateRows=db.batch();
+  for(let i=0;i<20;i++)privateRows.create(db.doc('beta2Posts/0000000000-aaa-'+String(i).padStart(2,'0')),
+    {...sample,uid:'a-'+String(i+1).padStart(5,'0'),visibility:'private'});
+  await privateRows.commit();
+  const denied=await measure('all-private');
+  assert.deepEqual(denied.items,[]);
+  assert.equal(denied.nextCursor,'0000000000-aaa-19');
+  if(!baseline)assert.equal(stats.rows.at(-1).queries,2);
   await mkdir('.local/m5-following',{recursive:true});
   await writeFile('.local/m5-following/'+(baseline?'before':'after')+'.json',JSON.stringify({summary,sparseSizes,rpc:stats.rows},null,2)+'\n');
   if(!baseline)for(const row of stats.rows){

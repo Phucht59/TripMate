@@ -3,6 +3,7 @@ import '../../create-menu.css';
 import './dock.css';
 import {useComposeLink} from './composeMotion';
 import {useDock} from './useDock';
+import {useSelectionSlide} from './useSelectionSlide';
 import { SavedNotice } from './SavedNotice';
 import { usePageVisibility } from '@/lib/pageVisibility';
 import { useDesktop } from '@/lib/useDesktop';
@@ -165,6 +166,8 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   if (menu && !sameVisit) setMenu(null);
   const createOpen = sameVisit && !menu.closing;
   const dock=useDock(locationKey,createOpen);
+  const sections=useRef<HTMLElement>(null);
+  useSelectionSlide(sections, pathname);
   function fold() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     setMenu(previous => !previous || reduce ? null : { ...previous, closing: true });
@@ -335,7 +338,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       <a className="tm-skip-link" href="#main-content">{t("Đến nội dung chính")}</a>
       <header className="tm-topbar">
         <Link to="/community" aria-label="TripMate"><Brand /></Link>
-        <nav aria-label={t("Điều hướng chính")}>
+        <nav ref={sections} aria-label={t("Điều hướng chính")}>
           {[0,2,3,1,4].map(i=><NavItem key={i} item={navigation[i]}/>)}
         </nav>
         <div>

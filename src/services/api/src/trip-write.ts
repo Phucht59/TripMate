@@ -1,6 +1,7 @@
 import {adminEnabled} from './admin/access.ts';
 import { checkTripSize } from './trip-size.ts';
 import {tripPointer} from './today-index.ts';
+import {scheduleWindow} from './trip-access.ts';
 import { randomUUID } from 'node:crypto';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { localClockIssue, tripStop, tripSummary, type previousSlot } from '@tripmate/api-contract';
@@ -67,7 +68,8 @@ export function initializeTrip(db: Firestore, tx: Transaction, ownerUid: string,
   validateWallTimes(input.timezone,activities);
   const summary = tripSummary.parse({ ...payload, revision: 1, state: 'OPEN' });
   const ref = db.doc(`beta2Trips/${input.id}`);
-  tx.create(ref, { ...summary, ownerUid });
+  const window = scheduleWindow(summary, activities);
+  tx.create(ref, { ...summary, ownerUid, ...(window && {scheduleWindow:window}) });
   const ids=activities.map(()=>randomUUID());
   const remap=new Map(activities.map((activity,i)=>[(activity as Partial<PlanStop>).id,ids[i]]));
   const stops=activities.map(({arrival,...activity},i)=>{
@@ -86,7 +88,8 @@ export async function prepareRevision(db: Firestore, tx: Transaction, tripId: st
   if (plan?.revision !== baseRevision) throw new ApiError(503, 'authority-unavailable');
   const summary = tripSummary.parse({ ...current, id: tripId, revision: baseRevision + 1 });
   return () => {
-    tx.update(ref, { revision: summary.revision });
+    const window = scheduleWindow(summary, plan.activities);
+    tx.update(ref, { revision: summary.revision, ...(window && {scheduleWindow:window}) });
     writePlan(ref, tx, summary, plan.activities);
   };
 }

@@ -231,14 +231,16 @@ type HistoryPage = Awaited<ReturnType<typeof readPage>>;
 // when the directory already has a filtered list of current members.
 async function visibleMessages(store: Firestore, uid: string, kind: 'trip' | 'direct', page: HistoryPage, tx: PageReader) {
   const senders = new Map<string, z.infer<typeof author>>();
-  if (kind === 'trip') {
-    const authors = new Set<string>(page.rows.map(doc => doc.data().uid));
-    authors.delete(uid);
-    const ids = [...authors];
-    const people = await enabledAuthors(store, ids, uid, tx);
-    people.forEach((person, index) => { if (person) senders.set(ids[index], person); });
-  }
-  const rows = kind === 'trip' ? page.rows.filter(doc => doc.data().uid === uid || senders.has(doc.data().uid)) : page.rows;
+  // Firestore decodes the full document on each data() call. Carry this
+  // page's decoded rows through sender filtering and attachment resolution.
+  const messages = page.rows.map(doc => ({ id: doc.id, row: doc.data() }));
+  if (kind === 'direct') return { rows: messages, senders };
+  const authors = new Set<string>(messages.map(({ row }) => row.uid));
+  authors.delete(uid);
+  const ids = [...authors];
+  const people = await enabledAuthors(store, ids, uid, tx);
+  people.forEach((person, index) => { if (person) senders.set(ids[index], person); });
+  const rows = messages.filter(({ row }) => row.uid === uid || senders.has(row.uid));
   return { rows, senders };
 }
 
@@ -256,7 +258,7 @@ async function messagePointer(store: Firestore, uid: string, threadId: string, t
     const page = await readPage(query, cursor, limit, tx);
     const { rows } = await visibleMessages(store, uid, chat.kind, page, reader);
     const first = rows[0];
-    if (first) return messageHead.parse({ items: [{ id: first.id, createdAt: first.data().createdAt }] });
+    if (first) return messageHead.parse({ items: [{ id: first.id, createdAt: first.row.createdAt }] });
     if (!page.nextCursor) break;
     cursor = page.nextCursor;
   }
@@ -266,18 +268,18 @@ async function messagePointer(store: Firestore, uid: string, threadId: string, t
 async function prepareHistory(store: Firestore, uid: string, kind: 'trip' | 'direct', page: HistoryPage, tx: PageReader) {
   const { rows, senders } = await visibleMessages(store, uid, kind, page, tx);
   const guides = new Map<string, ReturnType<typeof resolveAttachment>>();
-  const tripIds = new Set<string>();
-  for (const doc of rows) {
-    const link = doc.data().attachment;
-    if (link?.type === 'trip') tripIds.add(link.id);
+  const trips = new Map<string, ReturnType<typeof resolveTripAttachment>>();
+  for (const { row } of rows) {
+    const link = row.attachment;
+    if (link?.type === 'trip' && !trips.has(link.id)) trips.set(link.id, resolveTripAttachment(store, tx, uid, link.id));
     if (link?.type === 'guide') {
       const key = link.id + ':' + (link.version ?? '');
       if (!guides.has(key)) guides.set(key, resolveAttachment(store, uid, link, tx));
     }
   }
-  await Promise.all(guides.values());
-  const trips = new Map(await Promise.all([...tripIds].map(async id =>
-    [id, await resolveTripAttachment(store, tx, uid, id)] as const)));
+  // Both link types can join the same batch, but all checks must finish
+  // before this transaction closes. Do not resolve links on hidden messages.
+  await Promise.all([...guides.values(), ...trips.values()]);
   return { rows, senders, trips, guides, nextCursor: page.nextCursor };
 }
 
@@ -293,10 +295,9 @@ async function presentMessages(store: Firestore, uid: string, page: Awaited<Retu
     links.set(key, result);
     return result;
   };
-  const items = await Promise.all(rows.map(async doc => {
-    const row = doc.data();
+  const items = await Promise.all(rows.map(async ({ id, row }) => {
     return chatMessage.parse({
-      ...row, id: doc.id, mine: row.uid === uid,
+      ...row, id, mine: row.uid === uid,
       clientMessageId: row.uid === uid ? entityId.safeParse(row.messageId).data : undefined,
       sender: senders.get(row.uid),
       attachment: row.attachment ? await resolveOnce(row.attachment) : null,
@@ -332,11 +333,15 @@ async function shortcutView(store: Firestore, transaction: Transaction, uid: str
     for (let i = 0; i < candidates.length && items.size < 3;) {
       const batch = candidates.slice(i, i + (i === 0 && candidates[0].group ? 4 : 3));
       i += batch.length;
-      const people = await enabledAuthors(store, batch.map(candidate => candidate.person), uid, tx);
-      for (const [index, candidate] of batch.entries()) {
-        const person = people[index];
+      // The viewer marks the group's directory position even when it has
+      // no visible peers. Their own avatar never appears in the shortcut.
+      const ids = [...new Set(batch.map(candidate => candidate.person).filter(id => id !== uid))];
+      const people = await enabledAuthors(store, ids, uid, tx);
+      const byId = new Map(ids.map((id, index) => [id, people[index]]));
+      for (const candidate of batch) {
+        const person = byId.get(candidate.person);
         if (candidate.group || person) firstId ??= candidate.id;
-        if (person && candidate.person !== uid) items.set(person.handle, person);
+        if (person) items.set(person.handle, person);
         if (items.size === 3) break;
       }
     }
@@ -500,7 +505,7 @@ export function registerInbox({ app, db, member }: ApiScope) {
     const { threadId } = c.req.valid('param');
     const uid = c.get('actor').uid;
     const store = db();
-    return c.json(await store.runTransaction(tx => threadView(store, tx, threadId, uid, c.req.valid('query').unread), { readOnly: true }), 200);
+    return c.json(await store.runTransaction(tx => threadView(store, pageReader(tx), threadId, uid, c.req.valid('query').unread), { readOnly: true }), 200);
   });
   // Declining keeps the original waiting pointer and its single message.
   // The sender cannot distinguish a declined request from a pending one.
@@ -569,10 +574,11 @@ export function registerInbox({ app, db, member }: ApiScope) {
     const timing = c.get('readTiming');
     const started = performance.now();
     const { page, authorized, fetched } = await store.runTransaction(async tx => {
-      const chat = await resolveChat(store, tx, threadId, uid);
+      const reader = pageReader(tx);
+      const chat = await resolveChat(store, reader, threadId, uid);
       const authorized = performance.now();
       const page = await readPage(store.collection(`beta2Threads/${threadId}/messages`), cursor, pageSize * (1 + extra), tx);
-      return { fetched: performance.now(), page: await prepareHistory(store, uid, chat.kind, page, pageReader(tx)), authorized };
+      return { fetched: performance.now(), page: await prepareHistory(store, uid, chat.kind, page, reader), authorized };
     }, { readOnly: true });
     const history = await presentMessages(store, uid, page);
     if (timing) c.set('readTiming', timing +

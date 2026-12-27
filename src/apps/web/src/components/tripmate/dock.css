@@ -15,20 +15,20 @@
 }
 :root[data-compose-motion] .tm-dialog-composer .tm-dialog-panel { animation:none;transition:none }
 :root[data-compose-motion]::view-transition-group(tm-compose){
-  animation-duration:390ms;
+  animation-duration:350ms;
   animation-timing-function:cubic-bezier(.22,.8,.2,1);
   z-index:2;
 }
 :root[data-compose-motion]::view-transition-image-pair(tm-compose){
   isolation:isolate;overflow:hidden;background:var(--tm-panel);
-  animation:tm-unfold 390ms cubic-bezier(.22,.8,.2,1) both;
+  animation:tm-unfold 350ms cubic-bezier(.22,.8,.2,1) both;
 }
 :root[data-compose-motion]::view-transition-old(tm-compose),
 :root[data-compose-motion]::view-transition-new(tm-compose){
   height:100%;object-fit:cover;mix-blend-mode:normal;
 }
-:root[data-compose-motion]::view-transition-old(tm-compose){animation:tm-hide-content 130ms ease-in both}
-:root[data-compose-motion]::view-transition-new(tm-compose){animation:tm-show-content 255ms 70ms ease-out both}
+:root[data-compose-motion]::view-transition-old(tm-compose){animation:tm-hide-content 105ms ease-in both}
+:root[data-compose-motion]::view-transition-new(tm-compose){animation:tm-show-content 220ms 50ms ease-out both}
 :root[data-compose-motion=open]::view-transition-old(root),
 :root[data-compose-motion=return]::view-transition-new(root){animation:none}
 .tm-compose-surface{
@@ -38,8 +38,8 @@
 .tm-compose-surface span{display:flex;align-items:center;gap:10px}
 .tm-compose-surface svg{color:var(--tm-accent-ink)}
 
-:root[data-compose-motion=return]::view-transition-image-pair(tm-compose){animation:tm-fold 320ms ease both}
-:root[data-compose-motion=return]::view-transition-group(tm-compose){animation-duration:320ms}
+:root[data-compose-motion=return]::view-transition-image-pair(tm-compose){animation:tm-fold 300ms ease both}
+:root:is([data-compose-motion=return],[data-compose-motion=post])::view-transition-group(tm-compose){animation-duration:300ms}
 :root[data-compose-motion=post]::view-transition-image-pair(tm-compose){border-radius:24px;animation:none}
 @keyframes tm-unfold{from{border-radius:24px}65%{border-radius:32px}to{border-radius:0}}
 @keyframes tm-fold{from{border-radius:0}to{border-radius:50px}}
@@ -62,20 +62,29 @@
     transform:translateX(calc(var(--lens,var(--tab,0))*100%));
     border-radius:100px;
   }
+  @media (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
+    .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock nav:not([data-tracking]):has([aria-current])::before {
+      background:linear-gradient(158deg,light-dark(#ffffff4a,#ffffff14),transparent 68%),var(--tm-mist);
+      box-shadow:inset 0 1px 1px light-dark(#ffffffc9,#ffffff26),inset 0 0 0 1px var(--tm-fine-line);
+    }
+  }
   .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock nav .tm-nav-link[aria-current]::after{
     display:none;
   }
   .tm-shell .tm-mobile-bottom.tm-glass nav[data-tracking] .tm-nav-link[aria-current]::after{opacity:0}
   .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock nav[data-tracking]::before{
-    transition:scale 135ms ease;scale:1.055 1.18;transform-origin:0 50%;
-    transform:translateX(calc(var(--lens,0)*94.8%));
-    background:color-mix(in srgb,var(--tm-accent-soft) 78%,var(--tm-panel));
+    transition:scale 135ms ease;scale:1.04 1.13;transform-origin:0 50%;
+    transform:translateX(calc((var(--lens,0)*100% - 2%) / 1.04));
+    background:var(--tm-glass-edge),color-mix(in srgb,var(--tm-accent-soft) 78%,var(--tm-panel));
     box-shadow:inset 0 0 0 1px var(--tm-fine-line),inset 0 1px 2px #ffffff80,0 5px 17px #0b192926;
   }
   .tm-shell .tm-mobile-bottom.tm-glass nav .tm-nav-link[data-lens] svg{transform:scale(1.15);color:var(--tm-accent-ink)}
   .tm-shell .tm-mobile-bottom.tm-glass nav[data-tracking] .tm-nav-link:not([data-lens]) svg{color:var(--tm-ink-secondary)}
 }
 @media (max-width:1023px) and (prefers-reduced-motion:no-preference){
+  .tm-shell .tm-mobile-bottom.tm-glass nav:not([data-tracking])::before {
+    transition:transform .34s var(--tm-glass-bend),scale .2s ease;
+  }
   .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock nav{
     transition:width .36s cubic-bezier(.22,.8,.2,1),grid-template-columns .36s cubic-bezier(.22,.8,.2,1);
   }

@@ -1,4 +1,5 @@
 import {MemoryPlacePicker} from './MemoryPlacePicker';
+import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
 import {CommunityTrips} from './CommunityTrips';
 import {Distribution,discoveryEnabled} from './Distribution';
 import {alignSequence,SequenceFields,SequenceSummary} from './PostSequence';
@@ -916,6 +917,8 @@ export function CommunityPage() {
   const { state } = useLocation();
   const [params, setParams] = useSearchParams();
   const { groupId, groups, mode, feedKey, feed, photoPost, hidden } = useCommunityFeed();
+  const sources = useRef<HTMLDivElement>(null);
+  useSelectionSlide(sources, groups ? 'groups' : mode);
   const user = useSession(state => state.verified ? state.user : null);
   const {discard,refresh}=feed;
   const refreshFeed=useCallback(()=>{discard();refresh();},[discard,refresh]);
@@ -1052,7 +1055,7 @@ export function CommunityPage() {
   return <section className="tm-screen tm-feed-page" data-following={!groups && mode==='following'}>
     <header className="tm-page-header tm-community-header">
       <h1>{t("Cộng đồng")}</h1>{state?.blocked && <p role="status">{t("Đã chặn người dùng.")} <Link to="/settings/privacy#blocks">{t('Danh sách đã chặn')}</Link></p>}
-      <div className="tm-page-tabs" role="group" aria-label={t("Nguồn bài viết")} data-source={groups ? 2 : mode==='following' ? 1 : 0}>
+      <div ref={sources} className="tm-page-tabs" role="group" aria-label={t("Nguồn bài viết")} data-source={groups ? 2 : mode==='following' ? 1 : 0}>
         {([['for-you', 'Dành cho bạn'], ['following', 'Đang theo dõi']] as const).map(([id, label]) =>
           <button key={id} type="button" aria-pressed={!groups && mode === id} onClick={() => !user && id === 'following' ? navigate('/auth', { state: { returnTo: '/community?feed=following' } }) : setParams({ feed: id })}>{t(label)}</button>)}
         {user && <button type="button" aria-pressed={groups} onClick={() => setParams({ feed: 'groups' })}>{t("Nhóm")}</button>}

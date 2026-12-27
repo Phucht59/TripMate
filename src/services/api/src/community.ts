@@ -388,9 +388,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   // edges for just the current page bounds both the reads and query fan-out.
   // Never treat a truncated set of followed accounts as a complete list.
   const edges = uid && mode === 'following' ? store.collection('beta2Accounts/' + uid + '/following') : null;
-  const bounded = edges && process.env.TRIPMATE_BOUNDED_FOLLOWING !== 'off' &&
-    process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation' &&
-    !!process.env.FIRESTORE_EMULATOR_HOST && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  const bounded = process.env.TRIPMATE_BOUNDED_FOLLOWING !== 'off';
   const maxAuthors = 60;
   let following: string[] | null = null;
   if (edges && !(bounded && (profileHandle || placeId))) {
@@ -429,26 +427,33 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   signal?.throwIfAborted();
   const sorted = pages.flatMap(p => p.rows).sort((a,b) => a.id < b.id ? -1 : a.id === b.id ? 0 : 1);
   const rows = sorted.slice(0, limit);
-  const page = { rows, nextCursor: rows.length === limit ? rows[rows.length-1].id : null };
+  // Keep the raw cursor even when no row survives moderation or follow checks.
+  // Firestore decodes nested objects on every data() call. Decode once per post.
+  const nextCursor = rows.length === limit ? rows[rows.length-1].id : null;
+  const eligible = rows.map(doc => ({id:doc.id,row:doc.data()})).filter(({row}) => {
+    if (row.withdrawn === true || row.moderationUntil > Date.now()) return false;
+    if (mode === 'discovery' && row.distribute === false) return false;
+    if (albumTripId && row.uid !== uid) return false;
+    if (row.groupId && groupId !== row.groupId && !profileHandle && !albumTripId) return false;
+    if (row.visibility === 'private' && !row.groupId && row.uid !== uid) return false;
+    return !authors || authors.has(row.uid);
+  });
   const relationships = pageReader(store);
   // Hide only on personal timelines. A bookmark, direct link or profile
   // still checks its own visibility rules. Query just this page's IDs.
   const dismissed=new Set<string>();
   if(uid && !albumTripId && !profileHandle && (!placeId || mode==='discovery') && mode!=='private'){
     const hidden=store.collection('beta2Accounts/'+uid+'/hiddenPosts');
-    const ids=page.rows.map(doc=>doc.id);
+    const ids=eligible.map(doc=>doc.id);
     await Promise.all(Array.from({length:Math.ceil(ids.length/30)},async (_,i)=>{
       const found=await hidden.where(FieldPath.documentId(),'in',ids.slice(i*30,i*30+30)).select().get();
       found.docs.forEach(doc=>dismissed.add(doc.id));
     }));
     signal?.throwIfAborted();
   }
-  const candidates = await Promise.all(page.rows.map(async doc => {
-    if(dismissed.has(doc.id) || (mode==='discovery' && doc.data().distribute===false))return null;
-    const row = doc.data();
-    if (albumTripId && row.uid!==uid) return null;
-    if (row.groupId && groupId !== row.groupId && !profileHandle && !albumTripId) return null;
-    if (authors && !authors.has(row.uid)) return null;
+  const candidates = await Promise.all(eligible.map(async doc => {
+    if (dismissed.has(doc.id)) return null;
+    const {row} = doc;
     // pageReader deduplicates per author, including postVisible's follower
     // check. A later page or a different visitor gets a new reader.
     if (pageEdges && !(await relationships.get(pageEdges.doc(row.uid))).exists) return null;
@@ -464,11 +469,10 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   // Queue guide heads with author checks. Repeated shares can refer to
   // different versions, so deduplicate snapshots by path, never cards by ID.
   const [snapshots, cards] = await Promise.all([
-    authorSnapshots(store, visible.map(doc => ({
-      uid: doc.data().uid, heartId: doc.data().heartCount ? doc.id : undefined,
+    authorSnapshots(store, visible.map(({id,row}) => ({
+      uid: row.uid, heartId: row.heartCount ? id : undefined,
     })), uid, relationships),
-    Promise.all(visible.map(doc => {
-      const row = doc.data();
+    Promise.all(visible.map(({row}) => {
       return row.guideId ? readGuideCard(store, row.guideId, uid, undefined, row.guideVersion, relationships) : null;
     })),
   ]);
@@ -476,7 +480,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   const posts = visible.map((doc, index) => {
     const snapshot = snapshots[index];
     if (!snapshot) return null;
-    const visible = projectPost(store, doc.id, doc.data(), snapshot, cards[index], uid);
+    const visible = projectPost(store, doc.id, doc.row, snapshot, cards[index], uid);
     // Project only public labels for references on this authorized page.
     visible.placeHints = visible.placeIds.flatMap(id => {
       const place = catalog.get(id);
@@ -499,7 +503,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     const byId=new Map(items.map(item=>[item.id,item]));
     items=await rankFeed(store,relationships,uid,rows.map(row=>byId.get(row.id)??null),signal);
   }
-  return { items, nextCursor: page.nextCursor, ...(extra && { restoredPages: extra }) };
+  return { items, nextCursor, ...(extra && { restoredPages: extra }) };
 }
 
 export function registerCommunity({ app, db, member, browse, browsePost }: ApiScope & { browsePost: ApiScope['browse'] }) {

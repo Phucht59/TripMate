@@ -48,6 +48,16 @@ export function registerNotifications({ app, db, member }: ApiScope) {
     // Share permission reads within this page only. Each cursor gets a fresh snapshot.
     const items = page.rows.length ? await store.runTransaction(transaction => {
       const tx = pageReader(transaction);
+      // Several stops can point at the same large plan. Decode it once in
+      // this snapshot, after each notice has passed its own actor checks.
+      const plans = new Map<string, Promise<FirebaseFirestore.DocumentData | undefined>>();
+      function currentPlan(tripId: string) {
+        const prior = plans.get(tripId);
+        if (prior) return prior;
+        const plan = tx.get(store.doc('beta2Trips/' + tripId + '/plans/current')).then(doc => doc.data());
+        plans.set(tripId, plan);
+        return plan;
+      }
       return Promise.all(page.rows.map(async doc => {
         const row = doc.data();
         const root = { id: doc.id, version: noticeVersionOf(doc.updateTime), type: row.type, read: row.read, createdAt: row.createdAt };
@@ -59,12 +69,12 @@ export function registerNotifications({ app, db, member }: ApiScope) {
           if (row.type === 'schedule') {
             const access=await resolveTripAccess(store,tx,uid,row.targetId);
             if (access && tripPermissions.contribute(access.role) && !await blocked(store,tx,uid,row.actor)) {
-              const plan=(await tx.get(store.doc('beta2Trips/'+row.targetId+'/plans/current'))).data();
+              const plan=await currentPlan(row.targetId);
               if (plan && plan.revision===access.trip.revision) {
                 const stop=plan.activities.find((item:{id:string})=>item.id===row.stopId);
                 let due:string|undefined;
                 if (row.taskId) {
-                  const task=(await tx.get(store.doc('beta2Trips/'+row.targetId+'/teamTasks/'+row.taskId))).data();
+                  const task=stop ? (await tx.get(store.doc('beta2Trips/'+row.targetId+'/teamTasks/'+row.taskId))).data() : undefined;
                   const memberId=taskMember(access.ownerUid,access.trip.ownerEpoch,uid,access.grantVersion);
                   const handoff=task?.offered && task.backup===memberId;
                   if(stop && task && !task.done && (task.member===memberId || handoff)){

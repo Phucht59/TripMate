@@ -158,19 +158,30 @@ export function chargeVersion(payment:Settlement & {fund?:string},versions?:Reco
   const pair=[payment.from,payment.to].map(uid=>versions?.[writeKey(uid,payment.currency)]??'initial');
   return pair.every(value=>value==='initial')?'initial':digest(pair);
 }
-export async function financeOverview(store: Firestore, tx: Transaction, reader: PageReader, tripId: string, uid: string, access: Access,
-  grants: Map<string,string>, split: (Settlement & {proposalVersion?: string})[], raw?:unknown,versions?:Record<string,string>) {
-  const root = store.doc('beta2Trips/'+tripId);
-  const version = access.trip.financeVersion ?? 'initial';
+// All three reads depend on the authorized roster, not the ledger contents.
+// Start them in the same round as the accounts and ledgers. The transaction's
+// reader coalesces the caller's own finance grant with the other grants.
+export async function financeContext(root: FirebaseFirestore.DocumentReference, tx: Transaction, reader: PageReader,
+  uid: string, grants: Map<string,string>) {
   const people = [...grants.keys()];
-  const roles = people.length
-    ? (await reader.getAll(...people.map(id=>root.collection('financeGrants').doc(id))))
-      .map(doc=>permission(access,doc.id,grants.get(doc.id)!,doc)) : [];
+  const [grantDocs, pendingRows, history] = await Promise.all([
+    people.length ? reader.getAll(...people.map(id=>root.collection('financeGrants').doc(id))) : [],
+    tx.get(activeFor(root,uid)),
+    people.length ? undefined : tx.get(root.collection('financeHistory').doc(uid).collection('events').select().limit(1)),
+  ]);
+  return { grantDocs, pendingRows, hasHistory: history?.empty === false };
+}
+
+export async function financeOverview(store: Firestore, context: Awaited<ReturnType<typeof financeContext>>, reader: PageReader,
+  uid: string, access: Access, grants: Map<string,string>, split: (Settlement & {proposalVersion?: string})[],
+  raw?:unknown,versions?:Record<string,string>) {
+  const {grantDocs, pendingRows, hasHistory} = context;
+  const version = access.trip.financeVersion ?? 'initial';
+  const roles = grantDocs.map(doc=>permission(access,doc.id,grants.get(doc.id)!,doc));
   const permissions = access.role==='OWNER'?roles:undefined;
   const managers=[access.ownerUid,...roles.filter(person=>person.manage).map(person=>person.uid)];
   const book=fundState(raw);
   const key = (id:string) => id === access.ownerUid || grants.has(id) ? membership(access,id,grants.get(id)) : null;
-  const pendingRows = await tx.get(activeFor(root,uid));
   const others = new Set([...split.filter(item=>item.from===uid),...pendingRows.docs.map(doc=>settlement.parse(doc.data()))]
     .map(item=>item.from===uid ? item.to : item.from).filter(id=>key(id) && uid!==access.ownerUid && id!==access.ownerUid));
   const unavailable = new Set<string>();
@@ -193,7 +204,6 @@ export async function financeOverview(store: Firestore, tx: Transaction, reader:
     return { ...payment, id:doc.id, version:row.version, status:row.status,
       canDispute:valid && row.status==='pending', confirmable:valid && row.status === 'pending' && ready };
   });
-  const hasHistory = !people.length && !(await tx.get(root.collection('financeHistory').doc(uid).collection('events').limit(1))).empty;
   const fund={...fundTotals(book),target:book.target,managers,accounts:book.accounts.filter(row=>!!key(row.uid))};
   return { version, permissions, pending, hasHistory, fund };
 }

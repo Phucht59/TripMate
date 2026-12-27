@@ -1,4 +1,5 @@
 import '../itinerary.css';
+import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
 import '../activity-form.css';
 import {useTripClock} from './useTripClock';
 import {localDate} from './journey';
@@ -658,6 +659,7 @@ export function PlannerPage() {
   const currentIndex = days.findIndex(([key]) => key === focused);
   const jump = days.find(([, stops], i) => i > currentIndex && stops.length) ?? days.filter(([, stops]) => stops.length).at(-1);
   const dayList = useRef<HTMLElement>(null);
+  useSelectionSlide(dayList, focused ?? undefined);
   const [blocked, setBlocked] = useState(false);
   useLayoutEffect(() => {
     const list = dayList.current;

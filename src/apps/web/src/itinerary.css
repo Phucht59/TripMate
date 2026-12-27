@@ -84,8 +84,13 @@
   border-radius:13px;line-height:1.24;font-weight:590;font-size:.93rem;
   font-variant-numeric:tabular-nums;box-shadow:none;text-align:start
 }
+.tm-itinerary-page .tm-plan-day-list {isolation:isolate}
 .tm-main .tm-itinerary-page.tm-plan-layout .tm-plan-days .tm-plan-day-list button[aria-current] {
-  background:light-dark(#fff,#364143);color:var(--tm-ink-primary);border-color:transparent;box-shadow:0 1px 5px #0b1e2214;outline-color:var(--route-strong)
+  position:relative;background:transparent;color:var(--tm-ink-primary);border-color:transparent;box-shadow:none;outline-color:var(--route-strong)
+}
+.tm-main .tm-itinerary-page .tm-plan-days .tm-plan-day-list button[aria-current]::after {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:light-dark(#fff,#364143);box-shadow:0 1px 5px #0b1e2214
 }
 .tm-main .tm-itinerary-page .tm-plan-days .tm-plan-day-list button small {
   font-size:.8rem;line-height:1.28;color:var(--tm-ink-secondary);font-weight:480;white-space:normal;overflow-wrap:anywhere
@@ -406,6 +411,16 @@
   .tm-itinerary-page .tm-itinerary-stops {animation:tm-itinerary-arrive .21s cubic-bezier(.22,.72,.25,1)}
   .tm-itinerary-page .tm-itinerary-actions button,.tm-itinerary-page .tm-plan-node{transition:background-color .15s ease,box-shadow .15s ease,border-color .15s ease}
   @keyframes tm-itinerary-arrive{from{opacity:.72;transform:translateY(4px)}}
+}
+@media (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
+  .tm-main .tm-itinerary-page .tm-plan-days .tm-plan-day-list button[aria-current]::after {
+    background:var(--tm-glass-edge),light-dark(#fff,#364143);
+    box-shadow:inset 0 1px 1px light-dark(#ffffffd9,#ffffff26),0 1px 5px #0b1e221a;
+  }
+  .tm-main .tm-itinerary-page .tm-plan-timeline .tm-add-day-stop {
+    background:linear-gradient(168deg,#ffffff19,transparent 48%),var(--tm-accent);
+    box-shadow:inset 0 1px 1px #ffffff63,inset 0 -1px 1px #28170426,0 3px 9px #48221a1a;
+  }
 }
 @media(forced-colors:active) {
   .tm-main .tm-itinerary-page .tm-plan-day-list button[aria-current]{outline:2px solid Highlight;outline-offset:-4px}

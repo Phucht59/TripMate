@@ -1,29 +1,33 @@
 /* Shared with the mobile dock. An opaque base keeps old browsers readable. */
 .tm-shell {
   --tm-nav-glass: var(--tm-panel);
-  --tm-nav-depth: inset 0 1px 1px light-dark(#ffffffab,#ffffff14),
-    0 2px 6px #101b2310, 0 8px 22px #101b231a;
+  --tm-nav-depth: inset 0 1px 1px light-dark(#fffffff0,#ffffff40),
+    inset 0 -1px 1px light-dark(#20354c12,#ffffff0f),
+    0 1px 3px #08182814, 0 7px 22px light-dark(#101b231c,#02071340);
+  --tm-glass-bend: cubic-bezier(.21,.84,.23,1.08);
+  --tm-glass-edge: linear-gradient(154deg,light-dark(#ffffff91,#ffffff14),transparent 36% 70%,light-dark(#ffffff5c,#ffffff08));
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  .tm-shell { --tm-nav-glass: color-mix(in srgb, var(--tm-panel) 90%, transparent); }
+  .tm-shell { --tm-nav-glass: color-mix(in srgb, var(--tm-panel) 76%, transparent); }
 }
 .tm-shell > #tm-create-actions {
   color: var(--tm-ink-primary);
+  animation:none;
   /* Keep the glass at the rim and insulate labels from sharp text behind
      the panel when the browser advertises blur but does not composite it. */
-  --tm-menu-scrim: color-mix(in srgb,var(--tm-panel) 78%,transparent);
+  --tm-menu-scrim: color-mix(in srgb,var(--tm-panel) 38%,transparent);
   background: var(--tm-nav-glass);
-  background-image: linear-gradient(transparent, var(--tm-menu-scrim) 18px,
+  background-image: var(--tm-glass-edge),linear-gradient(transparent, var(--tm-menu-scrim) 18px,
     var(--tm-menu-scrim) calc(100% - 18px), transparent);
   border: 1px solid var(--tm-fine-line);
-  border-radius: 19px;
+  border-radius: 23px;
   padding: 6px;
   max-width: none;
   overflow: auto;
   scrollbar-width: thin;
   box-shadow: var(--tm-nav-depth),0 12px 36px #08182124;
-  -webkit-backdrop-filter: saturate(1.7) blur(23px);
-  backdrop-filter: saturate(1.7) blur(23px);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
+  backdrop-filter: blur(20px) saturate(155%);
 }
 .tm-shell > #tm-create-actions a {
   display: flex;
@@ -33,7 +37,7 @@
   min-height: 50px;
   padding: 10px 14px;
   border: none;
-  border-radius: 13px;
+  border-radius: 17px;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -62,17 +66,23 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   .tm-shell > #tm-create-actions {
-    transition:opacity .14s ease-out,transform .18s cubic-bezier(.2,.76,.25,1);
+    transition:opacity .14s ease-out,transform .29s var(--tm-glass-bend);
   }
   .tm-shell > #tm-create-actions[inert] {
     opacity: 0;
-    transform:translateY(var(--origin-shift,0px)) scale(.97);
-    transition-duration: 135ms;
+    pointer-events:none;
+    transform:translateY(var(--origin-shift,0px)) scale(.9);
+    transition-duration: 140ms;
     transition-timing-function: ease-in;
   }
   @starting-style {
-    .tm-shell > #tm-create-actions { opacity:0;transform:translateY(var(--origin-shift,0px)) scale(.97); }
+    .tm-shell > #tm-create-actions { opacity:0;transform:translateY(var(--origin-shift,0px)) scale(.82,.76); }
   }
+  .tm-shell > #tm-create-actions a:active { scale:.98 }
+  .tm-shell :is(.tm-mobile-bottom,.tm-topbar) [data-create-trigger] svg {
+    transition:transform .29s var(--tm-glass-bend), background-color .18s ease;
+  }
+  .tm-shell .tm-topbar>div [data-create-trigger][aria-expanded=true] svg {transform:rotate(45deg)}
 }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
   .tm-shell > #tm-create-actions {

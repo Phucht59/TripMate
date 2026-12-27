@@ -68,6 +68,55 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
 
   afterAll(async () => { await Promise.all(clients.map(client => deleteApp(client))); });
 
+  it('lists a flexible trip without reading its plan until the card is stale, and always uses the viewer projection', async () => {
+    const traveler = await actor('trip-card');
+    const headers = {authorization:'Bearer '+traveler.token,'content-type':'application/json'};
+    const post = (path:string, body:object) => app.request('/v1/trips'+path, {
+      method:'POST', headers, body:JSON.stringify({operationId:randomUUID().replaceAll('-','').slice(0,20),...body}),
+    });
+    const created = await post('', {title:'Chưa chốt ngày về',destination:'Hội An',timezone:'Asia/Ho_Chi_Minh',
+      startDate:'2027-04-10',endDate:null,savedPlaceIds:[]});
+    expect(created.status).toBe(200);
+    const {id} = await created.json();
+    const root = getFirebaseAdmin().db.doc('beta2Trips/'+id);
+    const plan = root.collection('plans').doc('current');
+    const projection = root.collection('projections').doc('current');
+    const reads = vi.spyOn(Transaction.prototype,'getAll');
+    const card = async () => {
+      reads.mockClear();
+      const response = await app.request('/v1/trips',{headers});
+      expect(response.status).toBe(200);
+      const {items} = await response.json();
+      expect(items).toHaveLength(1);
+      return items[0];
+    };
+    const readPaths = () => reads.mock.calls.flat().map(ref=>'path' in ref ? ref.path : '');
+    try {
+      expect((await card()).trip.endDate).toBeNull();
+      expect(readPaths()).not.toContain(plan.path);
+      const save = await post('/'+id+'/apply',{action:'save-stop',stopId:'bridge',baseRevision:1,privateNote:'',
+        fields:{title:'Chùa Cầu',time:'09:00',date:'2027-04-13',dayIndex:null,placeId:null,sharedNote:''}});
+      expect(save.status).toBe(200);
+      const current = await card();
+      expect(current).toMatchObject({role:'OWNER',trip:{endDate:'2027-04-13',automaticEnd:true,revision:2}});
+      expect(current.trip).not.toHaveProperty('scheduleWindow');
+      expect(readPaths()).not.toContain(plan.path);
+      expect((await root.get()).get('endDate')).toBeNull();
+      for (const scheduleWindow of [null,{revision:1,throughDay:'2027-04-20'}]) {
+        await root.update({scheduleWindow});
+        expect(await card()).toEqual(current);
+        expect(readPaths()).toContain(plan.path);
+      }
+      await root.update({ownerUid:owner.uid,scheduleWindow:{revision:2,throughDay:'2027-04-20'}});
+      await root.collection('grants').doc(traveler.uid).set({role:'VIEWER',state:'ACTIVE',expiresAt:null});
+      expect(await card()).toEqual({...current,role:'VIEWER'});
+      expect(readPaths()).toContain(projection.path);
+      expect(readPaths()).not.toContain(plan.path);
+    } finally {
+      reads.mockRestore();
+    }
+  }, 30_000);
+
   it('reads private notes only for personal actions and keeps the retired ID guard',async()=>{
     const key=()=>randomUUID().replaceAll('-','').slice(0,20);
     const post=(path:string,body:object)=>app.request('/v1/'+path,{

@@ -13,7 +13,7 @@ import { checkReceipt, receiptRef } from './trips.ts';
 import { prepareRevision } from './trip-write.ts';
 
 import type { BatchReader } from './page-reader.ts';
-import { financeReader, financeDemo, fundState, adjust, canManageFinance, financeOverview, registerFinance, suggestTransfers, twoParty } from './finance.ts';
+import { financeReader, financeDemo, fundState, adjust, canManageFinance, financeContext, financeOverview, registerFinance, suggestTransfers, twoParty } from './finance.ts';
 type Expense = z.infer<typeof expense>;
 type Balances = Record<string, Record<string, number>>;
 
@@ -187,8 +187,9 @@ export function registerExpenses(scope: ApiScope) {
     const store=db();
     const root=store.doc('beta2Trips/'+tripId);
     await store.runTransaction(async tx=>{
-      const access=await resolveTripAccess(store,tx,uid,tripId);
-      if(!access || !await canManageFinance(store,tx,tripId,uid,access))throw new ApiError(403,'role-denied');
+      const reader=financeReader(tx);
+      const access=await resolveTripAccess(store,reader,uid,tripId);
+      if(!access || !await canManageFinance(store,reader,tripId,uid,access))throw new ApiError(403,'role-denied');
       const receipt=receiptRef(store,uid,input.operationId);
       const intent={type:'fund',tripId,...input};
       if(intent.action==='spend')delete intent.distinctActivity;
@@ -204,7 +205,7 @@ export function registerExpenses(scope: ApiScope) {
         tx.set(ledger,{fund:{...book,target:input.amount}},{mergeFields:['fund']});
       }else{
         const {amount,category,note,activityId,splitWith}=input;
-        const roster=await participants(store,tx,tripId,access.ownerUid);
+        const roster=await participants(store,tx,tripId,access.ownerUid,undefined,reader);
         if(new Set(splitWith).size!==splitWith.length || !splitWith.every(id=>roster.includes(id)))throw new ApiError(422,'invalid-expense-members');
         if(activityId){
           const plan=(await tx.get(root.collection('plans').doc('current'))).data();
@@ -267,8 +268,9 @@ export function registerExpenses(scope: ApiScope) {
     const id=writeKey(uid,input.operationId);
     const ref=root.collection('expenses').doc(id);
     await store.runTransaction(async tx=>{
-      const access=await resolveTripAccess(store,tx,uid,tripId);
-      if(!access || !await canManageFinance(store,tx,tripId,uid,access))throw new ApiError(403,'role-denied');
+      const reader=financeReader(tx);
+      const access=await resolveTripAccess(store,reader,uid,tripId);
+      if(!access || !await canManageFinance(store,reader,tripId,uid,access))throw new ApiError(403,'role-denied');
       const receipt=receiptRef(store,uid,input.operationId);
       const intent={type:'finance-entry',tripId,...input};
       if(intent.kind==='purchase')delete intent.distinctActivity;
@@ -316,7 +318,7 @@ export function registerExpenses(scope: ApiScope) {
         const amount=minor(originalAmount,currency);
         const lines=allocateExpense(amount,allocation);
         if(!lines)throw new ApiError(422,'invalid-allocation');
-        const roster=await participants(store,tx,tripId,access.ownerUid);
+        const roster=await participants(store,tx,tripId,access.ownerUid,undefined,reader);
         if(![...lines.paid,...lines.shares].every(item=>roster.includes(item.uid)))throw new ApiError(422,'invalid-expense-members');
         if(activityId){
           const plan=(await tx.get(root.collection('plans').doc('current'))).data();
@@ -375,21 +377,25 @@ export function registerExpenses(scope: ApiScope) {
       if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(404, 'unavailable');
       const versions = new Map<string,string>();
       const team = await participants(store, tx, tripId, access.ownerUid,versions,reader);
-      const [ledger, own, ...profiles] = await tx.getAll(
-        store.doc(`beta2Trips/${tripId}/financial/current`),
-        store.doc(`beta2Trips/${tripId}/expensePrivate/${uid}`),
-        ...team.map(memberUid => store.doc(`beta2Accounts/${memberUid}`)),
-      );
+      const root = store.doc('beta2Trips/'+tripId);
+      const [[ledger, own, ...profiles], canManage, context] = await Promise.all([
+        reader.getAll(
+          root.collection('financial').doc('current'),
+          root.collection('expensePrivate').doc(uid),
+          ...team.map(memberUid => store.doc(`beta2Accounts/${memberUid}`)),
+        ),
+        canManageFinance(store,reader,tripId,uid,access),
+        twoParty() ? financeContext(root,tx,reader,uid,versions) : undefined,
+      ]);
       const row = ledger.data();
       const actual = actualTotals.parse(row?.actual);
       for (const [currency, value] of Object.entries(actualTotals.parse(own.data()?.actual))) adjust(actual, currency, value);
       // Historical balances outlive grants. Never add former debtors to new splits
       // or look up their current profiles. Only parties and managers see those rows.
       const active = new Set(team);
-      const canManage = await canManageFinance(store,reader,tripId,uid,access);
       const split = suggestTransfers(row?.balances ?? {}).filter(({ from, to }) =>
         (active.has(from) && active.has(to)) || canManage || uid === from || uid === to);
-      const finance = twoParty() ? await financeOverview(store,tx,reader,tripId,uid,access,versions,split,row?.fund,row?.chargeRevisions) : undefined;
+      const finance = context ? await financeOverview(store,context,reader,uid,access,versions,split,row?.fund,row?.chargeRevisions) : undefined;
       const inactive = [...new Set([...split,...(finance?.pending ?? [])].flatMap(item => [item.from, item.to]))]
         .filter(id => !active.has(id));
       // Only the owner may distinguish an active viewer from another historic
@@ -417,9 +423,11 @@ export function registerExpenses(scope: ApiScope) {
     const { tripId } = c.req.valid('param');
     const { cursor, visibility } = c.req.valid('query');
     const store = db();
-    const access = await store.runTransaction(tx => resolveTripAccess(store, tx, uid, tripId), { readOnly: true });
-    if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(404, 'unavailable');
-    const page = await readPage(expenseCollection(store, tripId, uid, visibility === 'private'), cursor);
+    const page = await store.runTransaction(async tx => {
+      const access = await resolveTripAccess(store, tx, uid, tripId);
+      if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(404, 'unavailable');
+      return readPage(expenseCollection(store, tripId, uid, visibility === 'private'), cursor, undefined, tx);
+    }, { readOnly: true });
     return c.json({ items: page.rows.map(row => expense.parse({ ...row.data(), id: row.id })), nextCursor: page.nextCursor }, 200);
   });
   // Read the edit target and trip revision from the same authorization snapshot.
@@ -461,7 +469,8 @@ export function registerExpenses(scope: ApiScope) {
     delete fingerprint.separatePayment;
     delete fingerprint.distinctActivity;
     await store.runTransaction(async tx => {
-      const access = await resolveTripAccess(store, tx, uid, tripId);
+      const reader = financeReader(tx);
+      const access = await resolveTripAccess(store, reader, uid, tripId);
       if (!access || access.role === 'VIEWER') throw new ApiError(403, 'role-denied');
       const receipt = receiptRef(store, uid, input.operationId);
       if(input.offlineGrant && input.offlineGrant!==offlineGrant(access,uid,tripId))throw new ApiError(403,'membership-changed');
@@ -473,10 +482,10 @@ export function registerExpenses(scope: ApiScope) {
       const isPrivate = input.visibility === 'private';
       const ref = expenseCollection(store, tripId, uid, isPrivate).doc(id);
       const totalRef = store.doc(isPrivate ? `beta2Trips/${tripId}/expensePrivate/${uid}` : `beta2Trips/${tripId}/financial/current`);
-      const [expenseDoc, accounting] = await tx.getAll(ref, totalRef);
-      const previous = expenseDoc.data();
       const preparation=input.booking?store.doc('beta2Trips/'+tripId+'/preparations/'+uid):null;
-      const personal=preparation?prepBook.safeParse((await tx.get(preparation)).data()).data:undefined;
+      const [expenseDoc, accounting, booking] = await tx.getAll(ref, totalRef, ...(preparation ? [preparation] : []));
+      const previous = expenseDoc.data();
+      const personal=booking?prepBook.safeParse(booking.data()).data:undefined;
       if(input.booking){
         if(!preparationEnabled() || !isPrivate || !input.independentPrivate || process.env.TRIPMATE_PRIVATE_ENTRY_VERSION==='off')
           throw new ApiError(403,'role-denied');
@@ -499,16 +508,16 @@ export function registerExpenses(scope: ApiScope) {
         if(!(await tx.get(candidates.select().limit(1))).empty)throw new ApiError(409,'possible-booking-payment');
       }
       if (previous?.allocation) throw new ApiError(409,'adjustment-required');
-      if (input.expenseId && (!previous || (!selfManaged(previous,uid) && !await canManageFinance(store,tx,tripId,uid,access)))) {
+      if (input.expenseId && (!previous || (!selfManaged(previous,uid) && !await canManageFinance(store,reader,tripId,uid,access)))) {
         throw new ApiError(404, 'unavailable');
       }
       if (previous && (input.expectedVersion ?? 1) !== (previous.version ?? 1)) {
         throw new ApiError(409,'conflict',{currentRevision:access.trip.revision});
       }
-      const team = isPrivate ? [uid] : await participants(store, tx, tripId, access.ownerUid);
+      const team = isPrivate ? [uid] : await participants(store, tx, tripId, access.ownerUid, undefined, reader);
       const payer = isPrivate ? uid : input.payerUid ?? previous?.payerUid ?? uid;
       const people = isPrivate ? [uid] : input.splitWith.length ? input.splitWith : team;
-      if ((payer !== uid && !await canManageFinance(store,tx,tripId,uid,access)) ||
+      if ((payer !== uid && !await canManageFinance(store,reader,tripId,uid,access)) ||
         ![payer, ...people].every(memberUid => team.includes(memberUid))) throw new ApiError(422, 'invalid-expense-members');
       if(!isPrivate && !input.expenseId)await checkActivityPayment(tx,ref.parent,input.originalAmount,input.currency,undefined,input.distinctActivity);
       const next = expense.parse({ ...input, id, version:(previous?.version ?? (previous ? 1 : 0)) + 1, ownerUid: previous?.ownerUid ?? uid,

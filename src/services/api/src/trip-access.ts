@@ -70,18 +70,38 @@ export async function resolveTripAccess(db: Firestore, tx: PageReader, uid: stri
   return { role: parsed.data, ownerUid: row.ownerUid, trip: row, grantVersion: grantSnapshot(permission.updateTime),expiresAt:grant.expiresAt?.toMillis() };
 }
 
-// A missing end date leaves a flexible trip open through its last scheduled stop.
-// Derive this at read time too, so pre-existing trips require no data migration.
-export function scheduledSummary(trip: FirebaseFirestore.DocumentData, activities: { date?: string | null }[] = []) {
-  const summary = tripSummary.parse(trip);
-  if (summary.startDate && !summary.endDate) {
-    const last = activities.reduce((day, stop) => stop.date && stop.date > day ? stop.date : day, summary.startDate);
-    if (last > summary.startDate) {
-      summary.endDate = last;
-      summary.automaticEnd = true;
-    }
+type ScheduleDate = { date?: string | null };
+type ScheduleRange = { revision: number; startDate: string | null; endDate: string | null };
+
+// Keep the inferred day separate from the user's end date. The same transaction
+// that writes the plan can update the trip card without an extra document.
+export function scheduleWindow(trip: ScheduleRange, activities: ScheduleDate[]) {
+  if (!trip.startDate || trip.endDate) return null;
+  const throughDay = activities.reduce((day, stop) => stop.date && stop.date > day ? stop.date : day, trip.startDate);
+  return { revision: trip.revision, throughDay };
+}
+
+function withAutomaticEnd(summary: ReturnType<typeof tripSummary.parse>, throughDay?: string) {
+  if (throughDay && summary.startDate && !summary.endDate && throughDay > summary.startDate) {
+    summary.endDate = throughDay;
+    summary.automaticEnd = true;
   }
   return summary;
+}
+
+// A legacy writer can change the revision without refreshing the cached day.
+// Fall back to the plan in that case. Never use the header for a Viewer.
+export function tripCardSummary(trip: FirebaseFirestore.DocumentData) {
+  if (!trip.startDate || trip.endDate) return tripSummary.parse(trip);
+  const window = trip.scheduleWindow;
+  if (window?.revision !== trip.revision || typeof window?.throughDay !== 'string' ||
+      window.throughDay < trip.startDate || !tripSummary.shape.endDate.safeParse(window.throughDay).success) return null;
+  return withAutomaticEnd(tripSummary.parse(trip), window.throughDay);
+}
+
+export function scheduledSummary(trip: FirebaseFirestore.DocumentData, activities: ScheduleDate[] = []) {
+  const summary = tripSummary.parse(trip);
+  return withAutomaticEnd(summary, scheduleWindow(summary, activities)?.throughDay);
 }
 
 // Keep one unread replacement per stop. Resolve the current stop and access
@@ -89,7 +109,9 @@ export function scheduledSummary(trip: FirebaseFirestore.DocumentData, activitie
 export async function notifySchedule(db:Firestore,tx:Transaction,tripId:string,owner:string,actor:string,stopId:string) {
   const grants=await tx.get(db.collection('beta2Trips/'+tripId+'/grants').where('state','==','ACTIVE').limit(20));
   const candidates=[...new Set([owner,...grants.docs.map(doc=>doc.id)])].filter(id=>id!==actor);
-  const reader=pageReader(tx);
+  // The query already returned each live grant in this transaction. Reuse
+  // those snapshots while still checking expiry, both block lists and role.
+  const reader=pageReader(tx,grants.docs);
   const eligible=await Promise.all(candidates.map(async id=>{
     const access=await resolveTripAccess(db,reader,id,tripId);
     return access && tripPermissions.contribute(access.role) && !await blocked(db,reader,id,actor);
