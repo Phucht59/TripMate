@@ -116,8 +116,13 @@ export async function run({p,record,shot,wait}){
     const tips=p.locator('.tm-experience-list article');
     if(await p.locator('.tm-more-tips').count()){
       assert.equal(await tips.count(),3);
-      await p.locator('.tm-more-tips').click();assert.ok(await tips.count()>3);
-      await p.locator('.tm-more-tips').click();assert.equal(await tips.count(),3);
+      const more=p.locator('.tm-more-tips');
+      await more.click();assert.ok(await tips.count()>3);
+      await wait(300);
+      assert.ok(await tips.nth(3).evaluate(el=>el.getBoundingClientRect().top>=0 && el.getBoundingClientRect().top<innerHeight/2));
+      await more.click();assert.equal(await tips.count(),3);
+      await wait(300);
+      assert.ok(await more.evaluate(el=>el.getBoundingClientRect().top>=0 && el.getBoundingClientRect().bottom<innerHeight-60));
     }
     await p.locator('button[data-chapter=postcard]').click();
     const art=p.locator('#postcard canvas');

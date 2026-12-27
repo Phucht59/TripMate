@@ -109,6 +109,24 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   });
 
   const [panel,setPanel]=useState(view?.panel);
+  const [allTips,showTips]=useState(view?.allTips??false);
+  const tipsButton=useRef<HTMLButtonElement>(null);
+  const tipsAnchor=useRef<number|null>(null);
+  useLayoutEffect(()=>{
+    const previousTop=tipsAnchor.current;
+    const button=tipsButton.current;
+    tipsAnchor.current=null;
+    if(previousTop===null || !button)return;
+    // Bring the first new suggestion into view, then keep the control under
+    // the reader's finger on collapse, even if the browser clamped scrollY.
+    const target=allTips ? document.querySelectorAll<HTMLElement>('#experiences .tm-experience-list article')[3] : button;
+    if(!target)return;
+    const bar=document.querySelector<HTMLElement>('.tm-place-index');
+    const inset=bar ? (parseFloat(getComputedStyle(bar).top)||0)+bar.offsetHeight+14 : 14;
+    const top=allTips ? inset : Math.max(inset,Math.min(previousTop,innerHeight-button.offsetHeight-90));
+    window.scrollBy({top:target.getBoundingClientRect().top-top,behavior:'instant'});
+    target.focus({preventScroll:true});
+  },[allTips]);
   const [failedPhoto, setFailedPhoto] = useState('');
   const comesFromPost = storyId || state?.fromPostId as string | undefined;
   const place = useResource<Place>(`/v1/places/${placeId}`);
@@ -219,7 +237,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const snapshot = useRef(view);
   useLayoutEffect(() => {
     snapshot.current = {
-      key, allGuides, allStories, detailMap, panel, scrollTop: 0,
+      key, allGuides, allStories, allTips, detailMap, panel, scrollTop: 0,
       reviewTopic,questionTopic,expandedReviews,expandedQuestions,questionDepth:inbox.data?inbox.depth:view?.questionDepth,
       guideDepth: guides.data ? guides.depth : visit.guideDepth ?? 0,
       postDepth: posts.data ? posts.depth : visit.postDepth ?? 0,
@@ -309,7 +327,6 @@ function PlaceDetail({ placeId }: {placeId: string}) {
     ...(place.data.gallery??[]),
   ]:[];
   const onSite=photos.filter(p=>p.scope==='here');
-  const [allTips,showTips]=useState(false);
   const albumAction=photos.length>1?t('Xem')+' '+photos.length+' '+t('ảnh'):t('Xem ảnh');
   const angles = useRef<HTMLElement>(null);
   const current=onSite.find(p=>p.id===coverId)??onSite[0];
@@ -539,7 +556,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
               </article>)}
             </div>
             {notes.length>3 && <button type="button" className="tm-more-tips" aria-expanded={allTips}
-              onClick={()=>showTips(!allTips)}>{allTips?(en?'Show fewer':'Thu gọn'):(en?'Show '+(notes.length-3)+' more tips':'Xem thêm '+(notes.length-3)+' gợi ý')}<ChevronDown size={16}/></button>}
+              ref={tipsButton} onClick={event=>{tipsAnchor.current=event.currentTarget.getBoundingClientRect().top;showTips(!allTips)}}>{allTips?(en?'Show fewer':'Thu gọn'):(en?'Show '+(notes.length-3)+' more tips':'Xem thêm '+(notes.length-3)+' gợi ý')}<ChevronDown size={16}/></button>}
             {!!place.data.sameArea?.length && !state?.nearbyId && <nav className="tm-actions tm-local-places" aria-label={t('Cùng điểm đến')}>
               {!!notes.length && <span>{t('Trong khu vực')}</span>}
               {place.data.sameArea.map(other=><Link key={other.id} to={'/places/'+other.id}

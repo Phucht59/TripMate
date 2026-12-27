@@ -104,7 +104,7 @@ const drafts = () => ({
   readingReturns:new Map<string,{href:string;ordinal:number;top:number;panel?:boolean}>(),
   placeHistory: new Map<string,{key:string;scrollTop:number;guideDepth:number;postDepth:number;reviewDepth:number;
     reviewTopic?:string;questionTopic?:string;expandedReviews?:boolean;expandedQuestions?:boolean;questionDepth?:number;
-    allStories:boolean;allGuides:boolean;detailMap:boolean;panel?:PlacePanel}>(),
+    allStories:boolean;allGuides:boolean;allTips?:boolean;detailMap:boolean;panel?:PlacePanel}>(),
   reviewDrafts: new Map<string, ReviewDraft>(),
   savedView: { key: '', query: '', kind: '', depth: 0, scrollTop: 0 } as { key:string; selecting?: boolean; stopQuery?:string; query:string; kind:''|'place'|'guide'|'post'; depth:number; scrollTop:number },
   savedSelection: [] as string[],

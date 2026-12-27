@@ -363,7 +363,7 @@
 .tm-main .tm-place-page .tm-experience-list .tm-note-photo{border-radius:18px;overflow:hidden}
 .tm-main .tm-place-page .tm-experience-list .tm-note-photo img{width:100%;aspect-ratio:1.74;object-fit:cover;object-position:50% 54%}
 .tm-main .tm-place-page .tm-experience-list .tm-note-photo span{right:10px;bottom:10px;background:#0a121abe;color:white;font-weight:540}
-.tm-main .tm-place-page .tm-more-tips{width:fit-content;display:flex;align-items:center;gap:7px;color:var(--tm-teal);min-height:44px;font-weight:600}
+.tm-main .tm-place-page .tm-more-tips{touch-action:manipulation;width:fit-content;display:flex;align-items:center;gap:7px;color:var(--tm-teal);min-height:44px;font-weight:600}
 .tm-more-tips[aria-expanded=true] svg{transform:rotate(180deg)}
 .tm-before-tip{color:var(--tm-ink-secondary);margin:0;line-height:1.6}
 @media(min-width:700px){
