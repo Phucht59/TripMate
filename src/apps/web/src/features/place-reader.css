@@ -19,7 +19,7 @@
 .tm-main .tm-reading-body .tm-place-tasks .tm-button{border-radius:24px;min-height:46px;padding:8px 15px;white-space:normal}
 .tm-main .tm-reading-body .tm-place-tasks .tm-place-map-toggle{padding:0;width:46px;justify-content:center;min-width:46px}
 .tm-note-prompt{min-height:44px;justify-self:start;font-weight:600}
-.tm-place-index{position:sticky;top:0;background:var(--tm-bg-canvas);z-index:4;display:flex;align-items:stretch;gap:clamp(12px,2vw,32px);margin:22px 0 0;border-bottom:1px solid var(--tm-edge);overflow:auto;scrollbar-width:thin}
+.tm-place-index{position:sticky;top:var(--tm-mobile-nav-height,0px);background:var(--tm-bg-canvas);z-index:4;display:flex;align-items:stretch;gap:clamp(12px,2vw,32px);margin:22px 0 0;border-bottom:1px solid var(--tm-edge);overflow:auto;scrollbar-width:thin}
 .tm-place-index>button,.tm-chapter-links button{display:flex;align-items:center;gap:8px;min-height:50px;padding:5px 0;flex:none;font-weight:600}
 .tm-place-index>button{border-bottom:3px solid transparent}
 .tm-place-index>button:focus-visible{outline-offset:-3px}
@@ -86,7 +86,6 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
   .tm-story-layout:has(aside){grid-template-columns:minmax(0,720px) minmax(220px,1fr);gap:48px}
   .tm-story-place{position:sticky;top:90px;border-left:1px solid var(--tm-edge);padding-left:24px}
   .tm-story-head{gap:18px}
-  .tm-place-index{top:0}
 }
 @media(max-width:767px){
   .tm-main .tm-place-page .tm-reading-body .tm-place-intro:has(figure){gap:14px}

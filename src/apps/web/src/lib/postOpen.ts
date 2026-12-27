@@ -163,7 +163,8 @@ function startPostOpen(id: string, key: string, click?: { photoId?: string; rest
     : api<Post>(path, { signal: controller.signal, generation, photoId });
   // Only a discussion navigation starts the first page. This overlaps
   // the route download. Replies stay hidden until the post is allowed.
-  const replies = photoId || photoOnly ? undefined : api<Page<Reply>>(path + '/comments', { signal: controller.signal, generation });
+  const split = photoId && matchMedia('(min-width:1024px)').matches;
+  const replies = photoOnly || (photoId && !split) ? undefined : api<Page<Reply>>(path + '/comments', { signal: controller.signal, generation });
   void replies?.catch(() => {});
   // Navigation may be abandoned before a reader attaches.
   void request.catch(() => {});
@@ -190,6 +191,9 @@ function startPostOpen(id: string, key: string, click?: { photoId?: string; rest
       void request.then(() => drop('request'), expire);
       void replies.then(() => drop('replies'), expire);
     } else if (replies) {
+      // The desktop photo reader also joins a discussion. Its replies must
+      // never keep an already settled media authorization alive.
+      if (grant) void grant.then(expire, expire);
       void request.then(expire, expire);
       void replies.then(expire, expire);
     } else if (grant) {

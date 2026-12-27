@@ -1,0 +1,323 @@
+/* A post keeps one scroll position in the conversation, independent of the
+   image, the author controls and the draft. Phone sheets keep their own UI. */
+@media (min-width: 1024px) {
+  .tm-dialog.tm-dialog-wide.tm-dialog-sheet.tm-dialog-post-detail[open]:not(.tm-viewing):has(.tm-post-detail) {
+    --reader-column: clamp(370px, 30vw, 456px);
+    --reader-padding: clamp(16px, 1.4vw, 24px);
+    --reader-line: 1px solid var(--tm-fine-line);
+    inset: 0;
+    margin: auto;
+    padding: 0;
+    overflow: visible;
+    inline-size: min(90vw, 660px);
+    max-inline-size: calc(100vw - 144px);
+    max-block-size: 94dvh;
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 18px 80px #0004;
+
+    &.tm-split-reader { inline-size: min(1340px, 94dvh + var(--reader-column)); }
+    &::backdrop { background: rgb(5 6 10 / 77%); }
+    & > .tm-dialog-panel {
+      block-size: min(74dvh, 580px);
+      max-block-size: 94dvh;
+      padding: 0;
+      border-radius: inherit;
+      background: var(--tm-panel);
+      border: none;
+      backdrop-filter: none;
+    }
+    &.tm-split-reader > .tm-dialog-panel { block-size: min(90dvh, 980px); }
+    & > .tm-dialog-panel > .tm-dialog-header {
+      position: absolute;
+      inset: 0 0 auto;
+      min-block-size: 0;
+      block-size: 0;
+      padding: 0;
+      border: none;
+      background: none;
+      z-index: 2;
+      pointer-events: none;
+      animation: none;
+      & h2 { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+      & > .tm-icon-button {
+        position: fixed;
+        inset: 14px 14px auto auto;
+        background: #0004;
+        & svg { width: 25px; height: 25px; }
+      }
+      & > .tm-view-toggle { position: absolute; inset: 14px auto auto 14px; }
+    }
+    &:not(.tm-split-reader) {
+      & .tm-reader-byline { padding-inline-end: 60px; }
+      & > .tm-dialog-panel > .tm-dialog-header > .tm-icon-button {
+        position: absolute;
+        inset: 12px 10px auto auto;
+        color: var(--tm-ink-primary);
+        background: var(--tm-mist);
+        & svg { width: 20px; height: 20px; }
+        &:focus-visible { outline-color: var(--tm-accent-ink); }
+      }
+      & .tm-discussion-scroll .tm-post-body { font-size: 1.12rem; }
+    }
+    & > .tm-dialog-panel > .tm-dialog-body {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex: 1;
+      padding: 0;
+      overflow: hidden;
+      & > :is(.tm-message, .tm-loading) { margin: auto; padding: var(--reader-padding); }
+    }
+    & .tm-post-detail {
+      display: grid;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      gap: 0;
+      &[data-photo=true] { grid-template-columns: minmax(0, 1fr) var(--reader-column); }
+    }
+    & .tm-detail-photo {
+      position: relative;
+      border-radius: 0;
+      background: #0b0c0e;
+      & .tm-thread-collapse { display: none; }
+      & > .tm-media-grid {
+        margin: 0;
+        height: 100%;
+        border-radius: 0;
+        background: none;
+        & img {
+          width: 100%;
+          height: 100%;
+          max-height: none;
+          object-fit: contain;
+          border-radius: 0;
+        }
+      }
+      & .tm-gallery-nav {
+        position: absolute;
+        inset: 0;
+        align-self: stretch;
+        align-items: center;
+        height: 100%;
+        justify-content: space-between;
+        width: 100%;
+        padding-inline: 14px;
+        pointer-events: none;
+        & span {
+          position: absolute;
+          top: 16px;
+          right: 16px;
+          padding: 5px 11px;
+          color: white;
+          background: #08090bbd;
+          border-radius: 20px;
+          font-size: .82rem;
+        }
+      }
+    }
+    /* Gallery arrows belong to the photo. Post arrows sit outside the
+       reader so the two levels of navigation never overlap. */
+    & :is(.tm-dialog-header, .tm-gallery-nav, .tm-post-step) > button {
+      pointer-events: auto;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      color: white;
+      background: #08090b99;
+      &:hover { background: #08090be0; }
+      &:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+    }
+    & .tm-post-step > button {
+      position: fixed;
+      top: 50%;
+      translate: 0 -50%;
+      color: #151619;
+      background: #ffffffe6;
+      &[data-neighbor=previous] { left: 14px; }
+      &[data-neighbor=next] { right: 14px; }
+      &:hover { background: white; }
+    }
+
+    & .tm-detail-discussion {
+      gap: 0;
+      background: var(--tm-panel);
+      margin: 0;
+      padding: 0;
+      border: none;
+      animation: none;
+      & > a[href="/auth"] { padding: 1rem var(--reader-padding); border-top: var(--reader-line); }
+    }
+    & .tm-reader-byline {
+      flex: none;
+      border-bottom: var(--reader-line);
+      padding: 12px 10px 12px var(--reader-padding);
+      & .tm-post-heading { display: flex; align-items: center; flex-wrap: nowrap; gap: 10px; }
+      & .tm-avatar { width: 40px; height: 40px; font-size: .88rem; }
+      & .tm-post-identity { flex: 1; min-width: 0; }
+      & .tm-post-identity > a, & .tm-post-meta > :is(a,.tm-byline-region) {
+        display: block;
+        max-inline-size: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      & .tm-post-identity strong { font-size: 1rem; font-weight: 650; }
+      & .tm-post-meta { gap: 2px 6px; font-size: .8rem; line-height: 1.4; color: var(--tm-ink-secondary); }
+      & .tm-post-follow { flex: none; margin: 0; font-size: .88rem; }
+      & .tm-post-menu { margin: 0; }
+    }
+    & .tm-discussion-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+      margin: 0;
+      padding: 8px var(--reader-padding);
+      & .tm-post-content { gap: 10px; padding-block: 8px 14px; border-bottom: var(--reader-line); }
+      & .tm-post-content:empty { display: none; }
+      & .tm-post-body { font-size: 1rem; line-height: 1.55; }
+      & .tm-detail-thread-list { margin: 0; padding: 0; gap: 0; border: none; }
+      &:has(.tm-first-comment) {
+        display: flex;
+        flex-direction: column;
+        & > * { flex: none; }
+        & > .tm-detail-thread-list { margin-block: auto; }
+      }
+      & .tm-first-comment { text-align: center; text-wrap: balance; padding: 1.5rem 1rem; }
+      & .tm-reply {
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 10px;
+        padding: 12px 0 4px;
+        border-radius: 10px;
+        &[data-child] { margin-inline-start: 32px; }
+        &[data-target] { background: var(--tm-mist); }
+        & > .tm-avatar { width: 34px; height: 34px; font-size: .76rem; }
+        & header { font-size: .88rem; }
+        & time { font-size: .8rem; }
+        & p { margin: 2px 0; font-size: .94rem; line-height: 1.45; }
+        & .tm-reply-parent { font-size: .82rem; border-radius: 0; line-height: 1.35; }
+        & .tm-reply-actions button { font-size: .82rem; min-height: 36px; padding-block: 0; }
+      }
+      & .tm-reply:not(:has(.tm-reply-actions)) { padding-bottom: 12px; }
+    }
+    & .tm-detail-discussion > .tm-post-actions {
+      flex: none;
+      min-height: 54px;
+      margin: 0;
+      padding: 4px calc(var(--reader-padding) - 10px);
+      border-top: var(--reader-line);
+      gap: 2px;
+    }
+    & .tm-discussion-compose {
+      flex: none;
+      align-items: end;
+      padding: 8px calc(var(--reader-padding) - 6px);
+      gap: 6px;
+      border-top: var(--reader-line);
+      & .tm-discussion-picker > summary {
+        flex-direction: row;
+        gap: 5px;
+        width: auto;
+        min-height: 44px;
+        padding-inline: 6px;
+        border: none;
+        border-radius: 10px;
+        color: var(--tm-ink-secondary);
+        background: transparent;
+        & small { font-size: .82rem; font-weight: 560; }
+        & svg { width: 18px; height: 18px; }
+        &:hover { background: var(--tm-mist); color: var(--tm-ink-primary); }
+      }
+      & .tm-discussion-picker[open] > summary { color: var(--tm-accent-ink); }
+      & .tm-reply-target { font-size: .85rem; padding-block: 0; }
+      & .tm-comment-field {
+        display: flex;
+        align-items: end;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        & label { flex: 1; min-width: 0; }
+        & textarea {
+          display: block;
+          width: 100%;
+          border: 0;
+          padding: 10px 8px;
+          border-radius: 10px;
+          min-block-size: 44px;
+          max-block-size: min(108px, 16dvh);
+          field-sizing: content;
+          font-size: .96rem;
+          line-height: 1.45;
+          resize: none;
+          &:focus { background: var(--tm-mist); }
+        }
+        & .tm-attachment-trigger {
+          position: static;
+          inline-size: auto;
+          padding-inline: 8px;
+          border-radius: 10px;
+          background: transparent;
+          color: var(--tm-accent-ink);
+          font-size: .92rem;
+          font-weight: 650;
+          &:enabled:hover { background: var(--tm-mist); }
+        }
+      }
+    }
+  }
+}
+
+/* Fill the space left by a portrait or panorama with the same authorized
+   image as the feed. Keep the foreground at its native aspect ratio. */
+@media (min-width: 1024px) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  .tm-dialog.tm-dialog-post-detail[open]:not(.tm-viewing) {
+    &::backdrop { backdrop-filter: blur(4px); }
+    & .tm-detail-photo .tm-media-grid .tm-photo-tone {
+      display: block;
+      position: absolute;
+      z-index: -1;
+      inset: -6%;
+      pointer-events: none;
+      background-position: center;
+      background-size: cover;
+      filter: blur(28px) saturate(.75);
+      opacity: .34;
+    }
+  }
+}
+
+@keyframes tm-reader-enter {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes tm-reader-fade {
+  from { opacity: .35; }
+}
+@keyframes tm-reader-photo {
+  from { opacity: .55; transform: scale(.986); }
+}
+@keyframes tm-reader-slide {
+  from { opacity: .45; transform: translateX(var(--slide-in)); }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .tm-dialog.tm-dialog-post-detail[open]:not(.tm-viewing) {
+    /* Keep viewport controls fixed while the reader opens. */
+    animation: tm-reader-fade 150ms ease-out;
+    &::backdrop { animation: tm-reader-fade 150ms ease-out; }
+    & .tm-discussion-scroll { animation: tm-reader-enter 220ms cubic-bezier(.2,.85,.3,1); }
+    & .tm-media-grid:not([data-direction]) > img { animation: tm-reader-photo 240ms cubic-bezier(.2,.85,.3,1); }
+    & .tm-media-grid[data-direction=previous] { --slide-in: -14px; }
+    & .tm-media-grid[data-direction=next] { --slide-in: 14px; }
+    & .tm-media-grid[data-direction] > img { animation: tm-reader-slide 220ms cubic-bezier(.2,.85,.3,1); }
+    & :is(.tm-dialog-header, .tm-gallery-nav, .tm-post-step) > button {
+      transition: scale 150ms ease-out, background-color 150ms;
+      &:active { scale: .93; }
+    }
+  }
+}

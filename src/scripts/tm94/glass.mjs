@@ -9,7 +9,7 @@ export async function run({p,cdp,wait,record,shot}) {
   p.setDefaultTimeout(9500);
   const open=p.locator('[data-create-trigger]:visible');
   const menu=p.locator('#tm-create-actions');
-  const bar=p.locator('.tm-mobile-bottom nav');
+  const bar=p.locator('.tm-mobile-bottom[data-top]');
   const days=p.locator('.tm-plan-day-list button');
   const pressed=p.locator('.tm-community-header button[aria-pressed=true]');
   const overflow=()=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
@@ -60,7 +60,7 @@ export async function run({p,cdp,wait,record,shot}) {
     await p.goto('/community');await open.click();await menu.waitFor();
     const solid=await glass(menu);
     assert.equal(solid.blur,'none');assert.equal((await glass(bar)).blur,'none');
-    assert.equal((await glass(p.locator('.tm-mobile-bottom'))).fill,'rgba(0, 0, 0, 0)');
+    assert.notEqual((await glass(bar)).fill,'rgba(0, 0, 0, 0)');
     assert.equal(solid.motion,'0s');assert.deepEqual(errors,[]);
     await record({solid,errors});await shot(p,'solid');
   }catch(error){await shot(p,'failure').catch(()=>{});throw error}

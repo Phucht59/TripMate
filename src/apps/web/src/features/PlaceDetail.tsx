@@ -252,7 +252,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
         return;
       }
       if(document.querySelector('dialog[open]'))return;
-      const gap=(bar?.getBoundingClientRect().height??0)+16;
+      const gap=bar ? (parseFloat(getComputedStyle(bar).top)||0)+bar.getBoundingClientRect().height+16 : 16;
       const resized=saved.width!==innerWidth || saved.height!==innerHeight;
       const next=heading.getBoundingClientRect();
       const target=resized?Math.max(gap,Math.min(saved.y,innerHeight-next.height-100)):saved.y;

@@ -28,7 +28,7 @@ import { MeetingPointLink } from '@/components/tripmate/MeetingPointLink';
 import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
 import { useCommunityProfile } from '@/lib/openingProfile';
 import { useNearTile } from '@/lib/useNearTile';
-import { useCommunityRail } from '@/lib/useDesktop';
+import { useCommunityRail, useDesktop } from '@/lib/useDesktop';
 import { ReadingPosition } from './ReadingPosition';
 import { useTranslate } from '@/lib/language';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
@@ -55,7 +55,9 @@ import { enqueue } from '@/state/postOutbox';
 import { useSession } from '@/lib/session';
 import { LocationHint, NearbySearch } from './LocationHint';
 import { phase, type TripEntry } from './journey';
-import { groupHints, TaggedText,type Contact } from './PostInteraction';
+import { groupHints, likeDetailPhoto, TaggedText,type Contact } from './PostInteraction';
+import { Maximize2 } from 'lucide-react';
+import './post-reader.css';
 import { captureStops } from '@/lib/captureStop';
 import { composerChanged, blankPost, useWorkspace, type PostKind } from '@/state/workspace';
 import { PhotoPreview } from './PhotoPreview';
@@ -1030,7 +1032,7 @@ export function CommunityPage() {
       </div>
     </section>;
   }
-  if (groupId) return <section className="tm-screen">
+  if (groupId) return <section className="tm-screen tm-community-board">
     {bookmark}
     <div className="tm-feed tm-stack" style={{ maxWidth: '44rem', marginInline: 'auto' }}>
       <div className="tm-actions tm-page-with-actions">
@@ -1137,6 +1139,11 @@ export function CommunityPage() {
         </div>}
       </CommunityFeed>
       {rail && <aside className="tm-community-rail" aria-busy={guides.loading || places.loading || account.loading}>
+        {own?.handle && <Link className="tm-rail-profile" to="/profile">
+          <Avatar handle={own.handle} name={own.displayName}/>
+          <span><strong>{own.displayName || own.handle}</strong><small>@{own.handle}</small></span>
+          <ChevronRight size={17} aria-hidden="true"/>
+        </Link>}
         {guides.loading || places.loading || account.loading ? <div className="tm-rail-wait" aria-hidden="true"/> : <>
         {!guides.data?.items.length && !places.data?.items.length && !(own?.tastes.length && people.length) &&
           <section className="tm-discovery-invite">
@@ -1189,11 +1196,13 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
   post: Post; initial?: string; missing?: string; onDenied: (id: string) => void; retry: () => void;
 }) {
   const t = useTranslate();
+  const desktop = useDesktop();
   const [selected, setSelected] = useState(() => initial ?? useWorkspace.getState().postPhotos[post.id]);
+  const [direction, setDirection] = useState<'previous'|'next'>();
   const viewer = useRef<HTMLElement>(null);
   const [loaded, setLoaded] = useState<string>();
   // Reuse the authorized slide for the phone thread and desktop column.
-  const [revealed, setRevealed] = useState(viewing);
+  const [revealed, setRevealed] = useState(viewing || desktop);
   if (viewing && !revealed) setRevealed(true);
   useLayoutEffect(() => {
     const column = viewer.current;
@@ -1227,7 +1236,10 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
   const next = post.mediaIds[current + 1];
   const album = usePhotoAlbum(viewing && loaded === activeId && next && next !== missing &&
     post.visibility === 'public' && !post.groupId ? `/v1/posts/${post.id}/media/${next}` : undefined, onDenied);
-  const select = (index: number) => setSelected(post.mediaIds[index]);
+  const step = useCallback((delta: -1|1) => {
+    setDirection(delta < 0 ? 'previous' : 'next');
+    setSelected(post.mediaIds[(current + count + delta) % count]);
+  }, [count, current, post.mediaIds]);
   useEffect(() => {
     reading.save({ photo: activeId });
     useWorkspace.setState(state => ({ postPhotos: { ...state.postPhotos, [post.id]: activeId } }));
@@ -1244,11 +1256,11 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
       // On small screens the thread keeps its album mounted but invisible.
       if (!viewer.current?.querySelector('.tm-gallery-nav')?.getClientRects().length) return;
       event.preventDefault();
-      setSelected(post.mediaIds[(current + count + (event.key === 'ArrowLeft' ? -1 : 1)) % count]);
+      step(event.key === 'ArrowLeft' ? -1 : 1);
     }
     document.addEventListener('keydown', arrow);
     return () => document.removeEventListener('keydown', arrow);
-  }, [current, count, post.mediaIds]);
+  }, [count, step]);
   const navigate = useNavigate();
   const location = useLocation();
   const directory = useCatalog<CatalogPlace>(!!post.placeIds.length);
@@ -1268,7 +1280,7 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
   const neighbors = position<0 ? [] : [order[position-1],order[position+1]];
   const jump = (id:string) => {
     const link = document.querySelector<HTMLElement>('[data-feed-id="'+CSS.escape(id)+'"] .tm-photo-story a');
-    if (link?.dataset.slideId) navigate('/posts/'+id,{replace:true,state:{background:location.state.background,from:location.state.from,albumOrder:order,photoId:useWorkspace.getState().postPhotos[id] ?? link.dataset.slideId}});
+    if (link?.dataset.slideId) navigate('/posts/'+id,{replace:true,state:{background:location.state.background,from:location.state.from,albumOrder:order,photoId:useWorkspace.getState().postPhotos[id] ?? link.dataset.slideId,fullPhoto:desktop && viewing}});
   };
   const drag = useRef<{id:number;x:number;y:number;axis?:'x'|'y'} | null>(null);
   const zoomed = () => (window.visualViewport?.scale ?? 1)>1.01;
@@ -1278,12 +1290,12 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
     el.removeAttribute('data-drag');
   };
   const gallery = count > 1 && <div className="tm-gallery-nav">
-      <button type="button" className="tm-icon-button" aria-label={t("Ảnh trước")} onClick={() => select((current + count - 1) % count)}><ChevronLeft /></button>
+      <button type="button" className="tm-icon-button" aria-label={t("Ảnh trước")} onClick={() => step(-1)}><ChevronLeft /></button>
       <span aria-live="polite">{current + 1} / {count}</span>
-      <button type="button" className="tm-icon-button" aria-label={t("Ảnh tiếp theo")} onClick={() => select((current + 1) % count)}><ChevronRight /></button>
+      <button type="button" className="tm-icon-button" aria-label={t("Ảnh tiếp theo")} onClick={() => step(1)}><ChevronRight /></button>
     </div>;
   return <section ref={viewer} className="tm-detail-photo" data-quiet={quiet && viewing} aria-label={t("Ảnh bài viết")}>
-    <div className="tm-media-grid" onClick={e=>{
+    <div className="tm-media-grid" data-direction={direction} onDoubleClick={viewing ? undefined : likeDetailPhoto} onClick={e=>{
       if (viewing && !zoomed() && e.target instanceof HTMLImageElement) setQuiet(value=>!value);
     }} onTouchStart={e=>{
       const finger=e.touches[0];
@@ -1308,7 +1320,7 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
       if (!start || zoomed() || e.touches.length || end?.identifier!==start.id) return;
       const x=end.clientX-start.x,y=end.clientY-start.y;
       if (start.axis!=='y' && count>1 && Math.abs(x)>48 && Math.abs(x)>Math.abs(y)*1.5)
-        select((current+count+(x<0 ? 1 : -1))%count);
+        step(x<0 ? 1 : -1);
       const target=neighbors[y>0?0:1];
       if (viewing && target && start.axis!=='x' && Math.abs(y)>64 && Math.abs(y)>Math.abs(x)*1.5) jump(target);
     }}>
@@ -1339,8 +1351,9 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
       <ThreadGrip up activate={discuss}/>
       {gallery}
     </div>}
-    {viewing && <div className="tm-post-step">{neighbors.map((id,i)=>id && <button type="button" key={id}
-      aria-label={t(i?'Bài tiếp theo':'Bài trước')} onClick={()=>jump(id)}>{i?'↓':'↑'}</button>)}</div>}
+    {(desktop || viewing) && <div className="tm-post-step">{neighbors.map((id,i)=>id && <button type="button" key={id}
+      data-neighbor={i?'next':'previous'} aria-label={t(i?'Bài tiếp theo':'Bài trước')} title={t(i?'Bài tiếp theo':'Bài trước')}
+      onClick={()=>jump(id)}>{desktop && !viewing ? (i ? <ChevronRight aria-hidden/> : <ChevronLeft aria-hidden/>) : (i?'↓':'↑')}</button>)}</div>}
     {!viewing && gallery}
   </section>;
 }
@@ -1373,6 +1386,7 @@ export function PostDetailPage() {
 
 function PostDetail({ postId }: { postId: string }) {
   const t = useTranslate();
+  const desktop = useDesktop();
   const navigate = useNavigate();
   const location = useLocation();
   const [visit, setVisit] = useState({ hidden: document.hidden, revision: 0, resume: false });
@@ -1456,22 +1470,28 @@ function PostDetail({ postId }: { postId: string }) {
   const ordinal = Number(params.get('photo'));
   const requested = Number.isInteger(ordinal) && ordinal>=1 && ordinal<=5;
   const reading = usePostReading(postId, location.key, location.state?.photoId);
-  const [mode, setMode] = useState<'photo' | 'thread'>(reading.initial?.mode ?? (location.state?.photoId || (requested && !params.has('discussion')) ? 'photo' : 'thread'));
+  // Desktop opens the album and comments together. Keep the explicit photo
+  // mode for expanding the image, including a jump to a neighboring post.
+  const photoEntry = location.state?.photoId || (requested && !params.has('discussion'));
+  const [mode, setMode] = useState<'photo' | 'thread'>(reading.initial?.mode ??
+    (photoEntry && (!desktop || location.state?.fullPhoto) ? 'photo' : 'thread'));
   useLayoutEffect(() => reading.save({ mode }), [mode, reading]);
   const viewing = mode !== 'thread';
   const photo = Boolean(post.data?.mediaIds.length);
   const openingPhoto = viewing && post.loading;
   const keepSource = fromTile && openingPhoto && !visit.revision && !post.data && !post.error;
-  // Both reads authorize independently. Only fetch replies for an explicit
-  // discussion view. DiscussionRead renders nothing until the post is allowed.
+  // Both reads authorize independently. Only fetch replies for a visible
+  // discussion. DiscussionRead renders nothing until the post is allowed.
   // A returning reader needs both fresh checks. Key the discussion by visit
   // even when a browser batches hide and show into a single render.
   const openingThread = post.loading && (!visit.revision || visit.resume) && mode === 'thread';
+  const wideReader = desktop && !viewing && (photo || (photoEntry && openingThread));
+  const toggleLabel = t(viewing ? "Thảo luận" : "Xem ảnh");
   return <Modal onKeyDown={cyclePostFocus} title={keepSource ? t("Đang tải ảnh…") : photo && viewing ? '@' + post.data?.author.handle : openingPhoto ? t("Ảnh bài viết") : t("Bình luận")} wide sheet
-    headerAction={photo && <button type="button" className="tm-inline-action tm-view-toggle" onClick={() => setMode(viewing ? 'thread' : 'photo')}>
-      {viewing ? t("Thảo luận") : t("Xem ảnh")}
+    headerAction={photo && <button type="button" className="tm-inline-action tm-view-toggle" aria-label={toggleLabel} title={toggleLabel} onClick={() => setMode(viewing ? 'thread' : 'photo')}>
+      {wideReader ? <Maximize2 size={19} aria-hidden/> : toggleLabel}
     </button>}
-    className={'tm-dialog-post-detail' + (keepSource ? ' tm-opening-tile' : '') + (viewing && (photo || openingPhoto) ? ' tm-viewing' : '')} close={() => {
+    className={'tm-dialog-post-detail' + (wideReader ? ' tm-split-reader' : '') + (keepSource ? ' tm-opening-tile' : '') + (viewing && (photo || openingPhoto) ? ' tm-viewing' : '')} close={() => {
     if ((location.state?.background || location.state?.fromNotices) && window.history.state?.idx > 0) navigate(-1);
     else navigate(location.state?.from ?? '/community', { replace: true });
   }}>
@@ -1709,13 +1729,15 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
   const t = useTranslate();
   const location = useLocation();
   const thread = useThreadPosition(reading, Boolean(replies.data), replies.depth, visible, !replies.cursor);
+  const desktop = useDesktop();
+  const [byline,setByline]=useState<HTMLDivElement|null>(null);
   const [tools,setTools]=useState<HTMLElement|null>(null);
   const [pastHeader,setPastHeader]=useState(false);
   // Keep a single post menu reachable without scrolling a reader away from a comment.
   useLayoutEffect(()=>{
     const panel=thread.current;
     const heading=panel?.querySelector('.tm-post-heading');
-    if(!visible || !panel || !heading)return;
+    if(desktop || !visible || !panel || !heading)return;
     const observer=new IntersectionObserver(entries=>{
       const last=entries.at(-1);
       if(last && !panel.closest('.tm-detail-discussion')?.querySelector('.tm-post-menu[open]'))
@@ -1723,7 +1745,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
     },{root:panel});
     observer.observe(heading);
     return ()=>observer.disconnect();
-  },[thread,visible,postId]);
+  },[desktop,thread,visible,postId]);
   const sent = useRef<string | null>(null);
   // Keep a just-sent reply in view through reflow until the reader takes over.
   useLayoutEffect(() => {
@@ -1741,6 +1763,9 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
       else if (line.bottom > bounds.bottom) panel.scrollBy({ top: line.bottom - bounds.bottom + 1, behavior: "instant" });
     }
     reveal();
+    if (desktop && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      reply.animate([{ backgroundColor: 'var(--tm-mist)' }, { backgroundColor: 'transparent' }], { duration: 800 });
+    }
     const observer = new ResizeObserver(reveal);
     observer.observe(panel);
     observer.observe(reply);
@@ -1752,7 +1777,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
     };
     for (const type of intent) panel.addEventListener(type, release, { passive: true });
     return release;
-  }, [thread, replies.data]);
+  }, [desktop, thread, replies.data]);
   const user = useSession(state => state.verified ? state.user : null);
   const editPlace = useRef<(name: string, id?: string) => void>(null);
   const draft = useWorkspace(state => state.comments[postId]);
@@ -1849,13 +1874,14 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
     }
   }
   return <section className="tm-detail-discussion">
+    {desktop && <div className="tm-reader-byline" ref={setByline} />}
     <div ref={thread} className="tm-discussion-scroll" role="region" aria-label={t("Nội dung và bình luận")} tabIndex={0} data-scroll-region>
-    <PostCard item={post} menuTarget={pastHeader?tools:null} places={places.data?.items ?? []} detail hideMedia={Boolean(post.mediaIds.length)} />
+    <PostCard item={post} headingTarget={desktop?byline:null} menuTarget={!desktop && pastHeader?tools:null} places={places.data?.items ?? []} detail hideMedia={Boolean(post.mediaIds.length)} />
     {user && post.recommendations && visible && <QuestionPlaces key={postId} postId={postId} refresh={replies.refresh}/>}
     <div className="tm-detail-thread-list" role="group" aria-label={t("Danh sách bình luận")}>
     <h3 className="sr-only">{t("Thảo luận")}</h3>
     <Message error={replies.error ?? replies.more.error} loading={replies.loading} retry={replies.refresh} />
-    {replies.data && !replies.items.length && (post.canDelete
+    {replies.data && !replies.items.length && !replies.cursor && (post.canDelete
       ? <div className="tm-first-comment tm-stack">
           <p className="tm-muted">{t('Chưa có bình luận. Khi có người phản hồi, bạn sẽ thấy trong Thông báo.')}</p>
           <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')}</Link>
@@ -1865,7 +1891,8 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
         : <>{t("Bạn muốn hỏi")} {post.author.displayName} {t("điều gì về chuyến đi?")}</>}</p>)}
     {replies.items.map(reply => {
       const parent=linked && reply.replyTo?targets.get(reply.replyTo):undefined;
-      return <article className="tm-reply" key={reply.id} data-reply-id={reply.id} tabIndex={linked?-1:undefined}>
+      return <article className="tm-reply" key={reply.id} data-reply-id={reply.id}
+        data-child={!!parent || undefined} data-target={target?.id===reply.id || undefined} tabIndex={linked?-1:undefined}>
       <Avatar handle={reply.author.handle} name={reply.author.displayName} />
       <div className="tm-reply-copy">
         <header><Link to={`/u/${reply.author.handle}`}><strong>@{reply.author.handle}</strong></Link>
@@ -1903,8 +1930,13 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
       </div>}
       <CommentPlaces prompt={visible && post.purpose==='question' && location.state?.suggestFor===post.id} pinSearchRef={pinSearchRef} edit={editPlace} requestCatalog={requestCatalog} catalog={places} suggested={post.placeIds} location={post.location} ids={placeIds} names={placeNames} change={editComment}/>
       <div className="tm-comment-field"><label><span className="sr-only">{t("Bình luận")}</span><textarea ref={field} required={!placeIds.length && !placeNames.length} maxLength={1500} rows={1}
+        onKeyDown={event => {
+          if (!desktop || event.key !== 'Enter' || event.shiftKey || event.altKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
+          event.preventDefault();
+          if (!event.repeat && canSend && !send.pending) event.currentTarget.form?.requestSubmit();
+        }}
         placeholder={t(post.purpose==="question" ? "Gợi ý một địa điểm…" : "Bình luận…")} value={body} onChange={event => editComment({body:event.target.value})} /></label>
-      <button type="submit" className="tm-button tm-primary tm-attachment-trigger" aria-label={t("Gửi bình luận")} disabled={send.pending || !canSend}><Send size={20} /></button></div>
+      <button type="submit" className="tm-button tm-primary tm-attachment-trigger" aria-label={t("Gửi bình luận")} disabled={send.pending || !canSend}>{desktop ? t('Gửi') : <Send size={20} />}</button></div>
       {showPins && <div ref={strip} className="tm-actions tm-comment-chips">
         {placeIds.map((id,index) => {
           const name = attached[index] ? placeLabel(attached[index], labels) : t('Địa điểm {n}').replace('{n}', String(index+1));

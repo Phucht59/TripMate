@@ -12,8 +12,13 @@ export const chapters={
 } as const;
 type Chapter=keyof typeof chapters;
 
+// Use the resolved sticky offset, including the device's safe area.
+function stickyInset(bar:HTMLElement){
+  return parseFloat(getComputedStyle(bar).top)||0;
+}
+
 function align(target:HTMLElement,bar:HTMLElement){
-  const gap=target.id==='intro'?0:bar.getBoundingClientRect().height+14;
+  const gap=stickyInset(bar)+(target.id==='intro'?0:bar.getBoundingClientRect().height+14);
   const top=scrollY+target.getBoundingClientRect().top-gap;
   // Sparse places can end less than a viewport below the selected chapter.
   // Reserve only the space a jump needs, then release it as details expand.
@@ -98,13 +103,14 @@ export function PlaceChapters({name,children,album,experienceTitle,ready,sparse,
     let frame=0;
     function update(){
       frame=0;
-      const y=bar!.getBoundingClientRect().height+16;
+      const inset=stickyInset(bar!);
+      const y=inset+bar!.getBoundingClientRect().height+16;
       const last=targets.at(-1);
       const end=scrollY>0 && scrollY+innerHeight>=document.documentElement.scrollHeight-2;
       const pinned=anchor.current;
       if(pinned?.isConnected){
         const at=pinned.getBoundingClientRect().top;
-        if(Math.abs(at-y+2)<3 || (end && at>=y-3) || pinned.id==='intro' && scrollY<2){
+        if(Math.abs(at-y+2)<3 || (end && at>=y-3) || pinned.id==='intro' && (scrollY<2 || Math.abs(at-inset)<3)){
           setCurrent(pinned.closest('section[id]')?.id??'intro');return;
         }
       }

@@ -59,7 +59,29 @@ async function inspect({p,login,record,shot,wait,cdp,open,icons,dock,menu,show,g
   const namesToPath=['create','inbox','notifications','profile','settings'];
   const goto=async url=>{await p.goto(url);await open.waitFor();await wait(360)};
   const positions=()=>p.locator('.tm-topbar .tm-nav-link').evaluateAll(nodes=>nodes.map(n=>[n.offsetLeft,n.offsetTop,n.offsetWidth,n.offsetHeight]));
+  const sideNav=async()=>{
+    const rows=await p.locator('.tm-topbar .tm-nav-link').evaluateAll(nodes=>nodes.map(n=>{
+      const {x,y,width,height}=n.getBoundingClientRect();
+      return {x,y,width,height,label:n.querySelector('.tm-nav-label')?.innerText};
+    }));
+    assert.equal(rows.length,10);
+    assert.deepEqual(rows.slice(5).map(r=>r.label),names);
+    assert.equal(await p.locator('.tm-topbar .tm-nav-label:visible').count(),10);
+    assert.ok(rows.every((r,i)=>r.width>=140 && r.height>=44 && r.x===rows[0].x &&
+      (!i || r.y>=rows[i-1].y+rows[i-1].height-1)));
+    assert.equal(await p.locator('.tm-topbar').evaluate(n=>getComputedStyle(n).position),'fixed');
+    await open.click();await menu.waitFor();await wait(240);
+    const box=await geometry();
+    assert.ok(box.left>=rows[5].x+rows[5].width && box.right<=box.usable && box.top>=0 && box.bottom<=box.viewport);
+    await shot(p,'sidebar-'+p.viewportSize().width);
+    await close();
+  };
+  await sideNav();await show(1024,768);await sideNav();await show(1440,900);
+  await goto('/trips');
   const expected=await positions();
+  const toggle=p.locator('.tm-side-toggle');
+  await toggle.click();await wait(300);
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
   for(let i=0;i<5;i++){
     await icons.nth(i).hover();await wait(480);await checkHint(i);
     if(i===1)await shot(p,'hover');
@@ -73,6 +95,9 @@ async function inspect({p,login,record,shot,wait,cdp,open,icons,dock,menu,show,g
   await show(1024,768);
   await checkHint(4);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await show(1440,900);
+  await toggle.click();await wait(300);
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  assert.deepEqual(await positions(),expected);
   await record({id:'TM-001',hover:5,tab:5,targets:namesToPath,hit:44,positions:expected});
   const tap=async loc=>{
     const b=await loc.boundingBox();assert.ok(b);
@@ -97,7 +122,7 @@ async function inspect({p,login,record,shot,wait,cdp,open,icons,dock,menu,show,g
     await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
     await tap(open);await validate();
     const prior=p.url();
-    await tap(p.locator('.tm-mobile-utility a[href="/notifications"]'));
+    await tap(dock.locator('nav a[href="/trips"]'));
     await menu.waitFor({state:'hidden',timeout:1500});await wait(210);
     assert.equal(p.url(),prior);assert.ok(await focus(open));
     await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
@@ -116,17 +141,21 @@ async function inspect({p,login,record,shot,wait,cdp,open,icons,dock,menu,show,g
   for(const width of [320,375,390,430]){
     await show(width);
     assert.equal(await dock.locator('.tm-nav-label:visible').count(),0);
-    const cells=await dock.locator('.tm-nav-link').evaluateAll(nodes=>nodes.map(n=>{
+    const cells=await dock.locator('.tm-nav-link:visible').evaluateAll(nodes=>nodes.map(n=>{
       const {width,height}=n.getBoundingClientRect();
       return [n.getAttribute('aria-label'),Math.floor(width),Math.floor(height),n.hasAttribute('aria-current') && getComputedStyle(n.parentElement,'::before').display !== 'none' && getComputedStyle(n).color !== getComputedStyle(n.nextElementSibling).color];
     }));
     assert.deepEqual(cells.map(c=>c[0]),targets);
     assert.ok(cells.every(c=>c[1]>=44&&c[2]>=44));assert.ok(cells[0][3]);
-    const utility=await p.locator('.tm-mobile-utility nav a:visible').evaluateAll(rows=>rows.map(n=>n.getAttribute('href')));
-    assert.deepEqual(utility,['/today','/saved','/notifications','/inbox']);
+    await dock.locator('.tm-more-mobile summary').click();
+    const utility=await dock.locator('.tm-more-mobile a:visible').evaluateAll(rows=>rows.map(n=>n.getAttribute('href')));
+    assert.deepEqual(utility,['/today','/saved','/notifications','/inbox','/settings']);
+    await key('Escape');
     await p.evaluate(()=>scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));await wait(180);
     const last=await p.locator('.tm-discover-authors .tm-actions a').last().boundingBox();
-    const clearance=Math.floor((await dock.boundingBox()).y-last.y-last.height);
+    const bar=await dock.boundingBox();
+    assert.ok(Math.abs(bar.y)<1 && bar.height>=44 && last.y>=bar.y+bar.height);
+    const clearance=Math.floor(p.viewportSize().height-last.y-last.height);
     await record({id:'TM-006',width,cells,clearance,utility});
     assert.ok(clearance>=0);
     if(width===320)await shot(p,'dock-320');

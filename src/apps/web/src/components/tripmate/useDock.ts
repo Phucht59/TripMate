@@ -107,7 +107,7 @@ export function useDock(visit:string,menu:boolean){
     function cancel(){reset();expand()}
     const events={pointerdown:down,pointermove:move,pointerup:up,pointercancel:reset,lostpointercapture:(e:PointerEvent)=>{if(e.target===nav)reset()}};
     for(const [name,handler] of Object.entries(events))nav.addEventListener(name,handler as EventListener);
-    window.addEventListener('scroll',scroll,{passive:true});
+    if(!dock.hasAttribute('data-top'))window.addEventListener('scroll',scroll,{passive:true});
     window.addEventListener('resize',cancel);
     window.addEventListener('pointerup',reset);
     window.addEventListener('blur',cancel);

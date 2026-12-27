@@ -5,12 +5,13 @@ import {useComposeLink} from './composeMotion';
 import {useDock} from './useDock';
 import {useSelectionSlide} from './useSelectionSlide';
 import { SavedNotice } from './SavedNotice';
+import { ActionMenu } from './ActionMenu';
 import { usePageVisibility } from '@/lib/pageVisibility';
 import { useDesktop } from '@/lib/useDesktop';
 import { InboxHint } from '@/lib/inboxHint';
 import { useTranslate } from '@/lib/language';
 import { memo, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { Bell, Bookmark, Compass, Ellipsis, House, Luggage, Plus, Send, MessageCircle, NotebookPen, MapPin, Route, SquarePen, UserRound } from 'lucide-react';
+import { Bell, Bookmark, ChevronDown, Compass, Ellipsis, House, Luggage, PanelLeftClose, PanelLeftOpen, Plus, Send, MessageCircle, NotebookPen, MapPin, Route, SquarePen, UserRound } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import type { z } from 'zod';
 import type { chatThread, inboxShortcut } from '@tripmate/api-contract/connection';
@@ -35,6 +36,12 @@ export const navigation = [
 ] as const;
 
 type Entry = typeof navigation[number];
+
+const sidebarKey='tripmate:sidebar';
+function initialCompact(){
+  try { return localStorage.getItem(sidebarKey)==='compact'; }
+  catch { return false; }
+}
 
 function useChatLink() {
   const { pathname } = useLocation();
@@ -159,7 +166,16 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const hint = user && desktop && shortcut?.generation === generation && shortcut.epoch === visit.epoch
     ? shortcut.id : undefined;
   const planner = /^\/trips\/[^/]+\/planner(?:\/|$)/.test(pathname);
+  const community = /^\/community\/?$/.test(pathname);
   const tripWorkspace = /^\/trips\/[^/]+\/(planner|expenses|memories|members)(\/|$)/.test(pathname);
+  const [compactChoice,setCompact]=useState(initialCompact);
+  const compact=compactChoice || overlay==='notifications';
+  const toggleLabel=t(compact ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên');
+  const ToggleIcon=compact ? PanelLeftOpen : PanelLeftClose;
+  function toggleSidebar(){
+    setCompact(!compact);
+    try { localStorage.setItem(sidebarKey,compact?'full':'compact'); } catch { /* Storage is optional. */ }
+  }
   const [menu,setMenu] = useState<{button:HTMLButtonElement; visit:string; generation:number; closing?:boolean} | null>(null);
   const trigger = menu?.button;
   const sameVisit = !!menu && menu.generation===generation && menu.visit===locationKey && !!user;
@@ -251,6 +267,22 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       const cap = Math.max(0,end-start);
       const rem = parseFloat(getComputedStyle(root).fontSize);
       const width = Math.min(cap,rem*14.25);
+      // In the desktop feed the opener is halfway down a fixed sidebar.
+      // Let the menu grow beside it, including in short landscape windows.
+      const side = trigger.closest('.tm-shell[data-side] > .tm-topbar');
+      if (side && anchor.right+gap+width <= end) {
+        panel.dataset.compact = String(bottom-top < 15*rem);
+        panel.style.width = width+'px';
+        panel.style.maxHeight = Math.max(0,bottom-top-2*gap)+'px';
+        panel.style.left = anchor.right+gap+'px';
+        panel.style.bottom = 'auto';
+        const middle = anchor.top+anchor.height/2;
+        const y = Math.max(top+gap, Math.min(bottom-gap-panel.offsetHeight,middle-panel.offsetHeight/2));
+        panel.style.top = y+'px';
+        panel.style.setProperty('--origin-shift','0px');
+        panel.style.transformOrigin = 'left '+(middle-y)+'px';
+        return;
+      }
       // Use the actual visible space, including when zoomed or in landscape.
       panel.dataset.compact = String(available < 15*rem);
       const center = anchor.left + anchor.width/2;
@@ -284,6 +316,8 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
     panel?.addEventListener('focusin', reveal);
     window.addEventListener('resize', align);
     window.addEventListener('scroll',align,{passive:true});
+    const sidebar=trigger?.closest('.tm-topbar');
+    sidebar?.addEventListener('scroll',align,{passive:true});
     const viewport = window.visualViewport;
     viewport?.addEventListener('resize',align);
     viewport?.addEventListener('scroll',align);
@@ -325,6 +359,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       panel?.removeEventListener('focusin', reveal);
       window.removeEventListener('resize', align);
       window.removeEventListener('scroll',align);
+      sidebar?.removeEventListener('scroll',align);
       document.removeEventListener('focusin', dismiss);
       document.removeEventListener('pointerdown', hold, true);
       document.removeEventListener('click', cancel, true);
@@ -333,26 +368,40 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       document.removeEventListener('keydown', escape);
     };
   }, [createOpen,trigger]);
+  // Use the same links, glass surface and swipe targets in both layouts.
+  // The trip workspace retains its dedicated header and bottom controls.
+  const mobileNav=<div ref={dock} data-top={!tripWorkspace || undefined} data-planner={planner || undefined}
+    data-glass-host="" className="tm-glass tm-glass-fallback tm-glass--floating-dock tm-mobile-bottom">
+    {!tripWorkspace && <ActionMenu key={locationKey} className="tm-more-mobile" label={t("Truy cập nhanh")}
+      trigger={<><Brand compact/><ChevronDown aria-hidden size={14}/></>}>
+      {[1,4,6,5,9].map(i=><NavItem key={i} item={navigation[i]}/>)}
+    </ActionMenu>}
+    <nav aria-label={t("Điều hướng chính")}>
+      {[0,2,3,8].map(i=><NavItem key={i} item={navigation[i]}/>)}
+    </nav>
+    {!planner && <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>}
+  </div>;
   return (
-    <div className="tm-shell" data-overlay={overlay} data-trip-workspace={tripWorkspace}>
+    <div className="tm-shell" data-overlay={overlay} data-community={community || undefined} data-trip-workspace={tripWorkspace}
+      data-side={tripWorkspace ? undefined : compact ? 'compact' : 'full'}>
       <a className="tm-skip-link" href="#main-content">{t("Đến nội dung chính")}</a>
       <header className="tm-topbar">
-        <Link to="/community" aria-label="TripMate"><Brand /></Link>
-        <nav ref={sections} aria-label={t("Điều hướng chính")}>
-          {[0,2,3,1,4].map(i=><NavItem key={i} item={navigation[i]}/>)}
+        {tripWorkspace ? <Link to="/community" aria-label="TripMate"><Brand /></Link> :
+          <section className="tm-side-head">
+            <Link to="/community" aria-label="TripMate"><Brand compact={compact}/></Link>
+            <button type="button" className="tm-icon-button tm-side-toggle" aria-label={toggleLabel}
+              aria-expanded={!compact} aria-controls="tm-sections tm-shortcuts" title={toggleLabel}
+              onClick={toggleSidebar}><ToggleIcon size={20} strokeWidth={1.8} aria-hidden/></button>
+          </section>}
+        <nav id="tm-sections" ref={sections} aria-label={t("Điều hướng chính")}>
+          {[0,2,3,1,4].map(i=><NavItem tooltip={compact && !tripWorkspace} key={i} item={navigation[i]}/>)}
         </nav>
-        <div>
+        <div id="tm-shortcuts">
           <NavItem tooltip item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>
           {[5,6,8,9].map(i=><NavItem tooltip key={i} item={navigation[i]}/>)}
         </div>
       </header>
-      {!tripWorkspace && !/^\/(places|guides|u)\/[^/]+$/.test(pathname) && <header className="tm-mobile-utility">
-        <Link to="/community" aria-label="TripMate"><Brand /></Link>
-        <nav aria-label={t("Truy cập nhanh")}>
-          {user && <NavLink to="/today" className="tm-nav-link tm-today-shortcut">{t("Hôm nay")}</NavLink>}
-          {([4, 6, 5] as const).map(index => <NavItem key={index} item={navigation[index]} />)}
-        </nav>
-      </header>}
+      {!tripWorkspace && mobileNav}
       {sameVisit && <div ref={panelRef} id="tm-create-actions" className="tm-create-popover tm-static-panel" role="region" aria-label={t("Tạo nội dung")}
         inert={!createOpen} onTransitionEnd={event => {
           if (!createOpen && event.target === event.currentTarget && event.propertyName === 'opacity') setMenu(null);
@@ -364,19 +413,9 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       <main ref={main} className="tm-main" id="main-content" tabIndex={-1}>
         <InboxHint.Provider value={visit.hidden ? null : hint}><Outlet /></InboxHint.Provider>
       </main>
-      {desktop && user && !visit.hidden && !pathname.startsWith('/inbox') && !overlay &&
+      {desktop && user && !visit.hidden && tripWorkspace && !overlay &&
         <InboxShortcut chat={chat} generation={generation} epoch={visit.epoch} publish={setShortcut} />}
-      {/* Keep the touch layout's CSS glass on narrow desktop windows too.
-          Compiling the optical shader here can block the first feed frame. */}
-      <div ref={dock} data-planner={planner || undefined} data-glass-host="" className="tm-glass tm-glass-fallback tm-glass--floating-dock tm-mobile-bottom">
-        <nav aria-label={t("Điều hướng chính")}>
-          <NavItem item={navigation[0]} />
-          <NavItem item={navigation[2]} />
-          <NavItem item={navigation[3]} />
-          <NavItem item={navigation[8]} />
-        </nav>
-        {!planner && <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>}
-      </div>
+      {tripWorkspace && mobileNav}
     </div>
   );
 }

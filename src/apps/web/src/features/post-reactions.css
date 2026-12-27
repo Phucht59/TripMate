@@ -1,0 +1,50 @@
+/* Animate the glyph only. The keyboard focus ring and hit box stay in place. */
+.tm-post-actions .tm-icon-button.tm-heart {
+  gap:5px;min-inline-size:44px;white-space:nowrap;
+}
+.tm-post-actions .tm-heart-count {
+  font-size:.92rem;font-weight:570;font-variant-numeric:tabular-nums;
+}
+.tm-post-actions .tm-icon-button.tm-save-action[aria-pressed=true] svg {fill:currentColor;animation:none}
+.tm-post-actions .tm-icon-button.tm-save-action[aria-pressed=true] .detail {display:none}
+.tm-post-actions .tm-icon-button.tm-forward[aria-expanded=true] {color:var(--tm-accent-ink)}
+
+@media (prefers-reduced-motion:no-preference){
+  .tm-post-actions .tm-icon-button.tm-heart[data-reacted=true] svg {
+    animation:tm-heart-on .22s ease-out;
+  }
+  .tm-post-actions .tm-icon-button.tm-heart[data-reacted=false] svg {
+    animation:tm-heart-off .18s ease-out;
+  }
+  .tm-post-actions .tm-heart[data-reacted] .tm-heart-count {
+    animation:tm-heart-number .18s ease-out;
+  }
+  .tm-post-actions .tm-icon-button.tm-forward[aria-expanded=true] svg {
+    animation:tm-send-lift .24s ease-out;
+  }
+  .tm-post-actions .tm-save-action .tm-brand-icon {
+    transition:transform .19s cubic-bezier(.2,.8,.24,1.14);
+  }
+  .tm-post-actions .tm-save-action[aria-pressed=true] .tm-brand-icon {transform:translateY(1px)}
+  .tm-post-actions .tm-save-action:not([aria-disabled=true]):active .tm-brand-icon {
+    transform:translateY(3px) scale(.86);
+  }
+  @media (min-width:1024px) and (hover:hover) and (pointer:fine) {
+    .tm-dialog-post-detail:not(.tm-viewing) .tm-detail-photo > .tm-media-grid::after {
+      content:"";position:absolute;inset:0;margin:auto;pointer-events:none;opacity:0;
+      width:84px;height:80px;background:#fff;
+      clip-path:path("M42 75 C36 68 3 48 3 26 C3 5 28 -2 42 14 C56 -2 81 5 81 26 C81 48 48 68 42 75 Z");
+    }
+    .tm-post-actions .tm-icon-button:not([aria-disabled=true]):hover:not(:active) svg {
+      scale:1.08;
+    }
+  }
+}
+@keyframes tm-heart-on {
+  0% {transform:scale(.74)}
+  48% {transform:scale(1.22) rotate(-6deg)}
+  78% {transform:scale(.96)}
+}
+@keyframes tm-heart-off {40% {transform:scale(.81)}}
+@keyframes tm-heart-number {from {opacity:.45;transform:translateY(3px)}}
+@keyframes tm-send-lift {45% {transform:translate(2px,-2px) rotate(-7deg)}}

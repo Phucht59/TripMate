@@ -15,7 +15,7 @@ import { createPortal, flushSync } from 'react-dom';
 import { AddPlaceToTrip, type StopSource } from './AddPlaceToTrip';
 import { Interaction, TaggedText } from './PostInteraction';
 import catalogImages from './catalog-images.json';
-import { ArrowUpRight, CalendarPlus, Camera, MapPin, Search } from 'lucide-react';
+import { ArrowUpRight, CalendarPlus, Camera, ChevronLeft, ChevronRight, MapPin, Search } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ellipsis, Globe2, LockKeyhole, MessageCircle, Route as RouteIcon, Share2, Trash2, UserCheck, Users } from 'lucide-react';
@@ -228,7 +228,7 @@ export function ReopenPost({ id, className, missing }: { id: string; className: 
   </Link>;
 }
 
-type CardProps = { placePreview?: 'pending' | 'ready'; menuTarget?:HTMLElement|null; feedRefresh?:()=>void; leadAlbum?: boolean; viewingPhoto?: boolean; item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean };
+type CardProps = { placePreview?: 'pending' | 'ready'; menuTarget?:HTMLElement|null; headingTarget?:HTMLElement|null; feedRefresh?:()=>void; leadAlbum?: boolean; viewingPhoto?: boolean; item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean };
 
 export function PostCard(props: CardProps) {
   const generation = useSession(state => state.generation);
@@ -283,7 +283,7 @@ function Caption({text, full, author}:{text:string;full:boolean;author?:Post["au
   </>;
 }
 
-function SessionCard({ placePreview, menuTarget, leadAlbum, viewingPhoto, item: initial, places, detail = false, hideMedia = false, hideFromFeed, hiding }: CardProps & {hideFromFeed?:()=>void;hiding?:boolean}) {
+function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewingPhoto, item: initial, places, detail = false, hideMedia = false, hideFromFeed, hiding }: CardProps & {hideFromFeed?:()=>void;hiding?:boolean}) {
   const [editing,setEditing]=useState(false);
   const [explain,setExplain]=useState(false);
   const [report,setReport]=useState(false);
@@ -346,6 +346,7 @@ function SessionCard({ placePreview, menuTarget, leadAlbum, viewingPhoto, item: 
   // The feed carousel has a single visible slide even on wide screens.
   const carousel = leadAlbum !== undefined && item.kind === 'photo' && item.mediaIds.length > 1;
   const [slide,setSlide]=useState(0);
+  const album = useRef<HTMLDivElement>(null);
   const [failedSlides,setFailedSlides]=useState<string[]>([]);
   const [retries,retry]=useState<Record<string,number>>({});
   const currentSlide=item.mediaIds[slide];
@@ -393,6 +394,7 @@ function SessionCard({ placePreview, menuTarget, leadAlbum, viewingPhoto, item: 
     };
   }, [waitingTile, viewingPhoto, item.id]);
   const observeAlbum = useCallback((grid: HTMLDivElement | null) => {
+    album.current=grid;
     if (!grid || admitted) return;
     let timer: number | undefined;
     const admit = (initial: boolean) => {
@@ -467,13 +469,7 @@ function SessionCard({ placePreview, menuTarget, leadAlbum, viewingPhoto, item: 
       <Trash2 size={17} aria-hidden="true" />{t("Xóa bài viết")}
     </button>}
   </ActionMenu>;
-  return <article style={!detail && item.mediaIds.length===1 && photoSize ? {
-      '--tm-single-scale':photoSize.width/photoSize.height,
-    } as CSSProperties : undefined}
-    inert={!detail && checking} aria-busy={!detail && checking || undefined}
-    data-checking={!detail && checking ? t("Đang kiểm tra…") : undefined}
-    className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-feed-id={detail ? undefined : item.id} data-component="social-post" data-kind={item.kind}>
-    <header className="tm-post-heading">
+  const heading=<header className="tm-post-heading">
       <PostByline item={item} place={onlyPlace} postcard={postcard} />
       {person.data && <button type="button" className="tm-button tm-post-follow" disabled={follow.pending}
         aria-label={person.data.following ? t("Bỏ theo dõi") : t("Theo dõi")} title={person.data.following ? t("Bỏ theo dõi") : t("Theo dõi")}
@@ -494,7 +490,21 @@ function SessionCard({ placePreview, menuTarget, leadAlbum, viewingPhoto, item: 
         pending={deletion.pending} error={deletion.error} cancel={() => setConfirmDelete(false)} confirm={remove}>
         {t("Mọi người sẽ không còn thấy bài viết, ảnh và bình luận. Không thể hoàn tác.")}
       </ConfirmRemoval>}
-    </header>
+    </header>;
+  const feedMedia = leadAlbum !== undefined && !detail;
+  function moveSlide(index:number) {
+    const strip = album.current;
+    const tile = strip?.children[index];
+    if (!strip || !(tile instanceof HTMLElement)) return;
+    setWaitingTile(undefined);
+    strip.scrollTo({ left:tile.offsetLeft-(strip.children[0] as HTMLElement).offsetLeft,
+      behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth' });
+  }
+  return <article
+    inert={!detail && checking} aria-busy={!detail && checking || undefined}
+    data-checking={!detail && checking ? t("Đang kiểm tra…") : undefined}
+    className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-feed-id={detail ? undefined : item.id} data-component="social-post" data-kind={item.kind}>
+    {headingTarget ? createPortal(heading,headingTarget) : heading}
     <Message error={follow.error} />
     <ExperienceNote value={item.experience}/>
     <PostEstimate value={item.estimate}/>
@@ -542,7 +552,14 @@ function SessionCard({ placePreview, menuTarget, leadAlbum, viewingPhoto, item: 
       {user && <button type="button" aria-label={t('Thêm vào lịch') + ' · ' + placeLabel(place, places)} aria-haspopup="dialog"
         onClick={() => setAdding(place)}><CalendarPlus size={17} aria-hidden="true"/>{t("Thêm vào lịch")}</button>}
     </div>)}
-    {!hideMedia && item.mediaIds.length > 0 && <div ref={observeAlbum} onFocusCapture={event => {
+    {!hideMedia && item.mediaIds.length > 0 && <div className={carousel?'tm-album-stage':'tm-single-stage'}>
+    <div ref={observeAlbum} onKeyDown={carousel ? event=>{
+      if(event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || !['ArrowLeft','ArrowRight'].includes(event.key))return;
+      event.preventDefault();
+      const index=Array.from(event.currentTarget.children).indexOf(event.target as Element)+(event.key==='ArrowRight'?1:-1);
+      const link=event.currentTarget.children[index];
+      if(link instanceof HTMLAnchorElement){link.focus({preventScroll:true});moveSlide(index)}
+    }:undefined} onFocusCapture={event => {
       setAdmitted(true);
       // Keyboard navigation reveals the row. A touch may focus before click,
       // but only the requested tile should compete with the cover.
@@ -578,6 +595,7 @@ function SessionCard({ placePreview, menuTarget, leadAlbum, viewingPhoto, item: 
       } : undefined} {...postLink(navigate, location, item.id, id, restricted)} aria-label={t('Xem') + ' ' + photoLabel(item, index, t)}>
         {admitted && (resuming ? id === resuming : !waitingTile || index < firstRow || requestedTile === id) ? <PrivatePhoto
           key={retries[id]??0}
+          ambient={feedMedia && (carousel || Boolean(photoSize && photoSize.width < photoSize.height))}
           onReady={()=>{
             if (!viewingPhoto) releaseTiles?.();
             if (failedSlides.includes(id)) setFailedSlides(list=>list.filter(key=>key!==id));
@@ -589,12 +607,17 @@ function SessionCard({ placePreview, menuTarget, leadAlbum, viewingPhoto, item: 
           feedPriority={leadAlbum === undefined ? undefined : !onEntry ? 'auto' : leadAlbum && (index === 0 || (waitingTile && (index < firstRow || requestedTile === id))) ? 'high' : 'low'}
           onDenied={() => denied(id)} publicPost={!restricted} path={`/v1/posts/${item.id}/media/${id}`} alt={photoLabel(item, index, t)} /> : <span className="tm-photo-status" aria-hidden="true" />}
       </Link>)}
+    </div>
+    {carousel && <div className="tm-album-step">
+      <button type="button" aria-label={t("Ảnh trước")} disabled={slide===0} onClick={()=>moveSlide(slide-1)}><ChevronLeft size={19}/></button>
+      <button type="button" aria-label={t("Ảnh tiếp theo")} disabled={slide>=item.mediaIds.length-1} onClick={()=>moveSlide(slide+1)}><ChevronRight size={19}/></button>
+    </div>}
     </div>}
     {showRetry && !hideMedia && <button type="button" className="tm-inline-action tm-retry-slide"
-      onClick={event=>{
+      onClick={()=>{
         // Keep the original link available to open the full viewer. Retry
         // only this failed slide with a fresh authorization check.
-        const origin=event.currentTarget.previousElementSibling?.children[slide];
+        const origin=album.current?.children[slide];
         if(origin instanceof HTMLAnchorElement)origin.focus({preventScroll:true});
         setFailedSlides(list=>list.filter(key=>key!==currentSlide));
         retry(counts=>({...counts,[currentSlide]:(counts[currentSlide]??0)+1}));

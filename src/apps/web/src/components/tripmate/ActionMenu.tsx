@@ -40,8 +40,10 @@ export function ActionMenu({ trigger, label, children, className, onOpen, onClos
     // inside the picker, without taking focus back from someone already typing.
     if (body && !node.contains(document.activeElement)) node.querySelector('summary')?.focus({preventScroll:true});
     const shell = !node.closest('dialog') && node.closest('.tm-shell');
-    const headers = shell ? [...shell.querySelectorAll<HTMLElement>(':scope > .tm-mobile-utility,:scope > .tm-topbar')] : [];
-    const dock = shell ? shell.querySelector<HTMLElement>(':scope > .tm-mobile-bottom') : null;
+    // The full-height sidebar never competes for vertical space. A trip
+    // workspace still has the original horizontal header and bottom dock.
+    const headers = shell ? [...shell.querySelectorAll<HTMLElement>(':scope > .tm-mobile-bottom[data-top],:scope:not([data-side]) > .tm-topbar')] : [];
+    const dock = shell ? shell.querySelector<HTMLElement>(':scope > .tm-mobile-bottom:not([data-top])') : null;
     const align = () => {
       const rect = node.getBoundingClientRect();
       const bounds = body?.getBoundingClientRect();

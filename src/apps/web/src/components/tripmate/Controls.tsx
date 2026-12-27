@@ -58,7 +58,9 @@ export function Modal({ onKeyDown, dismissInPlace, title, emblem, headerAction, 
     if (leaving.current) return;
     leaving.current = true;
     dialog.dataset.closing = "true";
-    const offset = drawer ? '-12px 0' : sheet && matchMedia('(width < 768px)').matches ? '0 24px' : '0 6px';
+    // Keep fixed gallery controls anchored to the viewport during dismissal.
+    const offset = dialog.classList.contains('tm-dialog-post-detail') && matchMedia('(min-width:1024px)').matches
+      ? 'none' : drawer ? '-12px 0' : sheet && matchMedia('(width < 768px)').matches ? '0 24px' : '0 6px';
     const animation = dialog.animate([{ opacity: 1 }, { opacity: 0, translate: offset }], {
       duration: className === 'tm-dialog-composer' ? 190 : 130, easing: 'ease-in',
     });
@@ -115,8 +117,9 @@ export function Modal({ onKeyDown, dismissInPlace, title, emblem, headerAction, 
     // on the dialog. Keep the query when the press started on the panel.
     if (event.isPrimary) startedInside.current = event.target !== event.currentTarget;
   }} onClick={event => {
-    if (className === 'tm-attachment-sheet' && startedInside.current && event.detail > 0) return;
-    if (event.target !== event.currentTarget || alert || busy || !(drawer || className === 'tm-dialog-composer' || className === 'tm-create-sheet' || className === 'tm-attachment-sheet')) return;
+    const desktopPost = event.currentTarget.classList.contains('tm-dialog-post-detail') && matchMedia('(min-width:1024px)').matches;
+    if ((desktopPost || className === 'tm-attachment-sheet') && startedInside.current && event.detail > 0) return;
+    if (event.target !== event.currentTarget || alert || busy || !(desktopPost || drawer || className === 'tm-dialog-composer' || className === 'tm-create-sheet' || className === 'tm-attachment-sheet')) return;
     const box = event.currentTarget.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismiss();
   }} className={`tm-dialog ${wide ? 'tm-dialog-wide' : ''} ${sheet ? 'tm-dialog-sheet' : ''} ${drawer ? 'tm-dialog-drawer' : ''} ${className}`} aria-labelledby={id} role={alert ? 'alertdialog' : undefined}

@@ -1,0 +1,142 @@
+/* Keep the original swipe strip and its focus targets on small screens. */
+.tm-single-stage,.tm-album-stage { display:contents }
+.tm-album-step { display:none }
+
+@media(min-width:1024px) {
+  .tm-shell[data-community] {
+    --community-width:clamp(524px,39vw,648px);
+    --community-side:clamp(292px,21vw,346px);
+    --community-gap:clamp(48px,5.5vw,100px);
+    --tm-paper:light-dark(#fff,#101315);
+    --stream-rule:light-dark(#e4e6e9,#2b3033);
+    background:var(--tm-paper);
+  }
+  .tm-shell[data-community] .tm-main {margin:0;padding:0;min-width:0}
+  .tm-shell[data-community] .tm-main :is(.tm-screen.tm-feed-page:has(.tm-community-header),.tm-community-board) {
+    --feed-gap:18px;
+    width:calc(100% - 76px);max-width:var(--community-width);
+    margin:0 auto;padding:20px 0 64px;min-width:0;
+  }
+  .tm-shell[data-community] .tm-main .tm-screen.tm-feed-page:has(.tm-community-rail) {
+    max-width:calc(var(--community-width) + var(--community-side) + var(--community-gap));
+  }
+  .tm-shell[data-community] .tm-main .tm-feed-page .tm-community:has(.tm-community-rail) {
+    display:grid;grid-template-columns:minmax(0,1fr) var(--community-side);gap:var(--community-gap);
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community-header {
+    flex-direction:row;justify-content:flex-start;min-block-size:0;
+    width:100%;max-width:var(--community-width);margin:0;
+    border:0;padding:0 0 10px;gap:6px;
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community-header h1 {
+    position:absolute;clip-path:inset(50%);inline-size:1px;block-size:1px;
+    overflow:hidden;white-space:nowrap;
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community-header .tm-page-tabs {
+    flex:1;width:100%;justify-content:flex-start;gap:30px;border-bottom:1px solid var(--stream-rule);
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community-header .tm-page-tabs button[aria-pressed] {
+    flex:0 1 auto;font-size:1.04rem;min-height:48px;line-height:1.35;padding:0 0 8px;
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community-header .tm-page-tabs button[aria-pressed]::after {
+    bottom:-1px;background:currentColor;width:100%;height:2px;
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed {gap:0}
+  .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed .tm-feed-tools {
+    border:0;border-bottom:1px solid var(--stream-rule);border-radius:0;
+    background:none;box-shadow:none;padding:4px 0 13px;
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed .tm-feed-entry {
+    padding:18px 0 16px;gap:16px;border:0;border-bottom:1px solid var(--stream-rule);
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed .tm-feed-entry:last-child {border-bottom:0}
+  .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed .tm-feed-entry .tm-post,
+  .tm-shell[data-community] .tm-community-board .tm-feed > .tm-post {
+    width:100%;max-width:none;padding:0;margin:0;box-shadow:none;
+    border:0;border-radius:0;background:transparent;
+  }
+  .tm-shell[data-community] .tm-community-board .tm-feed > .tm-post {
+    padding-block:14px;border-bottom:1px solid var(--stream-rule);
+  }
+  .tm-shell[data-community] .tm-community .tm-feed .tm-feed-entry .tm-post .tm-post-heading {
+    padding:0;margin:0 0 11px;min-height:44px;gap:10px;
+  }
+  .tm-shell[data-community] .tm-community .tm-feed .tm-feed-entry .tm-post .tm-post-heading .tm-avatar{
+    width:40px;height:40px;inline-size:40px;block-size:40px;font-size:.85rem
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed .tm-post .tm-post-meta {
+    font-size:.8175rem;line-height:1.4;gap:1px 7px;
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed .tm-post .tm-post-actions {
+    margin:2px -5px 0;min-height:46px;gap:2px;
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed .tm-post .tm-post-actions .tm-icon-button svg {
+    width:24px;height:24px;stroke-width:1.85;
+  }
+  .tm-shell[data-community] .tm-post .tm-post-actions a.tm-post-action-icon > span {
+    position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px;
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed .tm-post .tm-post-body {
+    font-size:1rem;line-height:1.5;margin:4px 0 5px;text-wrap:pretty;
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed .tm-feed-entry .tm-post .tm-photo-story {
+    width:100%;max-width:none;min-width:0;margin:0;border-radius:12px;background:var(--tm-mist);
+  }
+  .tm-shell[data-community] .tm-feed .tm-post[data-kind=photo] .tm-photo-story[data-count] > :is(a,span) {
+    max-height:min(78svh,800px);position:relative;overflow:hidden;
+  }
+  .tm-shell[data-community] .tm-feed .tm-photo-story a:focus-visible {outline:3px solid var(--tm-accent-ink);outline-offset:-4px}
+  /* Reuse only the image already authorized for this tile. The foreground
+     always fits, including vertical screenshots and mixed aspect albums. */
+  @media(prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none){
+    .tm-shell[data-community] .tm-community .tm-photo-story a .tm-photo-tone {
+      display:block;position:absolute;inset:-6%;background-position:center;background-size:cover;
+      filter:blur(25px) saturate(.72);opacity:.56;pointer-events:none;
+    }
+  }
+  .tm-shell[data-community] .tm-feed .tm-post[data-kind=photo] .tm-album-stage {
+    display:grid;position:relative;grid-template-columns:minmax(0,1fr);isolation:isolate;order:-2;
+  }
+  .tm-shell[data-community] .tm-feed .tm-album-step {
+    position:absolute;inset:50% 6px auto;display:flex;justify-content:space-between;
+    transform:translateY(-50%);pointer-events:none;
+  }
+  .tm-shell[data-community] .tm-feed .tm-album-step button {
+    display:grid;place-items:center;min-height:44px;width:44px;padding:0;
+    background:none;border:0;border-radius:50%;pointer-events:auto;color:#1b2327;
+  }
+  .tm-shell[data-community] .tm-feed .tm-album-step button:disabled{visibility:hidden;pointer-events:none}
+  .tm-shell[data-community] .tm-feed .tm-album-step button svg {
+    width:30px;height:30px;padding:5px;border-radius:50%;background:#ffffffee;
+    box-shadow:0 1px 6px #10151842;stroke-width:2.2;
+  }
+  .tm-shell[data-community] .tm-community .tm-feed .tm-discover-authors {
+    margin-top:18px;padding:0;border:0;box-shadow:none;background:none;
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community-rail {
+    position:sticky;top:24px;align-self:start;display:flex;flex-direction:column;
+    gap:26px;padding:2px 6px 16px;max-height:calc(100dvh - 36px);
+    scrollbar-width:thin;overflow:auto;
+  }
+  .tm-rail-profile {display:flex;align-items:center;gap:12px;text-decoration:none;min-height:50px;color:inherit}
+  .tm-rail-profile .tm-avatar {width:48px;height:48px;flex:none}
+  .tm-rail-profile span:not(.tm-avatar) {display:grid;gap:1px;overflow-wrap:anywhere}
+  .tm-rail-profile small {color:var(--tm-ink-secondary);font-size:.875rem}
+  .tm-rail-profile > svg {margin-left:auto;color:var(--tm-ink-secondary)}
+  .tm-shell[data-community] .tm-feed-page .tm-community-rail section {gap:13px;padding:0}
+  .tm-shell[data-community] .tm-feed-page .tm-community-rail section h2 {
+    margin:0 0 1px;font-weight:620;font-size:.96rem;line-height:1.4;letter-spacing:-.01em;color:var(--tm-ink-secondary);
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community-rail section > a:is(.tm-guide-teaser,:has(.tm-rail-thumb)) img {
+    width:52px;height:52px;border-radius:12px;
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community-rail section a.tm-guide-more {
+    align-self:flex-start;border:0;min-height:36px;padding:0;gap:6px;
+  }
+  .tm-shell[data-community] .tm-feed-page .tm-community-rail section a.tm-guide-more svg{margin:0}
+  @media(prefers-reduced-motion:no-preference) {
+    .tm-shell[data-community] .tm-album-step svg {transition:scale .18s ease,transform .24s var(--tm-glass-bend)}
+    .tm-shell[data-community] .tm-album-step button:hover svg {scale:1.08}
+    .tm-shell[data-community] .tm-album-step button:active svg {scale:.94}
+  }
+}

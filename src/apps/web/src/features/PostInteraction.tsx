@@ -1,9 +1,10 @@
+import './post-reactions.css';
 import {useGroupSignal} from '@/lib/chatSignal';
 import { forwardSlot } from '@/state/forwardRecovery';
 import { useWorkspace } from '@/state/workspace';
 import { useReaction } from '@/lib/useSharedAction';
 import { useTranslate } from '@/lib/language';
-import { useState, type ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { Heart, Send, Users } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -125,25 +126,51 @@ function Forward({item,close,options}:{item:Post;close:()=>void;options?:ReactNo
   </Modal>;
 }
 
+// A double click is a one-way shortcut in the open desktop reader. Feed
+// clicks still open immediately and a touch gesture can always zoom.
+export function likeDetailPhoto(event:MouseEvent<HTMLDivElement>) {
+  if (event.defaultPrevented || event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      !(event.target instanceof HTMLImageElement) || !event.target.naturalWidth ||
+      !matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches) return;
+  const grid=event.currentTarget;
+  const dialog=grid.closest('dialog.tm-dialog-post-detail[open]:not(.tm-viewing)');
+  const button=dialog?.querySelector<HTMLButtonElement>('.tm-detail-discussion > .tm-post-actions > .tm-heart[aria-pressed=false]');
+  if (!button || !button.getClientRects().length || button.matches(':disabled,[aria-disabled=true],[aria-busy=true]')) return;
+  // Share the button's optimistic state, generation check, retry and rollback.
+  button.click();
+  if (!matchMedia('(prefers-reduced-motion:no-preference)').matches ||
+      typeof KeyframeEffect==='undefined' || !('pseudoElement' in KeyframeEffect.prototype)) return;
+  grid.animate([
+    {opacity:0,transform:'scale(.48) rotate(-12deg)'},
+    {opacity:1,transform:'scale(1.08) rotate(3deg)',offset:.29},
+    {opacity:1,transform:'scale(1)',offset:.56},
+    {opacity:0,transform:'scale(.87)'}
+  ],{pseudoElement:'::after',duration:540,easing:'ease-out'});
+}
+
 export function Interaction({item,children,shareOptions}:{item:Post;children?:ReactNode;shareOptions?:ReactNode}) {
   const t = useTranslate();
   const user=useSession(s=>s.user);
   const navigate=useNavigate();
   const [forward,setForward]=useState(false);
+  const [intent,setIntent]=useState<boolean>();
   const path='/v1/posts/'+item.id+'/heart';
   const update=useReaction(path);
   const {hearted=false,heartCount=0}=update.value??item;
-  const countLabel=heartCount?' · '+heartCount+' '+t('lượt thích'):'';
-  if (!user) return <><button type="button" className="tm-icon-button tm-heart" aria-label={t("Đăng nhập để thích bài viết")+countLabel} onClick={()=>navigate('/auth',{state:{returnTo:'/posts/'+item.id}})}><Heart size={21}/>{heartCount||null}</button>{children}</>;
+  const countLabel=heartCount ? heartCount+' '+t('lượt thích') : undefined;
+  const count=heartCount>0 && <span key={heartCount} aria-hidden="true" className="tm-heart-count">{heartCount}</span>;
+  const label=!user?t("Đăng nhập để thích bài viết"):hearted?t("Bỏ thích"):t("Thích bài viết");
+  if (!user) return <><button type="button" className="tm-icon-button tm-heart" aria-label={label} aria-description={countLabel} title={label} onClick={()=>navigate('/auth',{state:{returnTo:'/posts/'+item.id}})}><Heart size={21} aria-hidden="true"/>{count}</button>{children}</>;
   return <>
-    <button type="button" aria-label={(hearted?t("Bỏ thích"):t("Thích bài viết"))+countLabel} className="tm-icon-button tm-heart" aria-pressed={hearted}
-      data-reacted={update.value?.hearted} aria-busy={update.pending} aria-disabled={update.pending} onClick={()=>{
+    <button type="button" aria-label={label} aria-description={countLabel} title={label} className="tm-icon-button tm-heart" aria-pressed={hearted}
+      data-reacted={!update.error && intent===hearted ? intent : undefined} aria-busy={update.pending} aria-disabled={update.pending} onClick={()=>{
       if(update.pending)return;
+      setIntent(!hearted);
       void update.run(generation=>setPostHeart(item.id,generation,!hearted),
         {hearted:!hearted,heartCount:Math.max(0,heartCount+(hearted?-1:1))});
-    }}><Heart size={21} fill={hearted?'currentColor':'none'}/>{heartCount||null}</button>
+    }}><Heart size={21} aria-hidden="true" fill={hearted?'currentColor':'none'}/>{count}</button>
     {children}
-    {(item.visibility!=='private'||item.groupId) && <button type="button" className="tm-icon-button tm-forward" aria-label={t("Gửi qua tin nhắn")} onClick={()=>setForward(true)}><Send size={20}/></button>}
+    {(item.visibility!=='private'||item.groupId) && <button type="button" className="tm-icon-button tm-forward" aria-label={t("Gửi qua tin nhắn")} title={t("Gửi qua tin nhắn")} aria-haspopup="dialog" aria-expanded={forward} onClick={()=>setForward(true)}><Send size={20} aria-hidden="true"/></button>}
     {forward && <Forward item={item} options={shareOptions} close={()=>setForward(false)}/>}
     {update.error instanceof TripMateError && update.error.status >= 500
       ? <p className="tm-heart-error" role="alert">{hearted

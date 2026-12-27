@@ -47,9 +47,10 @@ export async function run({p,record,shot,browser,baseURL,dir,f}){
     await tab.waitForURL('**/community');await measure('collapse');
     await tab.locator('.tm-post').first().waitFor();await shot(tab,'returned');
     await tab.evaluate(()=>scrollBy({top:420,behavior:'smooth'}));await wait(920);
-    assert.ok((await nav.boundingBox()).width<=60);
-    await shot(tab,'folded');
-    await nav.tap();await wait(570);assert.ok((await nav.boundingBox()).width>200);
+    const pinned=await nav.boundingBox();
+    assert.ok(pinned.y>=0 && pinned.y<20 && pinned.width>200);
+    assert.equal(await nav.locator('a:visible').count(),4);
+    await shot(tab,'pinned');
     await tab.evaluate(()=>scrollTo({top:0,behavior:'smooth'}));await wait(600);
     const {x,y,width}=await nav.boundingBox();
     const cdp=await context.newCDPSession(tab);
@@ -58,7 +59,7 @@ export async function run({p,record,shot,browser,baseURL,dir,f}){
     for(let i=1;i<=18;i++){await send('touchMove',.125+i/36);await wait(19)}
     await shot(tab,'drag');await send('touchEnd');await tab.waitForURL('**/trips');await wait(720);
     await shot(tab,'trips');
-    await record({touch:true,foldTapAndDrag:true});
+    await record({touch:true,pinnedAndDrag:true});
     await tab.goto('/places/ha-long');await tab.locator('.tm-show-grid').waitFor();await wait(860);
     await tab.locator('.tm-show-grid').tap();
     const grid=tab.locator('.tm-photo-collection');
@@ -70,7 +71,8 @@ export async function run({p,record,shot,browser,baseURL,dir,f}){
     await tab.locator('.tm-place-index button[aria-haspopup="dialog"]').tap();
     await tab.locator('.tm-chapter-links button').filter({hasText:'Trước khi đi'}).tap();await wait(800);await shot(tab,'practical');
     const practical=await tab.locator('#practical').evaluate(n=>n.getBoundingClientRect().top);
-    assert.ok(practical>=0&&practical<120);await record({album:true,practical});
+    const bottom=await tab.locator('.tm-place-index').evaluate(n=>n.getBoundingClientRect().bottom);
+    assert.ok(practical>=bottom-1 && practical<=bottom+16);await record({album:true,practical,bottom});
   } catch(e){await shot(tab,'failure').catch(()=>{});throw e}finally{
     await context.close();await video.saveAs(dir+'/motion.webm');await video.delete();
   }

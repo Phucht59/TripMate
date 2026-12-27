@@ -303,12 +303,6 @@
 
 @media(min-width:768px){
   .tm-main .tm-community .tm-feed .tm-feed-entry {width:min(100%,680px);margin-inline:auto}
-  /* Align byline, heart, save and caption with the actual edges of one
-     portrait. Give controls enough room even on short landscape screens. */
-  .tm-main .tm-community .tm-feed .tm-feed-entry .tm-post[data-kind=photo] {
-    width:100%;max-width:clamp(300px,calc(min(64svh,680px) * var(--tm-single-scale,2)),100%);
-    margin-inline:auto;
-  }
 }
 
 .tm-reply-target {
