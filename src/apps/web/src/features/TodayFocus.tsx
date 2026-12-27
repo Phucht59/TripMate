@@ -3,6 +3,9 @@ import {DepartureOrigin} from './DepartureOrigin';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {rainShelter} from './rainShelter';
+import {daySuggestion} from './daySuggestion';
+import {sameDestination} from './useTripChoices';
+import {useWorkspace} from '@/state/workspace';
 import type {CatalogPlace} from '@/components/tripmate/PlacePicker';
 import {ArrowUpRight,Clock3,CloudRain} from 'lucide-react';
 import {useTranslate} from '@/lib/language';
@@ -15,6 +18,26 @@ import type {Stop,TripResult} from './journey';
 
 type Plan=Exclude<TripResult,{role:'VIEWER'}>;
 type Stage=ReturnType<typeof todayPhase>;
+
+export function EmptyDayIdea({plan,places=[]}:{
+  plan:{trip:Pick<Plan['trip'],'id'|'destination'>;activities:readonly Pick<Stop,'placeId'>[]};
+  places?:readonly CatalogPlace[];
+}){
+  const t=useTranslate();
+  const {trip,activities}=plan;
+  const idea=daySuggestion(places,trip.destination,activities.map(stop=>stop.placeId));
+  if(idea)return <Link className="tm-today-idea" to={'/places/'+idea.id} state={{viaOverview:true,groupTrip:trip.id}}>
+    <span><small>{t('Gợi ý')} · {idea.destination}</small>{idea.name}</span>
+    <ArrowUpRight size={18} aria-hidden/>
+  </Link>;
+  // A custom trip destination can contain private free text. Only apply a
+  // public catalog label when the route names a single matching destination.
+  const area=places.find(place=>sameDestination(place.destination,trip.destination))?.destination;
+  return <Link className="tm-inline-action" to="/explore" onClick={event=>{
+    if(!area || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
+    useWorkspace.getState().update('explore',{query:'',destination:area,filter:'Địa điểm',interest:'',guideBudget:0,filtersLeft:0,placesLeft:0,scrollTop:0});
+  }}>{area?t('Khám phá')+' '+area:t('Tìm nơi muốn ghé để thêm vào chuyến đi')}</Link>;
+}
 
 function Departure({zone,stop,clock,destination}:{destination?:string;zone:string;stop:Stop;clock:Date}){
   const t=useTranslate();

@@ -274,6 +274,11 @@
   background:var(--tm-mist);border:0;border-radius:16px;padding:10px;font-weight:620
 }
 .tm-start-saved img{object-fit:cover;border-radius:12px}
+.tm-day-choice {display:flex;align-items:center;gap:4px;min-width:0;background:var(--tm-mist);border-radius:16px}
+.tm-day-choice .tm-start-saved {flex:1;min-width:0}
+.tm-day-choice>.tm-icon-button {flex:none;min-width:44px;min-height:44px;color:var(--tm-ink-secondary);background:none}
+.tm-day-choice>.tm-icon-button svg {rotate:-90deg}
+.tm-day-choice>.tm-icon-button:hover {background:var(--tm-hover-fill)}
 .tm-main .tm-itinerary-page .tm-day-start .tm-jump-day{justify-self:start;min-height:44px;text-align:left;color:var(--tm-teal);font-size:.9rem}
 @media(min-width:1024px){
   .tm-main .tm-trip-content .tm-itinerary-page.tm-plan-layout:has(>.tm-atlas) {
@@ -283,10 +288,10 @@
   .tm-main .tm-trip-content .tm-itinerary-page.tm-plan-layout:has(>.tm-atlas) .tm-planner-columns[data-inspector=false]{gap:12px}
   .tm-main .tm-itinerary-page .tm-planner-columns[data-inspector=false] .tm-plan-day-list button:has(small){padding:10px}
   .tm-main .tm-trip-content .tm-itinerary-page.tm-plan-layout>.tm-atlas {
-    top:12px;height:calc(100dvh - 180px);min-height:380px
+    top:12px;height:calc(100dvh - 124px);min-height:380px
   }
   @media(max-width:1199px){
-    .tm-main .tm-trip-content .tm-itinerary-page.tm-plan-layout>.tm-atlas {height:calc(100dvh - 215px)}
+    .tm-main .tm-trip-content .tm-itinerary-page.tm-plan-layout>.tm-atlas {height:calc(100dvh - 160px)}
   }
   .tm-main .tm-itinerary-page .tm-plan-timeline .tm-itinerary-actions button {flex:1 1 auto;flex-direction:row;gap:6px;min-height:46px;font-size:.87rem}
 }

@@ -86,6 +86,7 @@ const drafts = () => ({
   tripList: { depth: 0, top: 0 },
   savedRoot: { query: '', kind: '' as '' | 'place' | 'guide' | 'post', depth: 0, scrollTop: 0 },
   feedViews: [] as { key: string; atEnd: boolean; id: string; nextId?: string; previousId?: string; offset: number; depth: number }[],
+  communitySample: '',
   storyLayout: null as 'row' | 'create' | 'hidden' | null,
   publications: new Map<string,PublicationDraft>(), publicationsSaved: true,
   guideDraft: null as GuideDraft | null,

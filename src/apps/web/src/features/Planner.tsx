@@ -4,7 +4,7 @@ import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
 import '../activity-form.css';
 import {useTripClock} from './useTripClock';
 import {localDate} from './journey';
-import {sameDestination} from './useTripChoices';
+import {dayChoices} from './daySuggestion';
 import {DataSuggestions} from './DataSuggestions';
 import {Alternative} from './Alternative';
 import {DelayDay} from './DelayDay';
@@ -74,16 +74,27 @@ function LinkedDay({ stop }: { stop: Stop }) {
   return <small className="tm-linked-day">{date ? dayLabel(date) : t("Chưa chọn ngày")}</small>;
 }
 
-function SavedStart({places,used,destination,pick}:{places:CatalogPlace[];used:Set<string>;destination:string;pick:(place:CatalogPlace)=>void}){
+function DayStartPlace({places,used,destination,suggest,pick}:{places:CatalogPlace[];used:Set<string>;destination:string;suggest:boolean;pick:(place:CatalogPlace)=>void}){
   const t=useTranslate();
+  const [index,setIndex]=useState(0);
   const saved=usePaged<{kind:string;id:string;available:boolean}>('/v1/saved?kind=place');
-  const nearby=new Map(places.filter(place=>!used.has(place.id) && sameDestination(destination,place.destination)).map(place=>[place.id,place]));
-  const candidate=saved.items.find(row=>row.available && row.kind==='place' && nearby.has(row.id));
-  const place=candidate && nearby.get(candidate.id);
-  return place ? <button type="button" className="tm-schedule-idea tm-start-saved" onClick={()=>pick(place)}>
-    {place.photo && <img src={place.photo} alt="" loading="lazy" width={52} height={52}/>}
-    <span><small>{t('Đã lưu')} · {place.destination}</small>{place.name}</span><Plus size={16}/>
-  </button> : null;
+  if(saved.loading)return null;
+  const savedIds=new Set(saved.items.filter(row=>row.available && row.kind==='place').map(row=>row.id));
+  const nearby=dayChoices(places,destination,used,savedIds);
+  // The visitor may browse alternatives. Nothing is added until the activity editor is saved.
+  const options=suggest ? nearby : nearby.filter(place=>savedIds.has(place.id));
+  if(!options.length)return null;
+  const place=options[index%options.length];
+  const title=savedIds.has(place.id) ? t('Đã lưu') : t('Gợi ý từ TripMate');
+  return <div className="tm-day-choice">
+    <button type="button" className="tm-schedule-idea tm-start-saved" onClick={()=>pick(place)}
+      aria-label={t('Thêm hoạt động')+' · '+place.name+' · '+title}>
+      {place.photo ? <img src={place.photo} alt="" loading="lazy" width={52} height={52}/> : <MapPin size={22} aria-hidden/>}
+      <span aria-live="polite" aria-atomic="true"><small>{title} · {place.destination}</small>{place.name}</span><Plus size={16} aria-hidden/>
+    </button>
+    {options.length>1 && <button type="button" className="tm-icon-button" aria-label={t('Điểm tiếp theo')} title={t('Điểm tiếp theo')}
+      onClick={()=>setIndex(i=>(i+1)%options.length)}><ChevronDown size={18} aria-hidden/></button>}
+  </div>;
 }
 
 function SavedStops({places,pick}:{places:CatalogPlace[];pick:(place:CatalogPlace)=>void}){
@@ -1148,7 +1159,8 @@ export function PlannerPage() {
           {addActivity}
           {pinAction}
         </div>}
-        {canEdit && !!trip.destination && !inspectorOpen && !refreshing && places.data && <SavedStart
+        {canEdit && !!trip.destination && !inspectorOpen && !refreshing && places.data && <DayStartPlace
+          key={focused} suggest={!idea.length && (!trip.startDate || focused>=today)}
           places={places.data.items} destination={trip.destination} used={new Set(activities.flatMap(item=>item.placeId ? [item.placeId] : []))}
           pick={place=>openDraft(undefined,focused,undefined,false,place)}/>}
         {canEdit && idea.length > 0 && <div><small className="tm-muted">{t("Chọn từ ý tưởng của chuyến đi")}</small>

@@ -13,7 +13,7 @@ import {reviewEnabled} from './dayReview';
 import {ManualAgenda,agendaDemo,validateAgenda,type Agenda} from './ManualAgenda';
 import {Weekend,WeekendCost,weekendDemo} from './Weekend';
 import {RecentSchedule} from './RecentSchedule';
-import {TodayFocus} from './TodayFocus';
+import {EmptyDayIdea,TodayFocus} from './TodayFocus';
 import {todayPhase} from './todayTiming';
 import {RoadDownload} from './RoadDownload';
 import { calendarDays, shiftDate } from './civilDates';
@@ -1431,7 +1431,9 @@ export function TodayPage() {
                   }}>{t('Xem')} <ArrowUpRight size={15}/></button>}
               {liveDay && skipped.has(stop.id) && <small className="tm-skipped-label">{t('Bạn đã bỏ qua')}</small>}
             </li>})}</ol> : otherDay ? <p className="tm-muted">{t('Chưa có điểm dừng trong ngày này.')}</p>
-              :finished ? <Link className="tm-inline-action" to={`/trips/${plan.trip.id}/expenses`}>{t("Xem lại chi phí")}</Link> : <Link className="tm-inline-action" to="/explore">{t("Tìm nơi muốn ghé để thêm vào chuyến đi")}</Link>}
+              :finished ? <Link className="tm-inline-action" to={`/trips/${plan.trip.id}/expenses`}>{t("Xem lại chi phí")}</Link>
+              :liveDay && plan.trip.state==='OPEN' ? <EmptyDayIdea plan={plan} places={places.data?.items}/>
+              : <Link className="tm-inline-action" to="/explore">{t("Tìm nơi muốn ghé để thêm vào chuyến đi")}</Link>}
             {liveDay && personal.data && !overdue && plan.trip.state==='OPEN' && (skippedCount>0 || (next && import.meta.env.VITE_TRIPMATE_SKIP_TODAY!=='off')) &&
               <small role="status" className="tm-muted">{t('Bỏ qua chỉ thay đổi Hôm nay của bạn.')}</small>}
           </section>

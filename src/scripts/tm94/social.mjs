@@ -139,6 +139,6 @@ async function authorMix({me,writer,visitor,p,login,shot,record,before,wait}){
   await p.reload();await p.locator('.tm-post-body').first().waitFor();await wait(400);
   const hint=p.locator('.tm-sparse-feed');
   await record({id:'TM-008',ownHint:await hint.isVisible()});
-  if(!before)await hint.locator('a[href="/explore"]').first().waitFor();
+  if(!before)await hint.getByRole('button',{name:'Hỏi kinh nghiệm du lịch',exact:true}).waitFor();
   await shot(p,before?'before-sparse':'sparse');
 }

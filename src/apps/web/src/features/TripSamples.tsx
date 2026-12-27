@@ -108,28 +108,32 @@ export function SampleCard({sample=defaultSample,compact=false,budget}:{sample?:
 }
 
 type Allow=(sample:Sample)=>boolean;
-export function SampleCollection({allow,explore=false}:{allow?:Allow;explore?:boolean}){
+type CommunityChoice={selected:string;select:(key:string)=>void};
+export function SampleCollection({allow,community}:{allow?:Allow;community?:CommunityChoice}){
   const t=useTranslate();
   const [selection,pick]=useState(defaultSample);
   const choices=[defaultSample,...samples.filter(s=>s!==defaultSample && !s.mode && s.stops.at(-1)![0]===1)].filter(s=>!allow || allow(s));
-  const base=choices.includes(selection)?selection:choices[0];
-  const [variant,setVariant]=useState<string>();
-  const options=explore && base?samples.filter(item=>item.city===base.city && item.mode!=='coast' && (!allow || allow(item))):[];
-  const sample=options.find(item=>item.key===variant)??base;
-  const select=(next:Sample)=>{pick(next);setVariant(undefined)};
+  // Restore only an itinerary key. Reapply today's visibility preferences
+  // to both the destination and the itinerary before showing any stops.
+  const preferred=community ? sampleByKey(community.selected) : selection;
+  const base=choices.find(s=>community ? s.city===preferred?.city : s===selection)??choices[0];
+  const options=community && base?samples.filter(item=>item.city===base.city && item.mode!=='coast' && (!allow || allow(item))):[];
+  const sample=options.find(item=>item===preferred)??base;
+  const select=(next:Sample)=>community?community.select(next.key):pick(next);
   if(!sample)return null;
   const cover=(s:Sample)=>cardPhotos[s.key.split('-')[0]];
   const featured=choices.filter(s=>!s.key.includes('-') && cover(s)).slice(0,3);
   if(cover(base) && !featured.includes(base) && featured.length===3)featured[2]=base;
   return <>
-    {explore && !!featured.length && <div className="tm-community-places" role="group" aria-label={t('Chọn điểm đến')}>
+    {community && <strong>{t('Gợi ý từ TripMate')}</strong>}
+    {community && !!featured.length && <div className="tm-community-places" role="group" aria-label={t('Chọn điểm đến')}>
       {featured.map(s=><button type="button" key={s.key} onClick={()=>select(s)} aria-pressed={base===s}>
         <img src={'/assets/catalog/'+cover(s)+'-thumb.webp'} alt="" loading="lazy"/>
         <span>{s.city}</span>
       </button>)}
     </div>}
     {options.length>1 && <div className="tm-actions" role="group" aria-label={t('Cách khám phá')+' '+sample.city}>
-      {options.map(s=><button key={s.key} className="tm-chip" type="button" aria-pressed={s===sample} onClick={()=>setVariant(s.key)}>
+      {options.map(s=><button key={s.key} className="tm-chip" type="button" aria-pressed={s===sample} onClick={()=>select(s)}>
         {s.mode?t(s.mode==='rain'?'Trời mưa':'Đi cùng trẻ nhỏ'):s.stops.at(-1)![0]+' '+t('ngày',s.stops.at(-1)![0])}
       </button>)}
     </div>}
@@ -143,5 +147,13 @@ export function SampleCollection({allow,explore=false}:{allow?:Allow;explore?:bo
       </button>)}
     </ActionMenu>
   </div>
-  {explore && <small className="tm-muted" role="status">{sample.stops.map(s=>s[3]).join(' → ')}</small>}</>;
+  {community && <div className="tm-community-stops" aria-live="polite" aria-atomic="true">
+    {sample.stops.at(-1)![0]>1 && <small>{t('Ngày')} 1</small>}
+    {sample.stops.filter(([day])=>day===1).map(([,time,,title,pin])=>{
+      const label=<><time>{time}</time><span>{title}</span></>;
+      return pin ? <Link key={time} state={{viaOverview:true}} to={'/places/'+pin}>
+        {label}<ArrowUpRight aria-hidden="true" size={16}/>
+      </Link> : <div key={time}>{label}</div>;
+    })}
+  </div>}</>;
 }

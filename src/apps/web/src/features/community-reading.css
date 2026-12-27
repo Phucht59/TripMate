@@ -131,14 +131,24 @@
   .tm-dialog.tm-dialog-post-detail.tm-viewing:has(.tm-detail-photo) .tm-post-step {gap:1px;left:4px}
   .tm-dialog.tm-dialog-post-detail.tm-viewing:has(.tm-detail-photo) .tm-post-step button {font-size:.74rem;padding:4px 6px}
 }
-/* A short conversation keeps its actions next to the last line.
-   Restore the keyboard-specific viewport rules when the IME opens. */
-dialog.tm-dialog.tm-dialog-post-detail.tm-dialog-sheet[open]:not(.tm-viewing):not([data-keyboard=true]):has(.tm-post-detail[data-photo=false] .tm-post-content[data-note]) {
-  & > .tm-dialog-panel {height:auto;block-size:auto;max-block-size: min(92dvh,var(--tm-visible-viewport,92dvh))}
-  & .tm-dialog-body, & .tm-post-detail, & .tm-detail-discussion, & .tm-discussion-scroll {
-    flex:0 1 auto;min-height:0;block-size:auto;
+/* Reserve one reading area before the post and replies arrive independently.
+   Only the existing thread scrolls. Gallery and keyboard keep their own geometry. */
+dialog.tm-dialog.tm-dialog-post-detail.tm-dialog-sheet[open]:not(.tm-viewing,.tm-split-reader,[data-keyboard=true]):has(.tm-post-detail[data-photo=false]) {
+  & > .tm-dialog-panel {
+    block-size:min(92dvh,var(--tm-visible-viewport,92dvh),max(27rem,54dvh));
   }
-  & .tm-discussion-scroll {max-block-size: min(52dvh,620px);overflow-y:auto}
+  & .tm-dialog-body > .tm-loading {margin:auto}
+  @media(768px <= width < 1024px) {
+    & > .tm-dialog-panel {max-block-size:min(88dvh,100dvh - 2rem)}
+    & .tm-dialog-body, & .tm-post-detail {
+      display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;
+    }
+    & .tm-detail-discussion {flex:1}
+    & .tm-discussion-scroll {flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain}
+  }
+  @media(min-width:1024px) {
+    & > .tm-dialog-panel {block-size:min(74dvh,580px,max(24rem,45dvh))}
+  }
 }
 .tm-dialog.tm-dialog-post-detail.tm-viewing:has(.tm-detail-photo) .tm-dialog-panel .tm-dialog-header {
   & .tm-adjacent-posts {display:flex;gap:8px;margin-left:auto;flex-shrink:0}

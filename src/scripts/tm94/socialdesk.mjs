@@ -142,8 +142,29 @@ export async function run({p,f,login,record,shot,wait}){
       const focused=await trigger.evaluate(el=>el===document.activeElement);
       await record({type:'return',width,delta,focused,keyboardSubmit:keyboard});
       if(desktop&&!before)assert.ok(Math.abs(delta)<=4&&focused,'return to origin and restore keyboard focus');
-      await go(card(status));await card(status).locator('.tm-post-actions a[href*="/posts/"]').first().click();
-      await editor.waitFor();await wait(430);
+      await go(card(status));
+      // Hold each real response separately. A fast emulator otherwise paints
+      // the post and replies together, hiding the intermediate panel sizes.
+      const postPath='**/v1/posts/'+status.id;
+      const delayed=async route=>{await wait(route.request().url().includes('/comments')?680:300);await route.continue()};
+      const repliesPath=postPath+'/comments**';
+      await p.route(postPath,delayed);await p.route(repliesPath,delayed);
+      try {
+        await card(status).locator('.tm-post-actions a[href*="/posts/"]').first().click();
+        const close=dialog.locator('.tm-dialog-header > button:last-child');
+        await close.waitFor();
+        const top=async()=>Math.round((await close.boundingBox()).y);
+        const opening=await top();
+        await editor.waitFor();
+        const loaded=await top();
+        await thread.locator('.tm-first-comment').waitFor();
+        await wait(430);
+        const ready=await top();
+        await record({type:'text-close',width,opening,loaded,ready});
+        if(!before)assert.ok(Math.max(opening,loaded,ready)-Math.min(opening,loaded,ready)<=4,'text close button stays put');
+      } finally {
+        await p.unroute(postPath,delayed);await p.unroute(repliesPath,delayed);
+      }
       assert.equal(await viewer.count(),0);assert.ok(await overflow()<=1);
       await capture('text-detail-'+width);await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
     }

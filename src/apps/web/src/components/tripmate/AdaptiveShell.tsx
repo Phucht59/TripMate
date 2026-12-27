@@ -352,19 +352,18 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
     };
   }, [createOpen,trigger]);
   return (
-    <div className="tm-shell" data-overlay={overlay} data-community={community || undefined} data-trip-workspace={tripWorkspace}
-      data-side={tripWorkspace ? undefined : compact ? 'compact' : 'full'}>
+    <div className="tm-shell" data-overlay={overlay} data-community={community || undefined}
+      data-side={compact ? 'compact' : 'full'}>
       <a className="tm-skip-link" href="#main-content">{t("Đến nội dung chính")}</a>
       <header className="tm-topbar">
-        {tripWorkspace ? <Link to="/community" aria-label="TripMate"><Brand /></Link> :
-          <section className="tm-side-head">
-            <Link to="/community" aria-label="TripMate"><Brand compact={compact}/></Link>
-            <button type="button" className="tm-icon-button tm-side-toggle" aria-label={toggleLabel}
-              aria-expanded={!compact} aria-controls="tm-sections tm-shortcuts" title={toggleLabel}
-              onClick={toggleSidebar}><ToggleIcon size={20} strokeWidth={1.8} aria-hidden/></button>
-          </section>}
+        <section className="tm-side-head">
+          <Link to="/community" aria-label="TripMate"><Brand compact={compact}/></Link>
+          <button type="button" className="tm-icon-button tm-side-toggle" aria-label={toggleLabel}
+            aria-expanded={!compact} aria-controls="tm-sections tm-shortcuts" title={toggleLabel}
+            onClick={toggleSidebar}><ToggleIcon size={20} strokeWidth={1.8} aria-hidden/></button>
+        </section>
         <nav id="tm-sections" ref={sections} aria-label={t("Điều hướng chính")}>
-          {[0,2,3,1,4].map(i=><NavItem tooltip={compact && !tripWorkspace} key={i} item={navigation[i]}/>)}
+          {[0,2,3,1,4].map(i=><NavItem tooltip={compact} key={i} item={navigation[i]}/>)}
         </nav>
         <div id="tm-shortcuts">
           <NavItem tooltip item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>

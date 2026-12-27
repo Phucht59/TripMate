@@ -1,6 +1,7 @@
 import { canMove, motion } from '@/lib/motion';
 import {MemoryPlacePicker} from './MemoryPlacePicker';
 import './community-reading.css';
+import './community-opening.css';
 import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
 import {CommunityTrips} from './CommunityTrips';
 import {Distribution,discoveryEnabled} from './Distribution';
@@ -145,7 +146,7 @@ function SuggestedAuthor({post,place}:{post:Post;place?:CatalogPlace}) {
   </article>;
 }
 
-function FollowingDiscovery({emptyFeed,railPlaces,watch}: {emptyFeed:boolean;railPlaces?:CatalogPlace[];watch:ReturnType<typeof useQuestionList>}) {
+function FollowingDiscovery({emptyFeed,railPlaces,watch,ask}: {emptyFeed:boolean;railPlaces?:CatalogPlace[];watch:ReturnType<typeof useQuestionList>;ask?:()=>void}) {
   const t = useTranslate();
   // Both empty states share one authorized read, including subsequent pages.
   const publicFeed = usePaged<Post>(emptyFeed || watch.empty ? '/v1/community?mode=for-you' : null, 'checked');
@@ -195,7 +196,9 @@ function FollowingDiscovery({emptyFeed,railPlaces,watch}: {emptyFeed:boolean;rai
       {suggestions.map(post=><SuggestedAuthor key={post.author.handle} post={post}
         place={post.placeIds.length===1?catalog?.find(place=>place.id===post.placeIds[0]):undefined}/>)}
       <div className="tm-actions">
-        <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')}</Link>
+        {!hasAuthors && ask
+          ? <button type="button" className="tm-button tm-primary" onClick={ask}>{t('Hỏi kinh nghiệm du lịch')}</button>
+          : <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')}</Link>}
       </div>
     </section>}
   </>;
@@ -286,7 +289,12 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   const origin = useLocation().state;
   const captureTrip = origin?.captureTrip;
   const scope = board ? 'group:'+board : captureTrip ? 'trip:'+captureTrip : 'main';
-  const draft = useWorkspace(state => scope==='main' ? state.composer : state.scopedPosts[scope]) ?? blankPost();
+  const source = useWorkspace(state => scope==='main' ? state.composer : state.scopedPosts[scope]);
+  // A question shortcut is only a starting view. The first edit enters the
+  // regular draft flow. Closing untouched must leave the next post unchanged.
+  const [questionStart]=useState(()=>scope==='main' && origin?.askTrip && source && canAsk(source)
+    ? {source,initial:{...source,kind:'status' as const,purpose:'question' as const}} : undefined);
+  const draft = questionStart && questionStart.source===source ? questionStart.initial : source ?? blankPost();
   const mounted = useRef(false);
   useLayoutEffect(() => {
     mounted.current = true;
@@ -915,6 +923,10 @@ const noPlaces:CatalogPlace[]=[];
 function hasContent(draft:ReturnType<typeof blankPost> | undefined) {
   return Boolean(draft && (draft.experience || draft.costDraft || draft.body || draft.location || draft.placeIds.length || draft.files.length || draft.tripId));
 }
+function canAsk(draft:ReturnType<typeof blankPost>){
+  return import.meta.env.VITE_TRIPMATE_POST_PURPOSE!=='off' && !hasContent(draft) &&
+    !draft.groupId && !draft.sequence && !draft.operationId && !draft.baseKey && !draft.photoKey && !draft.purpose;
+}
 
 export function CommunityPage() {
   const t = useTranslate();
@@ -970,6 +982,7 @@ export function CommunityPage() {
   },[firstPage,groupId,mode,refresh]);
   const update = useWorkspace(state => state.update);
   const hasDraft = useWorkspace(state => hasContent(state.composer));
+  const canStartQuestion=useWorkspace(state=>!state.restoringPosts && canAsk(state.composer));
   const draftGroup = useWorkspace(state => state.composer.groupId);
   const restoring = useWorkspace(state=>state.restoringPosts);
   const boardDraft = useWorkspace(state=>groupId && hasContent(state.scopedPosts['group:'+groupId]));
@@ -992,6 +1005,11 @@ export function CommunityPage() {
     </section>
   ) : null;
   const question = t(dailyQuestions[new Date().getDay()]);
+  const ask = canStartQuestion && user ? () => setParams(current=>{
+    current.set('create','post');
+    return current;
+  },{state:{askTrip:true}}) : undefined;
+  const ownQuestion = ownOnly && !feed.cursor && !pages.searching && !feed.error && ask;
   function open(kind: PostKind, pickPlace = false, daily = false) {
     if (!user) return navigate('/auth', { state: { returnTo: '/community?create=post' } });
     const current=useWorkspace.getState().composer;
@@ -1083,13 +1101,16 @@ export function CommunityPage() {
             <span>{t('Câu hỏi')}</span><span>{t('Câu hỏi đang theo dõi')}</span><ChevronDown size={15} aria-hidden="true"/>
           </button>}
         </div>
-        {following && <FollowingDiscovery watch={watch} emptyFeed={emptyFeed} railPlaces={rail?suggestions:undefined}/>}
+        {following && <FollowingDiscovery watch={watch} emptyFeed={emptyFeed} railPlaces={rail?suggestions:undefined} ask={ask}/>}
         {unavailable && !feed.refreshing ? <div role="alert" className="tm-feed-recovery">
           <p>{t("Chưa tải được bảng tin.")}</p>
           <button type="button" className="tm-inline-action" onClick={retryFeed}>
             <RotateCw size={16} aria-hidden />{t("Kiểm tra & thử lại")}
           </button>
-        </div> : <Message loading={!watch.open && (feed.loading || pages.searching || (feed.refreshing && !!feed.error))}
+        </div> : feed.loading && !watch.open ? <div role="status" className="tm-loading tm-feed-pending">
+          <span aria-hidden="true" className="tm-feed-outline"/>
+          <span>{t("Đang tải…")}</span>
+        </div> : <Message loading={!watch.open && (pages.searching || (feed.refreshing && !!feed.error))}
           error={pages.denied ? pages.failure : feed.error} retry={retryFeed} />}
         {feed.data && !feed.items.length && feed.cursor && !pages.searching && !pages.failure &&
           <Empty>{t("Chưa có bài phù hợp trên trang này.")}</Empty>}
@@ -1122,9 +1143,11 @@ export function CommunityPage() {
             (ownOnly || (!feed.cursor && feed.items.length<=2)) && <section className="tm-sparse-feed" data-own={ownOnly}>
               {ownOnly ? <p>{t(feed.cursor?'Các bài vừa tải đều do bạn đăng.':'Hiện chỉ có bài của bạn trong bảng tin.')}</p>
                 : <CommunityTrips signedIn={!!user}/>}
-              <Link className="tm-inline-action" to="/explore">{t('Khám phá thêm điểm đến')} <ChevronRight size={16}/></Link>
+              {ownQuestion
+                ? <button type="button" className="tm-inline-action" onClick={ownQuestion}>{t('Hỏi kinh nghiệm du lịch')}<ChevronRight size={16} aria-hidden="true"/></button>
+                : <Link className="tm-inline-action" to="/explore">{t('Khám phá thêm điểm đến')} <ChevronRight size={16}/></Link>}
             </section>}
-          {mode==='for-you' && index === 0 && user && !hasDraft && !restoring && !draftGroup &&
+          {mode==='for-you' && index === 0 && user && !ownQuestion && !hasDraft && !restoring && !draftGroup &&
             <button type="button" className="tm-daily-question" onClick={()=>open('status',false,true)}>
               <span><small>{t('Chuyện hôm nay')}</small><strong>{question}</strong></span>
               <Pencil size={19} aria-hidden="true"/>
@@ -1146,7 +1169,9 @@ export function CommunityPage() {
           <span><strong>{own.displayName || own.handle}</strong><small>@{own.handle}</small></span>
           <ChevronRight size={17} aria-hidden="true"/>
         </Link>}
-        {guides.loading || places.loading || account.loading ? <div className="tm-rail-wait" aria-hidden="true"/> : <>
+        {guides.loading || places.loading || account.loading ? <div className="tm-rail-pending" aria-hidden="true">
+          <span className="tm-feed-outline"/><span className="tm-feed-outline"/><span className="tm-feed-outline"/>
+        </div> : <>
         {!guides.data?.items.length && !places.data?.items.length && !(own?.tastes.length && people.length) &&
           <section className="tm-discovery-invite">
             <Link to="/explore">

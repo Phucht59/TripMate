@@ -1,0 +1,61 @@
+/* A neutral first row while the server rechecks who may see each post.
+   Keep it still during page transitions, even on a slow connection. */
+.tm-feed-page .tm-feed-pending.tm-loading {
+  display:grid;
+  gap:14px;
+  margin:0;
+  padding:18px 0;
+  color:var(--tm-ink-secondary);
+  font-size:.875rem;
+}
+.tm-feed-page .tm-feed-pending.tm-loading::before {content:none;animation:none}
+.tm-feed-page .tm-rail-pending {display:grid;gap:16px;padding-block-start:8px}
+.tm-feed-page .tm-feed-outline {
+  display:grid;
+  grid-template-columns:40px minmax(0,1fr);
+  align-items:center;
+  gap:12px;
+}
+.tm-feed-page .tm-feed-outline::before,
+.tm-feed-page .tm-feed-outline::after {
+  content:"";
+  background:var(--tm-mist);
+  border-radius:8px;
+}
+.tm-feed-page .tm-feed-outline::before {aspect-ratio:1;border-radius:50%}
+.tm-feed-page .tm-feed-outline::after {
+  width:min(65%,10rem);
+  height:11px;
+  margin-block-end:18px;
+  box-shadow:-2px 18px 0 -2px var(--tm-mist);
+}
+.tm-feed-page .tm-rail-pending .tm-feed-outline {grid-template-columns:56px minmax(0,1fr)}
+.tm-feed-page .tm-rail-pending .tm-feed-outline::before {border-radius:12px}
+.tm-feed-page :is(.tm-discover-authors[data-empty=true],.tm-sparse-feed[data-own=true]) button {
+  min-height:44px;
+  max-width:100%;
+  white-space:normal;
+}
+
+.tm-community-stops {display:grid;min-width:0}
+.tm-community-stops > small {color:var(--tm-ink-secondary);font-weight:600}
+.tm-community-stops > :is(a,div) {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:12px;
+  min-height:44px;
+  padding-block:4px;
+  font-size:.9375rem;
+  overflow-wrap:anywhere;
+  text-decoration:none;
+  color:var(--tm-ink-primary);
+}
+.tm-community-stops time {font-size:.875rem;font-variant-numeric:tabular-nums;color:var(--tm-ink-secondary)}
+.tm-community-stops svg {color:var(--tm-teal)}
+.tm-community-stops a:is(:focus-visible,:hover) span {text-decoration:underline;text-underline-offset:3px}
+.tm-community-stops > :is(a,div) + :is(a,div) {border-top:1px solid var(--tm-hairline)}
+
+@media(width < 1024px) {
+  .tm-feed-page .tm-feed-pending.tm-loading {padding-inline:var(--feed-pad,16px)}
+}

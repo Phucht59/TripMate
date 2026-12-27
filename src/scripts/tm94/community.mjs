@@ -13,8 +13,9 @@ export async function checkEmptyFollowing({p,shot,record}){
   try {
     await p.goto('/community?feed=following');
     await empty.getByRole('heading',{name:'Chưa có bài mới'}).waitFor();
-    assert.equal(await empty.locator('a').count(),1);
-    assert.equal(await empty.locator('a').getAttribute('href'),'/community');
+    const ask=empty.getByRole('button',{name:'Hỏi kinh nghiệm du lịch',exact:true});
+    await ask.waitFor();
+    assert.equal(await empty.locator('a,button').count(),1);
     assert.equal(await p.getByText('Gợi ý theo dõi',{exact:true}).count(),0);
     for(const width of [320,390,1440]){
       await p.setViewportSize({width,height:844});
@@ -22,15 +23,23 @@ export async function checkEmptyFollowing({p,shot,record}){
       await shot(p,'following-no-authors-'+width);
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       assert.ok((await toggle.boundingBox()).height>=44);
+      assert.ok((await ask.boundingBox()).height>=44);
       await toggle.click();
       await p.locator('.tm-question-watch').waitFor();
       assert.equal(await p.locator('.tm-discover-authors').count(),0);
       await toggle.click();
       await empty.waitFor();
     }
-    await empty.locator('a').click();
-    await p.waitForURL('**/community');
-    await record({id:'TM-012',step:'no-eligible-authors',singleAction:true,stackedEmptyStates:false});
+    const editor=p.locator('dialog.tm-dialog-composer[open]');
+    const purpose=editor.locator('.tm-post-purpose select').first();
+    await ask.click();
+    assert.equal(await purpose.inputValue(),'question');
+    await p.keyboard.press('Escape');await editor.waitFor({state:'hidden'});
+    await ask.waitFor();
+    await p.locator('.tm-composer-trigger button').first().click();
+    assert.equal(await purpose.inputValue(),'','an untouched question never changes the normal composer');
+    await p.keyboard.press('Escape');await editor.waitFor({state:'hidden'});
+    await record({id:'TM-012',step:'no-eligible-authors',singleAction:true,stackedEmptyStates:false,question:true});
   }finally{
     await p.unroute(path,restrict);
   }

@@ -1,6 +1,8 @@
 @media(min-width:1024px) {
   :root {--tm-side-wide:clamp(204px,16.5vw,276px);--tm-side-small:76px}
   .tm-shell[data-side] {
+    display:block;
+    --tm-sidebar-size:0px;
     --app-nav:var(--tm-side-wide);
     --tm-topbar-height:0px;
     --nav-rule:light-dark(#e4e6e9,#2b3033);
