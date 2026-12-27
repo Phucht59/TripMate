@@ -20,6 +20,13 @@ for (const [engine,channel] of process.argv.includes('--edge') ? engines.slice(0
           await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
         });
         assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route+' overflows at '+width);
+        if (route==='community') {
+          const hearts=p.locator('.tm-post-actions button[aria-label^="Đăng nhập để thích"]');
+          assert.ok(await hearts.evaluateAll(nodes=>nodes.every(el=>{
+            if (!el.textContent.trim() || !el.offsetWidth) return true;
+            return el.offsetWidth>=44 && parseFloat(getComputedStyle(el).columnGap)>=4;
+          })), 'Guest like count crowds the icon at '+width);
+        }
       }
     }
     p.on('pageerror',e=>errors.push(e.name));
