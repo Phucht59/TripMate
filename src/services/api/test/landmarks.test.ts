@@ -32,7 +32,15 @@ it('never substitutes illustrations for editorial photography or unverified pric
     expect(p.coordinates?.[0]).toBeGreaterThan(8);
     expect(p.coordinates?.[1]).toBeGreaterThan(102);
     expect(readFileSync(new URL('../../../apps/web/public'+p.photo,import.meta.url),'utf8')).toContain('<svg');
-    if(p.admission)expect(p.aliases).toContain('miễn phí');
+    if(p.id==='vn-bao-tang-quang-ninh'){
+      expect(p.checkedAt).toBe('2026-12-27');
+      expect(p.visitorSource).toBe('https://travel.quangninh.gov.vn/article/bao-tang-quang-ninh-bieu-tuong-than-da-giua-long-ha-long-2d1');
+      expect(p.admission).toContain('Người lớn 40.000 ₫');
+      expect(p.admission).toContain('20.000 ₫');
+      expect(p.admission).toContain('10.000 ₫');
+      expect(p.aliases).not.toContain('miễn phí');
+      expect(p.admissionRangeVnd).toBeUndefined();
+    }else if(p.admission)expect(p.aliases).toContain('miễn phí');
   }
 });
 

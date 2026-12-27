@@ -20,7 +20,14 @@ it('links editorial suggestions without manufacturing a place, price, duration o
         expect(notes).toEqual([]);
         expect(core.coordinatesSource).toMatch(/^https:/);
         expect(core.photoCredit.title).toBe('Minh họa chủ đề');
-        expect(core.hours).toBeNull();
+        if(id==='vn-bao-tang-quang-ninh'){
+          expect(core.hours).toContain('08:00–12:00');
+          expect(core.hours).toContain('13:00');
+          expect(core.hours).toContain('17:00');
+          expect(core.hours).toContain('22:00');
+          expect(core.visitorSource).toMatch(/^https:\/\/travel\.quangninh\.gov\.vn\//);
+          expect(core.coordinatesSource).toBe('https://www.openstreetmap.org/node/5395107122');
+        }else expect(core.hours).toBeNull();
       }else expect(notes?.[0]?.text.length).toBeGreaterThan(20);
       expect(new Set(notes?.map(n=>n.subject)).size).toBe(notes?.length);
       for (const item of notes ?? []) {
