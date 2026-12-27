@@ -53,11 +53,11 @@ async function run(engine,theme) {
  await page.evaluate(()=>document.fonts.ready);
  const button=name=>page.getByRole('button',{name,exact:true});
  const frame=page.locator('.tm-story-frame');
- const ready=()=>page.waitForFunction(()=>document.querySelector('.tm-story-frame img')?.naturalWidth>0);
+ const ready=()=>page.waitForFunction(()=>document.querySelector('.tm-story-frame>img')?.naturalWidth>0);
  const ratio=async loc=>loc.evaluate(el=>{
    // Phone viewers fill the viewport, while the posted photograph stays
    // letterboxed. Inspect the visible image, not the surrounding controls.
-   const image=el.querySelector('img');
+   const image=el.querySelector(':scope > img');
    if(image && getComputedStyle(image).objectFit==='contain'){
      const scale=Math.min(image.clientWidth/image.naturalWidth,image.clientHeight/image.naturalHeight);
      if(scale<=0 || !Number.isFinite(scale))throw Error('Missing photograph');
@@ -90,7 +90,7 @@ async function run(engine,theme) {
      const row=await frame.evaluate(el=>{
        const r=el.getBoundingClientRect(),d=el.closest('dialog'),input=d.querySelector('input').getBoundingClientRect();
        return {width:innerWidth,ratio:r.width/r.height,portraitScreen:matchMedia('(max-width:640px) and (orientation:portrait)').matches,
-     edgeToEdge:Math.abs(r.width-innerWidth)<1&&Math.abs(r.left)<1,contained:getComputedStyle(el.querySelector('img')).objectFit==='contain',overflow:d.scrollWidth-d.clientWidth,cut:input.bottom>innerHeight||r.left<0||r.right>innerWidth+1};
+     edgeToEdge:Math.abs(r.width-innerWidth)<1&&Math.abs(r.left)<1,contained:getComputedStyle(el.querySelector(':scope > img')).objectFit==='contain',overflow:d.scrollWidth-d.clientWidth,cut:input.bottom>innerHeight||r.left<0||r.right>innerWidth+1};
      });
      report.matrix.push(row);
      if([320,768,1440].includes(width))await shot('view-'+width);
@@ -113,11 +113,11 @@ async function run(engine,theme) {
  }
  await button('Đăng tin').click();await page.locator('.tm-story-chip').filter({hasText:'Linh'}).click();await ready();
  await shot('published');
- report.pixels=await frame.locator('img').evaluate(img=>[img.naturalWidth,img.naturalHeight]);
+ report.pixels=await frame.locator(':scope > img').evaluate(img=>[img.naturalWidth,img.naturalHeight]);
  if(variant==='after'){
    assert(Math.abs(report.preview-9/16)<.005);
    assert.equal(report.pixels[0]*16,report.pixels[1]*9);
-   report.error=await frame.locator('img').evaluate(async img=>{
+   report.error=await frame.locator(':scope > img').evaluate(async img=>{
      const src=new Image();src.src='/assets/catalog/hoi-an.webp';await src.decode();
      const pixels=(image,offset,w)=>{
        const c=document.createElement('canvas');c.width=45;c.height=80;const ctx=c.getContext('2d');

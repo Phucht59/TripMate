@@ -1,4 +1,5 @@
 import './create-studio.css';
+import './story-player.css';
 import { StoryEditor } from './StoryEditor';
 import { blankScene,initialPhoto } from '@/lib/storyScene';
 import { storyDeadline } from '@/lib/storyTime';
@@ -139,7 +140,7 @@ export function StoryView({ item, manage, index, count, mine, move, draft, updat
     };
   }, [busy, move, item.deadline, pause]);
   return <>
-    <div ref={frame} className="tm-story-frame" onPointerDown={event => {
+    <div ref={frame} className="tm-story-frame" data-holding={held} onPointerDown={event => {
       if ((event.target as Element).closest('a,button,p') || !event.isPrimary || event.button!==0 || busy) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       start.current = {x:event.clientX,y:event.clientY,at:performance.now()};
@@ -164,7 +165,10 @@ export function StoryView({ item, manage, index, count, mine, move, draft, updat
       <div className="tm-story-meter" aria-hidden="true">{Array.from({length:count},(_,i)=>i!==index?<i key={i} data-past={i<index}/>:<i key={i}><span style={{'--play':stopped?'paused':'running'} as CSSProperties}
         /></i>)}</div>
       <div className="tm-story-byline">
-        <Link to={'/u/'+item.author.handle}><strong>{item.author.displayName}</strong><small>@{item.author.handle}</small></Link>
+        <Link to={'/u/'+item.author.handle}>
+          <Avatar handle={item.author.handle} name={item.author.displayName}/>
+          <strong>{item.author.displayName}</strong><small>@{item.author.handle}</small>
+        </Link>
         {count>1 && <small>{index+1}/{count}</small>}
         <button type="button" className="tm-icon-button" aria-label={paused?t("Tiếp tục"):t("Tạm dừng")} onClick={() => pause(!paused)}>
           {paused?<Play size={18}/>:<Pause size={18}/>}

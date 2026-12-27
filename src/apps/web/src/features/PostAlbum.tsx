@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, CircleAlert, GripHorizontal, Layers, Plus, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookmarkCheck, ChevronLeft, ChevronRight, CircleAlert, GripHorizontal, Layers, Plus, Trash2 } from 'lucide-react';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { PhotoPreview } from './PhotoPreview';
 import './post-album.css';
@@ -18,11 +18,33 @@ type Drag = {
   pointer:number;from:number;startX:number;pitch:number;to:number;offset:number;
 };
 
+// One temporary URL for both the sharp original and its ambient frame.
+// The entire image stays visible, including very tall camera photos.
+function AlbumPhoto({file,alt}:{file:File;alt:string}){
+  const picture=useRef<HTMLImageElement>(null);
+  useLayoutEffect(()=>{
+    const image=picture.current;
+    if(!image)return;
+    const url=URL.createObjectURL(file);
+    image.src=url;
+    image.parentElement?.style.setProperty('--tm-local-negative','url("'+url+'")');
+    return ()=>{
+      image.parentElement?.style.removeProperty('--tm-local-negative');
+      URL.revokeObjectURL(url);
+    };
+  },[file]);
+  return <img ref={picture} alt={alt} draggable={false}/>;
+}
+
 export function PostAlbum({files,descriptions,failed,selected,select,remove,move,add}:AlbumProps){
   const t=useTranslate();
   const en=useLanguage(s=>s.language==='en');
   const hint=useId();
   const swipe=useRef<{x:number;y:number}|null>(null);
+  const resetSwipe=(stage:HTMLDivElement)=>{
+    swipe.current=null;
+    stage.style.removeProperty('--tm-glide');
+  };
   const strip=useRef<HTMLDivElement>(null);
   const focusAfterMove=useRef<number|null>(null);
   const pointer=useRef<Drag|null>(null);
@@ -113,12 +135,20 @@ export function PostAlbum({files,descriptions,failed,selected,select,remove,move
     <div className={'tm-post-stage tm-album-view'+(multiple?'':' tm-roll')} data-single={!multiple}
       onTouchStart={event=>{
         const touch=event.touches[0];
-        swipe.current=event.touches.length===1?{x:touch.clientX,y:touch.clientY}:null;
+        swipe.current=multiple && event.touches.length===1 && !(event.target as Element).closest('button')?{x:touch.clientX,y:touch.clientY}:null;
       }}
-      onTouchCancel={()=>{swipe.current=null}}
+      onTouchMove={event=>{
+        const start=swipe.current;
+        if(!start || event.touches.length!==1)return;
+        const dx=event.touches[0].clientX-start.x;
+        if(Math.abs(dx)<Math.abs(event.touches[0].clientY-start.y))return;
+        const edge=dx>0?selected===0:selected===files.length-1;
+        event.currentTarget.style.setProperty('--tm-glide',Math.max(-56,Math.min(56,dx*(edge ? .11 : .44)))+'px');
+      }}
+      onTouchCancel={event=>resetSwipe(event.currentTarget)}
       onTouchEnd={event=>{
         const start=swipe.current;
-        swipe.current=null;
+        resetSwipe(event.currentTarget);
         if(!start || event.changedTouches.length!==1 || !multiple)return;
         const dx=event.changedTouches[0].clientX-start.x;
         if(Math.abs(dx)>48 && Math.abs(dx)>Math.abs(event.changedTouches[0].clientY-start.y)){
@@ -126,19 +156,25 @@ export function PostAlbum({files,descriptions,failed,selected,select,remove,move
         }
       }}>
       {failedPhoto?<span className="tm-album-failed"><CircleAlert size={24}/>{t('Ảnh {n} bị lỗi').replace('{n}',String(current+1))}</span>:
-        <PhotoPreview file={files[current]} alt={descriptions[current] || t('Ảnh')+' '+(current+1)}/>}
+        <AlbumPhoto key={names[current]} file={files[current]} alt={descriptions[current] || t('Ảnh')+' '+(current+1)}/>}
+      {multiple && <>
+        {selected>0 && <button type="button" className="tm-step-photo" aria-label={t('Ảnh trước')} onClick={()=>select(selected-1)}>
+          <ChevronLeft size={20} aria-hidden="true"/></button>}
+        {selected<count-1 && <button type="button" className="tm-step-photo tm-next-photo" aria-label={t('Ảnh tiếp theo')} onClick={()=>select(selected+1)}>
+          <ChevronRight size={20} aria-hidden="true"/></button>}
+      </>}
       <div className="tm-album-top">
-        {multiple && <span aria-live="polite" aria-atomic="true">{current+1} / {count}</span>}
+        {multiple && <span aria-live="polite" aria-atomic="true"><Layers size={15} aria-hidden="true"/>{current+1} / {count}</span>}
         <button type="button" className="tm-album-remove" aria-label={t('Bỏ ảnh')+' '+(current+1)}
-          title={t('Bỏ ảnh')} onClick={()=>remove(current)}><X size={19}/></button>
+          title={t('Bỏ ảnh')} onClick={()=>remove(current)}><Trash2 size={18}/></button>
       </div>
       <div className="tm-album-base">
         {multiple && !failedPhoto && <button type="button" aria-pressed={!current} aria-disabled={!current}
-          onClick={()=>reorder(current,0)}>{current===0?<Check size={16}/>:<Layers size={16}/>}{cover}</button>}
+          onClick={()=>reorder(current,0)}>{current===0?<BookmarkCheck size={17}/>:<Layers size={16}/>}{cover}</button>}
         {!multiple && <button type="button" onClick={add}><Plus size={17}/>{t('Thêm ảnh')}</button>}
       </div>
     </div>
-    {multiple && <div className="tm-album-tray">
+    {multiple && <div className="tm-album-tray" data-reordering={!!drag}>
       <div ref={strip} className="tm-roll tm-order-roll tm-post-thumbs" role="group" data-ordering={!!drag} data-keyboard={keyboard}
         aria-label={en?'Photo order':'Thứ tự ảnh'} aria-describedby={hint}>
         {files.map((file,i)=>{

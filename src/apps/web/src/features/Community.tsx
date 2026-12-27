@@ -6,7 +6,7 @@ import './create-studio.css';
 import './community-opening.css';
 import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
 import {authorSamples} from './feedOrder';
-import {ListFilter} from 'lucide-react';
+import {AlignLeft,Bookmark,ListFilter,Tags} from 'lucide-react';
 import {CommunityTrips} from './CommunityTrips';
 import {Distribution,discoveryEnabled} from './Distribution';
 import {alignSequence,SequenceFields,SequenceSummary} from './PostSequence';
@@ -553,8 +553,8 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
           picker.querySelector('summary')?.focus({ preventScroll: true });
           picker.open = true;
         }}>{audienceBadge}<ChevronDown size={16}/></button>);
-  const save = <button type="button" className="tm-button" disabled={busy || needsPhotos || !(draft.experience || draft.costDraft || draft.body || draft.files.length || draft.location || draft.tripId || draft.placeIds.length)} onClick={saveAndClose}>
-    {keep.pending?t("Đang lưu…"):t("Lưu nháp")}</button>;
+  const save = <button type="button" className="tm-button tm-draft-save" disabled={busy || needsPhotos || !(draft.experience || draft.costDraft || draft.body || draft.files.length || draft.location || draft.tripId || draft.placeIds.length)} onClick={saveAndClose}>
+    <Bookmark size={18} aria-hidden="true"/>{keep.pending?t("Đang lưu…"):t("Lưu nháp")}</button>;
   const filePicker = <input ref={bindPicker} type="file" accept="image/*" multiple onChange={event => {
                 const files = draft.files.concat(Array.from(event.target.files ?? []));
                 setFileError(files.length > 5 ? 'Mỗi bài có tối đa 5 ảnh. Bạn có thể thay ảnh bằng dấu ×.' : '');
@@ -570,15 +570,16 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
   const reconfirm=draft.kind!=='trip' && !!draft.reconfirmExtras && !!(draft.costDraft || experience || sequence);
   const cannotPost=guideChanged || (draft.kind!=='trip' && changeType!==undefined) || reconfirm || (!!sequence && !postSequence.safeParse(sequence).success) || (!!experience && (!postExperience.safeParse(experience).success || !draft.body.trim())) || (draft.kind!=='trip' && !!draft.costDraft && !estimate) || busy || conflict || needsPhotos || missingPlace || (!!purpose && !draft.body.trim()) || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
     (draft.kind === 'status' && !draft.body.trim()) || (draft.kind === 'photo' && !draft.files.length) || (draft.kind === 'trip' && (!draft.tripId || !guide));
-  return <Modal title={confirmClose ? t("Lưu bản nháp?") : preview ? t("Bản xem trước") : t("Tạo bài viết mới")} busy={busy} dismissInPlace={dirty || preview || confirmClose} close={requestClose} className="tm-dialog-composer" headerAction={pinnedAudience} sheet footer={!confirmClose && <>
-    {saveError}{!preview && save}
-    <button type="button" className="tm-text-button" disabled={preview ? busy : cannotPost || !user.data?.profile || (draft.kind==='trip' && !guide)}
+  return <Modal title={confirmClose ? t("Lưu bản nháp?") : preview ? t("Bản xem trước") : t("Tạo bài viết mới")} busy={busy} dismissInPlace={dirty || preview || confirmClose} close={requestClose} className="tm-dialog-composer" headerAction={<>{pinnedAudience}{!confirmClose && <button type="button" className="tm-text-button tm-preview-switch" disabled={preview ? busy : cannotPost || !user.data?.profile || (draft.kind==='trip' && !guide)}
       onClick={()=>{
         if (!preview && hasPhotos && draft.albumTripId === undefined) edit({albumTripId:albumId});
         setPreview(!preview);
-      }}>{t(preview?'Chỉnh sửa':'Xem trước')}</button>
+      }}>{t(preview?'Chỉnh sửa':'Xem trước')}</button>}</>} sheet footer={!confirmClose && <>
+    {saveError}{!preview && save}
+
     <button className="tm-button tm-primary" aria-busy={write.pending} type="submit" form={composeForm} disabled={cannotPost}>
       {write.pending ? t("Đang đăng…") : awaitingReceipt ? t("Thử lại") : t("Đăng bài")}
+      {!write.pending && <Send size={17} aria-hidden="true"/>}
     </button>
   </>}>
     {confirmClose ? <div className="tm-stack">
@@ -599,7 +600,7 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
           <Avatar handle={user.data.profile.handle} name={user.data.profile.displayName}/>
           <strong>{user.data.profile.displayName}</strong></>}
         </header>
-        <small className="tm-inline-meta">{groupId ? <Users size={15}/> : <AudienceIcon size={15}/>}{audienceLabel}</small>
+        <small className="tm-inline-meta tm-preview-audience">{groupId ? <Users size={15}/> : <AudienceIcon size={15}/>}{audienceLabel}</small>
         {sharedVisit && <strong>{t('Tôi đã ghé')} · {attached[0]?.name}</strong>}
         {purpose && <strong>{t(purpose==='review'?'Kể trải nghiệm':'Hỏi đáp')}</strong>}
         <ExperienceNote value={experience}/>
@@ -667,7 +668,9 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
           value={draft.body} onChange={event => edit({ body: event.target.value })} rows={draft.kind==='photo'?1:3}
           placeholder={experience?.kind==='tip'?t('Nên thử điều gì, vào lúc nào?'):experience?.kind==='caution'?
             t('Bạn gặp điều gì và cần lưu ý gì trước khi đi?'):purpose==='question' ? (questionStart?.city ? t('Bạn muốn hỏi gì về {city}?').replace('{city}',questionStart.city) : t("Bạn cần gợi ý gì cho chuyến đi?")) : purpose==='review' ?
-            t("Bạn đã trải nghiệm điều gì ở đây?") : prompt || (hasPhotos?t('Viết chú thích…'):t("Bạn muốn kể gì về chuyến đi này?"))} maxLength={4000} /></label>
+            t("Bạn đã trải nghiệm điều gì ở đây?") : prompt || (hasPhotos?t('Viết chú thích…'):t("Bạn muốn kể gì về chuyến đi này?"))} maxLength={4000} />
+          {draft.body.length>3600 && <small className="tm-remaining">{draft.body.length} / 4000</small>}
+        </label>
         <div className="tm-compose-tools" data-photograph={hasPhotos}>
           {hasPhotos ? draft.files.length < 5 && <span hidden>{filePicker}</span> :
           <button type="button" aria-pressed={draft.kind === 'photo'} onClick={() => {
@@ -686,7 +689,7 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
         {draft.kind!=='photo' && <span hidden>{filePicker}</span>}
         {draft.kind!=='trip' && (import.meta.env.VITE_TRIPMATE_POST_PURPOSE!=='off' || purpose) &&
           <div className="tm-post-purpose">
-            <label>{t("Loại bài viết")}
+            <label><Tags size={19} aria-hidden="true"/><span>{t("Loại bài viết")}</span>
               <select value={purpose ?? experience?.kind ?? ''} onChange={event=>{
                 const value=event.target.value;
                 if((experience?.month||experience?.recheckOn)&&(!value||value==='question'))askType(value);
@@ -698,6 +701,7 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
                 <option value="question">{t("Hỏi đáp")}</option>
                 <option value="review">{t("Kể trải nghiệm")}</option>
               </select>
+              <ChevronDown size={16} aria-hidden="true"/>
             </label>
             {changeType!==undefined && <div className="tm-stack" role="group" aria-label={t('Bỏ thời điểm trải nghiệm?')}>
               <small role="alert">{t('Bỏ thời điểm trải nghiệm?')}</small>
@@ -724,7 +728,7 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
           <button type="button" className="tm-text-button" onClick={()=>retryPhotos(value=>value+1)}>{t('Thử lại')}</button>
         </div>}
         {hasPhotos && <details className="tm-photo-descriptions" onToggle={event => setDescribePhotos(event.currentTarget.open)}>
-          <summary>{t('Mô tả ảnh')}{descriptions.some(s => s.trim()) && <small> · {descriptions.filter(s => s.trim()).length}/{descriptions.length}</small>}</summary>
+          <summary><AlignLeft size={20} aria-hidden="true"/>{t('Mô tả ảnh')}{descriptions.some(s => s.trim()) && <small> · {descriptions.filter(s => s.trim()).length}/{descriptions.length}</small>}<ChevronDown size={16} aria-hidden="true"/></summary>
           {describePhotos && <p className="tm-muted">{t('Giúp người dùng trình đọc màn hình hình dung từng ảnh.')}</p>}
           {describePhotos && draft.files.map((file, i) => <label key={i}>
             <PhotoPreview file={file} alt=""/>

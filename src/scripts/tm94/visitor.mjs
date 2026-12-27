@@ -100,5 +100,46 @@ export async function run({p,record,shot,wait}){
    checks.push({name,states,allowed});
   }
   await record({id:'TM-041',realCatalog:verified,missingVariant:true,simulatedDetailResponses:checks});
+  for(const width of [390,1440,320]){
+    await p.setViewportSize({width,height:width===320?664:width===390?844:900});
+    await p.goto('/places/hoi-an');
+    const hero=p.locator('.tm-photo-launch');
+    const angles=p.locator('.tm-angle-switch button[aria-pressed]');
+    await hero.waitFor();
+    await hero.locator('img').evaluate(el=>el.decode());
+    await wait(400);
+    await shot(p,'cover-'+width);
+    await hero.press('ArrowRight');
+    await p.waitForFunction(()=>document.querySelectorAll('.tm-angle-switch button[aria-pressed]')[1]?.getAttribute('aria-pressed')==='true');
+    await hero.press('ArrowLeft');
+    assert.equal(await angles.first().getAttribute('aria-pressed'),'true');
+    const tips=p.locator('.tm-experience-list article');
+    if(await p.locator('.tm-more-tips').count()){
+      assert.equal(await tips.count(),3);
+      await p.locator('.tm-more-tips').click();assert.ok(await tips.count()>3);
+      await p.locator('.tm-more-tips').click();assert.equal(await tips.count(),3);
+    }
+    await p.locator('button[data-chapter=postcard]').click();
+    const art=p.locator('#postcard canvas');
+    const save=p.locator('.tm-print-postcard:enabled');
+    await save.waitFor();
+    const artwork=()=>art.evaluate(c=>c.toDataURL());
+    const old=await artwork();
+    await p.locator('.tm-postcard-edit [aria-pressed]').last().click();
+    await save.waitFor();
+    const dusk=await artwork();
+    assert.ok(dusk!==old);
+    await p.locator('.tm-postcard-edit input').fill('Hẹn nhau bên sông Hoài nhé!');
+    assert.ok(dusk!==await artwork());
+    await wait(320);
+    await shot(p,'card-'+width);
+    const [file]=await Promise.all([p.waitForEvent('download'),save.click()]);
+    assert.equal(file.suggestedFilename(),'TripMate-hoi-an.png');
+    const {default:sharp}=await import('sharp');
+    const meta=await sharp(await file.path()).metadata();
+    assert.deepEqual([meta.width,meta.height,meta.format],[1500,1000,'png']);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await record({width,postcard:true,exported:true,angles:true});
+  }
  }catch(e){await shot(p,'failure');throw e}
 }

@@ -56,6 +56,24 @@ export async function run({p,shot,wait,record}){
    assert.deepEqual(dock,{separate:true,clear:true,visible:true,targets:true,overflow:0});
    await shot(p,'map-'+width);await map.click();
   }
+  const viewMenu=p.locator('.tm-plan-toolbar .tm-action-menu>summary');
+  const compact=p.locator('.tm-layout-toggle');
+  const scenic=p.locator('.tm-waypoint-photo');
+  await scenic.first().waitFor();
+  await viewMenu.click();
+  await compact.click();
+  assert.equal(await scenic.count(),0);
+  assert.match(await rows.nth(1).innerText(),/Hồ Xuân Hương/);
+  await shot(p,'compact');
+  await viewMenu.click();
+  await compact.click();
+  await scenic.first().waitFor();
+  await p.locator('.tm-waypoint-locate').first().click();
+  await p.locator('.tm-atlas-toggle[aria-expanded=true]').waitFor();
+  await wait(500);
+  await shot(p,'focused-stop');
+  await p.locator('.tm-atlas-toggle').click();
+  await record({compact:true,showPhotos:true,mapFromStop:true});
   const input=p.locator('.tm-activity-note .tm-writing-title input');
   const save=p.locator('.tm-plan-save button[type=submit]');
   await p.locator('.tm-first-pin').click();await input.waitFor();assert.equal(await input.inputValue(),'Ăn sáng');

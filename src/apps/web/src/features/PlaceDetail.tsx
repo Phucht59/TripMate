@@ -16,6 +16,7 @@ import { StoryReader,StoryLink,useStory } from './PlaceStory';
 import './place-reader.css';
 import './travel-search.css';
 import './place-overview.css';
+import {Postcard} from './PlacePostcard';
 import { MapCredits } from './ComparePlaces';
 import { ReportPost } from './FeedSafety';
 import { OfferPlace } from './PlaceOffers';
@@ -308,9 +309,17 @@ function PlaceDetail({ placeId }: {placeId: string}) {
     ...(place.data.gallery??[]),
   ]:[];
   const onSite=photos.filter(p=>p.scope==='here');
+  const [allTips,showTips]=useState(false);
   const albumAction=photos.length>1?t('Xem')+' '+photos.length+' '+t('ảnh'):t('Xem ảnh');
   const angles = useRef<HTMLElement>(null);
   const current=onSite.find(p=>p.id===coverId)??onSite[0];
+  const coverTouch=useRef<{x:number;y:number} | null>(null);
+  function changeAngle(step:number) {
+    if(!current || onSite.length<2)return;
+    const next=onSite[(onSite.indexOf(current)+step+onSite.length)%onSite.length];
+    choose(next.id);
+    setCoverId(next.id);
+  }
   const leadSource=!place.data?.lead && !requestedNote && !place.data?.notes?.[0]?.revision?place.data?.notes?.[0]:undefined;
   const lead=place.data?.lead ?? leadSource?.text;
   const notes=(place.data?.notes??[]).filter(item=>item.revision || item.text!==lead)
@@ -405,18 +414,38 @@ function PlaceDetail({ placeId }: {placeId: string}) {
         </div>}
         <div id="intro" tabIndex={-1}>
           {storyId ? <StoryReader source={story} album={photos.length?()=>openAlbum():undefined} key={storyId} postId={storyId} photoId={params.get('photo')??undefined} place={place.data}/> :
-          <div className="tm-place-intro tm-destination-intro">
+          <div className="tm-place-intro tm-destination-intro" data-layout={current?'panorama':drawing && place.data.photo!==failedPhoto?'drawing':'plain'}>
             {drawing && place.data.photo!==failedPhoto && <figure className="tm-pin-banner"><img src={place.data.photo} alt="" onError={event=>setFailedPhoto(event.currentTarget.getAttribute('src')??'')}/>
               <figcaption>{t('Minh họa')} · {t(place.data.category)}</figcaption></figure>}
             {current && <figure className="tm-place-hero">
               <div className="tm-photo-scene">
-              <button className="tm-photo-launch" aria-label={albumAction+' · '+place.data.name} type="button" onClick={()=>{choose(current.id);openAlbum()}}>
+              <button className="tm-photo-launch"
+                onKeyDown={event=>{
+                  if(onSite.length<2 || event.metaKey || event.altKey || event.ctrlKey)return;
+                  if(event.key==='ArrowRight' || event.key==='ArrowLeft'){
+                    event.preventDefault();
+                    changeAngle(event.key==='ArrowRight'?1:-1);
+                  }
+                }}
+                onTouchStart={event=>{
+                  const point=event.touches[0];
+                  coverTouch.current=event.touches.length===1 && (window.visualViewport?.scale??1)===1?{x:point.clientX,y:point.clientY}:null;
+                }}
+                onTouchCancel={()=>{coverTouch.current=null}}
+                onTouchEnd={event=>{
+                  const start=coverTouch.current;
+                  coverTouch.current=null;
+                  if(!start || event.touches.length)return;
+                  const end=event.changedTouches[0],dx=end.clientX-start.x;
+                  if(Math.abs(dx)>46 && Math.abs(dx)>1.6*Math.abs(end.clientY-start.y))changeAngle(dx<0?1:-1);
+                }}
+                aria-label={albumAction+' · '+place.data.name} type="button" onClick={()=>{choose(current.id);openAlbum()}}>
                 <img src={current.src} alt={current.caption} fetchPriority="high" onLoad={event=>enterCover(event.currentTarget,onSite.indexOf(current))} onError={()=>current.id==='main'?setFailedPhoto(current.src):setCoverId('main')}/>
                 {photos.length===1 && <span><Expand size={16} aria-hidden="true"/>{albumAction}</span>}
               </button>
               </div>
               {photos.length>1 && <figcaption ref={angles} className="tm-angle-switch">
-                {onSite.slice(0,3).map(image=><button key={image.id} type="button" onClick={()=>{choose(image.id);setCoverId(image.id)}}
+                {onSite.map(image=><button key={image.id} type="button" onClick={()=>{choose(image.id);setCoverId(image.id)}}
                   aria-pressed={current.id===image.id} aria-label={image.caption}>
                   <span className="tm-selection" aria-hidden="true"/><img src={image.thumb} alt=""/>
                 </button>)}
@@ -427,14 +456,18 @@ function PlaceDetail({ placeId }: {placeId: string}) {
               </figcaption>}
             </figure>}
             <div className="tm-story-head">
-              <div className="tm-destination-title">
+              <div className="tm-destination-title" data-long={place.data.name.length>23}>
                 <p className="tm-story-area"><MapPin size={15} aria-hidden="true"/>
                   {[place.data.destination,t(place.data.region),(!drawing || failedPhoto) && t(place.data.category)].filter(Boolean).join(' · ')}
                 </p>
                 <h1>{place.data.name}</h1>
               </div>
-              {lead && <p className="tm-place-summary">{lead}</p>}
-              <PlaceEssentials preview place={place.data}/>
+              <div className="tm-visit-brief">
+                {lead && <p className="tm-place-summary">{lead}</p>}
+                <PlaceEssentials preview place={place.data}/>
+                {leadSource && <a className="tm-note-source" target="_blank" rel="noopener noreferrer" href={leadSource.source}>
+                  {new URL(leadSource.source).hostname} · {leadSource.checkedAt.split('-').reverse().join('/')} ↗</a>}
+              </div>
               <div className="tm-place-tasks" data-tools={user?"member":"guest"}>
                 {user ? <><button className="tm-button tm-primary" type="button" aria-label={t('Thêm vào chuyến đi')} onClick={()=>setAdding(true)}>
                   <Plus size={20} aria-hidden="true"/>{t('Thêm vào chuyến đi')}</button>
@@ -445,8 +478,6 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                   aria-label={t(detailMap?'Ẩn bản đồ':'Xem bản đồ')} title={t('Xem bản đồ')}
                   onClick={()=>{revealMap.current=!detailMap;showDetailMap(!detailMap)}}><MapIcon size={19}/></button>}
               </div>
-              {leadSource && <a className="tm-note-source" target="_blank" rel="noopener noreferrer" href={leadSource.source}>
-                {new URL(leadSource.source).hostname} · {leadSource.checkedAt.split('-').reverse().join('/')} ↗</a>}
             </div>
           </div>}
         </div>
@@ -475,8 +506,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           </section>}
           {(!!notes.length || related) && <section id="experiences" tabIndex={-1}>
             <h2>{t(experienceTitle)}</h2>
-            <div className="tm-experience-list">
-              {notes.map(entry=><article key={entry.id} tabIndex={-1} id={'note-'+entry.id} data-match={requestedNote===entry.id}>
+            <div className="tm-experience-list" data-series={notes.length>1}>
+              {notes.slice(0,allTips?undefined:3).map((entry,i)=><article key={entry.id} tabIndex={-1} id={'note-'+entry.id} data-match={requestedNote===entry.id}>
                 {photos.filter(pic=>pic.noteId===entry.id).map(pic=>{
                   const [width,height,thumb]=(catalogImages as Record<string,number[]>)[pic.src]??[];
                   return <button key={pic.id} type="button" data-portrait={height>width*1.25}
@@ -491,7 +522,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 {requestedNote===entry.id ? <small className="tm-note-area"><MapPin size={14} aria-hidden="true"/>
                   {entry.scope==='area' ? t('Trong khu vực')+' · '+place.data!.destination : place.data!.name}
                 </small> : (entry.scope==='area' || photos.some(pic=>pic.noteId===entry.id && pic.scope==='area')) && <small>{t('Trong khu vực')}</small>}
-                <h3>{entry.subject}</h3>
+                <h3>{notes.length>1 && <span className="tm-tip-order" aria-hidden="true">{String(i+1).padStart(2,'0')}</span>}{entry.subject}</h3>
                 <p>{entry.text}</p>
                 {entry.idea && user && <NoteActions note={entry} place={placeId} destination={place.data!.destination}/>}
                 <details className="tm-note-reference">
@@ -507,6 +538,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 </div>
               </article>)}
             </div>
+            {notes.length>3 && <button type="button" className="tm-more-tips" aria-expanded={allTips}
+              onClick={()=>showTips(!allTips)}>{allTips?(en?'Show fewer':'Thu gọn'):(en?'Show '+(notes.length-3)+' more tips':'Xem thêm '+(notes.length-3)+' gợi ý')}<ChevronDown size={16}/></button>}
             {!!place.data.sameArea?.length && !state?.nearbyId && <nav className="tm-actions tm-local-places" aria-label={t('Cùng điểm đến')}>
               {!!notes.length && <span>{t('Trong khu vực')}</span>}
               {place.data.sameArea.map(other=><Link key={other.id} to={'/places/'+other.id}
@@ -647,7 +680,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           </div>}
         </section>}
           <section id="practical" tabIndex={-1} aria-label={t('Trước khi đi')} className="tm-place-information">
-            <h2 className="sr-only">{t('Trước khi đi')}</h2>
+            <h2>{t('Trước khi đi')}</h2>
+            {!place.data.hours && !place.data.admission && <p className="tm-before-tip">{en?'Opening hours and admission haven’t been confirmed. Check with the venue before you go.':'Giờ mở cửa và giá vé chưa được xác nhận. Hãy hỏi nơi đón khách trước khi đi.'}</p>}
             <details className="tm-visit-details">
               <summary>
                 {(drawing && place.data.photo!==failedPhoto) || photo ? <img width={54} height={54} loading="lazy" alt="" src={drawing?place.data.photo:photos[0]?.thumb}/> :
@@ -675,6 +709,9 @@ function PlaceDetail({ placeId }: {placeId: string}) {
               {place.data.placeOffers && <OfferPlace place={place.data}/>}
             </div>}
           </section>
+          {!storyId && <section id="postcard" tabIndex={-1}>
+            <Postcard name={place.data.name} destination={place.data.destination} placeId={placeId} category={place.data.category}/>
+          </section>}
         </PlaceChapters>
         <DataSuggestions place={place.data}/>
         {discoveryEnabled && !storyId && !suspended && <PlaceDiscovery key={placeId} place={place.data} signedIn={!!user} panel={panel} select={setPanel}/>}

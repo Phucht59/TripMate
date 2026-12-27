@@ -1,42 +1,257 @@
-.tm-dialog-composer .tm-composer-form > fieldset:not([hidden]) {display:flex;flex-direction:column;gap:12px;min-width:0}
-.tm-dialog-composer .tm-composer-form .tm-primary-caption {display:block;min-width:0}
-.tm-dialog-composer .tm-composer-form .tm-primary-caption textarea[aria-labelledby] {display:block;min-height:70px;max-height:26dvh;width:100%;resize:vertical;font-size:1.03rem;field-sizing:content}
-.tm-dialog-composer .tm-composer-form[data-photo=true] .tm-primary-caption textarea[aria-labelledby]{min-height:46px}
-.tm-dialog-composer .tm-composer-form .tm-compose-tools{display:flex;align-items:center;gap:2px;flex-wrap:nowrap;justify-content:space-around}
-.tm-dialog-composer .tm-composer-form .tm-compose-tools :is(label.tm-add-image,button){min-inline-size:0;flex:1;justify-content:center;min-height:46px;padding:4px 0}
-.tm-dialog-composer .tm-composer-form .tm-compose-tools :is(button,.tm-add-image) svg{color:var(--tm-ink-primary);stroke-width:1.7}
-.tm-dialog-composer .tm-composer-form .tm-compose-tools button:is([aria-expanded=true],[aria-pressed=true]) svg{color:var(--tm-accent-ink)}
-.tm-dialog-composer .tm-post-stage{position:relative;display:grid;place-items:center;height:clamp(170px,32dvh,365px);background:#101416;isolation:isolate;border-radius:16px;overflow:hidden;touch-action:pan-y pinch-zoom}
-.tm-post-stage>img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+/* The composer has a single action bar. Preview and edit occupy the same
+   position. The audience takes over the title when the author scrolls away. */
+dialog.tm-dialog.tm-dialog-composer {
+  --studio-paper:var(--tm-surface-elevated);
+  --studio-line:color-mix(in srgb,var(--tm-ink-primary) 10%,transparent);
+  --studio-pad:clamp(16px,4vw,24px);
+  --studio-muted:var(--tm-ink-secondary);
+  --studio-tint:color-mix(in srgb,var(--tm-ink-primary) 5%,transparent);
+  --studio-cta:var(--tm-accent-ink);
+  color:var(--tm-ink-primary);
+  border:0;
+  box-shadow:0 24px 104px #070b193d;
+  max-inline-size:calc(100vw - 34px);
+  width:min(43rem,calc(100vw - 34px));
+  border-radius:24px;
+}
+dialog.tm-dialog-composer::backdrop{background:#0b121c87;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+dialog.tm-dialog.tm-dialog-composer>.tm-dialog-panel{
+  display:flex;flex-direction:column;border:0;border-radius:inherit;overflow:hidden;
+  background:var(--studio-paper);box-shadow:none;
+  max-height:min(94dvh,var(--tm-visible-viewport,100dvh));
+}
+dialog.tm-dialog.tm-dialog-composer .tm-dialog-header{
+  display:grid;grid-template-columns:minmax(50px,1fr) auto minmax(50px,1fr);align-items:center;
+  min-height:60px;padding:5px 16px;gap:4px;background:var(--studio-paper);box-shadow:none;
+  border-bottom:1px solid var(--studio-line);
+}
+dialog.tm-dialog.tm-dialog-composer .tm-dialog-header::before{display:none}
+dialog.tm-dialog-composer .tm-dialog-header h2,dialog.tm-dialog-composer .tm-dialog-header .tm-audience-return{
+  grid-area:1/2;text-align:center;justify-self:center;margin:0;letter-spacing:-.025em;
+  font-size:1.02rem;font-weight:660;max-width:50vw;min-width:0;
+}
+dialog.tm-dialog-composer .tm-dialog-header .tm-audience-return{max-width:min(44vw,22rem);font-size:.93rem}
+dialog.tm-dialog-composer .tm-dialog-header .tm-icon-button{
+  grid-area:1/1;justify-self:start;background:none;border:none;width:44px;color:inherit;box-shadow:none;
+}
+dialog.tm-dialog-composer .tm-dialog-header .tm-icon-button svg{width:23px;height:23px;stroke-width:1.7}
+dialog.tm-dialog-composer .tm-dialog-header .tm-preview-switch{
+  grid-area:1/3;justify-self:end;padding:0 3px;min-height:44px;
+  color:var(--studio-cta);font-weight:640;font-size:.9rem;letter-spacing:-.016em;
+}
+dialog.tm-dialog-composer .tm-dialog-header .tm-preview-switch:disabled{color:var(--studio-muted)}
+dialog.tm-dialog.tm-dialog-composer .tm-dialog-body{
+  min-height:0;overflow:auto;overscroll-behavior:contain;padding:0;scroll-padding:15px;
+  scrollbar-width:thin;background:var(--studio-paper);
+}
+.tm-dialog-composer .tm-dialog-body > :not(.tm-composer-form){padding:20px var(--studio-pad)}
+dialog.tm-dialog-composer .tm-dialog-footer{
+  gap:12px;padding:12px var(--studio-pad) max(12px,env(safe-area-inset-bottom,0px));
+  display:flex;flex-wrap:wrap;background:var(--studio-paper);border-top:1px solid var(--studio-line);box-shadow:none;
+}
+dialog.tm-dialog-composer .tm-dialog-footer [role=alert]{flex-basis:100%}
+dialog.tm-dialog-composer .tm-dialog-footer button.tm-button{
+  display:inline-flex;align-items:center;justify-content:center;min-height:46px;gap:9px;
+  padding:8px 16px;line-height:1.3;letter-spacing:-.012em;font-size:.95rem;
+  border:0;box-shadow:none;font-weight:620;border-radius:14px;
+}
+dialog.tm-dialog-composer .tm-dialog-footer button.tm-draft-save{padding-inline:0;color:var(--tm-ink-primary);font-weight:540}
+dialog.tm-dialog-composer .tm-dialog-footer button.tm-primary{
+  min-width:9rem;margin-inline-start:auto;background:var(--studio-cta);color:var(--studio-paper);
+}
+dialog.tm-dialog-composer .tm-dialog-footer button.tm-primary:disabled{
+  background:var(--studio-tint);color:var(--studio-muted);opacity:1;
+}
+dialog.tm-dialog-composer .tm-dialog-footer button.tm-primary svg{width:16px;height:16px;stroke-width:2}
+dialog.tm-dialog-composer .tm-composer-form > fieldset:not([hidden]){
+  display:flex;flex-direction:column;gap:0;min-width:0;margin:0;padding:0;border:none;
+}
+.tm-dialog-composer .tm-composer-form>fieldset[hidden]{display:none}
+.tm-dialog-composer .tm-post-visual:empty{display:none}
+.tm-dialog-composer .tm-post-visual{
+  min-width:0;isolation:isolate;background:#121316;color:white;display:flex;flex-direction:column;
+}
+dialog.tm-dialog-composer .tm-composer-author{
+  padding:12px var(--studio-pad);display:flex;align-items:center;gap:10px;
+  font-weight:560;min-width:0;
+}
+dialog.tm-dialog-composer .tm-composer-author>.tm-avatar{width:38px;height:38px;flex-shrink:0;font-size:.8rem}
+dialog.tm-dialog-composer .tm-composer-author>div{
+  display:flex;flex:1;flex-wrap:wrap;justify-content:space-between;gap:0 6px;align-items:center;min-width:0;
+}
+dialog.tm-dialog-composer .tm-composer-author>div>strong{
+  display:block;overflow-wrap:anywhere;letter-spacing:-.024em;font-size:1rem;font-weight:650;
+}
+dialog.tm-dialog-composer .tm-composer-author .tm-audience-picker{margin-inline-start:auto;max-width:100%}
+dialog.tm-dialog-composer .tm-composer-author .tm-action-menu summary{
+  max-width:100%;min-height:44px;padding:2px 0 2px 5px;gap:6px;
+  color:var(--tm-ink-primary);font-weight:510;font-size:.84rem;letter-spacing:-.01em;
+  background:none;border:0;box-shadow:none;
+}
+.tm-dialog-composer .tm-composer-author .tm-action-menu summary svg{flex:none}
+.tm-dialog-composer .tm-composer-author .tm-selected-group{width:100%;text-align:right}
+.tm-dialog-composer .tm-reconfirm-post{margin:10px var(--studio-pad)}
+dialog.tm-dialog-composer .tm-post-fields{
+  display:flex;flex-direction:column;gap:0;padding:0 var(--studio-pad) 18px;min-width:0;
+}
+dialog.tm-dialog-composer .tm-post-fields > :not(.tm-primary-caption,.tm-compose-tools,.tm-post-purpose,.tm-photo-descriptions,.tm-trip-hint,.tm-estimate-fields,.tm-actions:empty){
+  margin-block-start:10px;min-width:0;
+}
+dialog.tm-dialog-composer .tm-primary-caption{display:block;min-width:0}
+dialog.tm-dialog-composer .tm-composer-form .tm-primary-caption textarea[aria-labelledby]{
+  display:block;min-height:clamp(112px,19dvh,240px);max-height:34dvh;width:100%;
+  resize:none;font-size:1.12rem;field-sizing:content;line-height:1.52;letter-spacing:-.014em;
+  background:transparent;padding:8px 0 14px;color:var(--tm-ink-primary);
+  border:0;border-radius:0;box-shadow:none;overflow-y:auto;
+}
+dialog.tm-dialog-composer .tm-composer-form .tm-primary-caption textarea::placeholder{color:var(--studio-muted);opacity:1}
+dialog.tm-dialog-composer .tm-composer-form[data-photo=true] .tm-primary-caption textarea[aria-labelledby]{
+  min-height:66px;padding:15px 0 12px;font-size:1.02rem;
+}
+.tm-primary-caption .tm-remaining{display:block;text-align:end;font-variant-numeric:tabular-nums}
+dialog.tm-dialog-composer .tm-composer-form .tm-compose-tools{
+  display:flex;align-items:center;gap:2px;flex-wrap:nowrap;justify-content:space-between;
+  border-block:1px solid var(--studio-line);padding:5px 0;
+}
+dialog.tm-dialog-composer .tm-composer-form .tm-compose-tools button{
+  flex:1;display:flex;justify-content:center;align-items:center;gap:8px;
+  color:var(--tm-ink-primary);font-size:.91rem;letter-spacing:-.01em;font-weight:500;
+  padding:6px 0;min-width:0;min-height:46px;flex-direction:row;border-radius:11px;
+}
+dialog.tm-dialog-composer .tm-compose-tools button:is([aria-expanded=true],[aria-pressed=true]){
+  background:var(--studio-tint);color:var(--studio-cta);
+}
+dialog.tm-dialog-composer .tm-compose-tools button svg{color:inherit;stroke-width:1.8;flex:none}
+dialog.tm-dialog-composer .tm-compose-tools[data-photograph=true] button:first-of-type{margin-inline-end:3px}
+dialog.tm-dialog-composer .tm-compose-tools[data-photograph=true] button+button{margin-inline-start:3px}
+dialog.tm-dialog-composer .tm-post-purpose>label,
+dialog.tm-dialog-composer .tm-photo-descriptions>summary,
+dialog.tm-dialog-composer .tm-estimate-fields > .tm-check-row{
+  display:flex;align-items:center;min-height:55px;gap:10px;background:transparent;
+  border:0;border-bottom:1px solid var(--studio-line);border-radius:0;
+  font-size:.94rem;letter-spacing:-.012em;line-height:1.3;font-weight:520;color:var(--tm-ink-primary);
+  padding:5px 0;cursor:pointer;
+}
+dialog.tm-dialog-composer .tm-post-purpose>label>svg,
+dialog.tm-dialog-composer .tm-photo-descriptions>summary>svg{flex:none;stroke-width:1.7}
+dialog.tm-dialog-composer .tm-photo-descriptions>summary::marker{content:""}
+dialog.tm-dialog-composer .tm-photo-descriptions>summary::-webkit-details-marker{display:none}
+dialog.tm-dialog-composer .tm-photo-descriptions>summary svg:last-child{margin-inline-start:auto}
+dialog.tm-dialog-composer .tm-photo-descriptions[open]>summary svg:last-child{transform:rotate(180deg)}
+dialog.tm-dialog-composer .tm-composer-form .tm-post-purpose>label select{
+  min-width:0;max-width:50%;width:fit-content;min-height:44px;margin-inline-start:auto;
+  text-align:right;text-align-last:right;appearance:none;background:transparent;
+  padding:0;border:0;border-radius:0;font-size:.92rem;font-weight:500;box-shadow:none;
+  color:var(--studio-muted);cursor:pointer;
+}
+dialog.tm-dialog-composer .tm-post-purpose>label select option{background:var(--studio-paper);color:var(--tm-ink-primary)}
+dialog.tm-dialog-composer .tm-post-purpose>label>svg:last-child{margin-left:-6px;color:var(--studio-muted)}
+dialog.tm-dialog-composer .tm-estimate-fields{gap:7px}
+dialog.tm-dialog-composer .tm-estimate-fields > .tm-check-row{margin:0}
+dialog.tm-dialog-composer .tm-estimate-fields .tm-check-row>input{
+  order:1;margin-inline-start:auto;appearance:none;cursor:pointer;border:none;padding:0;
+  border-radius:30px;width:46px;height:28px;flex:none;background:var(--tm-border-subtle);
+  position:relative;
+}
+dialog.tm-dialog-composer .tm-estimate-fields .tm-check-row>input::after{
+  content:"";width:22px;height:22px;position:absolute;left:3px;top:3px;
+  background:white;box-shadow:0 2px 4px #0003;border-radius:50%;
+}
+dialog.tm-dialog-composer .tm-estimate-fields .tm-check-row>input:checked{background:var(--studio-cta)}
+dialog.tm-dialog-composer .tm-estimate-fields .tm-check-row>input:checked::after{transform:translateX(18px)}
+dialog.tm-dialog-composer .tm-post-fields>.tm-trip-hint{
+  display:flex;align-items:center;min-height:52px;gap:4px;padding:3px 0;border-bottom:1px solid var(--studio-line);
+}
+dialog.tm-dialog-composer .tm-post-fields>.tm-trip-hint small{display:flex;align-items:center;font-size:.88rem;gap:9px;line-height:1.45;overflow-wrap:anywhere;color:var(--tm-ink-primary)}
+dialog.tm-dialog-composer .tm-post-fields>.tm-trip-hint small svg{flex:none;width:20px}
+dialog.tm-dialog-composer .tm-composer-form .tm-location-hint{display:flex;gap:0 14px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:0}
+dialog.tm-dialog-composer .tm-composer-form .tm-location-hint .tm-inline-action{font-size:.82rem;color:var(--studio-muted);font-weight:540;min-height:44px;line-height:1.35}
+dialog.tm-dialog-composer .tm-dialog-body .tm-draft-preview{padding:18px var(--studio-pad);gap:12px}
+dialog.tm-dialog-composer .tm-dialog-body .tm-draft-preview .tm-preview-audience{font-size:.84rem;color:var(--studio-muted)}
+dialog.tm-dialog-composer .tm-draft-preview .tm-roll figure{border-radius:11px}
 .tm-dialog-composer .tm-roll.tm-order-roll[data-empty=true] label.tm-add-image{min-height:clamp(9rem,25dvh,15rem);background:var(--tm-mist);color:var(--tm-ink-primary);font-size:1rem}
 .tm-dialog-composer .tm-add-image small{font-weight:400;color:var(--tm-ink-secondary)}
+@media(max-width:767px){
+  dialog.tm-dialog.tm-dialog-sheet.tm-dialog-composer:has(.tm-composer-form){
+    width:100%;max-width:none;max-height:var(--tm-visible-viewport,100dvh);height:var(--tm-visible-viewport,100dvh);
+    border-radius:0;margin:auto 0 0;
+  }
+  dialog.tm-dialog.tm-dialog-sheet.tm-dialog-composer:has(.tm-composer-form)>.tm-dialog-panel{
+    height:100%;max-height:none;max-block-size:none;border-radius:0;
+  }
+  dialog.tm-dialog.tm-dialog-composer .tm-dialog-header{
+    min-height:54px;padding:calc(5px + env(safe-area-inset-top,0px)) 12px 5px 8px;
+  }
+  dialog.tm-dialog.tm-dialog-composer .tm-dialog-header h2{font-size:1.01rem}
+  dialog.tm-dialog-composer .tm-dialog-header .tm-preview-switch{font-size:.86rem}
+  dialog.tm-dialog.tm-dialog-composer .tm-dialog-body{flex:1}
+  dialog.tm-dialog-composer .tm-dialog-footer{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+  dialog.tm-dialog-composer .tm-dialog-footer button.tm-primary{min-width:51%}
+  dialog.tm-dialog-composer .tm-dialog-footer button.tm-primary:only-child{width:100%}
+  dialog.tm-dialog-composer .tm-composer-author{padding-block:7px;gap:9px}
+  dialog.tm-dialog-composer .tm-composer-author>div>strong{font-size:.94rem}
+  dialog.tm-dialog-composer .tm-composer-author .tm-action-menu summary{font-size:.8rem;gap:5px}
+  dialog.tm-dialog-composer .tm-composer-author>.tm-avatar{width:34px;height:34px}
+  dialog.tm-dialog-composer .tm-composer-form .tm-compose-tools[data-photograph=false] button{
+    flex-direction:column;font-size:.81rem;gap:5px;line-height:1.18;text-align:center;
+  }
+  dialog.tm-dialog-composer .tm-composer-form .tm-compose-tools[data-photograph=true] button{
+    flex-direction:row;font-size:.92rem;gap:8px;
+  }
+  dialog.tm-dialog-composer .tm-post-purpose>label,dialog.tm-dialog-composer .tm-photo-descriptions>summary{min-height:50px}
+}
+@media(max-width:370px){
+  dialog.tm-dialog.tm-dialog-composer{--studio-pad:13px}
+  dialog.tm-dialog.tm-dialog-composer .tm-dialog-header h2{font-size:.93rem;max-width:45vw}
+  dialog.tm-dialog-composer .tm-dialog-header .tm-preview-switch{font-size:.79rem;padding-inline:0}
+  dialog.tm-dialog-composer .tm-composer-author>div{gap:2px}
+  dialog.tm-dialog-composer .tm-composer-author .tm-action-menu summary{gap:3px;font-size:.77rem}
+  dialog.tm-dialog-composer .tm-post-purpose>label{gap:6px}
+}
+@media(min-width:960px){
+  dialog.tm-dialog.tm-dialog-composer:has(fieldset:not([hidden]) .tm-post-stage){width:min(94vw,70rem)}
+  dialog.tm-dialog.tm-dialog-composer:has(fieldset:not([hidden]) .tm-post-stage) .tm-dialog-body{
+    /* The image and the inspector scroll as one. Sticky only when the
+       preview actually fits, so the last row stays reachable when zoomed. */
+    padding:0;
+  }
+  dialog.tm-dialog-composer .tm-composer-form > fieldset:not([hidden]):has(.tm-post-stage){
+    display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);
+    grid-template-rows:auto auto 1fr;align-items:start;background:var(--studio-paper);
+    position:relative;isolation:isolate;
+  }
+  dialog.tm-dialog-composer .tm-composer-form > fieldset:not([hidden]):has(.tm-post-stage)::before{
+    content:"";position:absolute;inset:0 calc(100% / 2.4) 0 0;z-index:-1;background:#121316;
+  }
+  dialog.tm-dialog-composer fieldset:has(.tm-post-stage)>:not(.tm-post-visual){grid-column:2;min-width:0}
+  dialog.tm-dialog-composer .tm-post-visual:has(.tm-post-stage){grid-row:1/4;grid-column:1;align-self:start}
+  dialog.tm-dialog-composer .tm-composer-form[data-photo=true] .tm-primary-caption textarea[aria-labelledby]{min-height:110px;padding-top:0}
+  dialog.tm-dialog-composer .tm-composer-author{padding-block:18px}
+  dialog.tm-dialog-composer .tm-compose-tools[data-photograph=false] button{gap:6px}
+}
+@media(min-width:960px) and (min-height:660px){
+  dialog.tm-dialog-composer .tm-post-visual:has(.tm-post-stage){position:sticky;top:0}
+}
+@media(max-height:480px){
+  dialog.tm-dialog.tm-dialog-composer .tm-dialog-header,dialog.tm-dialog-composer .tm-dialog-footer{
+    min-height:44px;padding-block:2px;
+  }
+  dialog.tm-dialog-composer .tm-dialog-footer button.tm-button{min-height:44px}
+  dialog.tm-dialog-composer .tm-composer-author{padding-block:3px}
+}
+@media(hover:hover){
+  dialog.tm-dialog-composer .tm-composer-form .tm-compose-tools button:enabled:hover,
+  dialog.tm-dialog-composer .tm-dialog-header .tm-icon-button:hover{background:var(--studio-tint)}
+}
+@media(prefers-reduced-motion:no-preference){
+  dialog.tm-dialog-composer .tm-estimate-fields .tm-check-row>input::after,
+  dialog.tm-dialog-composer .tm-photo-descriptions>summary svg:last-child{transition:transform .23s cubic-bezier(.2,.78,.24,1)}
+  dialog.tm-dialog-composer .tm-dialog-footer .tm-primary,dialog.tm-dialog-composer .tm-estimate-fields .tm-check-row>input{transition:background .18s ease,transform .19s ease}
+}
+@media(forced-colors:active){
+  dialog.tm-dialog-composer .tm-estimate-fields .tm-check-row>input{appearance:auto}
+  dialog.tm-dialog-composer .tm-estimate-fields .tm-check-row>input::after{content:none}
+}
 .tm-group-boards .tm-group-index{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:10px 0}
 .tm-group-boards .tm-group-index input{width:100%;min-height:46px;border:0;background:var(--tm-mist);color:inherit;font:inherit;border-radius:16px;padding:0 14px}
 .tm-group-boards a small{overflow-wrap:anywhere}
-@media(max-width:480px){
- .tm-dialog-composer .tm-composer-form .tm-compose-tools :is(button,.tm-add-image){display:flex;flex-direction:column;gap:4px;font-size:.8rem}
- .tm-dialog-composer .tm-composer-form .tm-compose-tools{padding:5px 0}
- .tm-dialog-composer .tm-dialog-footer button{padding-inline:9px}
-}
-.tm-dialog-composer .tm-composer-form[data-photo=true] .tm-post-stage img{object-fit:contain}
-.tm-post-visual,.tm-post-fields{display:contents}
-.tm-dialog-composer .tm-composer-form .tm-primary-caption textarea[aria-labelledby]{resize:none}
-@media(min-width:960px){
- .tm-dialog.tm-dialog-composer:has(fieldset:not([hidden]) .tm-post-stage){width:min(92vw,66rem);max-width:92vw}
- .tm-dialog-composer .tm-composer-form > fieldset:not([hidden]):has(.tm-post-stage){
-    display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start;
-    grid-template-rows:auto auto 1fr;column-gap:24px;
- }
- .tm-dialog-composer fieldset:has(.tm-post-stage)>:not(.tm-post-visual){grid-column:2;min-width:0}
- .tm-dialog-composer .tm-post-visual:has(.tm-post-stage),.tm-dialog-composer fieldset:has(.tm-post-stage) .tm-post-fields{
-    display:flex;min-width:0;flex-direction:column;gap:12px;
- }
- .tm-dialog-composer .tm-post-visual:has(.tm-post-stage){grid-row:1/4;grid-column:1;position:sticky;top:0}
- .tm-dialog-composer .tm-post-stage{height:clamp(270px,calc(100dvh - 23rem),33rem)}
- .tm-dialog-composer .tm-post-visual:has([data-single=true]) .tm-post-stage{height:clamp(295px,calc(100dvh - 15rem),36rem)}
- .tm-dialog-composer .tm-composer-form[data-photo=true] .tm-primary-caption textarea[aria-labelledby]{min-height:5rem}
-}
-@media(prefers-reduced-motion:no-preference){
- .tm-dialog-composer .tm-post-stage img{animation:tm-pick-photo 180ms ease-out}
- @keyframes tm-pick-photo{from{opacity:.25;transform:scale(.985)}to{opacity:1;transform:none}}
-}

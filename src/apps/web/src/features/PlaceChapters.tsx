@@ -1,12 +1,12 @@
 import {Children,isValidElement,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {ActionMenu} from '@/components/tripmate/ActionMenu';
-import {LayoutGrid,Ellipsis, BookOpen, Camera, ChevronLeft, ChevronRight, ChevronDown, CircleHelp, Compass, List, MessageSquareText, NotebookText, Star, ZoomIn, ZoomOut, Check} from 'lucide-react';
+import {LayoutGrid,Mail,Ellipsis, BookOpen, Camera, ChevronLeft, ChevronRight, ChevronDown, CircleHelp, Compass, List, MessageSquareText, NotebookText, Star, ZoomIn, ZoomOut, Check} from 'lucide-react';
 import catalogImages from './catalog-images.json';
 import {Modal} from '@/components/tripmate/Controls';
-import {useTranslate} from '@/lib/language';
+import {useLanguage,useTranslate} from '@/lib/language';
 
 export const chapters={
-  intro:['Giới thiệu',Compass],photos:['Ảnh',Camera],stories:['Bài viết',NotebookText],
+  postcard:['Bưu thiếp',Mail],intro:['Giới thiệu',Compass],photos:['Ảnh',Camera],stories:['Bài viết',NotebookText],
   experiences:['Ăn & chơi',Compass],guide:['Cẩm nang',BookOpen],
   reviews:['Đánh giá',Star],questions:['Hỏi đáp',CircleHelp],practical:['Trước khi đi',MessageSquareText]
 } as const;
@@ -25,7 +25,7 @@ function align(target:HTMLElement,bar:HTMLElement){
   const reader=bar.parentElement;
   if(reader){
     const prior=parseFloat(reader.style.getPropertyValue('--tm-chapter-tail')) || 0;
-    const needed=target.id==='practical'?Math.max(0,Math.ceil(top+innerHeight-document.documentElement.scrollHeight+prior)):0;
+    const needed=(target.id==='practical'||target.id==='postcard')?Math.max(0,Math.ceil(top+innerHeight-document.documentElement.scrollHeight+prior)):0;
     if(needed!==prior)reader.style.setProperty('--tm-chapter-tail',needed+'px');
   }
   window.scrollTo({top,behavior:'instant'});
@@ -60,6 +60,8 @@ export function PlaceChapters({name,children,album,experienceTitle,ready,sparse,
   const t=useTranslate();
   const [open,setOpen]=useState(false);
   const [current,setCurrent]=useState('intro');
+  const en=useLanguage(s=>s.language==='en');
+  const chapterTitle=(id:Chapter)=>id==='postcard'?(en?'Postcard':'Bưu thiếp'):t(id==='experiences'?experienceTitle:chapters[id][0]);
   const ref=useRef<HTMLElement>(null);
   const drag=useRef<number>(0);
   const anchor=useRef<HTMLElement|null>(null);
@@ -123,7 +125,10 @@ export function PlaceChapters({name,children,album,experienceTitle,ready,sparse,
       setCurrent(active?.id??'intro');
     }
     function scroll(){if(!frame)frame=requestAnimationFrame(update)}
-    const edge=()=>bar.toggleAttribute('data-more',bar.scrollLeft+bar.clientWidth<bar.scrollWidth-2);
+    const edge=()=>{
+      bar.toggleAttribute('data-more',bar.scrollLeft+bar.clientWidth<bar.scrollWidth-2);
+      bar.toggleAttribute('data-earlier',bar.scrollLeft>2);
+    };
     function realign(){
       edge();
       if(anchor.current?.isConnected)align(anchor.current,bar!);
@@ -159,7 +164,7 @@ export function PlaceChapters({name,children,album,experienceTitle,ready,sparse,
     const left=selected.offsetLeft, right=left+selected.offsetWidth;
     const menu=bar.firstElementChild?.clientWidth??0;
     if(bar.scrollWidth>bar.clientWidth && matchMedia('(max-width:767px)').matches){
-      bar.scrollLeft=left-menu-3;
+      bar.scrollLeft=left-menu-16;
       return;
     }
     if(left<bar.scrollLeft+menu+8)bar.scrollLeft=left-menu-12;
@@ -173,13 +178,13 @@ export function PlaceChapters({name,children,album,experienceTitle,ready,sparse,
   return <><nav ref={ref} className="tm-place-index" aria-label={t('Nội dung địa điểm')}>
     <button type="button" aria-haspopup="dialog" title={t('Mục lục')} aria-label={t('Mục lục')} onClick={()=>setOpen(true)}><List size={19} aria-hidden="true"/><span>{t('Mục lục')}</span><ChevronDown size={15} aria-hidden="true"/></button>
     {ids.map(id=><button key={id} type="button"
-      data-chapter={id} aria-current={id===current?'location':undefined} onClick={()=>choose(id)}>{t(id==='experiences'?experienceTitle:chapters[id][0])}</button>)}
+      data-chapter={id} aria-current={id===current?'location':undefined} onClick={()=>choose(id)}>{chapterTitle(id)}</button>)}
     {open && <Modal sheet title={name} className="tm-chapter-sheet" close={()=>setOpen(false)}>
       <div className="tm-chapter-links" onTouchStart={e=>{drag.current=e.touches[0].clientY}}
         onTouchEnd={e=>{if(e.changedTouches[0].clientY-drag.current>90 && !e.currentTarget.parentElement?.scrollTop)setOpen(false)}}>
-        {keys.map(id=>{const [label,Icon]=chapters[id];return <button type="button" key={id}
+        {keys.map(id=>{const [,Icon]=chapters[id];return <button type="button" key={id}
           aria-current={current===id?'location':undefined} onClick={()=>choose(id)}>
-          <Icon size={20}/>{t(id==='experiences'?experienceTitle:label)}{current===id && <Check size={18}/>}</button>})}
+          <Icon size={20}/>{chapterTitle(id)}{current===id && <Check size={18}/>}</button>})}
       </div>
     </Modal>}
   </nav>

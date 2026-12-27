@@ -96,11 +96,11 @@ async function run(engine,theme) {
   return;
  }
  const frame=page.locator('.tm-story-frame');
- const ready=()=>page.waitForFunction(()=>document.querySelector('.tm-story-frame img')?.naturalWidth>0);
+ const ready=()=>page.waitForFunction(()=>document.querySelector('.tm-story-frame>img')?.naturalWidth>0);
  const ratio=async loc=>loc.evaluate(el=>{
    // Phone viewers fill the viewport, while the posted photograph stays
    // letterboxed. Inspect the visible image, not the surrounding controls.
-   const image=el.querySelector('img');
+   const image=el.querySelector(':scope > img');
    if(image && getComputedStyle(image).objectFit==='contain'){
      const scale=Math.min(image.clientWidth/image.naturalWidth,image.clientHeight/image.naturalHeight);
      if(scale<=0 || !Number.isFinite(scale))throw Error('Missing photograph');
@@ -147,7 +147,7 @@ async function run(engine,theme) {
    const visible=n=>{const r=box(n);return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
    const a=box(close),b=box(pause),r=box(el),input=d.querySelector('input');
    return {width:innerWidth,height:innerHeight,ratio:r.width/r.height,portraitScreen:matchMedia('(max-width:640px) and (orientation:portrait)').matches,
-     edgeToEdge:Math.abs(r.width-innerWidth)<1&&Math.abs(r.left)<1,contained:getComputedStyle(el.querySelector('img')).objectFit==='contain',top:r.top,bottom:r.bottom,
+     edgeToEdge:Math.abs(r.width-innerWidth)<1&&Math.abs(r.left)<1,contained:getComputedStyle(el.querySelector(':scope > img')).objectFit==='contain',top:r.top,bottom:r.bottom,
     diff:Math.abs(a.y+a.height/2-b.y-b.height/2),gap:a.x-b.right,controls:[close,pause,input,...d.querySelectorAll('.tm-story-next')].every(visible),
     hidden:Math.max(0,r.bottom-(box(input.parentElement).left>=r.right-1?box(d).bottom:box(input.parentElement).top)),overflow:d.scrollWidth-d.clientWidth};
   });
@@ -196,7 +196,7 @@ async function run(engine,theme) {
   await shot('preview-'+focus);
   await button('Đăng tin').click();
   await page.locator('.tm-story-chip').filter({hasText:'Linh'}).first().click();await ready();
-  const pixels=await frame.locator('img').evaluate(img=>{
+  const pixels=await frame.locator(':scope > img').evaluate(img=>{
    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
    const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
    return {width:c.width,height:c.height,samples:Array.from({length:8},(_,i)=>[...ctx.getImageData(87,i*200+42,1,1).data].slice(0,3))};

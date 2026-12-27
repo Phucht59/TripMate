@@ -72,6 +72,21 @@ export async function run({p:root,baseURL,browser,shot,record,wait}){
       await caption.fill('Hồ Xuân Hương buổi sáng');
       const slider=story.getByRole('slider',{name:'Kích thước ảnh'});
       assert.equal(await slider.inputValue(),'100');
+      for(const title of ['Tràn viền','Bưu thiếp','Điện ảnh','Gốc']){
+        const framing=button(story,title);
+        await press(framing);
+        assert.equal(await framing.getAttribute('aria-pressed'),'true');
+        if(title==='Bưu thiếp'){
+          assert.equal(await slider.inputValue(),'86');
+          await picture(story,'postcard');
+        }
+      }
+      await press(button(story,'Xem trước'));
+      const edit=button(story,'Chỉnh tiếp');
+      await edit.waitFor();
+      await picture(story,'fullscreen');
+      await press(edit);
+      assert.equal(await slider.inputValue(),'100');
       const box=await image.boundingBox();
       const x=box.x+box.width/2,y=box.y+box.height/2;
       if(mobile){
@@ -124,7 +139,7 @@ export async function run({p:root,baseURL,browser,shot,record,wait}){
       await press(button(story,'Xóa chữ'));
       assert.ok(await button(story,'Thêm chữ').isEnabled());
       assert.deepEqual(errors,[]);
-      await record({width,zoom:mobile?"pinch":"wheel",dragText:true,layerSwitch:true,albumOrder:true,photoPicker:true,cover:true,removed:true,storyFraming:true,replaceKeepsText:true,errors});
+      await record({width,zoom:mobile?"pinch":"wheel",dragText:true,layerSwitch:true,framingPresets:4,preview:true,albumOrder:true,photoPicker:true,cover:true,removed:true,storyFraming:true,replaceKeepsText:true,errors});
     }catch(e){await shot(p,'fail-'+width);throw e}
     finally{await context.close()}
   }
