@@ -537,3 +537,5 @@ export function prepDate(start:string|null,daysBefore:number){
   day.setUTCDate(day.getUTCDate()-daysBefore);
   return day.toISOString().slice(0,10);
 }
+
+export * from './postcards.ts';

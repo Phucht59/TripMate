@@ -79,6 +79,18 @@ async function project(db:Firestore,reader:PageReader,uid:string,id:string,row?:
     id,day,version,tripKey:writeKey(uid,row.tripId),hidden:!!active?.hidden,placeId, ...(suggestedPlaceId && {suggestedPlaceId}),
   })};
 }
+// Personal artwork follows the same visibility, grant and override rules as the private map.
+export async function postcardVisit(db:Firestore,reader:PageReader,uid:string,id:string){
+  if(!profileMap())return null;
+  const [record,prefs]=await Promise.all([
+    reader.get(db.doc('beta2Accounts/'+uid+'/memories/'+id)),reader.get(profile(db,uid)),
+  ]);
+  if(prefs.data()?.hidden?.includes('visited'))return null;
+  const result=await project(db,reader,uid,id,record.data());
+  if(!result?.visit.placeId || result.visit.hidden)return null;
+  return {source:result.source,placeId:result.visit.placeId};
+}
+
 export function registerFootprints({app,member,db}:ApiScope){
   app.openapi(createRoute({
     method:'get',path:'/v1/footprints',middleware:[member] as const,security:bearer,

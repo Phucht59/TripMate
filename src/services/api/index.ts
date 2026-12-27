@@ -43,6 +43,7 @@ import {registerRounds} from './src/rounds.ts';
 import {registerExpenses} from './src/expenses.ts';
 import {registerPlaceOffers} from './src/place-offers.ts';
 import {registerRecommendations} from './src/recommendations.ts';
+import {registerPostcards} from './src/postcards.ts';
 import {registerFootprints} from './src/footprints.ts';
 import {registerRecap} from './src/recap.ts';
 import {registerGroupAlbum} from './src/group-album.ts';
@@ -251,7 +252,10 @@ export function createAuthority({
       await next();
     }
   });
-  app.use('*', bodyLimit({maxSize: 24 * 1024, onError: c => problem(c, 413, 'body-too-large')}));
+  const limit=(maxSize:number)=>bodyLimit({maxSize,onError:c=>problem(c,413,'body-too-large')});
+  const standardLimit=limit(24*1024),artworkLimit=limit(500*1024);
+  app.use('*',(c,next)=>c.req.method==='POST' && /^\/v1\/postcards\/(?:visit|post)\/[A-Za-z0-9_-]{1,128}$/.test(c.req.path)
+    ? artworkLimit(c,next):standardLimit(c,next));
   app.notFound(c => problem(c, 404, 'route-not-found'));
   app.onError((error, c) => {
     if (error instanceof ApiError) return problem(c, error.status, error.code, error.details);
@@ -358,6 +362,7 @@ export function createAuthority({
   registerGroupAlbum(scope);
   registerRecap(scope);
   registerFootprints(scope);
+  registerPostcards(scope);
   registerRecommendations(scope);
   registerPlaceOffers(scope);
   registerInvites(scope);
