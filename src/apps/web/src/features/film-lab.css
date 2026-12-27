@@ -1,0 +1,106 @@
+/* A separate native dialog keeps touch edits local to the selected print. */
+dialog.tm-dialog.tm-film-lab{
+  --tm-ink-primary:#faf7f2;--tm-ink-secondary:#b9bfc5;
+  --tm-surface-elevated:#161a20;--film-amber:#ffb38b;
+  width:min(960px,95vw);max-width:none;border-radius:24px;overflow:hidden;
+  background:#161a20;color:#faf7f2;border:1px solid #ffffff1a;color-scheme:dark;
+}
+dialog.tm-dialog.tm-film-lab::backdrop{background:#06080bba;backdrop-filter:blur(13px)}
+dialog.tm-dialog.tm-film-lab .tm-dialog-panel{
+  max-height:min(95dvh,var(--tm-visible-viewport,100dvh));border-radius:inherit;
+  background:#161a20;color:inherit;
+}
+dialog.tm-dialog.tm-film-lab :is(.tm-dialog-header,.tm-dialog-footer){
+  padding:10px 22px;min-height:56px;background:none;box-shadow:none;border:none;display:flex;align-items:center;
+  justify-content:space-between;color:inherit;
+}
+dialog.tm-dialog.tm-film-lab .tm-dialog-header::before{display:none}
+dialog.tm-dialog.tm-film-lab .tm-dialog-header h2{font:600 1.45rem/1.25 var(--tm-editor);letter-spacing:-.04em}
+dialog.tm-dialog.tm-film-lab .tm-dialog-body{
+  display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;min-height:0;
+  padding:0 24px 0 0;overflow-y:auto;overscroll-behavior:contain;
+}
+.tm-film-lab button{
+  display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:0;
+  font-size:.9rem;gap:8px;color:inherit;font-weight:550;
+}
+.tm-film-lab .tm-dialog-footer button.tm-film-done{
+  padding:0 20px;background:#fff9ef;color:#181a22;border-radius:28px;font-weight:690
+}
+.tm-film-proof{
+  position:relative;isolation:isolate;display:grid;place-items:center;
+  height:clamp(290px,62dvh,584px);background:#090c11;overflow:hidden;
+}
+.tm-film-proof canvas{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+.tm-film-proof button{
+  position:absolute;right:12px;top:12px;z-index:1;min-width:44px;border-radius:30px;
+  backdrop-filter:blur(18px);background:#10131799;border:1px solid #fff3;color:white;
+}
+.tm-film-proof button[aria-pressed=true]{background:#fff;color:#191821;padding:0 14px}
+.tm-film-lab fieldset.tm-film-options{border:0;min-width:0;display:grid;padding:10px 0;align-items:center;gap:14px;margin:0}
+.tm-film-options :is(.tm-film-looks,.tm-film-borders){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tm-film-options .tm-film-borders{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.tm-film-options button{
+  flex-direction:column;font-size:.82rem;letter-spacing:-.01em;color:var(--tm-ink-secondary);gap:9px;
+}
+.tm-film-options button[aria-pressed=true]{color:var(--film-amber);font-weight:640}
+.tm-film-looks i{
+  display:block;width:87%;border-radius:6px;aspect-ratio:4/5;background:#090d12 center/cover;
+  box-shadow:inset 0 0 0 1px #fff3,0 5px 12px #0003;
+}
+.tm-film-looks [aria-pressed=true] i{outline:2px solid currentColor;outline-offset:3px}
+.tm-film-borders i{
+  display:block;position:relative;width:45px;height:34px;border:2px solid currentColor;border-radius:3px;
+}
+.tm-film-borders [data-frame=paper]{border-bottom-width:8px;transform:rotate(-7deg)}
+.tm-film-borders [data-frame=film]{border-block:5px dotted currentColor;border-radius:0}
+.tm-film-borders i::before{
+  content:"";position:absolute;inset:5px;background:currentColor;
+  clip-path:polygon(0 95%,28% 34%,41% 62%,65% 6%,100% 95%);
+}
+.tm-film-options .tm-film-strength,.tm-film-strength label{
+  display:flex;align-items:center;gap:12px;font-size:.86rem;min-width:0;
+}
+.tm-film-options .tm-film-strength label{flex:1;white-space:nowrap;flex-direction:row;color:var(--tm-ink-secondary);font-weight:500}
+.tm-film-lab .tm-film-strength input{
+  appearance:none;padding:0;min-height:44px;min-width:32px;flex:1;cursor:ew-resize;touch-action:pan-y;
+  border:0;color:var(--film-amber);
+  background:repeating-linear-gradient(to right,#ffffff83 0 1px,transparent 1px 6px) center/100% 10px no-repeat;
+}
+.tm-film-lab .tm-film-strength input::-webkit-slider-thumb{
+  appearance:none;width:5px;height:24px;background:var(--film-amber);border-radius:4px;box-shadow:0 0 0 3px #161a20;
+}
+.tm-film-lab .tm-film-strength input::-moz-range-thumb{
+  width:5px;height:24px;border:0;background:var(--film-amber);border-radius:4px;box-shadow:0 0 0 3px #161a20;
+}
+.tm-film-lab .tm-film-strength input:disabled{opacity:.5;cursor:auto}
+.tm-film-strength output{width:40px;text-align:right;font-size:.81rem;font-variant-numeric:tabular-nums}
+.tm-film-options>input[type=text]{
+  min-height:46px;font-size:1rem;min-width:0;border-radius:0;border:none;border-bottom:1px solid #fff4;
+  padding:0 3px;background:none;color:inherit;
+}
+.tm-film-options input::placeholder{color:#d3d3d3}
+@media(max-width:800px){
+  dialog.tm-dialog.tm-film-lab{
+    position:fixed;inset:0 0 var(--tm-viewport-inset,0px);margin:auto 0 0;
+    width:100%;height:min(100dvh,var(--tm-visible-viewport,100dvh));max-height:none;border-radius:0;border:none;
+  }
+  dialog.tm-dialog.tm-film-lab .tm-dialog-panel{
+    height:100%;max-height:none;padding-top:env(safe-area-inset-top,0px);
+  }
+  dialog.tm-dialog.tm-film-lab .tm-dialog-header{padding:3px 16px;min-height:50px}
+  dialog.tm-dialog.tm-film-lab .tm-dialog-footer{padding:6px 16px max(8px,env(safe-area-inset-bottom))}
+  dialog.tm-dialog.tm-film-lab .tm-dialog-body{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(172px,1fr) auto;flex:1;padding:0;gap:0;
+  }
+  .tm-film-proof{height:100%;min-height:172px}
+  .tm-film-lab fieldset.tm-film-options{width:min(100%,430px);margin-inline:auto;padding:14px 18px 6px;gap:5px}
+  .tm-film-options button{font-size:.78rem}
+  .tm-film-looks i{width:auto;height:clamp(52px,8dvh,80px)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .tm-film-options button,.tm-film-options button i{transition:transform .17s cubic-bezier(.22,.75,.24,1.1),color .17s}
+  .tm-film-options button:active{transform:scale(.94)}
+  .tm-film-options>input{animation:tm-lab-input .18s ease-out}
+  @keyframes tm-lab-input{from{opacity:0;transform:translateY(4px)}}
+}

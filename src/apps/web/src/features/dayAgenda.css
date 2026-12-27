@@ -352,3 +352,103 @@
   & .tm-plan-step .tm-plan-node::before{background:none;border:0}
   & .tm-plan-step+.tm-plan-step .tm-plan-node .tm-waypoint-body{border-top:1px solid var(--route-line);border-radius:0}
 }
+
+/* A local ink preference only changes the print, never the time data. */
+.tm-main .tm-agenda .tm-plan-toolbar .tm-action-menu-panel .tm-agenda-palette{
+  display:block;margin:6px 8px 3px;padding:0 0 12px;min-width:0;border:0;
+  border-bottom:1px solid var(--route-line);text-align:left
+}
+.tm-agenda .tm-agenda-palette legend{
+  padding:0;color:var(--tm-ink-primary);font-size:.91rem;letter-spacing:-.01em;font-weight:620
+}
+.tm-agenda .tm-agenda-palette small{color:var(--tm-ink-secondary);display:block;font-size:.81rem}
+.tm-main .tm-agenda .tm-agenda-palette>div{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:4px -4px 2px
+}
+.tm-main .tm-agenda .tm-agenda-palette label{
+  display:grid;position:relative;place-items:center;cursor:pointer;height:44px;width:44px;padding:0;margin:0
+}
+.tm-main .tm-agenda .tm-agenda-palette input[type=radio]{
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer
+}
+.tm-agenda .tm-agenda-palette label[data-ink=auto]{--print:conic-gradient(#ffcb8a,#86b7b2,#405f9e,#c67882,#ffcb8a)}
+.tm-agenda .tm-agenda-palette label[data-ink=dawn]{--print:linear-gradient(150deg,#ffc383 45%,#a86747 46%,#264f52 73%)}
+.tm-agenda .tm-agenda-palette label[data-ink=noon]{--print:linear-gradient(150deg,#98cddd 45%,#529594 46%,#175962 73%)}
+.tm-agenda .tm-agenda-palette label[data-ink=sunset]{--print:linear-gradient(150deg,#f9958b 45%,#a35372 46%,#502c50 73%)}
+.tm-agenda .tm-agenda-palette label[data-ink=stars]{--print:linear-gradient(150deg,#687ecd 45%,#474f88 46%,#1e3354 73%)}
+.tm-agenda .tm-agenda-palette label span{
+  width:31px;height:31px;border-radius:50%;display:grid;place-items:center;
+  color:white;background:var(--print);pointer-events:none
+}
+.tm-agenda .tm-agenda-palette label span svg{filter:drop-shadow(0 1px 2px #101828);stroke-width:3}
+.tm-agenda .tm-agenda-palette input:checked+span{outline:2px solid var(--tm-ink-primary);outline-offset:2px}
+.tm-agenda .tm-agenda-palette input:focus-visible+span{outline:3px solid var(--tm-accent-ink);outline-offset:3px}
+
+/* The lower edge of the day illustration doubles as a table of contents. */
+.tm-main .tm-itinerary-page.tm-agenda.tm-plan-layout .tm-plan-toolbar[data-compact=false]{
+  --ticket-height:0px;
+  & .tm-day-city{
+    font-family:var(--tm-editor);font-weight:510;letter-spacing:-.033em;
+    line-height:1.05;font-size:clamp(1.8rem,2.5vw,2.21rem)
+  }
+  & .tm-day-heading{gap:8px;padding-top:10px}
+  & .tm-day-destination{letter-spacing:.012em;font-size:.89rem}
+  & .tm-day-landscape svg{height:calc(100% - var(--ticket-height))}
+}
+.tm-main .tm-itinerary-page.tm-agenda.tm-plan-layout .tm-plan-toolbar[data-ticket]{
+  --ticket-height:44px;min-height:156px;align-content:space-between;padding-bottom:0;
+  & .tm-day-landscape{background:var(--horizon-forest)}
+  & .tm-day-landscape::after{bottom:var(--ticket-height)}
+  & .tm-plan-drawer[open]{order:5;margin:0 0 10px}
+}
+.tm-agenda .tm-day-ticket{
+  order:4;display:flex;align-items:stretch;width:100%;flex:1 0 100%;min-width:0;
+  isolation:isolate;overflow-x:auto;overscroll-behavior-inline:contain;
+  scroll-snap-type:x proximity;scrollbar-width:none;align-self:end;padding-right:8px;
+}
+.tm-agenda .tm-day-ticket::-webkit-scrollbar{display:none}
+.tm-main .tm-itinerary-page.tm-agenda .tm-day-ticket button{
+  position:relative;min-width:max(44px,3.08rem);min-height:44px;outline-offset:-2px;flex:1 0 auto;
+  display:grid;grid-template-columns:minmax(0,1fr);place-items:center;gap:5px;align-content:start;padding:4px 6px 6px;
+  border:0;border-radius:7px;color:white;font-size:.84rem;letter-spacing:.005em;
+  font-weight:560;font-variant-numeric:tabular-nums;background:none;scroll-snap-align:center
+}
+.tm-main .tm-itinerary-page.tm-agenda .tm-day-ticket button:first-child{
+  justify-items:start;padding-left:0;scroll-snap-align:start
+}
+.tm-main .tm-itinerary-page.tm-agenda .tm-day-ticket button:last-child{
+  justify-items:end;padding-right:0;scroll-snap-align:end
+}
+.tm-main .tm-agenda .tm-day-ticket button[data-pending]{min-width:44px;flex-grow:0}
+.tm-main .tm-agenda .tm-day-ticket[data-pair] button{flex:1 1 0%}
+.tm-agenda .tm-day-ticket button span{display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0;max-width:100%}
+.tm-agenda .tm-day-ticket button b{font-weight:450;opacity:.92;overflow:hidden;text-overflow:ellipsis}
+.tm-agenda .tm-day-ticket button b::before{content:'· ';opacity:.86}
+.tm-agenda .tm-day-ticket button time{font-weight:655}
+.tm-agenda .tm-day-ticket button i{
+  width:8px;height:8px;display:block;border:1.5px solid currentColor;border-radius:50%;background:transparent;
+}
+.tm-agenda .tm-day-ticket button:not(:first-child)::before,.tm-agenda .tm-day-ticket button:not(:last-child)::after{
+  content:"";position:absolute;left:0;top:7.5px;height:1px;width:calc(50% - 8px);
+  background:repeating-linear-gradient(90deg,#fff9 0 4px,transparent 4px 7px)
+}
+.tm-agenda .tm-day-ticket button:not(:last-child)::after{right:0;left:auto}
+.tm-agenda .tm-day-ticket button:first-child::after,.tm-agenda .tm-day-ticket button:last-child::before{width:calc(100% - 13px)}
+.tm-agenda .tm-day-ticket button[data-next] i{background:#ffc59e;box-shadow:0 0 0 4px #fda18540}
+.tm-agenda .tm-day-ticket button:is(:hover,:focus-visible,:active) i{background:white}
+.tm-agenda .tm-day-ticket button:is(:hover,:focus-visible,:active) time{color:#ffdebd}
+@media(max-width:369px){
+  .tm-main .tm-itinerary-page.tm-agenda.tm-plan-layout .tm-plan-toolbar[data-compact=false] .tm-day-city{font-size:1.51rem}
+  .tm-main .tm-itinerary-page.tm-agenda.tm-plan-layout .tm-plan-toolbar[data-ticket]{min-height:146px}
+  .tm-main .tm-itinerary-page.tm-agenda .tm-day-ticket button{min-width:44px;padding-inline:4px;font-size:.8rem}
+}
+.tm-main .tm-agenda[data-condensed=false] .tm-plan-timeline .tm-plan-line .tm-plan-step .tm-plan-node:has(.tm-waypoint-body[data-scenic=false])::before{
+  background:none;border:0
+}
+.tm-main .tm-agenda[data-condensed=false] .tm-plan-timeline .tm-plan-line .tm-plan-step .tm-plan-node .tm-plan-row:not([data-idea=true]){
+  & .tm-waypoint-body[data-scenic=false]{padding-left:3px}
+  & .tm-waypoint-body[data-scenic=true] strong{font-family:var(--tm-editor);font-size:1.67rem;line-height:1.06;font-weight:550}
+}
+.tm-main .tm-agenda[data-condensed=false] .tm-plan-line .tm-plan-step .tm-plan-node:has(.tm-waypoint-body[data-scenic=false]) .tm-pin-stop{
+  margin-inline-start:calc(var(--inset) + 3px)
+}

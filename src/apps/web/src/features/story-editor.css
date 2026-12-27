@@ -332,3 +332,68 @@ dialog.tm-dialog.tm-story-compose .tm-story-studio[data-loaded=true] .tm-story-p
    width:min(max(142px,calc((100cqh - 4px)*.5625)),100%,455px);
  }
 }
+
+/* The picker uses each sticker's actual print, including its angle and ink. */
+.tm-story-palette .tm-scene-stamps{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;
+  gap:10px;padding:6px 0;
+}
+.tm-story-palette .tm-scene-stamps button{
+  display:grid;justify-content:stretch;min-width:0;padding:0;gap:10px;color:var(--studio-fg);font-size:.86rem;
+}
+.tm-scene-stamps button img{width:100%;height:auto;box-shadow:none;filter:drop-shadow(0 4px 6px #0005)}
+.tm-scene-stamps button:focus-visible,.tm-scene-stamps button:hover{color:var(--studio-accent)}
+.tm-scene-custom{color:var(--studio-soft);text-align:center;line-height:1.4;font-size:.88rem}
+.tm-story-studio .tm-letter-style button.tm-clear-angle{
+  font-size:.8rem;color:var(--studio-accent);font-variant-numeric:tabular-nums;
+}
+.tm-letter-style button[aria-pressed=true] svg{color:var(--studio-accent)}
+.tm-story-compose .tm-story-studio .tm-scene-actions [aria-pressed=true] svg{stroke-width:2.3}
+dialog.tm-dialog.tm-story-compose .tm-dialog-header h2{
+  font:600 1.4rem/1.3 var(--tm-editor);letter-spacing:-.04em;
+}
+.tm-story-studio .tm-scene-samples button i{
+  box-shadow:0 5px 9px #0004,0 0 0 1px #ffffff2b inset;
+}
+.tm-story-studio .tm-scene-samples button i::before{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(120deg,#ffffff15,transparent 55%);
+}
+.tm-story-studio .tm-scene-samples button[aria-pressed=true] i{
+  outline-width:1.5px;outline-offset:4px;
+}
+@media (min-width:760px){
+  .tm-story-compose.tm-dialog:has(canvas)>.tm-dialog-panel{
+    background:radial-gradient(ellipse at 8% 20%,#2c393b 0%,transparent 57%),#10151a;
+  }
+  .tm-story-studio .tm-scene-label strong{font:500 1.65rem/1.18 var(--tm-editor);letter-spacing:-.038em}
+  .tm-story-studio .tm-scene-actions button{font-size:.86rem;gap:6px}
+  .tm-story-studio .tm-scene-actions button[aria-pressed=true]::after{border-radius:4px;left:30%;right:30%}
+  .tm-story-studio .tm-scene-samples:not([data-sky=true]) button i{height:clamp(93px,15dvh,136px);border-radius:7px}
+  .tm-story-studio[data-loaded=true] .tm-story-palette{gap:clamp(16px,3dvh,26px)}
+  .tm-story-studio .tm-scene-zoom output{color:var(--studio-accent)}
+  .tm-story-studio .tm-scene-layers button{border-radius:24px;min-height:39px}
+}
+@media(max-width:759px){
+  .tm-story-palette .tm-scene-stamps{padding-block:0;gap:4px}
+  .tm-story-palette .tm-scene-stamps button{font-size:.79rem}
+  .tm-story-palette .tm-scene-custom{font-size:.78rem}
+  .tm-story-studio .tm-story-palette .tm-scene-actions{
+    gap:0;justify-self:end;align-items:center;padding:3px;width:50px;
+    margin:9px calc((100% - var(--stage-width))/2 + 9px) 0 0;
+    background:#0b1118a6;backdrop-filter:blur(19px) saturate(145%);
+    box-shadow:inset 0 0 0 1px #ffffff25,0 2px 12px #0001;border-radius:30px;
+  }
+  .tm-story-studio .tm-story-palette .tm-scene-actions button{
+    border:none;backdrop-filter:none;background:none;
+  }
+  .tm-story-studio .tm-story-palette .tm-scene-actions button[aria-pressed=true]{background:#fffcf4}
+  .tm-story-studio .tm-story-palette .tm-scene-actions button b{font-weight:600;font-family:Georgia,serif}
+  .tm-story-studio .tm-story-palette .tm-scene-instruments{width:100%}
+  dialog.tm-dialog.tm-story-compose:has(canvas) .tm-dialog-header h2{font-size:1.23rem}
+}
+@media (prefers-reduced-motion:no-preference){
+  .tm-scene-stamps{animation:tm-tools-in .21s cubic-bezier(.22,.78,.18,1)}
+  .tm-scene-stamps button img{transition:transform .2s cubic-bezier(.2,.83,.23,1.17)}
+  .tm-scene-stamps button:hover img{transform:translateY(-3px) rotate(-4deg)}
+}

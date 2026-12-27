@@ -255,3 +255,48 @@ dialog.tm-dialog-composer .tm-draft-preview .tm-roll figure{border-radius:11px}
 .tm-group-boards .tm-group-index{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:10px 0}
 .tm-group-boards .tm-group-index input{width:100%;min-height:46px;border:0;background:var(--tm-mist);color:inherit;font:inherit;border-radius:16px;padding:0 14px}
 .tm-group-boards a small{overflow-wrap:anywhere}
+
+dialog.tm-dialog.tm-dialog-composer .tm-dialog-header h2 {
+  font:600 1.31rem/1.28 var(--tm-editor);letter-spacing:-.04em;
+}
+dialog.tm-dialog.tm-dialog-composer .tm-dialog-footer button.tm-primary{
+  border-radius:30px;padding-inline:21px;
+}
+dialog.tm-dialog-composer .tm-composer-form .tm-primary-caption textarea[aria-labelledby]{
+  line-height:1.57;
+}
+dialog.tm-dialog-composer .tm-composer-form[data-photo=false] .tm-primary-caption textarea[aria-labelledby]{
+  background:repeating-linear-gradient(transparent 0 calc(1.57em - 1px),var(--studio-line) calc(1.57em - 1px) 1.57em) 0 10px;
+  padding-block:8px 14px;min-height:calc(5 * 1.57em + 10px);background-attachment:local;
+}
+dialog.tm-dialog-composer .tm-composer-form[data-photo=false] .tm-compose-tools{border-top:none}
+@media(max-width:500px){
+  dialog.tm-dialog.tm-dialog-composer .tm-dialog-header h2{font-size:clamp(1rem,4.9vw,1.24rem)}
+  dialog.tm-dialog.tm-dialog-composer .tm-dialog-footer button.tm-primary{min-width:8rem}
+}
+
+dialog.tm-dialog-composer .tm-form label.tm-visit-consent{
+  position:relative;padding:14px 0;gap:13px;border-bottom:1px solid var(--studio-line);
+}
+dialog.tm-dialog-composer .tm-visit-consent>span{
+  font-size:.92rem;font-weight:530;line-height:1.45;overflow-wrap:anywhere;
+}
+dialog.tm-dialog-composer .tm-visit-consent small{
+  display:block;color:var(--studio-muted);font-weight:430;margin-top:4px;font-size:.82rem;
+}
+dialog.tm-dialog-composer .tm-visit-consent:has(input:checked) small{color:var(--tm-teal)}
+dialog.tm-dialog-composer .tm-visit-consent input[type=checkbox]{
+  appearance:none;position:relative;width:23px;height:23px;
+  border:1.5px solid var(--studio-muted);border-radius:8px;cursor:pointer;
+}
+dialog.tm-dialog-composer .tm-visit-consent input[type=checkbox]:checked{
+  background:var(--tm-ink-primary);border-color:var(--tm-ink-primary);
+}
+dialog.tm-dialog-composer .tm-visit-consent input[type=checkbox]:checked::after{
+  content:"";position:absolute;inset:4px 7px 6px 7px;border:solid var(--studio-paper);
+  border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+@media(forced-colors:active){
+  dialog.tm-dialog-composer .tm-visit-consent input[type=checkbox]{appearance:auto}
+  dialog.tm-dialog-composer .tm-visit-consent input[type=checkbox]:checked::after{display:none}
+}

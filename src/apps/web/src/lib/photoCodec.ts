@@ -24,7 +24,7 @@ async function decode(file: File) {
 
 // The opaque sRGB canvas has no alpha or source metadata to retain. Browsers
 // may still wrap its VP8 frame with a display profile (VP8X + ICCP).
-async function plainFrame(blob: Blob) {
+export async function plainFrame(blob: Blob) {
   const bytes = await blob.arrayBuffer();
   const view = new DataView(bytes);
   for (let at = 12; at + 8 <= bytes.byteLength;) {

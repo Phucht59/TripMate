@@ -1,7 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react';
-import { ArrowLeft, ArrowRight, BookmarkCheck, ChevronLeft, ChevronRight, CircleAlert, GripHorizontal, Layers, Plus, Trash2 } from 'lucide-react';
+import { Aperture, ArrowLeft, ArrowRight, BookmarkCheck, ChevronLeft, ChevronRight, CircleAlert, GripHorizontal, Layers, Plus, Trash2 } from 'lucide-react';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { PhotoPreview } from './PhotoPreview';
+import {FilmLab} from './FilmLab';
 import './post-album.css';
 
 type AlbumProps = {
@@ -12,6 +13,7 @@ type AlbumProps = {
   select:(index:number)=>void;
   remove:(index:number)=>void;
   move:(from:number,to:number)=>void;
+  replace:(from:File,to:File,index:number)=>void;
   add:()=>void;
 };
 type Drag = {
@@ -36,7 +38,7 @@ function AlbumPhoto({file,alt}:{file:File;alt:string}){
   return <img ref={picture} alt={alt} draggable={false}/>;
 }
 
-export function PostAlbum({files,descriptions,failed,selected,select,remove,move,add}:AlbumProps){
+export function PostAlbum({files,descriptions,failed,selected,select,remove,move,replace,add}:AlbumProps){
   const t=useTranslate();
   const en=useLanguage(s=>s.language==='en');
   const hint=useId();
@@ -51,6 +53,7 @@ export function PostAlbum({files,descriptions,failed,selected,select,remove,move
   const suppressClick=useRef(false);
   const [drag,setDrag]=useState<Drag|null>(null);
   const [keyboard,setKeyboard]=useState(false);
+  const [printing,openPrint]=useState<{file:File;index:number}>();
   // A moved image keeps its object URL. A second pick of the same photo
   // still has a separate button and description until the user removes it.
   const names=files.map(file=>JSON.stringify([file.name,file.lastModified,file.size]));
@@ -172,8 +175,13 @@ export function PostAlbum({files,descriptions,failed,selected,select,remove,move
         {multiple && !failedPhoto && <button type="button" aria-pressed={!current} aria-disabled={!current}
           onClick={()=>reorder(current,0)}>{current===0?<BookmarkCheck size={17}/>:<Layers size={16}/>}{cover}</button>}
         {!multiple && <button type="button" onClick={add}><Plus size={17}/>{t('Thêm ảnh')}</button>}
+        {!failedPhoto && <button type="button" className="tm-album-edit" onClick={()=>openPrint({file:files[current],index:current})}>
+          <Aperture size={18}/>{en?'Edit photo':'Chỉnh ảnh'}
+        </button>}
       </div>
     </div>
+    {printing && files[printing.index]===printing.file && <FilmLab file={printing.file} close={()=>openPrint(undefined)}
+      apply={photo=>{openPrint(undefined);replace(printing.file,photo,printing.index)}}/>}
     {multiple && <div className="tm-album-tray" data-reordering={!!drag}>
       <div ref={strip} className="tm-roll tm-order-roll tm-post-thumbs" role="group" data-ordering={!!drag} data-keyboard={keyboard}
         aria-label={en?'Photo order':'Thứ tự ảnh'} aria-describedby={hint}>

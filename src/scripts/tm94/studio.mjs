@@ -36,6 +36,34 @@ export async function run({p:root,baseURL,browser,shot,record,wait}){
       assert.notEqual(await stage.getAttribute('src'),first);
       const ratio=()=>stage.evaluate(async img=>{await img.decode();return img.naturalWidth/img.naturalHeight});
       const selected=await ratio();
+      const lab=p.locator('dialog.tm-film-lab[open]');
+      const note=lab.getByRole('textbox',{name:'Ghi chú trên ảnh'});
+      const editPhoto=async()=>{
+        await press(button(dialog,'Chỉnh ảnh'));
+        await lab.locator('canvas').waitFor();
+      };
+      const apply=async()=>{
+        await press(button(lab,'Áp dụng'));
+        await lab.waitFor({state:'hidden'});
+      };
+      await editPhoto();
+      await press(button(lab,'Nắng'));
+      await lab.getByRole('slider').fill('60');
+      await press(button(lab,'Bưu thiếp'));
+      await note.fill('Nhớ một chiều ở Hội An');
+      await picture(lab,'paper');
+      const compare=button(lab,'So với ảnh gốc');
+      await press(compare);assert.equal(await compare.getAttribute('aria-pressed'),'true');
+      await press(compare);await apply();
+      assert.notEqual(await ratio(),selected);
+      await editPhoto();
+      assert.equal(await note.inputValue(),'Nhớ một chiều ở Hội An');
+      assert.equal(await lab.getByRole('slider').inputValue(),'60');
+      await press(button(lab,'Cuộn phim'));
+      await press(button(lab,'Bạc'));
+      await picture(lab,'silver');
+      await press(button(lab,'Đặt lại'));await apply();
+      assert.equal(await ratio(),selected);
       await press(cover);
       await button(dialog,'Ảnh bìa').waitFor();
       assert.equal(await ratio(),selected);
@@ -138,8 +166,21 @@ export async function run({p:root,baseURL,browser,shot,record,wait}){
       assert.equal(await layer.inputValue(),'Hội An');
       await press(button(story,'Xóa chữ'));
       assert.ok(await button(story,'Thêm chữ').isEnabled());
+      await press(button(story,'Dán tem'));
+      await picture(story,'marks');
+      await press(button(story,'Vé tàu'));
+      await layer.fill('Phố cổ Hội An');
+      await press(button(story,'Xoay chữ'));
+      const turn=story.getByRole('slider',{name:'Góc chữ'});
+      const beforeTurn=await image.evaluate(el=>el.toDataURL('image/webp',.1));
+      await turn.fill('21');
+      assert.notEqual(await image.evaluate(el=>el.toDataURL('image/webp',.1))===beforeTurn,true,'rotation failed');
+      await picture(story,'rotated');
+      await press(button(story,'Đặt chữ thẳng'));
+      assert.equal(await turn.inputValue(),'0');
+      await press(button(story,'Xóa chữ'));
       assert.deepEqual(errors,[]);
-      await record({width,zoom:mobile?"pinch":"wheel",dragText:true,layerSwitch:true,framingPresets:4,preview:true,albumOrder:true,photoPicker:true,cover:true,removed:true,storyFraming:true,replaceKeepsText:true,errors});
+      await record({width,zoom:mobile?"pinch":"wheel",dragText:true,layerSwitch:true,framingPresets:4,preview:true,albumOrder:true,photoPicker:true,cover:true,removed:true,storyFraming:true,replaceKeepsText:true,postPrint:true,restore:true,sticker:true,rotate:true,errors});
     }catch(e){await shot(p,'fail-'+width);throw e}
     finally{await context.close()}
   }

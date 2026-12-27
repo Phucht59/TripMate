@@ -1,4 +1,6 @@
 import {recordReturn} from '@/lib/returnSignals';
+import {FeedDestination,ReaderDestination} from './FeedDestination';
+import './community-journal.css';
 import {SequenceSummary} from './PostSequence';
 import {ExperienceNote} from './PostExperience';
 import {QuestionComparison} from './QuestionComparison';
@@ -149,7 +151,7 @@ function PostByline({ item, place, postcard }: { item: Post; postcard?:boolean; 
         {!postcard && place && <Link className="tm-byline-place" to={`/places/${place.id}`} state={{fromPostId:item.id}}>
           <MapPin size={14} aria-hidden="true" />{place.name}
         </Link>}
-        {!place && item.location?.trim() && <span className="tm-byline-region">{item.location.trim()}</span>}
+        {!postcard && !place && item.location?.trim() && <span className="tm-byline-region">{item.location.trim()}</span>}
         <span className="tm-post-when">
           <PostTimestamp createdAt={item.createdAt}/>
           <span role="img" title={audience} aria-label={audience}><Audience size={13} /></span>
@@ -357,11 +359,19 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
   // The feed carousel has a single visible slide even on wide screens.
   const carousel = leadAlbum !== undefined && item.kind === 'photo' && item.mediaIds.length > 1;
   const [slide,setSlide]=useState(0);
+  const [turnedStamp,turnStamp]=useState<string>();
   const album = useRef<HTMLDivElement>(null);
   const [failedSlides,setFailedSlides]=useState<string[]>([]);
   const [retries,retry]=useState<Record<string,number>>({});
   const currentSlide=item.mediaIds[slide];
   const showRetry=leadAlbum!==undefined && failedSlides.includes(currentSlide) && !check.missing.includes(currentSlide);
+  const destination=placePreview && onlyPlace && item.kind==='photo' && !hideMedia &&
+    currentSlide && !showRetry && !check.missing.includes(currentSlide) ? tagged[0] : undefined;
+  const turned=!!destination && destination.id===turnedStamp;
+  // A manually typed place may refer to a different spot. Only fold a
+  // redundant, matching region into the printed card for a guest reader.
+  const region=!user && distinctLocation && (destination || (detail && !item.sequence && tagged.length===1)) &&
+    locationName.toLocaleLowerCase('vi')===tagged[0].destination.trim().toLocaleLowerCase('vi') ? locationName : undefined;
   const firstRow = !carousel && item.mediaIds.length === 4 ? 2 : 1;
   const [waitingTile, setWaitingTile] = useState<Element | 'visible' | { ahead: Element }>();
   const [requestedTile, setRequestedTile] = useState<string>();
@@ -481,7 +491,7 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
     </button>}
   </ActionMenu>;
   const heading=<header className="tm-post-heading">
-      <PostByline item={item} place={onlyPlace} postcard={postcard} />
+      <PostByline item={item} place={onlyPlace} postcard={postcard || !!destination || !!region} />
       {person.data && <button type="button" className="tm-button tm-post-follow" disabled={follow.pending}
         aria-label={person.data.following ? t("Bỏ theo dõi") : t("Theo dõi")} title={person.data.following ? t("Bỏ theo dõi") : t("Theo dõi")}
         onClick={() => void follow.run(undefined)}>
@@ -538,7 +548,7 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
     {detail && item.purpose==='question' && tagged.length>=2 &&
       <QuestionComparison key={JSON.stringify([item.id,item.revision,tagged.map(place=>place.id)])} postId={item.id} places={tagged}/>}
     {caption.credit && <details className="tm-photo-credit"><summary>{t("Thông tin ảnh")}</summary><PhotoCredit credit={caption.credit}/></details>}
-    {distinctLocation && (user ? <button type="button" className="tm-inline-action tm-location" aria-haspopup="dialog"
+    {distinctLocation && !region && (user ? <button type="button" className="tm-inline-action tm-location" aria-haspopup="dialog"
       onClick={() => setAdding({ name: locationName, destination: locationName })}><CalendarPlus size={16}/>{item.location}{!detail && leadAlbum!==undefined && <span> · {t("Thêm vào chuyến đi")}</span>}</button>
       : <a className="tm-inline-action tm-location" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(locationName)} aria-label={t("Tìm trên bản đồ")+" · "+locationName} target="_blank" rel="noreferrer"><Search size={15}/>{item.location}</a>)}
     {item.sequence && <>
@@ -559,13 +569,15 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
         {t('Xem đủ các điểm')} ({item.sequence.stops.length})
       </Link>}
     </>}
-    {detail && !item.sequence && tagged.map(place => <div className="tm-post-stop" key={place.id}>
+    {detail && !item.sequence && tagged.map(place => tagged.length===1 ?
+      <ReaderDestination key={place.id} place={place} name={placeLabel(place,places)} postId={item.id} region={region} add={user?()=>setAdding(place):undefined}/>
+      : <div className="tm-post-stop" key={place.id}>
       <Link to={'/places/' + place.id} state={{ fromPostId: item.id, viaDetail: true }}><MapPin size={17} aria-hidden="true"/>{placeLabel(place, places)}</Link>
       {user && <button type="button" aria-label={t('Thêm vào lịch') + ' · ' + placeLabel(place, places)} aria-haspopup="dialog"
         onClick={() => setAdding(place)}><CalendarPlus size={17} aria-hidden="true"/>{t("Thêm vào lịch")}</button>}
     </div>)}
-    {!hideMedia && item.mediaIds.length > 0 && <div className={carousel?'tm-album-stage':'tm-single-stage'}>
-    <div ref={observeAlbum} onKeyDown={carousel ? event=>{
+    {!hideMedia && item.mediaIds.length > 0 && <div className={carousel?'tm-album-stage':'tm-single-stage'} data-stamped={destination ? 'true':undefined}>
+    <div ref={observeAlbum} inert={turned} onKeyDown={carousel ? event=>{
       if(event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || !['ArrowLeft','ArrowRight'].includes(event.key))return;
       event.preventDefault();
       const index=Array.from(event.currentTarget.children).indexOf(event.target as Element)+(event.key==='ArrowRight'?1:-1);
@@ -620,10 +632,12 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
           onDenied={() => denied(id)} publicPost={!restricted} path={`/v1/posts/${item.id}/media/${id}`} alt={photoLabel(item, index, t)} /> : <span className="tm-photo-status" aria-hidden="true" />}
       </Link>)}
     </div>
-    {carousel && <div className="tm-album-step">
+    {carousel && !turned && <div className="tm-album-step">
       <button type="button" aria-label={t("Ảnh trước")} disabled={slide===0} onClick={()=>moveSlide(slide-1)}><ChevronLeft size={19}/></button>
       <button type="button" aria-label={t("Ảnh tiếp theo")} disabled={slide>=item.mediaIds.length-1} onClick={()=>moveSlide(slide+1)}><ChevronRight size={19}/></button>
     </div>}
+    {destination && onlyPlace && <FeedDestination place={destination} postId={item.id} name={onlyPlace.name} region={region}
+      turned={turned} turn={next=>turnStamp(next?destination.id:undefined)} add={user?setAdding:undefined}/>}
     </div>}
     {showRetry && !hideMedia && <button type="button" className="tm-inline-action tm-retry-slide"
       onClick={()=>{

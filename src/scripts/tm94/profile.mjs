@@ -88,7 +88,8 @@ export async function run({p,login,record,shot,wait}){
    const gate=new Promise(resolve=>{release=resolve});
    await p.route(re,async r=>{await gate;await r.fulfill({status:503,json:{code:'unavailable'}})},{times:1});
    try{
-    await p.goto('/profile?tab='+key);await p.locator(tabs).nth(3).waitFor();
+    // Select Photos explicitly. An automatic opening waits for this deliberately held first page.
+    await p.goto(key?'/profile?tab='+key:'/profile?view=photos');await p.locator(tabs).nth(3).waitFor();
     await p.locator(profile+' .tm-loading').first().waitFor();if(index<=1)assert.equal(await p.locator(tabs).nth(index===1?3:0).getAttribute('aria-pressed'),'true');
     else assert.equal(await p.locator('.tm-private-title').innerText(),['Kỷ niệm','Bản đồ riêng','Riêng tư'][index-2]);
     if(key==='private')await shot(p,'loading');
@@ -128,8 +129,10 @@ export async function run({p,login,record,shot,wait}){
    assert.equal(await other.locator('.tm-profile-grid [data-text-only=false]').count(),0);
    if(shares.length){
     await other.locator(tabs+'[aria-label="Cẩm nang"]').click();
-    await other.locator('.tm-guide-reshare').first().waitFor();
-    assert.deepEqual(await ids(),shares.map(row=>row.id).sort());
+    // Authored guides group related posts as note links. Other guides have standalone reshares.
+    const links=other.locator('.tm-guide-reshare[data-feed-id],.tm-guide-note-link[data-feed-id]');
+    await links.first().waitFor();
+    assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(node=>node.dataset.feedId).sort()),shares.map(row=>row.id).sort());
     if(key==='map')await shot(other,'guide-shares');
    }
    await other.locator(tabs+'[aria-label="Ảnh"]').click();

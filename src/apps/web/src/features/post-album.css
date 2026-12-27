@@ -130,3 +130,28 @@ dialog.tm-dialog-composer .tm-post-thumbs.tm-order-roll.tm-roll{
   .tm-album-sort span svg{display:none}
   .tm-post-thumbs .tm-strip-pick span{width:17px;height:17px;font-size:11px}
 }
+
+.tm-album-view .tm-album-base .tm-album-edit{
+  margin-left:auto;background:#fff8ec;color:#201912;border:0;
+}
+.tm-album-view .tm-album-base .tm-album-edit:enabled:hover{background:#ffddc4}
+.tm-album-view .tm-album-base .tm-album-edit svg{stroke-width:1.8}
+.tm-album-tray .tm-post-thumbs .tm-strip-pick{
+  border-radius:6px;box-shadow:0 4px 10px #0003;
+}
+.tm-album-tray .tm-post-thumbs .tm-strip-pick[aria-pressed=true]::after{
+  border-color:#ffb793;
+}
+.tm-album-tray .tm-strip-pick[aria-pressed=true] span{
+  background:#ffb793;color:#291914;
+}
+.tm-album-tray .tm-post-thumbs .tm-strip-add{
+  border-radius:6px;background:transparent;
+}
+.tm-album-tray{
+  background:linear-gradient(185deg,#1d2227,#12161a);
+}
+.tm-album-tray .tm-album-sort span{color:#d4d9df;font-size:.8rem}
+@media(max-width:360px){
+  .tm-album-view .tm-album-base button{padding-inline:10px;gap:5px;font-size:.8rem}
+}

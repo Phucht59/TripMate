@@ -3,6 +3,8 @@ import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import '../itinerary.css';
 import './dayAgenda.css';
 import {DayLandscape} from './DayLandscape';
+import {CoverPalette,DayTicket} from './DayTicket';
+import {readInk,rememberInk} from './dayCover';
 import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
 import '../activity-form.css';
 import {useTripClock} from './useTripClock';
@@ -191,7 +193,7 @@ function StopRow({ stop, open, active, photo, idea, metadata, linked,tripId,upco
     </Modal>}
   </>;
   return open ? <button {...props} type="button" aria-pressed={Boolean(active)}
-    onClick={open}><span className="sr-only">{t("Chi tiết")} </span>{content}</button> : stop.placeId ? <Link {...props} to={`/places/${stop.placeId}`}>{content}</Link> : <div {...props} tabIndex={linked ? -1 : undefined}>{content}</div>;
+    onClick={open}><span className="sr-only">{t("Chi tiết")} </span>{content}</button> : stop.placeId ? <Link {...props} to={`/places/${stop.placeId}`}>{content}</Link> : <div {...props} tabIndex={-1}>{content}</div>;
 }
 
 type ConflictField = { label: string; server: string; draft: string };
@@ -588,6 +590,7 @@ export function PlannerPage() {
   const actionsId=useId();
   const [showOverview,setShowOverview]=useState(false);
   const [compactStops,setCompactStops]=useState(false);
+  const [coverInk,setCoverInk]=useState(readInk);
   const [map, setMap] = useState(false);
   const [picker,setPicker]=useState<{tripId:string;day?:string;point?:Point;stop?:Stop;revision:number}>();
   // A new pin belongs to a day, not to the ordering of its other stops.
@@ -764,6 +767,21 @@ export function PlannerPage() {
     : undefined;
   const upcoming=now && dayStops.find(stop=>stop.time && stop.time>=now);
   const timedStops=dayStops.flatMap(item=>item.time?[item.time]:[]);
+  const ticket=!inspectorOpen && !compactStops && timedStops.length>=2;
+  const dayDestination=dayStops.map(stop=>stop.placeId && photos.get(stop.placeId)?.destination).find(Boolean) || trip.destination || '';
+  function jumpToStop(stop:Stop){
+    const row=timeline.current?.querySelectorAll<HTMLElement>('.tm-plan-step .tm-plan-row')[dayStops.indexOf(stop)];
+    if(!row)return;
+    const pin=pinFor(stop);
+    if(pin && hasCoordinates(pin.coordinates))setFocusPin(pin.id);
+    const instant=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row.focus({preventScroll:true});
+    row.scrollIntoView({block:'center',behavior:instant?'instant':'smooth'});
+    if(!instant)row.querySelector('.tm-waypoint-body')?.animate([
+      {outline:'3px solid var(--tm-accent)',outlineOffset:'2px'},
+      {outline:'3px solid transparent',outlineOffset:'5px'}
+    ],{duration:1100,easing:'ease-in'});
+  }
   const dayTools=canEdit && !inspectorOpen && currentStops.length>0;
   const startDayEdit=(copy:boolean)=>setArrangement({copy,day:ordered.filter(s=>currentStops.includes(s)),revision:trip.revision});
   const hasPin=(stops:Stop[],id:string)=>stops.some(stop=>pinFor(stop)?.id===id);
@@ -1085,8 +1103,8 @@ export function PlannerPage() {
       {t('Dự tính riêng')} · {[data.copyPreferences.people && data.copyPreferences.people+' '+t('người'),
         data.copyPreferences.budgetVnd && data.copyPreferences.budgetVnd.toLocaleString('vi-VN')+' ₫',
         data.copyPreferences.mode && t(copyModes[data.copyPreferences.mode])].filter(Boolean).join(' · ')}</p>}
-    <div className="tm-actions tm-plan-toolbar" data-compact={!!inspectorOpen}>
-      {!inspectorOpen && <DayLandscape key={focused} first={timedStops[0]}/>}
+    <div className="tm-actions tm-plan-toolbar" data-compact={!!inspectorOpen} data-ticket={ticket||undefined}>
+      {!inspectorOpen && <DayLandscape key={focused} first={timedStops[0]} ink={coverInk} destination={dayDestination} day={currentIndex}/>}
       {(data.groupRounds || data.teamIdeas || data.preparation || (reviewEnabled && canEdit && !!currentStops.length && !inspectorOpen)) && <details className="tm-plan-drawer" open={wide && (params.has('round') || params.has('tasks')) || undefined}>
       <summary aria-label={t('Công cụ chuyến đi')} title={t('Công cụ chuyến đi')}><SlidersHorizontal size={17} aria-hidden="true"/><span>{t('Công cụ')}</span></summary>
       <div className="tm-plan-kit">
@@ -1098,9 +1116,9 @@ export function PlannerPage() {
       </div></details>}
       {!trip.startDate && canEdit && <button type="button" className="tm-text-button" onClick={() => setShowDates(true)}><CalendarDays size={17}/> {t("Chọn ngày đi")}</button>}
       <div className="tm-day-heading" aria-live="polite">
-        {trip.destination && <span className="tm-day-destination"><MapPin size={14} aria-hidden/>{trip.destination}</span>}
+        {dayDestination && <span className="tm-day-destination"><MapPin size={14} aria-hidden/>{dayDestination}</span>}
         <h2 className="tm-day-city">{focused ? dayLabel(focused) : t("Lịch trình")}</h2>
-        {!!timedStops.length && <span className="tm-day-range">
+        {!!timedStops.length && !ticket && <span className="tm-day-range">
           <Clock3 size={14} aria-hidden/>
           {timedStops.length===1 ? <>{en?'Starts at':'Bắt đầu lúc'} {timedStops[0]}</> :
             <><span className="sr-only">{en?'First and last scheduled starts':'Giờ bắt đầu hoạt động đầu và cuối'}</span>
@@ -1112,6 +1130,7 @@ export function PlannerPage() {
       </button>}
       {(pendingMap || !!pins.length) && (wide || !overview) && mapDetail}
       {(canEdit || role === 'OWNER' || currentStops.length>0) && <ActionMenu label={canEdit || role === 'OWNER'?t("Quản lý chuyến đi"):(en?'Display options':'Cách hiển thị')} trigger={<Ellipsis size={20} />}>
+        {!inspectorOpen && <CoverPalette ink={coverInk} en={en} change={value=>{setCoverInk(value);rememberInk(value)}}/>}
         {currentStops.length>0 && <button type="button" className="tm-layout-toggle"
           onClick={()=>setCompactStops(value=>!value)}>{compactStops?(en?'Show stop photos':'Hiện ảnh điểm dừng'):(en?'Compact list':'Danh sách gọn')}</button>}
         {dayTools && currentStops.length>1 && <button type="button" disabled={refreshing || send.pending || transport.pending}
@@ -1127,6 +1146,7 @@ export function PlannerPage() {
           <button type="button" className="tm-danger-action" onClick={() => setRemoveTrip(true)}>{t("Xóa chuyến đi")}</button>
         </>}
       </ActionMenu>}
+      {ticket && <DayTicket key={'times-'+focused} rows={dayStops} jump={jumpToStop} en={en} next={upcoming?upcoming.id:undefined}/>}
     </div>
     {!inspectorOpen && !wide && showOverview && overview}
     {missingStop}

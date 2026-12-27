@@ -37,7 +37,7 @@ import { useCommunityProfile } from '@/lib/openingProfile';
 import { useNearTile } from '@/lib/useNearTile';
 import { useCommunityRail, useDesktop } from '@/lib/useDesktop';
 import { ReadingPosition } from './ReadingPosition';
-import { useTranslate } from '@/lib/language';
+import { useLanguage, useTranslate } from '@/lib/language';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { searchText } from '@tripmate/api-contract/search';
 import { usePostReading, useThreadPosition } from '@/lib/postReading';
@@ -287,6 +287,7 @@ function MentionChoices({people, body, query, choose}: {
 
 function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact }: ComposerProps) {
   const t = useTranslate();
+  const en=useLanguage(state=>state.language==='en');
   const composeForm = useId();
   const addressId = useId();
   const addressInput = useRef<HTMLInputElement>(null);
@@ -653,6 +654,13 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
         </label>}
         <div className="tm-post-visual">
         {hasPhotos ? <PostAlbum files={draft.files} descriptions={descriptions} selected={selected} failed={failed}
+          replace={(from,to,index)=>{
+            const current=liveDraft();
+            if(!mounted.current || !current || current.files[index]!==from || from===to)return;
+            const stop=captureStops.get(from);
+            if(stop)captureStops.set(to,stop);
+            saveDraft({...current,operationId:'',photoKey:'',files:current.files.map((f,i)=>i===index?to:f)});
+          }}
           select={setSelected} move={movePhoto} add={()=>directPicker.current?.click()} remove={index=>{
             setFileError('');
             setSelected(Math.max(0,Math.min(index,draft.files.length-2)));
@@ -811,8 +819,12 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
         {draft.kind!=='trip' && !purpose && <SequenceFields ids={draft.placeIds} names={attached.map(place=>place?.name)} value={sequence}
           change={(sequence,placeIds)=>edit({sequence,...(placeIds && {placeIds})})}/>}
         {allowVisit && attached[0] && <label className="tm-visit-consent">
-          <input type="checkbox" checked={!!sharedVisit} onChange={e=>edit({sharedVisit:e.target.checked?draft.placeIds[0]:undefined})}/>
-          <span>{t('Chia sẻ với người xem bài này rằng tôi đã ghé')} {attached[0].name}</span>
+          <input type="checkbox" aria-labelledby={composeForm+'-visit'} aria-describedby={composeForm+'-card'}
+            checked={!!sharedVisit} onChange={e=>edit({sharedVisit:e.target.checked?draft.placeIds[0]:undefined})}/>
+          <span>
+            <span id={composeForm+'-visit'}>{t('Chia sẻ với người xem bài này rằng tôi đã ghé')} {attached[0].name}</span>
+            <small id={composeForm+'-card'}>{en?'Unlock a private postcard in Profile → Check-ins.':'Mở bưu thiếp riêng trong Hồ sơ → Check-in.'}</small>
+          </span>
         </label>}
         <div className="tm-actions" ref={strip}>
           {draft.placeIds.map((id,index) => {

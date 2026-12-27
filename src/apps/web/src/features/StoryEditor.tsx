@@ -1,9 +1,9 @@
 import {useLayoutEffect,useMemo,useRef,useState,type Ref,type PointerEvent} from 'react';
-import {Check,Images,Minus,Plus,RotateCcw,Trash2,Scan,Eye,Pencil,PenLine} from 'lucide-react';
+import {Check,Images,Minus,Plus,RotateCcw,Trash2,Scan,Eye,Pencil,PenLine,Tickets,RotateCw} from 'lucide-react';
 import {useLanguage,useTranslate} from '@/lib/language';
 import {
   type Point,type Letter,type TextBox,type StoryScene,paintStory,scaleAt,initialPhoto,limitPhoto,photoBounds,
-  clamp,frameW,frameH,skies,inks,newLetter
+  clamp,frameW,frameH,skies,inks,newLetter,hitLetter,newMark,markProof,type TravelMark
 } from '@/lib/storyScene';
 import './story-editor.css';
 
@@ -19,9 +19,7 @@ function position(el:HTMLElement,clientX:number,clientY:number){
   const rect=el.getBoundingClientRect();
   return {x:(clientX-rect.x)*frameW/rect.width,y:(clientY-rect.y)*frameH/rect.height};
 }
-function inside(box:TextBox,p:Point){
-  return p.x>=box.left-15 && p.x<=box.left+box.w+15 && p.y>=box.top-15 && p.y<=box.top+box.h+15;
-}
+const marks:TravelMark[]=['ticket','seal','tape'];
 type Frame={name:string;zoom:number;backdrop:number;offset:number};
 function framesFor(image:HTMLImageElement,en:boolean):Frame[]{
   const ratio=image.width/image.height*frameH/frameW;
@@ -47,11 +45,12 @@ function makeProofs(image:HTMLImageElement,frames:Frame[]){
   });
 }
 
-type Tool='photo'|'sky'|number;
+type Tool='photo'|'sky'|'marks'|number;
 export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describe}:Props){
   const t=useTranslate();
   const en=useLanguage(s=>s.language==='en');
   const [tool,select]=useState<Tool>('photo');
+  const [angleMode,showAngle]=useState(false);
   const [dragging,drag]=useState(false);
   const [preview,setPreview]=useState(false);
   const lettering=typeof tool==='number'?scene.letters[tool]:undefined;
@@ -75,14 +74,14 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
     const now=active.current;
     change({...now,letters:now.letters.map((l,i)=>i===index?{...l,...props}:l)});
   }
-  function shift(index:number,dx:number,dy:number){
+  function shift(index:number,dx:number,dy:number,transform?:Pick<Letter,'angle'|'size'>){
     if(!image)return;
     const now=active.current;
     const l=now.letters[index],box=boxes.current[index];
     if(l && box){
       const x=clamp(box.left+box.w/2+dx,14+box.w/2,frameW-14-box.w/2);
       const y=clamp(box.top+box.h/2+dy,115+box.h/2,frameH-64-box.h/2);
-      write(index,{x,y});
+      write(index,{x,y,...transform});
     }else change({...now,photo:limitPhoto(image,{...now.photo,x:now.photo.x+dx,y:now.photo.y+dy})});
   }
   function zoom(factor:number){
@@ -109,10 +108,10 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
     touches.current.set(e.pointerId,p);
     if(touches.current.size===1){
       let idx=boxes.current.length-1;
-      while(idx>=0 && (!scene.letters[idx]?.text.trim() || !inside(boxes.current[idx],p)))idx--;
+      while(idx>=0 && (!scene.letters[idx]?.text.trim() || !hitLetter(boxes.current[idx],p)))idx--;
       target.current=idx;
-      if(idx>=0)select(idx);
-    }else target.current=-1;
+      if(idx>=0){select(idx);if(idx!==tool)showAngle(false)}
+    }
     drag(true);
   }
   function move(e:PointerEvent<HTMLCanvasElement>){
@@ -123,8 +122,13 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
     pointers.set(e.pointerId,end);
     if(other){
       const now=active.current;
-      const zoom=now.photo.zoom*distance(end,other)/Math.max(1,distance(start,other));
-      change({...now,photo:scaleAt(image,now.photo,zoom,middle(start,other),middle(end,other))});
+      const factor=distance(end,other)/Math.max(1,distance(start,other));
+      const letter=now.letters[target.current];
+      if(letter){
+        const delta=Math.atan2(end.y-other.y,end.x-other.x)-Math.atan2(start.y-other.y,start.x-other.x);
+        const angle=clamp((letter.angle??0)+Math.atan2(Math.sin(delta),Math.cos(delta))*180/Math.PI,-90,90);
+        shift(target.current,(end.x-start.x)/2,(end.y-start.y)/2,{angle,size:clamp(letter.size*factor,36,130)});
+      }else change({...now,photo:scaleAt(image,now.photo,now.photo.zoom*factor,middle(start,other),middle(end,other))});
     }else shift(target.current,end.x-start.x,end.y-start.y);
   }
   function end(e:PointerEvent<HTMLCanvasElement>){
@@ -132,8 +136,18 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
     if(!touches.current.size)drag(false);
   }
   const full=scene.letters.length>=4 && scene.letters.every(l=>l.text.trim());
-  function add(){
+  function add(mark?:TravelMark){
+    showAngle(false);
     const i=scene.letters.findIndex(l=>!l.text.trim());
+    if(mark && !full){
+      const index=i<0?scene.letters.length:i;
+      const letters=[...scene.letters];
+      letters[index]=newMark(mark,index,en);
+      select(index);
+      change({...scene,letters});
+      requestAnimationFrame(()=>text.current?.select());
+      return;
+    }
     if(full)select(typeof tool==='number'?(tool+1)%scene.letters.length:0);
     else if(i>=0)select(i);
     else if(scene.letters.length<4){
@@ -144,6 +158,9 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
   }
   const colors=en?['White','Black','Honey','Pink','Mint','Sky']:['Trắng','Đen','Mật ong','Hồng','Bạc hà','Xanh trời'];
   const themes=en?['From photo','Ink','Sunset','Sea','Lilac','Sand']:['Theo ảnh','Mực','Hoàng hôn','Biển','Tử đinh hương','Cát'];
+  const stickers=en?['Ticket','Stamp','Tape']:['Vé tàu','Con dấu','Băng giấy'];
+  const marksOpen=tool==='marks';
+  const stamps=useMemo(()=>marksOpen?marks.map(mark=>markProof(mark,en)):[],[marksOpen,en]);
   const proofs=useMemo(()=>{
     if(!image)return [];
     const options=framesFor(image,false);
@@ -166,6 +183,7 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
   const addLabel=full?(en?'Edit text':'Sửa chữ'):(en?'Add text':'Thêm chữ');
   const viewLabel=preview?(en?'Keep editing':'Chỉnh tiếp'):(en?'Preview':'Xem trước');
   const skyLabel=en?'Canvas':'Nền';
+  const stampLabel=en?'Stickers':'Dán tem';
   const editing=typeof tool==='number';
   const pointer=editing?scene.letters[tool]:scene.photo;
   const label=en?'Move photo or text with arrows. Use + or − to zoom.':'Dùng phím mũi tên để di chuyển ảnh hoặc chữ, phím + và − để thu phóng.';
@@ -206,13 +224,25 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
       <fieldset className="tm-scene-actions" disabled={locked} aria-label={en?'Tools':'Công cụ'}>
         <button type="button" title={t('Ảnh')} aria-label={t('Ảnh')} aria-pressed={photoMode} onClick={()=>select('photo')}>
           <Scan size={21}/><span>{t('Ảnh')}</span></button>
-        <button type="button" title={addLabel} aria-label={addLabel} aria-pressed={!!lettering} onClick={add}>
+        <button type="button" title={addLabel} aria-label={addLabel} aria-pressed={!!lettering} onClick={()=>add()}>
           <b aria-hidden="true">Aa</b><span>{addLabel}</span></button>
+        <button type="button" title={stampLabel} aria-label={stampLabel} aria-pressed={marksOpen} onClick={()=>select(marksOpen?'photo':'marks')}>
+          <Tickets size={22}/><span>{stampLabel}</span></button>
         <button type="button" title={skyLabel} aria-label={skyLabel} aria-pressed={tool==='sky'} onClick={()=>select(tool==='sky'?'photo':'sky')}>
           <i style={{background:'linear-gradient(135deg,'+skies[scene.backdrop].join(',')+')'}}/><span>{skyLabel}</span></button>
       </fieldset>
       <fieldset className="tm-scene-instruments" disabled={locked}>
-        {!lettering && <>
+        {marksOpen && <>
+          <div className="tm-scene-label"><strong>{en?'Travel prints':'Dấu hành trình'}</strong></div>
+          {full?<p role="status">{en?'Remove one of the four layers to add a sticker.':'Xóa một trong bốn lớp chữ để thêm tem.'}</p>:
+            <div className="tm-scene-stamps">
+              {marks.map((mark,i)=><button type="button" key={mark} onClick={()=>add(mark)}>
+                <img src={stamps[i]} draggable={false} alt=""/><span>{stickers[i]}</span>
+              </button>)}
+            </div>}
+          {!full && <small className="tm-scene-custom">{en?'Pick a sticker, then write your own words.':'Chọn tem rồi viết lời của bạn.'}</small>}
+        </>}
+        {!lettering && !marksOpen && <>
           <div className="tm-scene-label">
             <strong>{photoMode?(en?'Framing':'Bố cục'):(en?'Background':'Màu nền')}</strong>
             {tool==='sky' && <span>{themes[scene.backdrop]}</span>}
@@ -255,16 +285,21 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
             <button type="button" data-type={lettering.style} aria-label={en?'Change font':'Đổi kiểu chữ'}
               onClick={()=>write(tool,{style:lettering.style==='modern'?'serif':lettering.style==='serif'?'mono':'modern'})}>Aa</button>
             <button type="button" aria-label={en?'Text background':'Nền chữ'} aria-pressed={lettering.badge} onClick={()=>write(tool,{badge:!lettering.badge})}><span>A</span></button>
-            <input type="range" aria-label={en?'Text size':'Cỡ chữ'} min="36" max="130" value={lettering.size} onChange={e=>write(tool,{size:Number(e.target.value)})}/>
+            <button type="button" title={en?'Rotate':'Xoay chữ'} aria-label={en?'Rotate text':'Xoay chữ'} aria-pressed={angleMode}
+              onClick={()=>showAngle(!angleMode)}><RotateCw size={19}/></button>
+            {angleMode?<><input type="range" aria-label={en?'Text angle':'Góc chữ'} min="-90" max="90" step="1" value={Math.round(lettering.angle??0)}
+              onChange={e=>write(tool,{angle:Number(e.target.value)})}/>
+              <button type="button" className="tm-clear-angle" aria-label={en?'Straighten text':'Đặt chữ thẳng'} onClick={()=>write(tool,{angle:0})}>{Math.round(lettering.angle??0)}°</button></>:
+              <input type="range" aria-label={en?'Text size':'Cỡ chữ'} min="36" max="130" value={Math.round(lettering.size)} onChange={e=>write(tool,{size:Number(e.target.value)})}/>}
           </div>
           <div className="tm-scene-colors">{inks.map((ink,i)=>
             <button key={ink} type="button" aria-label={colors[i]} title={colors[i]} aria-pressed={lettering.color===ink} onClick={()=>write(tool,{color:ink})}>
               <i style={{background:ink}}/>
             </button>)}</div>
         </div>}
-        <small className="tm-scene-hint">{lettering?(en?'Drag text on the photo to move it.':'Kéo dòng chữ đến nơi bạn muốn.'):
+        {!marksOpen && <small className="tm-scene-hint">{lettering?(angleMode?(en?'Drag the dial or use two fingers to rotate.':'Kéo thước hoặc dùng hai ngón để xoay chữ.'):(en?'Drag text on the photo to move it.':'Kéo dòng chữ đến nơi bạn muốn.')):
           tool==='sky'?(en?'Zoom out to show more of the background.':'Thu nhỏ ảnh để thấy thêm màu nền.'):
-          <><span>{en?'Pinch to zoom. Drag to move.':'Chụm hai ngón để thu phóng, kéo để di chuyển.'}</span><span>{en?'Scroll to zoom. Drag the photo or text to move it.':'Cuộn để thu phóng. Kéo ảnh hoặc chữ để di chuyển.'}</span></>}</small>
+          <><span>{en?'Pinch to zoom. Drag to move.':'Chụm hai ngón để thu phóng, kéo để di chuyển.'}</span><span>{en?'Scroll to zoom. Drag the photo or text to move it.':'Cuộn để thu phóng. Kéo ảnh hoặc chữ để di chuyển.'}</span></>}</small>}
         {scene.letters.some(l=>l.text.trim()) && <div className="tm-scene-layers">{scene.letters.map((l,i)=>l.text.trim()&&
           <button type="button" key={i} aria-pressed={tool===i} onClick={()=>select(i)}>{l.text}</button>)}</div>}
       </fieldset>

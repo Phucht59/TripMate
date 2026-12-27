@@ -6,6 +6,8 @@ import '../saved-polish.css';
 import './profileCover.css';
 import './profile-studio.css';
 import {GridOrder,ProfileNetwork,ProfilePortrait,SharedVisits,type Display} from './ProfileStudio';
+import {lazy as loadPart,Suspense as WhileLoading} from 'react';
+const PostcardShelf=loadPart(()=>import('./PostcardShelf').then(m=>({default:m.PostcardShelf})));
 import {ProfileHighlights} from './ProfileHighlights';
 import {useSelectionMotion} from './useSelectionMotion';
 import {AlignLeft} from 'lucide-react';
@@ -754,7 +756,9 @@ export function ProfilePage() {
   const author = handle ? profileHandle.safeParse(handle).data : current?.handle;
   const [replay, setReplay] = useState<{ key: string; depth: number }>();
   const scroll = useRef<{ key: string; y: number } | undefined>(undefined);
-  const posts = usePaged<Post>(!hidden && author ? endpoint('/v1/community', { handle: author }) : null, true,
+  // Opening the mobile photo picker can hide the page. Preserve only the owner's visit editor.
+  const ownVisits=isSelf && tab==='Bài viết' && params.get('view')==='visits';
+  const posts = usePaged<Post>((!hidden || ownVisits) && author ? endpoint('/v1/community', { handle: author }) : null, true,
     replay?.key === viewKey ? replay.depth : publicView?.depth, readProfilePosts, publicView);
   useLayoutEffect(() => {
     if (!scroll.current || scroll.current.key !== viewKey || !current || !posts.data) return;
@@ -942,6 +946,10 @@ export function ProfilePage() {
         {openingPending && <Message loading />}
         {tab === 'Bài viết' && !openingPending && !guideSection && <>
           <Message error={posts.error} loading={posts.loading || pages.searching} retry={posts.refresh} />
+          {format==='visits' && !pages.denied && (!hidden || ownVisits) && !posts.error && places.data && (isSelf||arranged.length>0) &&
+            <WhileLoading fallback={<Message loading/>}>
+              <PostcardShelf key={current.handle} owner={isSelf} preview={publicOnly} privateMap={isSelf && !!self.data?.profileMap} posts={arranged} places={places.data.items}/>
+            </WhileLoading>}
           {firstVisit && posts.data && !posts.error && !posts.loading && !pages.denied && !posts.cursor && !arranged.length && <div className="tm-profile-start tm-first-visit">
             <h3>{t('Chia sẻ nơi bạn từng ghé')}</h3>
             <p className="tm-muted">{t('Chọn một địa điểm trong danh mục khi viết bài, rồi bật chia sẻ đã ghé. Bản đồ riêng vẫn chỉ mình bạn xem được.')}</p>

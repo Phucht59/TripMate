@@ -57,6 +57,63 @@ export async function run({p,login,record,shot,wait,dir}){
     assert.equal(allPhotos.covers.find(item=>item.postId===photo.id).index,1);
     await button('Check-in đã chia sẻ').click();
     await p.locator('.tm-studio-place').waitFor();
+    const card=p.locator('.tm-keepsake[data-source=post]>button').filter({hasText:'Vịnh Hạ Long'}).first();
+    const room=p.locator('dialog.tm-card-room[open]'),tool=name=>room.getByRole('button',{name,exact:true}).first();
+    const artwork='/v1/postcards/post/'+photo.id;
+    const saveCard=async()=>{
+      const [response]=await Promise.all([p.waitForResponse(r=>r.url().endsWith(artwork)&&r.request().method()==='POST'),tool('Lưu').click()]);
+      if(!response.ok())assert.fail('postcard save '+response.status()+' '+(await response.json()).code);
+      await room.waitFor({state:'hidden'});
+    };
+    const openCard=async()=>{
+      await card.click();await room.waitFor();await room.locator('.tm-room-save:enabled').waitFor();await wait(370);
+    };
+    await card.waitFor();
+    for(const width of [390,1440,320]){
+      await p.setViewportSize({width,height:width===320?680:width===390?844:900});
+      await p.locator('.tm-card-shelf').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+      await wait(550);await shot(p,'postcards-'+width);
+    }
+    await p.setViewportSize({width:390,height:844});await openCard();
+    await shot(p,'editor-390');
+    await tool('Ảnh in').click();await wait(460);await shot(p,'photo-390');
+    await tool('Tranh vẽ').click();await tool('Đổi nét vẽ').click();
+    await room.locator('input[type=file]').setInputFiles(file);
+    await tool('Băng dính').click();
+    const turn=room.locator('input[type=range]').first();
+    await turn.fill('-17');
+    const panel=room.locator('.tm-print-canvas');
+    const dims=await panel.boundingBox();
+    await p.mouse.move(dims.x+dims.width*.265,dims.y+dims.height*.33);
+    await p.mouse.down();await p.mouse.move(dims.x+dims.width*.3,dims.y+dims.height*.35,{steps:9});await p.mouse.up();
+    await tool('Chữ').click();await room.locator('textarea').fill('Hẹn mùa gió tới');
+    await turn.fill('14');
+    await tool('Dấu').click();await room.locator('.tm-press-marks button').last().click();
+    await tool('Hoàn tác').click();
+    await tool('Làm lại').click();
+    await tool('Xem trước').click();await wait(380);await shot(p,'personal-390');
+    for(const width of [320,1440]){
+      await p.setViewportSize({width,height:width===320?680:900});await wait(370);
+      assert.ok(await room.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.querySelector('.tm-dialog-body').scrollWidth<=el.querySelector('.tm-dialog-body').clientWidth+1));
+      await shot(p,'personal-'+width);
+    }
+    const [fileOut]=await Promise.all([p.waitForEvent('download'),tool('Tải bưu thiếp').click()]);
+    const {default:sharp}=await import('sharp');const meta=await sharp(await fileOut.path()).metadata();
+    assert.deepEqual([meta.width,meta.height],[1500,1000]);
+    await saveCard();
+    const saved=await call(owner,artwork);
+    assert.equal(saved.design.layers.length,6);assert.equal(saved.shared,false);
+    assert.ok(Math.abs(saved.design.layers[3].x-.30)<.012);assert.equal(saved.design.layers[3].rotation,-17);
+    assert.equal(saved.design.layers[4].rotation,14);
+    assert.equal((await call(other,artwork)).design,null);
+    await p.reload();await openCard();
+    await room.locator('.tm-print-share input').check();await saveCard();
+    assert.equal((await call(other,artwork)).design.layers[4].text,'Hẹn mùa gió tới');
+    await openCard();await tool('Xóa bản thiết kế').click();
+    await button('Xóa thiết kế').click();await room.waitFor({state:'hidden'});
+    assert.equal((await call(owner,artwork)).design,null);assert.equal((await call(other,artwork)).design,null);
+    await record({postcards:true,privateDesign:true,photoAndRotation:true,publishAndReset:true});
+    await p.setViewportSize({width:390,height:844});
     const places=p.locator('.tm-studio-places button'),tiles=p.locator('.tm-visit-gallery .tm-profile-story');
     await places.filter({hasText:'Bảo tàng Quảng Ninh'}).click();assert.equal(await tiles.count(),1);
     await places.filter({hasText:'Hạ Long'}).click();assert.equal(await tiles.count(),2);
