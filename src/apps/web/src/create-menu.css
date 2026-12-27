@@ -66,7 +66,8 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   .tm-shell > #tm-create-actions {
-    transition:opacity .14s ease-out,transform .29s var(--tm-glass-bend);
+    /* A menu anchored near a screen edge must stay within its safe inset. */
+    transition:opacity .14s ease-out,transform .26s cubic-bezier(.2,.86,.23,1);
   }
   .tm-shell > #tm-create-actions[inert] {
     opacity: 0;
