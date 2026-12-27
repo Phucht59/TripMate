@@ -6,7 +6,7 @@ Trước thay đổi này, bộ xếp hạng trên máy chủ chỉ hoạt độ
 
 ## Quy tắc
 
-1. Máy chủ lấy từng trang có giới hạn, lọc bài riêng tư, bài trong nhóm, tác giả bị chặn, nội dung bị gỡ và bài đã ẩn theo quyền của người đọc. Tác giả không cho phép đề xuất vẫn có thể chia sẻ bài công khai trên hồ sơ và trong Đang theo dõi.
+1. Máy chủ lấy từng trang có giới hạn, lọc bài riêng tư, bài trong nhóm, tác giả bị chặn, nội dung bị gỡ và bài đã ẩn theo quyền của người đọc. Tùy chọn phân phối trong Khám phá chỉ áp dụng cho Khám phá. Bài công khai vẫn thuộc Cộng đồng.
 2. Trong “Dành cho bạn”, kiểm tra nguồn ảnh và cẩm nang. Dùng tín hiệu lưu địa điểm và theo dõi tác giả trong các bài hợp lệ, mỗi loại tối đa 20 mã trong một lần đọc. Không quét toàn bộ hồ sơ. Chỉ cho điểm địa điểm đã xác định được. Điểm giảm theo tuổi bài. Câu hỏi gần đây và bài có thông tin chuyến đi được ưu tiên. Không dùng số tim toàn hệ thống để xếp hạng.
 3. Trình duyệt xét thêm điểm đến quan tâm và điểm đến gắn với bài công khai mà chính người đọc đã thích trong tập đang xem. Trong sáu bài gần nhất, giảm điểm khi trùng tác giả, địa điểm, thành phố hay cẩm nang. Giữ thứ tự phần đang đọc khi nối trang. Phần đã mở không được khôi phục từ bản sao cũ của nội dung.
 4. Trong phiên đã đăng nhập, ghi nhớ tối đa 180 mã bài nếu ít nhất 35% bài hiện trong 1,2 giây, trang đang hiện và không có hộp thoại che. Không gửi nhật ký này về máy chủ. Khi làm mới, hạ điểm bài đã đọc. Người dùng vẫn có thể chọn Mới nhất. Đang theo dõi giữ nguồn và thứ tự riêng.

@@ -17,14 +17,14 @@ export function Distribution({draft,count,edit}:{draft:State;count:number;edit:(
     <label className="tm-check-row">
       <input type="checkbox" checked={draft.distribute!==false}
         onChange={e=>edit({distribute:e.target.checked,lockCover:true})}/>
-      <span>{t('Cho phép đề xuất bài công khai trong Khám phá và Dành cho bạn')}</span>
+      <span>{t('Cho phép đề xuất bài công khai trong Khám phá')}</span>
     </label>
     {(discoveryLab || discoveryCloud) && draft.distribute!==false && count>1 && <label className="tm-check-row">
       <input type="checkbox" checked={draft.lockCover===false} onChange={e=>edit({lockCover:!e.target.checked})}/>
       <span>{t('Cho phép dùng ảnh khác làm bìa trong Khám phá')}</span>
     </label>}
     {discoveryCloud && draft.distribute!==false && count>0 && <small>TripMate phân tích ảnh của bài công khai để chọn gợi ý. Bỏ chọn để ngừng đề xuất.</small>}
-    <small>{t('Bỏ chọn vẫn giữ bài trên hồ sơ và bảng tin Đang theo dõi.')}</small>
+    <small>{t('Thứ tự ảnh và người xem bài trong Cộng đồng được giữ nguyên.')}</small>
   </details>;
 }
 

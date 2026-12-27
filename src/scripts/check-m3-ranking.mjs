@@ -38,6 +38,9 @@ export async function verifyRanking({p,c,out,login,wait,go,data}){
   for(let i=0;i<26;i++){
     const group=i<5?0:i<9?1:i<13?2:i%3;
     const doc={uid:'beta2-demo-'+people[group],body:experiences[i]??stories[group],kind:'status',visibility:'public',placeIds:[locations[group]],mediaIds:[],guideId:null,createdAt:now-i*60000};
+    // A page of posts opting out of Explore must remain available in
+    // Community, subject to ordinary visibility, block and hide rules.
+    if(i<13)doc.distribute=false;
     if(i===13)doc.withdrawn=true;
     if(i===14)doc.visibility='private';
     if(i===15)doc.uid='beta2-demo-ux5';

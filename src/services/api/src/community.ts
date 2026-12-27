@@ -438,9 +438,9 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   const nextCursor = rows.length === limit ? rows[rows.length-1].id : null;
   const eligible = rows.map(doc => ({id:doc.id,row:doc.data()})).filter(({row}) => {
     if (row.withdrawn === true || row.moderationUntil > Date.now()) return false;
+    // distribute is consent for Explore and its image processing only.
+    // Community keeps the post's original audience and hide controls.
     if (mode === 'discovery' && row.distribute === false) return false;
-    if (mode==='for-you' && !groupId && !albumTripId && !profileHandle && !placeId &&
-      row.distribute===false && row.visibility==='public' && row.uid!==uid)return false;
     if (albumTripId && row.uid !== uid) return false;
     if (row.groupId && groupId !== row.groupId && !profileHandle && !albumTripId) return false;
     if (row.visibility === 'private' && !row.groupId && row.uid !== uid) return false;
