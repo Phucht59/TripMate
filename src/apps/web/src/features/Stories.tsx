@@ -1,3 +1,5 @@
+import './create-studio.css';
+import { Images } from 'lucide-react';
 import { storyDeadline } from '@/lib/storyTime';
 import { useNearTile } from '@/lib/useNearTile';
 import { usePageVisibility } from '@/lib/pageVisibility';
@@ -239,17 +241,28 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
     stories.refresh();
   }
   const [compose, setCompose] = useState(false);
+  const pickerRequested=useRef(false);
+  function startStory(){
+    pickerRequested.current=true;
+    setCompose(true);
+  }
+  const bindPicker=useCallback((input:HTMLInputElement|null)=>{
+    if(input && pickerRequested.current){
+      pickerRequested.current=false;
+      input.click();
+    }
+  },[]);
   const [file, setFile] = useState<File | null>(null);
   const [fileState,setFileState]=useState<'checking'|'invalid'>();
   const photoGeneration=useRef(0);
+  const drag=useRef<{id:number;start:number;value:number;horizontal:boolean;overflow:number}|null>(null);
+  const storyCaption=useRef<HTMLInputElement>(null);
   async function choosePhoto(input:HTMLInputElement){
     const candidate=input.files?.[0];
+    if(!candidate)return;
+    input.value='';
     const generation=++photoGeneration.current;
-    setFile(null);
-    setFocus(50);
-    fitPhoto(false);
-    setAttempt({id:operationKey()});
-    if(!candidate){setFileState(undefined);return}
+    drag.current=null;
     setFileState('checking');
     const url=URL.createObjectURL(candidate);
     try{
@@ -258,6 +271,8 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
       image.src=url;
       await image.decode();
       if(generation!==photoGeneration.current)return;
+      setFocus(50);
+      setAttempt({id:operationKey()});
       fitPhoto(image.naturalWidth>image.naturalHeight);
       setFile(candidate);
       setFileState(undefined);
@@ -279,6 +294,7 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
   const pendingPhoto = uploaded?.operationId === publicationId ? uploaded.photoId : undefined;
   function closeComposer(confirmed?: string) {
     slots.finish(confirmed ? [confirmed] : []);
+    pickerRequested.current=false;
     setCompose(false);
     quickClose?.();
     photoGeneration.current++;
@@ -432,12 +448,12 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
   if (footprint === 'hidden') return null;
   const compact = footprint === 'create';
   const canCreate = !press && capability.data?.stories && capability.data.media;
-  return <>{profileEntry ? canCreate && <button type="button" className="tm-moment-chip" onClick={()=>setCompose(true)}>
+  return <>{profileEntry ? canCreate && <button type="button" className="tm-moment-chip" onClick={startStory}>
     <span><Plus size={23}/></span>{t("Tạo tin")}</button> :
     <section aria-label={t("Khoảnh khắc 24 giờ")} className="tm-stack tm-story-row"
     data-compact={compact} aria-busy={waiting || !!press}>
     <div className="tm-story-strip" ref={watchRail} onFocus={event => revealStory(event.currentTarget)}>
-      {canCreate && <button className="tm-new-story" aria-label={t("Tạo tin")} type="button" onClick={() => setCompose(true)}>
+      {canCreate && <button className="tm-new-story" aria-label={t("Tạo tin")} type="button" onClick={startStory}>
         <span className="tm-story-self" aria-hidden="true">
           {account.data?.profile && <Avatar handle={account.data.profile.handle} name={account.data.profile.displayName}/>}
           <Plus size={17} />
@@ -485,19 +501,46 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
           <Users size={18} aria-hidden="true"/><span>{t("Tất cả thành viên TripMate")}<br/>{t("24 giờ, sau đó lưu vào kho riêng")}</span>
         </p>}
         {uncertain && <p role="alert">{t("Chưa xác nhận được tin. Thử lại với cùng ảnh và chú thích để tránh đăng trùng.")}</p>}
-        <button form={formId} type="submit" className="tm-button tm-primary" aria-describedby={uncertain?undefined:formId+'-audience'} disabled={publish.pending || !file}>
+        <button form={formId} type="submit" className="tm-button tm-primary" aria-describedby={uncertain?undefined:formId+'-audience'} disabled={publish.pending || !file || fileState==='checking'}>
           {publish.pending ? t("Đang đăng ảnh…") : uncertain ? t("Thử lại") : t("Đăng tin")}
         </button>
       </>}>
-      <form id={formId} className="tm-form" onSubmit={async event => {
+      <form id={formId} className="tm-form tm-story-studio" data-loaded={!!file} onSubmit={async event => {
         event.preventDefault();
+        if(!file || fileState==='checking' || publish.pending)return;
         const confirmed = await publish.run(undefined);
         if (confirmed) { closeComposer(confirmed); profileEntry?.(); }
       }}>
         {fileState && <small role={fileState==='invalid'?'alert':'status'}>
           {t(fileState==='invalid'?'Không đọc được ảnh. Hãy chọn ảnh khác từ thiết bị.':'Đang kiểm tra ảnh…')}
         </small>}
-        <label className="tm-story-preview" data-fit={fit} style={{objectPosition:fit?'center':focus+'% '+focus+'%'}}>{file ? <PhotoPreview file={file}/> : <><Plus/>{t("Chọn ảnh từ thiết bị")}</>}<input type="file" disabled={locked} accept="image/*" onChange={event=>void choosePhoto(event.currentTarget)} required /></label>
+        <div className="tm-story-preview" data-fit={fit} style={{objectPosition:fit?'center':focus+'% '+focus+'%'}}
+          onPointerDown={event=>{
+            const img=event.currentTarget.querySelector('img');
+            if(locked || fit || !file || !img?.naturalHeight || event.target!==img || !event.isPrimary)return;
+            const scale=Math.max(img.clientWidth/img.naturalWidth,img.clientHeight/img.naturalHeight);
+            const x=scale*img.naturalWidth-img.clientWidth,y=scale*img.naturalHeight-img.clientHeight;
+            if(Math.max(x,y)<1)return;
+            const horizontal=x>y;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            drag.current={id:event.pointerId,start:horizontal?event.clientX:event.clientY,value:focus,horizontal,overflow:Math.max(x,y)};
+            setAttempt({id:operationKey()});
+          }}
+          onPointerMove={event=>{
+            const state=drag.current;
+            if(!state || state.id!==event.pointerId || locked || fit)return;
+            const delta=(state.horizontal?event.clientX:event.clientY)-state.start;
+            setFocus(Math.max(0,Math.min(100,Math.round(state.value-delta*100/state.overflow))));
+          }}
+          onLostPointerCapture={()=>{drag.current=null;}}
+          onDragStart={event=>event.preventDefault()}>
+          {file && <PhotoPreview file={file}/>}
+          <label className="tm-story-pick">
+            <Images size={file?17:31} aria-hidden="true"/><span>{t(file?'Đổi ảnh':'Chọn ảnh từ thiết bị')}</span>
+            <input ref={bindPicker} type="file" disabled={locked} accept="image/*" onChange={event=>void choosePhoto(event.currentTarget)}/>
+          </label>
+          {file && caption.trim() && <button type="button" className="tm-story-words" onClick={()=>storyCaption.current?.focus()}>{caption}</button>}
+        </div>
         {file && <div className="tm-story-fit" role="group" aria-label={t('Vùng ảnh')}>
           {[true,false].map(value=><button type="button" key={String(value)} disabled={locked}
             aria-pressed={fit===value} onClick={()=>{if(value!==fit){fitPhoto(value);setAttempt({id:operationKey()});}}}>
@@ -507,7 +550,7 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
           <input type="range" min="0" max="100" value={focus} disabled={locked}
             onChange={event => { setFocus(Number(event.target.value)); setAttempt({ id: operationKey() }); }} />
         </label>}
-        <label>{t("Chú thích")}<input disabled={locked} value={caption} maxLength={200} onChange={event => {setCaption(event.target.value);setAttempt({ id: operationKey() });}} /></label>
+        <label className="tm-story-caption"><span className="sr-only">{t("Chú thích")}</span><input ref={storyCaption} placeholder={t('Viết chú thích…')} disabled={locked} value={caption} maxLength={200} onChange={event => {setCaption(event.target.value);setAttempt({ id: operationKey() });}} /></label>
         {!uncertain && <Message error={publish.error} />}
       </form>
     </Modal>}

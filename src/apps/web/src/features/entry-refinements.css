@@ -1,0 +1,62 @@
+/* Secondary guest actions share a row. Expanding a sample leaves sign-in in place. */
+.tm-auth .tm-auth-preview {
+  display:grid;
+  grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
+  border-top:1px solid var(--tm-border-subtle);
+  padding-block-start:6px;
+  align-items:start;
+}
+.tm-auth-preview > .tm-auth-sample {grid-area:1/1/2/3;min-width:0}
+.tm-auth .tm-auth-preview > .tm-guest-entry,
+.tm-auth .tm-auth-preview > .tm-auth-sample > summary {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  color:var(--tm-ink-secondary);
+  font-weight:550;
+  font-size:.9rem;
+  line-height:1.35;
+  min-height:44px;
+  cursor:pointer;
+  list-style:none;
+  padding:0;
+  border:none;
+  border-radius:8px;
+}
+.tm-auth .tm-auth-preview > .tm-guest-entry {
+  grid-area:1/2/2/3;
+  justify-content:flex-end;
+  position:relative;
+  background:none;
+}
+.tm-auth .tm-auth-preview > .tm-auth-sample > summary {width:52%}
+.tm-auth-preview :is(summary,.tm-guest-entry) svg {flex:none}
+.tm-auth .tm-auth-preview > .tm-auth-sample[open] > summary,
+.tm-auth .tm-auth-preview > .tm-auth-sample > summary:hover,
+.tm-auth .tm-auth-preview > .tm-guest-entry:hover {color:var(--tm-teal)}
+.tm-auth .tm-auth-preview > .tm-auth-sample[open] > .tm-trip-sample {margin-block-start:8px}
+.tm-auth .tm-auth-form .tm-password .tm-auth-rules {
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px 12px;
+  line-height:1.45;
+}
+.tm-auth-rules span {display:inline-flex;align-items:center;gap:3px}
+.tm-auth-rules [data-met=true] {color:var(--tm-teal);font-weight:600}
+.tm-auth .tm-auth-format {color:var(--tm-accent-ink);margin-block-start:-6px}
+.tm-auth .tm-auth-form input {scroll-margin-block:10vh}
+/* Match the compact form height before JS mounts (see scripts/entry-css.mjs). */
+@media(min-width:1024px) {
+  main.tm-auth[data-public-entry] .tm-auth-form > p[role=status] {min-height:28.5rem}
+}
+@media(max-height:720px) and (max-width:767px) {
+  .tm-auth .tm-auth-image:has(+.tm-auth-form .tm-guest-start) {
+    min-height:0;
+    padding-block-start:max(.4rem,env(safe-area-inset-top));
+    padding-block-end:2rem;
+  }
+  .tm-auth .tm-auth-image:has(+.tm-auth-form .tm-guest-start) .tm-auth-intro {display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  .tm-auth-preview summary svg {transition:rotate .18s ease}
+}

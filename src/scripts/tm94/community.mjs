@@ -15,7 +15,8 @@ export async function checkEmptyFollowing({p,shot,record}){
     await empty.getByRole('heading',{name:'Chưa có bài mới'}).waitFor();
     const ask=empty.getByRole('button',{name:'Hỏi kinh nghiệm du lịch',exact:true});
     await ask.waitFor();
-    assert.equal(await empty.locator('a,button').count(),1);
+    assert.equal(await empty.locator('button').count(),1);
+    assert.equal(await empty.getByRole('link',{name:'Xem bảng tin'}).getAttribute('href'),'/community');
     assert.equal(await p.getByText('Gợi ý theo dõi',{exact:true}).count(),0);
     for(const width of [320,390,1440]){
       await p.setViewportSize({width,height:844});
@@ -39,7 +40,7 @@ export async function checkEmptyFollowing({p,shot,record}){
     await p.locator('.tm-composer-trigger button').first().click();
     assert.equal(await purpose.inputValue(),'','an untouched question never changes the normal composer');
     await p.keyboard.press('Escape');await editor.waitFor({state:'hidden'});
-    await record({id:'TM-012',step:'no-eligible-authors',singleAction:true,stackedEmptyStates:false,question:true});
+    await record({id:'TM-012',step:'no-eligible-authors',singlePrimaryAction:true,backToFeed:true,stackedEmptyStates:false,question:true});
   }finally{
     await p.unroute(path,restrict);
   }

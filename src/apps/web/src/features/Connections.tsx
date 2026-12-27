@@ -22,7 +22,7 @@ import { postLink } from '@/lib/postOpen';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import { readNotice, useReadSignal } from '@/lib/noticeRead';
 import { InboxHint } from '@/lib/inboxHint';
-import { useTranslate } from '@/lib/language';
+import { useLanguage, useTranslate } from '@/lib/language';
 import { TripInvitations, InviteCover, permissions } from './TripInvitations';
 import { useChatSignal, useGroupSignal, useInboxPinSignal } from '@/lib/chatSignal';
 import { muteKey, isMuted, setMute } from '@/lib/muteKey';
@@ -30,7 +30,7 @@ import { useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, us
 import { useDesktop } from '@/lib/useDesktop';
 import { useViewportSpace } from '@/lib/useViewportSpace';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUp, ChevronLeft, Info, MailOpen, MessageCircle, ChevronDown, ChevronRight, Ellipsis, LockKeyhole, MapPin, NotebookPen, PanelRightClose, Paperclip, Pencil, Pin, Plus, Route, Search, SquarePen, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ChevronLeft, Info, ListFilter, MailOpen, MessageCircle, ChevronDown, ChevronRight, Ellipsis, LockKeyhole, MapPin, NotebookPen, PanelRightClose, Paperclip, Pencil, Pin, Plus, Route, Search, SquarePen, Users, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { messageHead, attachment, chatMessage, chatThread, invite, tripMember } from '@tripmate/api-contract/connection';
 import type { guideDetail } from '@tripmate/api-contract/social';
@@ -88,6 +88,10 @@ function ViewerBalance({tripId,uid}:{tripId:string;uid:string}){
 
 function TripMembers() {
   const t = useTranslate();
+  const en = useLanguage(state=>state.language==='en');
+  const viewerId = useSession(state=>state.user?.uid);
+  const [query, setQuery] = useState('');
+  const [roleHelp, setRoleHelp] = useState(false);
   const { data, recheck } = useTrip();
   const path = `/v1/trips/${data.trip.id}`;
   const members = usePaged<Member>(data.role === 'VIEWER' ? null : path + '/members');
@@ -120,25 +124,56 @@ function TripMembers() {
   if (data.role === 'VIEWER') return <Empty>{t("Danh sách thành viên không khả dụng trong chế độ Chỉ xem.")}</Empty>;
 
   const canInvite = data.role === 'OWNER' && data.trip.state === 'OPEN';
-  return <div className="tm-members" data-invite={canInvite}>
+  const term = searchText(query);
+  const roster = term ? members.items.filter(person =>
+    searchText([person.name,person.handle && '@'+person.handle,t(roles[person.role])].join(' ')).includes(term)
+  ) : members.items;
+  const searchable = members.items.length >= 4 || !!members.cursor || !!query;
+  const memberSearch = en ? 'Name, @username or role' : 'Tên, @tài khoản hoặc vai trò';
+  return <div className="tm-members" data-invite={canInvite} data-compact={!members.cursor && members.items.length < 4}>
     {canInvite && <TripInvitations members={members.items} refreshMembers={members.refresh} />}
     <section className="tm-member-list">
-    <h2>{t("Thành viên")}{!members.cursor && members.items.length > 0 && ' · ' + members.items.length}</h2>
+    <header className="tm-roster-heading">
+      <h2>{t("Thành viên")}{!members.cursor && members.items.length > 0 && ' · ' + members.items.length}</h2>
+      <button type="button" className="tm-inline-action" aria-expanded={roleHelp} aria-controls="trip-role-guide" onClick={()=>setRoleHelp(!roleHelp)}>
+        <Info size={16} aria-hidden="true"/>{en?'Role guide':'Quyền từng vai trò'}
+      </button>
+      <dl id="trip-role-guide" className="tm-roster-roles" hidden={!roleHelp}>
+          <div><dt>{t(roles.OWNER)}</dt><dd>{en?'Invites people, manages access and can transfer ownership.':'Mời thành viên, quản lý quyền và chuyển quyền chủ chuyến.'}</dd></div>
+          {roleOptions.map(role=><div key={role}><dt>{t(roles[role])}</dt><dd>{t(permissions[role])}</dd></div>)}
+          <div><dt>{en?'Trip fund & chat':'Quỹ và nhóm chat'}</dt><dd>{t('Quyền quản lý quỹ được cấp riêng.')} {en?'Invitations do not add people to group chat.':'Lời mời không tự thêm người vào nhóm chat.'}</dd></div>
+      </dl>
+    </header>
+    {searchable && <label className="tm-search-field tm-roster-search">
+      <Search size={17} aria-hidden="true"/>
+      <input type="search" placeholder={memberSearch} aria-label={memberSearch} value={query}
+        onChange={event=>{setExpanded('');setQuery(event.target.value)}}/>
+    </label>}
     <Message loading={members.loading} error={members.error ?? members.more.error ?? (confirm || viewer ? undefined : change.error)} retry={refresh} />
-    {members.items.map(member => <div className="tm-member" key={member.uid}>
+    {term && members.data && !members.loading && <p role="status" className="tm-roster-results">
+      <span>{en?'Matches':'Kết quả'} · {roster.length}{members.cursor && (en?' in loaded members':' trong danh sách đã tải')}</span>
+      <button type="button" className="tm-inline-action" onClick={()=>setQuery('')}>{t('Xóa tìm kiếm')}</button>
+    </p>}
+    {roster.map(member => <div className="tm-member" key={member.uid}>
       <Avatar handle={member.handle ?? member.uid} name={member.name}/>
-      <div><strong>{member.name}</strong><p className="tm-muted">{t(roles[member.role])}{member.handle && <> · <bdi className="tm-member-handle">@{member.handle}</bdi></>}</p></div>
-      {data.role === 'OWNER' && member.role !== 'OWNER' && <>
+      <div><strong>{member.handle ? <Link className="tm-roster-profile" to={'/u/'+member.handle}>{member.name}</Link> : member.name}</strong>
+        <p className="tm-muted">{t(roles[member.role])}{member.handle && <> · <bdi className="tm-member-handle">@{member.handle}</bdi></>}</p>
+      </div>
+      <div className="tm-roster-tools">
+        {viewerId && viewerId!==member.uid && member.handle && <Link to={endpoint('/inbox',{to:member.handle})}
+          className="tm-icon-button" title={t('Nhắn tin')} aria-label={t('Nhắn tin')+' '+member.name}><MessageCircle size={19} aria-hidden="true"/></Link>}
+        {data.role === 'OWNER' && member.role !== 'OWNER' &&
         <button type="button" className="tm-icon-button" aria-label={t('Quản lý')+' ' + member.name}
-          aria-expanded={expanded === member.uid} onClick={() => setExpanded(expanded === member.uid ? '' : member.uid)}><Ellipsis size={20}/></button>
-        {expanded === member.uid && <div className="tm-actions tm-member-actions">
+          aria-expanded={expanded === member.uid} onClick={() => setExpanded(expanded === member.uid ? '' : member.uid)}><Ellipsis size={20}/></button>}
+      </div>
+      {data.role === 'OWNER' && member.role !== 'OWNER' && expanded === member.uid && <div className="tm-actions tm-member-actions">
         <select aria-label={`${t('Vai trò của')} ${member.name}`} value={member.role} disabled={busy || stale} onChange={async event => {
           if(event.target.value==='VIEWER'){setScope({});setViewer(member);return}
           if (await change.run({ member, role: event.target.value })) members.refresh();
         }}>{roleOptions.map(role => <option key={role} value={role}>{t(roles[role])}</option>)}</select>
         <button className="tm-button" type="button" disabled={busy || stale} onClick={() => { setScope({}); setRemoveFromChat(member.chatVersion===undefined); setConfirm(member); }}>{t("Thu hồi")}</button>
         <button className="tm-button" type="button" disabled={busy || stale} onClick={() => setTransfer({ ...member, operationId: operationKey(), baseRevision: data.trip.revision })}>{t("Chuyển quyền chủ chuyến")}</button>
-      </div>}</>}
+      </div>}
     </div>)}
     <More cursor={members.cursor} pending={members.more.pending} onMore={() => void members.more.run(undefined)} />
       <LeaveTrip />
@@ -546,6 +581,17 @@ function RoomPortrait({thread}: {thread: Thread}) {
   </span>;
 }
 
+// Keep an unsent message discoverable without previewing private draft text
+// or rerendering the directory on every keystroke.
+function DraftFlag({id}:{id:string}) {
+  const en = useLanguage(state=>state.language==='en');
+  const draft = useWorkspace(state=>{
+    const row = state.messages[id];
+    return !!row && !state.deliveries.has(id) && Boolean(row.attachment || row.placeName || row.text.trim());
+  });
+  return draft ? <span className="tm-thread-draft">{en?'Draft':'Nháp'} · </span> : null;
+}
+
 function sameDay(a:number,b:number) {
   return new Date(a).toDateString()===new Date(b).toDateString();
 }
@@ -581,6 +627,8 @@ export function InboxPage() {
 function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: string; controls: ReturnType<typeof useInboxControls>}) {
   const { to, setTo, newChat, setNewChat, info, setInfo, mobileInfo, setMobileInfo } = controls;
   const t = useTranslate();
+  const en = useLanguage(state=>state.language==='en');
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const threadPane = useRef<HTMLElement>(null);
   useViewportSpace(threadPane);
   const { state, key: inboxKey } = useLocation();
@@ -606,7 +654,10 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
       navigate(endpoint('/inbox', { trip }), { replace: true });
     }
   };
-  const setBox = (box: typeof directory.box) => updateList({ box, query: '', top: 0, depth: 0 });
+  const setBox = (box: typeof directory.box) => {
+    setUnreadOnly(false);
+    updateList({ box, query: '', top: 0, depth: 0 });
+  };
   const chooseBox = (next: 'main' | 'waiting') => {
     setBox(next);
     if (routeThreadId) navigate(endpoint('/inbox', { trip: query.get('trip') ?? '' }));
@@ -1079,8 +1130,15 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   });
   useChatSignal(uid, denied ? undefined : threadId, updateChat, messages);
   const term = searchText(search);
-  const matching = waitingRows.filter(thread => !(denied && thread.id === threadId) &&
-    searchText(thread.kind === 'trip' ? thread.title : thread.participant.displayName + ' @' + thread.participant.handle).includes(term));
+  const onlyUnread = unreadOnly && box==='main' && !selecting;
+  const hasUnread = (thread:Thread) => !!receiptFor(current.data?.id===thread.id ? current.data : thread);
+  const filtered = waitingRows.filter(thread => !(denied && thread.id===threadId) && (!onlyUnread || hasUnread(thread)));
+  const matching = !term ? filtered : filtered.filter(thread => {
+    const includes = (name:string,username:string)=>searchText(name+' @'+username).includes(term);
+    return thread.kind==='trip'
+      ? searchText(thread.title).includes(term) || thread.members.some(person=>includes(person.displayName,person.handle))
+      : includes(thread.participant.displayName,thread.participant.handle);
+  });
   const scan = showingList && term.length >= 2 && !matching.length && threads.cursor && threads.depth < 4 && !threads.more.error;
   const nextPage = threads.more.run;
   useEffect(() => {
@@ -1139,8 +1197,15 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         <div className="tm-actions tm-page-with-actions"><h1>{selecting ? t("Chọn người nhận") : t("Tin nhắn")}</h1>
           <button type="button" className="tm-icon-button" aria-label={t("Tin nhắn mới")} title={t("Tin nhắn mới")} onClick={() => {setTo('');setNewChat(true)}}><SquarePen size={21} strokeWidth={1.85} aria-hidden /></button>
         </div>
-        <label className="tm-search-field"><Search size={18} /><input type="search" placeholder={t("Tìm hội thoại…")} aria-label={t("Tìm hội thoại")}
-          value={search} onChange={event => setSearch(event.target.value)} /></label>
+        <div className="tm-directory-search">
+          <label className="tm-search-field"><Search size={18} aria-hidden="true"/><input type="search" placeholder={t("Tìm hội thoại…")} aria-label={t("Tìm hội thoại")}
+            value={search} onChange={event => setSearch(event.target.value)} /></label>
+          {box==='main' && !selecting && <button type="button" className="tm-icon-button tm-unread-filter" aria-pressed={onlyUnread}
+            aria-label={en?'Unread conversations':'Hội thoại chưa đọc'} title={en?'Unread conversations':'Hội thoại chưa đọc'}
+            onClick={()=>{setUnreadOnly(!onlyUnread);updateList({top:0})}}>
+            <ListFilter size={20} aria-hidden="true"/>
+          </button>}
+        </div>
         <div ref={boxes} className="tm-segments tm-theme-options" role="group" aria-label={t("Hộp thư")}>
           <button type="button" aria-pressed={box === 'main'} onClick={() => chooseBox('main')}>{t("Chính")}</button>
           <button type="button" aria-pressed={box === 'waiting'} onClick={() => chooseBox('waiting')}>{t("Tin nhắn chờ")}</button>
@@ -1148,21 +1213,27 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         {box === 'waiting' && threads.items.some(item => item.requestState === 'declined') &&
           <button type="button" className="tm-inline-action tm-declined-toggle" aria-pressed={showDeclined}
             onClick={() => setShowDeclined(!showDeclined)}>{showDeclined ? t("Ẩn tin đã từ chối") : t("Hiện tin đã từ chối")}</button>}
-        {offers && box==='main' && !selecting && <OfferInbox/>}
+        {onlyUnread && <div className="tm-directory-filter">
+          <span role="status">{t('Chưa đọc')}{threads.data && !threads.loading && !scan &&
+            ' · '+matching.length+(threads.cursor?(en?' in loaded chats':' trong danh sách đã tải'):'')}</span>
+          <button type="button" className="tm-inline-action" onClick={()=>setUnreadOnly(false)}>{t('Bỏ lọc')}</button>
+        </div>}
+        {offers && box==='main' && !selecting && !onlyUnread && <OfferInbox/>}
         <Message error={threads.error} loading={threads.loading} retry={threads.refresh} />
         {matching.map(thread => {
           const latest = current.data && thread.id === threadId ? messages.items[0] : undefined;
           return <Link className="tm-thread-link" key={thread.id} aria-current={threadId === thread.id ? 'page' : undefined}
-          data-unread={Boolean(receiptFor(current.data?.id === thread.id ? current.data : thread))} replace={selecting} to={endpoint(`/inbox/${thread.id}`, { trip: selecting ? trip : undefined })}>
+          data-unread={hasUnread(thread)} replace={selecting} to={endpoint(`/inbox/${thread.id}`, { trip: selecting ? trip : undefined })}>
           <RoomPortrait thread={thread}/>
-          {receiptFor(current.data?.id === thread.id ? current.data : thread) && <span className="sr-only">{t("Chưa đọc")}</span>}
+          {hasUnread(thread) && <span className="sr-only">{t("Chưa đọc")}</span>}
           <div className="tm-inbox-name"><div className="tm-thread-title">
             <strong>{thread.kind === 'trip' ? thread.title : thread.participant.displayName}</strong>
             {latest && <time dateTime={new Date(latest.createdAt).toISOString()} title={new Date(latest.createdAt).toLocaleString(document.documentElement.lang)}>
               {chatDate(latest.createdAt,new Date(latest.createdAt).toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' }),t("Hôm qua"))}
             </time>}
           </div>
-            <small>{thread.requestState === 'declined' ? t("Đã từ chối") : latest?.text || latest?.placeName ||
+            <small>{box==='main' && !thread.pending && !latest && <DraftFlag id={thread.id}/>}
+              {thread.requestState === 'declined' ? t("Đã từ chối") : latest?.text || latest?.placeName ||
               (latest?.attachment?.available ? t(attachmentOptions[latest.attachment.type].label,1) :
                 thread.kind === 'trip' ? thread.members.length + ' ' + t("người trong chat") : '@' + thread.participant.handle)}</small>
           </div>
@@ -1173,6 +1244,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         {!threads.cursor && !threads.loading && threads.data && !matching.length && !denied && (!desktop || threadId || selecting) && <div className="tm-chat-empty">
           <MessageCircle aria-hidden size={35} strokeWidth={1.5}/>
           {search.trim() ? <><p>{t("Không tìm thấy hội thoại.")}</p><button type="button" onClick={() => setSearch('')}>{t("Xóa tìm kiếm")}</button></>
+            : onlyUnread ? <p>{en?'No unread conversations.':'Không có hội thoại chưa đọc.'}</p>
             : box === 'waiting' ? <><p>{t("Không có tin nhắn chờ.")}</p><button type="button" onClick={()=>chooseBox('main')}>{t('Về hộp thư')}</button></>
             : <><p>{t("Chưa có cuộc trò chuyện.")}</p><button type="button" onClick={() => setNewChat(true)}>{t("Bắt đầu trò chuyện")}</button></>}
         </div>}
@@ -1186,9 +1258,9 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         {!threadId && !threads.loading && !threads.error && <div className="tm-room-welcome">
           <MessageCircle size={42} strokeWidth={1.45} aria-hidden/>
           <Empty>{selecting ? t("Người nhận chỉ mở được chuyến đi khi có quyền truy cập.")
-            : matching.length ? t("Chọn cuộc trò chuyện để xem tin nhắn.")
+            : matching.length || onlyUnread ? t("Chọn cuộc trò chuyện để xem tin nhắn.")
             : search.trim()?t("Không tìm thấy hội thoại."):box==='waiting'?t("Không có tin nhắn chờ."):t("Chưa có cuộc trò chuyện.")}</Empty>
-          {!selecting && !matching.length && (search.trim()?<button className="tm-text-button" type="button" onClick={()=>setSearch('')}>{t('Xóa tìm kiếm')}</button>:
+          {!onlyUnread && !selecting && !matching.length && (search.trim()?<button className="tm-text-button" type="button" onClick={()=>setSearch('')}>{t('Xóa tìm kiếm')}</button>:
             <button className="tm-button tm-primary" type="button" onClick={()=>{setTo('');setNewChat(true)}}>{t('Tin nhắn mới')}</button>)}
         </div>}
         {!denied && current.data && <>

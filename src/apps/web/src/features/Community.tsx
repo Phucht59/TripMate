@@ -2,6 +2,7 @@ import {recordReturn,checkReturn} from '@/lib/returnSignals';
 import { canMove, motion } from '@/lib/motion';
 import {MemoryPlacePicker} from './MemoryPlacePicker';
 import './community-reading.css';
+import './create-studio.css';
 import './community-opening.css';
 import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
 import {authorSamples} from './feedOrder';
@@ -200,9 +201,8 @@ function FollowingDiscovery({emptyFeed,railPlaces,watch,ask}: {emptyFeed:boolean
       {suggestions.map(post=><SuggestedAuthor key={post.author.handle} post={post}
         place={post.placeIds.length===1?catalog?.find(place=>place.id===post.placeIds[0]):undefined}/>)}
       <div className="tm-actions">
-        {!hasAuthors && ask
-          ? <button type="button" className="tm-button tm-primary" onClick={ask}>{t('Hỏi kinh nghiệm du lịch')}</button>
-          : <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')}</Link>}
+        {ask && <button type="button" className={hasAuthors?'tm-inline-action':'tm-button tm-primary'} onClick={ask}>{t('Hỏi kinh nghiệm du lịch')}</button>}
+        <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')}</Link>
       </div>
     </section>}
   </>;
@@ -241,6 +241,7 @@ function SimilarTraveler({person,sharedTaste}:{person:TravelerProfile;sharedTast
 }
 
 type ComposerProps = {
+  pickOnOpen?: {current:boolean};
   prompt?: string;
   board?: string;
   contact?: Contact;
@@ -283,7 +284,7 @@ function MentionChoices({people, body, query, choose}: {
   </>;
 }
 
-function Composer({ prompt, close, posted, pickPlace, board, contact }: ComposerProps) {
+function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact }: ComposerProps) {
   const t = useTranslate();
   const composeForm = useId();
   const addressId = useId();
@@ -361,6 +362,20 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   const [describePhotos, setDescribePhotos] = useState(false);
   const descriptions = draft.files.map((_, i) => draft.photoDescriptions?.[i] ?? '');
   const hasPhotos = draft.kind==='photo' && draft.files.length>0;
+  const [chosen,setSelected]=useState(0);
+  const selected=Math.min(chosen,Math.max(0,draft.files.length-1));
+  const activePhoto=draft.files[selected];
+  const directPicker=useRef<HTMLInputElement>(null);
+  // A camera tap is a single request. A reload, restoring a draft or going
+  // back must never launch the system picker again.
+  const bindPicker=useCallback((input:HTMLInputElement|null)=>{
+    directPicker.current=input;
+    if(input && pickOnOpen?.current){
+      pickOnOpen.current=false;
+      input.click();
+    }
+  },[pickOnOpen]);
+  const swipeX=useRef<number|null>(null);
   const orderStrip = useRef<HTMLDivElement>(null);
   const movedPhoto = useRef<File | null>(null);
   useLayoutEffect(()=>{
@@ -378,6 +393,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     const order=draft.files.map((file,i)=>({file,description:descriptions[i]}));
     order.splice(to,0,...order.splice(from,1));
     movedPhoto.current=draft.files[from];
+    setSelected(to);
     edit({files:order.map(item=>item.file),photoDescriptions:order.map(item=>item.description)});
   }
   const [photoAttempt,retryPhotos] = useState(0);
@@ -560,10 +576,13 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
         }}>{audienceBadge}<ChevronDown size={16}/></button>);
   const save = <button type="button" className="tm-button" disabled={busy || needsPhotos || !(draft.experience || draft.costDraft || draft.body || draft.files.length || draft.location || draft.tripId || draft.placeIds.length)} onClick={saveAndClose}>
     {keep.pending?t("Đang lưu…"):t("Lưu nháp")}</button>;
-  const filePicker = <input type="file" accept="image/*" multiple onChange={event => {
+  const filePicker = <input ref={bindPicker} type="file" accept="image/*" multiple onChange={event => {
                 const files = draft.files.concat(Array.from(event.target.files ?? []));
                 setFileError(files.length > 5 ? 'Mỗi bài có tối đa 5 ảnh. Bạn có thể thay ảnh bằng dấu ×.' : '');
-                edit({ files: files.slice(0, 5) });
+                if(files.length>draft.files.length){
+                  setSelected(draft.files.length);
+                  edit({ kind:'photo', files: files.slice(0, 5) });
+                }
                 event.target.value = '';
               }}/>;
   const saveError = (conflict || keep.error) && <small role="alert">{conflict ? t("Bản nháp đã thay đổi ở tab khác. Hãy sao chép phần bạn muốn giữ trước khi tải lại.") : t("Chưa lưu được trên thiết bị. Bài và ảnh vẫn ở đây. Hãy kiểm tra dung lượng hoặc thử lại.")}</small>;
@@ -652,11 +671,62 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           <input type="checkbox" name="confirmAudienceDetails" checked={false} onChange={()=>edit({reconfirmExtras:undefined})}/>
           <span>{t('Giữ thông tin bổ sung cho bài này')} · {audience}</span>
         </label>}
-        <label><span className="sr-only" id="tm-post-composer-body">{t("Nội dung")}</span><textarea ref={writer} aria-labelledby="tm-post-composer-body"
+        <div className="tm-post-visual">
+        {hasPhotos && activePhoto && !failed.includes(selected) && <div className="tm-post-stage" onTouchStart={event=>{swipeX.current=event.touches.length===1?event.touches[0].clientX:null;}}
+          onTouchEnd={event=>{
+            if(swipeX.current===null || event.changedTouches.length!==1)return;
+            const dx=event.changedTouches[0].clientX-swipeX.current;
+            swipeX.current=null;
+            if(Math.abs(dx)>52)setSelected(Math.max(0,Math.min(draft.files.length-1,selected+(dx>0?-1:1))));
+          }}>
+          <PhotoPreview file={activePhoto} alt={descriptions[selected] || t('Ảnh')+' '+(selected+1)}/>
+          {draft.files.length>1 && <>
+            <small aria-live="polite">{selected+1} / {draft.files.length}</small>
+            <button type="button" aria-pressed={selected===0} onClick={()=>movePhoto(selected,0)}>{t(selected===0?'Ảnh bìa':'Đặt làm bìa')}</button>
+          </>}
+        </div>}
+        {draft.kind==='photo' && <div ref={orderStrip} className="tm-roll tm-order-roll" data-single={draft.files.length===1} data-empty={!hasPhotos}>
+            {draft.files.map((file, index) => <figure key={index} data-current={index===selected} ref={failed[0]===index ? revealFailure : undefined}>
+              {failed.includes(index) ? <figcaption className="tm-failed-image">{t("Ảnh {n} bị lỗi").replace("{n}",String(index+1))}</figcaption>  : <button type="button" aria-label={t('Xem ảnh')+' '+(index+1)} className="tm-strip-pick" aria-pressed={index===selected} onClick={()=>setSelected(index)}><PhotoPreview file={file}/></button>}
+              <button type="button" className="tm-icon-button" aria-label={t('Bỏ ảnh')+' ' + (index + 1)}
+                onClick={() => { setFileError(''); setSelected(Math.max(0,selected-(index<selected?1:0))); edit({kind:draft.files.length===1?'status':'photo',files: draft.files.filter((_, i) => i !== index), photoDescriptions: descriptions.filter((_, i) => i !== index)}); }}><X size={16}/></button>
+              {draft.files.length>1 && <select aria-label={t('Đổi vị trí ảnh {n}').replace('{n}',String(index+1))}
+                value={index} onChange={event=>movePhoto(index,Number(event.currentTarget.value))}>
+                {draft.files.map((_,position)=><option key={position} value={position}>
+                  {t('Vị trí {n}').replace('{n}',String(position+1))}
+                </option>)}
+              </select>}
+            </figure>)}
+          {!hasPhotos && <label className="tm-add-image"><Camera size={28}/>{t("Chọn ảnh")}<small>{t('Tối đa 5 ảnh')}</small>
+            {filePicker}
+          </label>}
+        </div>}
+        </div>
+        <div className="tm-post-fields">
+        <label className="tm-primary-caption"><span className="sr-only" id="tm-post-composer-body">{t("Nội dung")}</span><textarea ref={writer} aria-labelledby="tm-post-composer-body"
           value={draft.body} onChange={event => edit({ body: event.target.value })} rows={draft.kind==='photo'?1:3}
           placeholder={experience?.kind==='tip'?t('Nên thử điều gì, vào lúc nào?'):experience?.kind==='caution'?
             t('Bạn gặp điều gì và cần lưu ý gì trước khi đi?'):purpose==='question' ? (questionStart?.city ? t('Bạn muốn hỏi gì về {city}?').replace('{city}',questionStart.city) : t("Bạn cần gợi ý gì cho chuyến đi?")) : purpose==='review' ?
-            t("Bạn đã trải nghiệm điều gì ở đây?") : prompt || t("Bạn muốn kể gì về chuyến đi này?")} maxLength={4000} /></label>
+            t("Bạn đã trải nghiệm điều gì ở đây?") : prompt || (hasPhotos?t('Viết chú thích…'):t("Bạn muốn kể gì về chuyến đi này?"))} maxLength={4000} /></label>
+        <div className="tm-compose-tools" data-photograph={hasPhotos}>
+          {hasPhotos ? draft.files.length < 5 && <label className="tm-add-image">
+            <Plus size={19}/>{t("Thêm ảnh")}
+            {filePicker}
+          </label> :
+          <button type="button" aria-pressed={draft.kind === 'photo'} onClick={() => {
+            if(draft.kind==='photo') edit({kind:'status'});
+            else if(draft.files.length)edit({kind:'photo'});
+            else directPicker.current?.click();
+          }}><Camera size={20}/>{t("Ảnh")}</button>}
+          <button type="button" aria-expanded={locating} onClick={() => {
+            setLocating(!locating);
+            if(!locating)requestAnimationFrame(()=>addressInput.current?.focus());
+          }}><MapPin size={20}/>{t("Địa điểm")}</button>
+          <button type="button" disabled={!canTag} aria-expanded={canTag && (tagging || query!==undefined)} onClick={()=>setTagging(!tagging)}><AtSign size={20}/>{t("Gắn thẻ")}</button>
+          {!hasPhotos && <button type="button" aria-pressed={draft.kind === 'trip'} onClick={() => edit({kind: draft.kind === 'trip' ? 'status' : 'trip'})}><RouteIcon size={20}/>{t("Lịch trình")}</button>}
+        </div>
+        {fileError && <small role="status">{t(fileError)}</small>}
+        {draft.kind!=='photo' && <span hidden>{filePicker}</span>}
         {draft.kind!=='trip' && (import.meta.env.VITE_TRIPMATE_POST_PURPOSE!=='off' || purpose) &&
           <div className="tm-post-purpose">
             <label>{t("Loại bài viết")}
@@ -665,7 +735,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
                 if((experience?.month||experience?.recheckOn)&&(!value||value==='question'))askType(value);
                 else setPostType(value);
               }}>
-                <option value="">{t(draft.kind==='photo'?'Khoảnh khắc':'Chia sẻ')}</option>
+                <option value="">{t('Chia sẻ')}</option>
                 <option value="tip">{t("Mẹo du lịch")}</option>
                 <option value="caution">{t("Lưu ý khi ghé")}</option>
                 <option value="question">{t("Hỏi đáp")}</option>
@@ -679,7 +749,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
                 <button type="button" className="tm-button tm-danger-action" onClick={()=>setPostType(changeType)}>{t('Bỏ thời điểm')}</button>
               </div>
             </div>}
-            {!purpose && <small>{t('Loại bài đổi cách trình bày và có thể ảnh hưởng gợi ý. Bạn chọn ai được xem.')}</small>}
+
             {purpose==='review' && !missingPlace && attached[0] && <Link target="_blank" rel="noopener" className="tm-inline-action"
               to={'/places/'+draft.placeIds[0]+'?chapter=reviews'}>{t('Chấm sao tại địa điểm')} · {attached[0].name}</Link>}
             {purpose==='question' && <small>{t(draft.placeIds.length>=2?'Người đọc có thể so sánh giờ mở cửa và giá vé khi có dữ liệu.':'Gắn hai địa điểm để người đọc so sánh.')}</small>}
@@ -691,22 +761,6 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           <span>{t('Thêm thời điểm trải nghiệm')}</span>
         </label>}
         {experience && <ExperienceFields value={experience} change={experience=>edit({experience})}/>}
-        {draft.kind==='photo' && <div ref={orderStrip} className="tm-roll tm-order-roll" data-single={draft.files.length===1}>
-            {draft.files.map((file, index) => <figure key={index} ref={failed[0]===index ? revealFailure : undefined}>
-              {failed.includes(index) ? <figcaption className="tm-failed-image">{t("Ảnh {n} bị lỗi").replace("{n}",String(index+1))}</figcaption> : <PhotoPreview file={file}/>}
-              <button type="button" className="tm-icon-button" aria-label={t('Bỏ ảnh')+' ' + (index + 1)}
-                onClick={() => { setFileError(''); edit({files: draft.files.filter((_, i) => i !== index), photoDescriptions: descriptions.filter((_, i) => i !== index)}); }}><X size={16}/></button>
-              {draft.files.length>1 && <select aria-label={t('Đổi vị trí ảnh {n}').replace('{n}',String(index+1))}
-                value={index} onChange={event=>movePhoto(index,Number(event.currentTarget.value))}>
-                {draft.files.map((_,position)=><option key={position} value={position}>
-                  {t('Vị trí {n}').replace('{n}',String(position+1))}
-                </option>)}
-              </select>}
-            </figure>)}
-          {!hasPhotos && <label className="tm-add-image"><Camera size={24}/>{t("Chọn ảnh")}
-            {filePicker}
-          </label>}
-        </div>}
         {checking && <small role="status">{t('Đang kiểm tra ảnh…')}</small>}
         {failed.length>0 && <div className="tm-photo-errors" role="alert">
           <span>{t('Không xử lý được ảnh {n}. Hãy thử lại hoặc bỏ ảnh lỗi.').replace('{n}',failed.map(i=>i+1).join(', '))}</span>
@@ -745,17 +799,6 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
             t("Gõ @ để nhắc bạn bè. Chỉ người có quyền xem mới nhận thông báo.")}</small>
           {!groupId && <More cursor={contacts.cursor} pending={contacts.more.pending} onMore={()=>void contacts.more.run(undefined)}/>}
         </div>}
-        <div className="tm-compose-tools" data-photograph={hasPhotos}>
-          {hasPhotos ? draft.files.length < 5 && <label className="tm-add-image">
-            <Plus size={19}/>{t("Thêm ảnh")}
-            {filePicker}
-          </label> :
-          <button type="button" aria-pressed={draft.kind === 'photo'} onClick={() => edit({kind: draft.kind === 'photo' ? 'status' : 'photo'})}><Camera size={20}/>{t("Ảnh")}</button>}
-          <button type="button" aria-expanded={locating} onClick={() => setLocating(!locating)}><MapPin size={20}/>{t("Địa điểm")}</button>
-          <button type="button" disabled={!canTag} aria-expanded={canTag && (tagging || query!==undefined)} onClick={()=>setTagging(!tagging)}><AtSign size={20}/>{t("Gắn thẻ")}</button>
-          {!hasPhotos && <button type="button" aria-pressed={draft.kind === 'trip'} onClick={() => edit({kind: draft.kind === 'trip' ? 'status' : 'trip'})}><RouteIcon size={20}/>{t("Lịch trình")}</button>}
-        </div>
-        {fileError && <small role="status">{t(fileError)}</small>}
         {draft.kind === 'trip' && <div className="tm-stack">
           {(draft.purpose||draft.experience||draft.costDraft) && <small role="status">{t('Lịch trình tạm ẩn loại bài và khoảng chi phí. Tắt Lịch trình để tiếp tục sửa.')}</small>}
           <Message loading={guides.loading} error={guides.error} retry={guides.refresh}/>
@@ -858,6 +901,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
             </button>)}
           {locating && <DestinationMatches query={address.label} pick={location=>{edit({location});setLocating(false);}}/>}
         </div>
+        </div>
       </fieldset>
       {guideChanged?
         <div className="tm-stack" role="alert"><span>{t('Lịch trình đã thay đổi hoặc bị gỡ. Hãy chọn lại trước khi đăng.')}</span>
@@ -875,15 +919,23 @@ function GroupBoards() {
   const t = useTranslate();
   const threads = usePaged<Contact>('/v1/inbox?box=main');
   const groups = threads.items.filter(thread => thread.kind === 'trip');
+  const [term,search]=useState('');
+  const matching=groups.filter(group=>searchText([group.title,...group.members.map(m=>m.displayName)].join(' ')).includes(searchText(term.trim())));
   const pages = useVisiblePages(threads, !groups.length);
   return <section className="tm-group-boards" aria-label={t("Nhóm của bạn")}>
     <Message loading={threads.loading || pages.searching} error={pages.failure} retry={pages.retry} />
-    {!pages.denied && groups.map(group => <Link key={group.id} to={endpoint('/community', { groupId: group.id })}>
+    {!pages.denied && groups.length>0 && <div className="tm-group-index">
+      <strong>{t("Nhóm của bạn")} · {groups.length}{threads.cursor?'＋':''}</strong>
+      <Link className="tm-inline-action" to="/trips">{t('Mở chuyến đi')}</Link>
+      <input type="search" value={term} aria-label={t('Tìm nhóm hoặc thành viên')} placeholder={t('Tìm nhóm hoặc thành viên')} onChange={event=>search(event.target.value)}/>
+      {!matching.length && <p role="status">{t('Chưa tìm thấy trong các nhóm đã tải.')} <button type="button" className="tm-inline-action" onClick={()=>search('')}>{t('Xóa tìm kiếm')}</button></p>}
+    </div>}
+    {!pages.denied && matching.map(group => <Link key={group.id} to={endpoint('/community', { groupId: group.id })}>
       <div className="tm-group-faces" aria-hidden="true">
         {group.members.length ? group.members.slice(0,2).map(member =>
           <Avatar key={member.handle} handle={member.handle} name={member.displayName}/>) : <Users size={21}/>}
       </div>
-      <span><strong>{group.title}</strong><small>{group.members.length} {t("thành viên")}</small></span>
+      <span><strong>{group.title}</strong><small>{group.members.length} {t("thành viên")}{group.members.length>0 && ' · '+group.members.slice(0,2).map(m=>m.displayName).join(', ')}</small></span>
       <ChevronRight size={18} aria-hidden="true"/>
     </Link>)}
     {threads.data && !groups.length && !threads.cursor && !threads.refreshing && !pages.failure && <Empty>{t("Bạn chưa có nhóm chung.")} <Link to="/trips">{t("Mở chuyến đi")}</Link></Empty>}
@@ -1040,6 +1092,7 @@ export function CommunityPage() {
     return () => window.removeEventListener('tripmate:photo-published',published);
   },[firstPage,groupId,mode,refresh]);
   const update = useWorkspace(state => state.update);
+  const cameraRequest=useRef(false);
   const hasDraft = useWorkspace(state => hasContent(state.composer));
   const canStartQuestion=useWorkspace(state=>!state.restoringPosts && canAsk(state.composer));
   const draftGroup = useWorkspace(state => state.composer.groupId);
@@ -1152,7 +1205,10 @@ export function CommunityPage() {
             <Pencil aria-hidden="true" size={18} className="tm-compose-pen"/>
             <span>{hasDraft ? t("Viết tiếp bản nháp") : t(following ? "Viết bài" : "Bạn vừa đi đâu?")}</span>
           </button>
-          <button type="button" className="tm-icon-button" aria-label={t("Chia sẻ ảnh")} disabled={restoring} onClick={() => open('photo')}><Camera size={21} /></button>
+          <button type="button" className="tm-icon-button" aria-label={t("Chia sẻ ảnh")} disabled={restoring} onClick={() => {
+            cameraRequest.current=!!user && !hasDraft;
+            open('photo');
+          }}><Camera size={21} /></button>
           </div>
           {user && !following && <FeedSort ids={feed.items.map(item=>item.id).join(',')}/>}
           {following && <button type="button" className="tm-follow-questions" aria-expanded={watch.open}
@@ -1259,7 +1315,7 @@ export function CommunityPage() {
         </>}
       </aside>}
     </div>}
-    {user && !restoring && params.get('create') === 'post' && <Composer prompt={params.has('daily') ? question : undefined} pickPlace={params.get('pick') === 'place'} close={close} posted={id => navigate('/posts/' + id, { replace: true })} />}
+    {user && !restoring && params.get('create') === 'post' && <Composer pickOnOpen={cameraRequest} prompt={params.has('daily') ? question : undefined} pickPlace={params.get('pick') === 'place'} close={close} posted={id => navigate('/posts/' + id, { replace: true })} />}
   </section>;
 }
 

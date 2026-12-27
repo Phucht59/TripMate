@@ -264,6 +264,15 @@ function FeedCard({refresh,...props}:CardProps & {refresh:()=>void}){
 }
 
 // Wrapping depends on glyphs, line breaks and text zoom, not character count.
+function PhotoCredit({credit}:{credit:string}){
+  // Link only the two known attribution hosts. Other credits stay plain text.
+  const parts=credit.split(' · ');
+  const [format,source,license,label]=parts.slice(-4);
+  if(format!=='WebP' || !source?.startsWith('https://commons.wikimedia.org/wiki/File:') ||
+    !/^https:\/\/creativecommons\.org\/(licenses|publicdomain)\//.test(license))return <span>{credit}</span>;
+  return <span>{parts.slice(0,-4).join(' · ')} · WebP · <a href={source} target="_blank" rel="noopener noreferrer">Wikimedia Commons</a> · <a href={license} target="_blank" rel="noopener noreferrer">{label}</a></span>;
+}
+
 function Caption({text, full, author}:{text:string;full:boolean;author?:Post["author"]}) {
   const t=useTranslate();
   const body=useRef<HTMLParagraphElement>(null);
@@ -528,7 +537,7 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
     {postcard && onlyPlace && <PlacePostcard {...onlyPlace} place={tagged[0]} pending={placePreview==='pending'} postId={item.id}/>}
     {detail && item.purpose==='question' && tagged.length>=2 &&
       <QuestionComparison key={JSON.stringify([item.id,item.revision,tagged.map(place=>place.id)])} postId={item.id} places={tagged}/>}
-    {caption.credit && <details className="tm-photo-credit"><summary>{t("Thông tin ảnh")}</summary><span>{caption.credit}</span></details>}
+    {caption.credit && <details className="tm-photo-credit"><summary>{t("Thông tin ảnh")}</summary><PhotoCredit credit={caption.credit}/></details>}
     {distinctLocation && (user ? <button type="button" className="tm-inline-action tm-location" aria-haspopup="dialog"
       onClick={() => setAdding({ name: locationName, destination: locationName })}><CalendarPlus size={16}/>{item.location}{!detail && leadAlbum!==undefined && <span> · {t("Thêm vào chuyến đi")}</span>}</button>
       : <a className="tm-inline-action tm-location" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(locationName)} aria-label={t("Tìm trên bản đồ")+" · "+locationName} target="_blank" rel="noreferrer"><Search size={15}/>{item.location}</a>)}

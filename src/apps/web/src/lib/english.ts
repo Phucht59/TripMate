@@ -1,5 +1,10 @@
 export const english: Readonly<Record<string, string>> = {
   "Xem chuyến mẫu": "Preview a sample trip",
+  "Đổi ảnh": "Change photo",
+  "Viết chú thích…": "Write a caption…",
+  "Tối đa 5 ảnh": "Up to 5 photos",
+  "Chưa tìm thấy trong các nhóm đã tải.": "No matches in loaded groups.",
+  "Tìm nhóm hoặc thành viên": "Find a group or member",
   "Sắp xếp bảng tin": "Sort your feed",
   "Công cụ chi phí": "Expense tools",
   "Cẩm nang thành viên": "Member guide",

@@ -3,20 +3,28 @@ import {phase,localDate,type TripEntry,type TripResult} from './journey';
 import {useDisconnected,usePageHidden} from '@/lib/pageVisibility';
 
 type Visible=Extract<TripEntry,{available:true}>;
+export function comparableTrip(item:TripEntry):item is Visible{
+  return item.available && item.trip.state==='OPEN' && item.role!=='VIEWER';
+}
 export function nearestTrip(rows:TripEntry[],now:Date){
-  const eligible=rows.filter((item):item is Visible=>item.available && item.trip.state==='OPEN' && item.role!=='VIEWER');
+  const eligible=rows.filter(comparableTrip);
   return eligible.find(item=>phase(item.trip,now)==='active') ??
     eligible.filter(item=>phase(item.trip,now)==='upcoming')
       .sort((a,b)=>a.trip.startDate!.localeCompare(b.trip.startDate!))[0];
 }
 // One relevant trip at most. Do not retain a revoked, hidden or older plan.
 export function usePlanPreview(rows:TripEntry[],clock:Date){
+  return usePlanComparison(nearestTrip(rows,clock)).data;
+}
+
+export function usePlanComparison(focus?:Visible){
   const hidden=usePageHidden(),offline=useDisconnected();
-  const focus=nearestTrip(rows,clock);
-  const plan=useResource<TripResult>(focus && !hidden && !offline?'/v1/trips/'+focus.id:null);
+  const enabled=focus && comparableTrip(focus) && !hidden && !offline;
+  const plan=useResource<TripResult>(enabled?'/v1/trips/'+focus.id:null);
   const data=plan.data;
-  return !hidden && !offline && !plan.error && focus && data && data.trip.id===focus.id &&
+  const checked=enabled && !plan.error && data && data.trip.id===focus.id &&
     data.role===focus.role && data.trip.state==='OPEN' && data.trip.revision===focus.trip.revision?data:undefined;
+  return {data:checked,loading:plan.loading,failed:enabled && !plan.loading && !checked};
 }
 
 export function nextStop(plan:TripResult,now:Date,onDay?:string){

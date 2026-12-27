@@ -1,4 +1,5 @@
-import {usePlanPreview} from './tripPreview';
+import {comparableTrip,nearestTrip,usePlanComparison} from './tripPreview';
+import './saved-comparison.css';
 import type {TripEntry} from './journey';
 import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import '../saved-polish.css';
@@ -18,12 +19,12 @@ import { updateSocialAccess } from '@/lib/socialAccess';
 import { matchesSearch } from '@tripmate/api-contract/search';
 import { AddPlaceToTrip } from './AddPlaceToTrip';
 import { useFollow } from './useFollow';
-import { usePageHidden, usePageVisibility } from '@/lib/pageVisibility';
+import { useDisconnected, usePageHidden, usePageVisibility } from '@/lib/pageVisibility';
 import { notifySavedTabs, useSavedSignal } from '@/lib/savedSignal';
 import { observeSaveChanges, writeBookmark } from '@/lib/useSharedAction';
 import { useSavedData } from './SavedRoute';
 import { ReadingPosition } from './ReadingPosition';
-import { useTranslate } from '@/lib/language';
+import { useLanguage, useTranslate } from '@/lib/language';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Share2, ArrowLeft, ChevronRight, Pin, Images, MapPin, BookOpen, PenLine, Camera, Coffee, Footprints, Landmark, Plane, TreePine, Umbrella, Utensils, Bookmark, Check, Ellipsis, Folder, FolderPlus, LockKeyhole, Pencil, Search } from 'lucide-react';
@@ -201,6 +202,7 @@ function RetrySavedPost({ id, missing }: { id:string; missing:boolean }) {
 
 export function SavedPage() {
   const t = useTranslate();
+  const en=useLanguage(s=>s.language==='en');
   const { entryKey, collectionId, view, depth, places, entries, collections, recheck } = useSavedData();
   const selected = useWorkspace(state => state.savedSelection);
   const update = useWorkspace(state => state.update);
@@ -220,9 +222,18 @@ export function SavedPage() {
   // the traveller refines their selection and returns from a trip preview.
   const [stopQuery, searchStops] = useState(() => selecting ? useWorkspace.getState().savedView.stopQuery ?? query : '');
   const filterQuery = selecting ? stopQuery : query;
-  const plans=usePaged<TripEntry>(selecting?'/v1/trips?totals=shared':null);
-  const activePlan=usePlanPreview(selecting?plans.items:[],new Date());
-  const scheduled=new Set(activePlan?.activities.map(a=>a.placeId));
+  const [compareId,compare]=useState('');
+  const [hideExisting,hide]=useState(false);
+  const hidden=usePageHidden(),offline=useDisconnected();
+  const checkingTrips=selecting && !hidden && !offline;
+  const plans=usePaged<TripEntry>(checkingTrips?'/v1/trips?totals=shared':null);
+  const choices=checkingTrips?plans.items.filter(comparableTrip):[];
+  const target=choices.find(item=>item.id===compareId) ?? nearestTrip(choices,new Date()) ?? choices[0];
+  const comparison=usePlanComparison(target);
+  const scheduled=new Set(comparison.data?.activities.map(a=>a.placeId));
+  // A filter applies only to the trip the visitor selected. A different
+  // permission set or a failed recheck must never silently hide anything.
+  const filtering=!!comparison.data && hideExisting && compareId===target?.id;
   const savedGrid = useRef<HTMLDivElement>(null);
   usePanelMotion(savedGrid, kind, 'library');
   const filterKind = selecting ? 'place' : kind;
@@ -380,7 +391,9 @@ export function SavedPage() {
     row.kind === 'post' && (withdrawn.includes(row.id) || paused.includes(row.id) || checking.includes(row.id))
       ? { kind: row.kind, id: row.id, collectionId: row.collectionId, available: false }
       : row
-  ).filter(row => (!filterKind || row.kind === filterKind) && (!filterQuery ||
+  ).filter(row => (!filterKind || row.kind === filterKind) &&
+    !(filtering && row.available && row.kind==='place' && scheduled.has(row.id) && !selected.includes(row.id)) &&
+    (!filterQuery ||
     (row.kind === 'post' && row.id === resume && paused.includes(row.id) && !withdrawn.includes(row.id)) ||
     row.available && matchesSearch(filterQuery,row.title, row.kind==='place'?byId.get(row.id)?.destination:undefined)));
   const searching = !displayed.length && entries.cursor && entries.depth < 3 &&
@@ -393,6 +406,8 @@ export function SavedPage() {
   const [planning,plan] = useState<string>();
   const selectedPlace = planning && byId.get(planning);
   const choose = () => {
+    compare('');
+    hide(false);
     if (selecting) {
       update('savedSelection', []);
       update('savedView',{key:entryKey,query,kind,depth:entries.depth,scrollTop:window.scrollY});
@@ -449,11 +464,35 @@ export function SavedPage() {
             <button key={value} type="button" className="tm-chip" aria-pressed={kind === value} onClick={() => setKind(value)}>{t(label)}</button>)}
         </div>}
       </div>
+      {selecting && target && <div className="tm-compare-plan">
+        <label>
+          <span>{en?'Compare with':'Đối chiếu với'}</span>
+          <select value={target.id} onChange={e=>{compare(e.currentTarget.value);hide(false);}}>
+            {choices.map(item=><option key={item.id} value={item.id}>{item.trip.title}</option>)}
+          </select>
+        </label>
+        {comparison.loading ? <small role="status">{en?'Checking stops…':'Đang đối chiếu…'}</small>
+          : comparison.failed ? <button type="button" className="tm-inline-action" onClick={plans.refresh}>
+            {en?'Check again':'Đối chiếu lại'}</button>
+          : <button type="button" className="tm-compare-filter" aria-pressed={filtering}
+              onClick={()=>{compare(target.id);hide(!filtering);}}>
+              {filtering && <Check size={15} aria-hidden/>}
+              {en?'Hide stops in trip':'Ẩn điểm đã có'}
+            </button>}
+      </div>}
+      {selecting && (plans.cursor || plans.more.error) && <div className="tm-compare-more">
+        <button type="button" className="tm-inline-action" disabled={plans.more.pending}
+          onClick={()=>void plans.more.run(undefined)}>{en?'Load more trips':'Xem thêm chuyến đi'}</button>
+      </div>}
+      {selecting && plans.error && <button type="button" className="tm-inline-action" onClick={plans.refresh}>
+        {en?'Retry trip comparison':'Thử đối chiếu chuyến đi lại'}</button>}
       {groupsToPlan.slice(0,2).map(group=><SavedPlan key={group.ids[0]} group={group} origin="saved"
         onPreview={()=>update('savedView',{key:entryKey,query,kind,stopQuery,depth:entries.depth,scrollTop:window.scrollY,selecting:true})}/>)}
       <h2 className="tm-saved-title">{selecting ? t("Chọn địa điểm cho chuyến đi") :
-        currentCollection?.title ?? (collectionId === 'default' ? t('Chưa phân loại') : t("Mục đã lưu"))}</h2>
-      {selecting && <small className="tm-muted">{t("Bước tiếp theo cho bạn xem lại thứ tự, tạo chuyến mới hoặc chọn chuyến có sẵn.")}</small>}
+        currentCollection?.title ?? (collectionId === 'default' ? t('Chưa phân loại') : t("Mục đã lưu"))}
+        {entries.data && displayed.length>0 && <small className="tm-saved-count">{displayed.length}{entries.cursor?'+':''}</small>}
+      </h2>
+      {selecting && <small className="tm-muted">{en?'Review the order and choose a trip in the next step.':'Bước sau, bạn xem lại thứ tự và chọn chuyến để thêm.'}</small>}
       <Message loading={entries.loading} error={entries.error} retry={entries.refresh} />
       <Message error={places.error} retry={places.refresh} />
       <Message error={change.error ?? undo.error} />
@@ -465,8 +504,11 @@ export function SavedPage() {
         </Link></Empty>}
       {entries.data && !entries.cursor && items.length > 0 && displayed.length === 0 && <Empty>
         {t("Không có mục phù hợp.")}{' '}
-        {(filterQuery || (!selecting && kind)) && <button className="tm-inline-action" type="button"
-          onClick={() => { changeQuery(''); if (!selecting) setKind(''); }}>{t("Xóa tìm kiếm")}</button>}
+        {filtering ? <button className="tm-inline-action" type="button" onClick={()=>hide(false)}>
+          {en?'Show stops already in trip':'Hiện cả điểm đã có'}</button>
+          : (filterQuery || (!selecting && kind)) ? <button className="tm-inline-action" type="button"
+          onClick={() => { changeQuery(''); if (!selecting) setKind(''); }}>{t("Xóa tìm kiếm")}</button>
+          : selecting && <Link className="tm-inline-action" to="/explore">{t("Khám phá địa điểm")}</Link>}
       </Empty>}
       <div ref={savedGrid} className="tm-place-grid tm-saved-grid" onClickCapture={event => {
         if (!selecting && event.target instanceof Element && event.target.closest('a.tm-saved-image-card')) {
@@ -477,7 +519,7 @@ export function SavedPage() {
         }
       }}>
         {displayed.map(row => <article className="tm-library-item" data-saved-post={row.kind==='post' ? row.id : undefined} key={row.kind + '/' + row.id}>
-          {row.available ? <SavedPreview planned={row.kind==='place' && scheduled.has(row.id)?activePlan?.trip.title:undefined} denyPhoto={denyPhoto} row={row} places={photos} selecting={selecting} checked={selected.includes(row.id)} limitReached={selected.length >= 20}
+          {row.available ? <SavedPreview planned={row.kind==='place' && scheduled.has(row.id)?(en?'Already in trip':'Đã có trong chuyến'):undefined} denyPhoto={denyPhoto} row={row} places={photos} selecting={selecting} checked={selected.includes(row.id)} limitReached={selected.length >= 20}
             change={checked => update('savedSelection', checked ? [...new Set([...selected, row.id])].slice(0,20) : selected.filter(id => id !== row.id))} />
             : row.kind === 'post' && paused.includes(row.id) && !withdrawn.includes(row.id)
               ? <RetrySavedPost id={row.id} missing={missingPhotos.has(row.id)} />

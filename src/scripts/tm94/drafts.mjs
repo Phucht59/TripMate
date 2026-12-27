@@ -30,7 +30,7 @@ export async function run({p,record,shot,wait,f}){
  const btn=name=>p.getByRole('button',{name,exact:true}).last();
  const text=dialog.getByRole('textbox',{name:'Nội dung'});
  const file=dialog.locator('input[type=file]').first();
- const image=dialog.locator('.tm-roll img').first();
+ const image=dialog.locator('.tm-post-stage img').first();
  const resume=btn('Viết tiếp bản nháp');
  const body='Một sớm ở Đà Lạt, hẹn nhau bên hồ.';
  const save=async()=>{await btn('Lưu nháp').click();await dialog.waitFor({state:'hidden'})};
