@@ -45,3 +45,9 @@ it('keeps ordinary and legacy events stable without synthesizing priority or mut
   expect(output.map(row=>row.item)).toEqual(rows);
   expect(output.every(row=>!row.priority && !row.title)).toBe(true);
 });
+it('separates open invitations from receipts, expired links and read updates without burying today',()=>{
+  const invite:Entry={id:'invite',type:'invite',href:'/invites/id',label:'',createdAt:1,read:false};
+  const rows=sorted([{...invite,id:'joined',href:'/trips/id'}, {...invite,id:'expired',href:null},
+    {...invite,id:'read',read:true},invite,event('today')]);
+  expect(rows.map(x=>x.priority)).toEqual(['schedule','invite',undefined,undefined,undefined]);
+});

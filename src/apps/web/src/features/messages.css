@@ -392,3 +392,11 @@
   & .tm-room-welcome>.tm-empty {font-size:1.05rem;letter-spacing:-.02em;color:var(--tm-ink-primary)}
 }
 .tm-pin-chat[aria-pressed=true] {color:var(--tm-accent-ink)}
+.tm-main .tm-messages-screen .tm-chat-request small {display:block;line-height:1.4;font-size:.85rem;margin-top:3px;color:var(--tm-ink-secondary)}
+.tm-room-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}
+@media(min-width:1024px) {
+ .tm-main .tm-messages-screen .tm-inbox[data-info=true][data-conversation=true]:has(>.tm-inbox-person){
+   grid-template-columns:minmax(0,1fr) clamp(280px,26vw,360px);
+   & .tm-inbox-list{display:none}
+ }
+}

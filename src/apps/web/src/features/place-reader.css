@@ -762,3 +762,8 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
   }
   .tm-main .tm-place-page .tm-place-index>button:first-child svg{flex:none}
 }
+dialog.tm-dialog.tm-place-lightbox::backdrop{background:rgb(5 9 11 / .96);backdrop-filter:none}
+@media(max-width:767px){
+ .tm-main .tm-place-page .tm-reading-body .tm-place-tasks[data-tools]>.tm-button{align-self:stretch;justify-content:center;line-height:1.25;gap:5px;padding-block:8px}
+ .tm-main .tm-place-page .tm-reading-body .tm-place-tasks[data-tools=guest]>.tm-primary{flex:1.6 0 110px}
+}

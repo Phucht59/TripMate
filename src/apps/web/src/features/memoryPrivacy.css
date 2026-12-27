@@ -34,3 +34,6 @@
 .tm-trip-link-preview > div {display: grid;gap: 4px;}
 .tm-trip-link-preview small {font-size: .84rem;line-height: 1.4;}
 .tm-memory-pin select {max-width: 100%;text-overflow: ellipsis;}
+.tm-recap-seed{display:grid;gap:6px;background:var(--tm-mist);border-radius:18px;padding:16px;min-width:0}
+.tm-recap-seed :is(span,small){color:var(--tm-ink-secondary);overflow-wrap:anywhere}
+.tm-recap-seed .tm-inline-action{justify-self:start;min-height:44px;color:var(--tm-teal)}

@@ -1,0 +1,68 @@
+// Device-only, off by default. No profile text, destination, photos or events
+// leave this browser. IDs are used solely for joining outcomes across visits.
+import {useSession} from './session';
+const day=86400000;
+type Action='question'|'answer'|'suggestion'|'recap'|'hide'|'opened'|'optout';
+export type Signal={kind:Action;at:number;ref?:string;outcome?:number};
+export function summary(rows:Signal[],now:number){
+  const observed=rows.filter(r=>r.at>now-30*day && r.at<=now);
+  const count=(kind:Action,window:number)=>{
+    const base=observed.filter(r=>r.kind===kind && now>=r.at+window);
+    return [base.filter(r=>r.outcome!==undefined).length,base.length];
+  };
+  const actions=observed.filter(r=>['question','answer','suggestion','recap'].includes(r.kind));
+  const first=actions[0]?.at;
+  return {questions:count('question',day),planned:count('suggestion',day),recaps:count('recap',7*day),
+    hides:observed.filter(r=>r.kind==='hide').length,opened:observed.filter(r=>r.kind==='opened').length,
+    optedOut:observed.filter(r=>r.kind==='optout').length,
+    d7:first===undefined || now<first+8*day?null:actions.some(r=>r.at>=first+7*day && r.at<first+8*day)};
+}
+export function observe(rows:Signal[],kind:'question'|'suggestion'|'recap',ids:ReadonlySet<string>,at:number){
+  return rows.map(r=>{
+    if(r.kind!==kind || r.outcome!==undefined || !r.ref || !ids.has(r.ref))return r;
+    const elapsed=at-r.at;
+    if(elapsed<0 || (kind==='question' && elapsed>day) ||
+       (kind==='suggestion' && elapsed<day) || (kind==='recap' && (elapsed<60000 || elapsed>7*day)))return r;
+    return {...r,outcome:at};
+  });
+}
+function key(){
+  const s=useSession.getState();
+  return s.verified && s.user?'tripmate.metrics.local.1.'+s.user.uid:null;
+}
+export function readSignals():Signal[]|null{
+  try{
+    const id=key();
+    if(!id)return null;
+    const list=JSON.parse(localStorage.getItem(id)??'null');
+    if(!Array.isArray(list))return null;
+    const rows=list.filter(r=>r && Number.isFinite(r.at) && r.at>Date.now()-30*day).slice(-320);
+    if(rows.length!==list.length)localStorage.setItem(id,JSON.stringify(rows));
+    return rows;
+  }catch{return null;}
+}
+export function enableSignals(enabled:boolean){
+  const id=key();
+  if(!id)return false;
+  try{
+    if(!enabled)localStorage.removeItem(id);
+    else if(!readSignals())localStorage.setItem(id,'[]');
+    return true;
+  }catch{return false;}
+}
+function write(change:(rows:Signal[])=>Signal[]){
+  const id=key(),rows=readSignals();
+  if(!id || !rows)return;
+  const next=change(rows);
+  if(next.every((r,i)=>r===rows[i]) && next.length===rows.length)return;
+  try{localStorage.setItem(id,JSON.stringify(next.slice(-320)))}catch{/* Metrics never block a user action. */}
+}
+export function recordReturn(kind:Action,ref?:string){
+  write(rows=>{
+    if(ref && rows.some(r=>r.kind===kind && r.ref===ref))return rows;
+    return [...rows,{kind,at:Date.now(),ref}];
+  });
+}
+export function checkReturn(kind:'question'|'suggestion'|'recap',ids:string[],at=Date.now()){
+  if(ids.length)write(rows=>observe(rows,kind,new Set(ids),at));
+}

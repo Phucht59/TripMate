@@ -337,3 +337,18 @@
   & p {font-size:.9375rem;margin:0}
   &:hover strong {color:var(--tm-accent-ink)}
 }
+.tm-main .tm-studio .tm-profile-content .tm-profile-grid .tm-profile-story[data-text-only=true]:not([data-group-post]) {
+  & .tm-profile-byline{padding-inline-start:0}
+  & :is(.tm-story-caption,.tm-profile-thread-count){margin-inline-start:0}
+}
+.tm-studio .tm-authored-guide .tm-guide-note-link{display:flex;gap:8px;align-items:center;min-height:44px;grid-column:1/-1;min-width:0;padding:6px 0}
+.tm-guide-note-link span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm-guide-note-link small{color:var(--tm-ink-secondary)}
+@media(max-width:767px){
+ .tm-studio .tm-visit-stage>.tm-atlas{min-height:204px;height:clamp(204px,30svh,290px)}
+ .tm-studio .tm-visit-gallery{scroll-margin:8px 0 98px}
+ .tm-main .tm-studio .tm-profile-content .tm-visit-gallery .tm-profile-grid:has(>:nth-child(4)){
+   display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:4px;padding-block-end:6px
+ }
+ .tm-main .tm-studio .tm-profile-content .tm-visit-gallery .tm-profile-grid:has(>:nth-child(4))>*{flex:0 0 34%;scroll-snap-align:start}
+}

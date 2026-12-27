@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
 import type { notification } from '@tripmate/api-contract/connection';
-import { More, Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { More, Empty, Message } from '@/components/tripmate/Controls';
 import { TripMateError, api, endpoint, useMutation, usePaged } from '@/lib/api';
 import { useDesktop } from '@/lib/useDesktop';
 import { useSession } from '@/lib/session';
@@ -137,7 +137,8 @@ export function NotificationsPage() {
   const english=useLanguage(store=>store.language==='en');
   const localDay=new Date().toDateString();
   const stamp=useMemo(()=>noticeTime(english,localDay),[english,localDay]);
-  const ordered=orderNotices(visible.filter(item => filter === 'all' || filter === item.type),clock,tasks.time);
+  const ordered=orderNotices(visible.filter(item => filter === 'all' || filter === item.type)
+    .map(item=>retired.includes(JSON.stringify([generation,item.id,item.version]))?{...item,href:null}:item),clock,tasks.time);
   const rows=ordered.map(row=>row.item);
   const { cursor, more, depth } = notices;
   useEffect(() => {
@@ -245,13 +246,13 @@ export function NotificationsPage() {
     <Message error={more.error} retry={() => void more.run(undefined)} />
     <More cursor={more.error ? null : notices.cursor} pending={notices.more.pending} onMore={() => void notices.more.run(undefined)} />
   </div>;
-  if (desktop) return <Modal title={t("Thông báo")} className="tm-notice-drawer" preset="inspector-panel" drawer close={() => closeNotices(navigate,state)}>{content}</Modal>;
+  if (desktop) return content;
   return <section className="tm-screen tm-notice-page"><header className="tm-page-header tm-notifications-heading">
     <button type="button" className="tm-icon-button" aria-label={t('Đóng thông báo')} onClick={()=>closeNotices(navigate,state)}><ChevronLeft size={21}/></button>
     <h1>{t("Thông báo")}</h1>{picker}</header><div className="tm-screen-body">{content}</div></section>;
 }
 
-function NotificationRow({ stamp, item, changed, refresh, remember, retire, position, group, priority }: { stamp:(at:number)=>string; group?:string; priority?:'schedule'|'task'; position:number; item: Notice; retire:()=>void; changed:boolean; refresh: (changedId?:string, read?:boolean) => void; remember:(row:HTMLElement)=>void }) {
+function NotificationRow({ stamp, item, changed, refresh, remember, retire, position, group, priority }: { stamp:(at:number)=>string; group?:string; priority?:'schedule'|'task'|'invite'; position:number; item: Notice; retire:()=>void; changed:boolean; refresh: (changedId?:string, read?:boolean) => void; remember:(row:HTMLElement)=>void }) {
   const t = useTranslate();
   const english = useLanguage(store => store.language === 'en');
   const navigate = useNavigate();
@@ -291,7 +292,7 @@ function NotificationRow({ stamp, item, changed, refresh, remember, retire, posi
         <span className="tm-notice-symbol" aria-hidden="true"><Icon size={19}/></span>
         <div>
           {item.href && group && <strong className="tm-notice-trip">{group}</strong>}
-          {item.href && priority && <span className="tm-notice-priority" data-priority={priority}>{t(priority==='schedule'?'Đổi lịch hôm nay':'Việc đến hạn')}</span>}
+          {item.href && priority && <span className="tm-notice-priority" data-priority={priority}>{t(priority==='schedule'?'Đổi lịch hôm nay':priority==='invite'?'Chờ bạn trả lời':'Việc đến hạn')}</span>}
           {item.href ? <Link className="tm-inline-action" to={item.href} state={{ fromNotices: true,...(item.taskId && {taskId:item.taskId}) }} onClick={event => {
             if (!item.read) void mark.run(item);
             post?.onClick(event);

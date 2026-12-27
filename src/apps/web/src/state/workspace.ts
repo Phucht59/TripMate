@@ -47,7 +47,7 @@ export type PlannerFields = {
     privateNote: string; sharedNote: string;
 };
 export type PlannerDraft = PlannerFields & {
-    tripId: string; activityId: string; operationId: string; baseRevision: number;
+    tripId: string; activityId: string; operationId: string; baseRevision: number; suggestedPlaceId?:string;
     editLocation?:boolean;
     base?: PlannerFields;
     personal?: boolean;
@@ -87,6 +87,11 @@ const drafts = () => ({
   savedRoot: { query: '', kind: '' as '' | 'place' | 'guide' | 'post', depth: 0, scrollTop: 0 },
   feedViews: [] as { key: string; atEnd: boolean; id: string; nextId?: string; previousId?: string; offset: number; depth: number }[],
   communitySample: '',
+  sampleInterest: {city:'',places:[] as string[]},
+  feedSort: 'suggested' as 'suggested'|'recent'|'unread',
+  feedRead: [] as string[],
+  feedOrder: [] as string[],
+  dayIdeas: {} as Record<string,string>,
   storyLayout: null as 'row' | 'create' | 'hidden' | null,
   publications: new Map<string,PublicationDraft>(), publicationsSaved: true,
   guideDraft: null as GuideDraft | null,

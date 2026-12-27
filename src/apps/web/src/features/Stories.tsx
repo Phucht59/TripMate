@@ -247,6 +247,7 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
     const generation=++photoGeneration.current;
     setFile(null);
     setFocus(50);
+    fitPhoto(false);
     setAttempt({id:operationKey()});
     if(!candidate){setFileState(undefined);return}
     setFileState('checking');
@@ -257,6 +258,7 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
       image.src=url;
       await image.decode();
       if(generation!==photoGeneration.current)return;
+      fitPhoto(image.naturalWidth>image.naturalHeight);
       setFile(candidate);
       setFileState(undefined);
     }catch{
@@ -267,6 +269,7 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
   }
   const [caption, setCaption] = useState('');
   const [focus, setFocus] = useState(50);
+  const [fit,fitPhoto]=useState(false);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [attempt, setAttempt] = useState(() => ({ id: operationKey() }));
   const publicationId = attempt.id;
@@ -291,7 +294,7 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
     const generation = useSession.getState().generation;
     // A lost response can leave the slot attached. Replay the exact publish
     // command to resolve its receipt without reserving or uploading again.
-    const photoId = pendingPhoto ?? await uploadPhoto(file, 'post', publicationId, 0, generation, focus, slots.reserve);
+    const photoId = pendingPhoto ?? await uploadPhoto(file, 'post', publicationId, 0, generation, fit?undefined:focus, slots.reserve);
     if (generation !== useSession.getState().generation) return;
     slots.confirm(photoId);
     setUploaded({ operationId: publicationId, photoId });
@@ -494,8 +497,13 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
         {fileState && <small role={fileState==='invalid'?'alert':'status'}>
           {t(fileState==='invalid'?'Không đọc được ảnh. Hãy chọn ảnh khác từ thiết bị.':'Đang kiểm tra ảnh…')}
         </small>}
-        <label className="tm-story-preview" style={{objectPosition:focus+'% '+focus+'%'}}>{file ? <PhotoPreview file={file}/> : <><Plus/>{t("Chọn ảnh từ thiết bị")}</>}<input type="file" disabled={locked} accept="image/*" onChange={event=>void choosePhoto(event.currentTarget)} required /></label>
-        {file && <label className="tm-story-focus">{t("Vùng ảnh")}
+        <label className="tm-story-preview" data-fit={fit} style={{objectPosition:fit?'center':focus+'% '+focus+'%'}}>{file ? <PhotoPreview file={file}/> : <><Plus/>{t("Chọn ảnh từ thiết bị")}</>}<input type="file" disabled={locked} accept="image/*" onChange={event=>void choosePhoto(event.currentTarget)} required /></label>
+        {file && <div className="tm-story-fit" role="group" aria-label={t('Vùng ảnh')}>
+          {[true,false].map(value=><button type="button" key={String(value)} disabled={locked}
+            aria-pressed={fit===value} onClick={()=>{if(value!==fit){fitPhoto(value);setAttempt({id:operationKey()});}}}>
+            {t(value?'Trọn ảnh':'Lấp đầy')}</button>)}
+        </div>}
+        {file && !fit && <label className="tm-story-focus">{t("Vùng ảnh")}
           <input type="range" min="0" max="100" value={focus} disabled={locked}
             onChange={event => { setFocus(Number(event.target.value)); setAttempt({ id: operationKey() }); }} />
         </label>}

@@ -1,4 +1,6 @@
-import { noticeBackground, useNoticeReturn } from '@/lib/noticeReturn';
+import {ChevronLeft} from 'lucide-react';
+import {useNavigate} from 'react-router-dom';
+import { noticeBackground, useNoticeReturn, closeNotices } from '@/lib/noticeReturn';
 import { LanguagePicker } from '@/components/tripmate/LanguagePicker';
 import { useTranslate } from '@/lib/language';
 import { prepareWorkspaceStyle, workspaceStyleLink } from '@/lib/workspaceStyle';
@@ -12,7 +14,7 @@ import { useNavigationMotion } from '@/components/tripmate/useNavigationMotion';
 import { AdaptiveShell, CreateLinks } from '@/components/tripmate/AdaptiveShell';
 import { SettingsLayout, ThemePicker, NotificationSettings } from '@/components/tripmate/SettingsLayout';
 import { usePreferences, useWorkspace } from '@/state/workspace';
-import { Message } from '@/components/tripmate/Controls';
+import { Message, Modal } from '@/components/tripmate/Controls';
 import { api, useResource } from '@/lib/api';
 import { prepareDirectPost } from '@/lib/postOpen';
 import { useSocialAccessSignals } from '@/lib/socialAccess';
@@ -39,17 +41,32 @@ function routeGroup<K extends string>(load: () => Promise<Record<K, ComponentTyp
         return { default: PageLoadError };
       }
     });
-    return function DeferredPage() {
+    return function DeferredPage({pending}:{pending?:ReactNode}={}) {
       // Keep the same component identity throughout edits and shell rerenders.
       const [Page] = useState<ComponentType>(() => code.current()?.[name] ?? Boundary);
-      return <Suspense fallback={<Message loading />}><Page /></Suspense>;
+      return <Suspense fallback={pending ?? <Message loading />}><Page /></Suspense>;
     };
   }
   return Object.assign(route, { prepare: code.prepare, current: code.current });
 }
 
 const noticesRoute = routeGroup<'NotificationsPage'>(() => import('@/features/Notifications'));
-const NotificationsPage = noticesRoute('NotificationsPage');
+const NoticeContent=noticesRoute('NotificationsPage');
+function NotificationsPage(){
+  const t=useTranslate();
+  const desktop=useDesktop();
+  const navigate=useNavigate();
+  const {state}=useLocation();
+  const close=()=>closeNotices(navigate,state);
+  // Mount the desktop dialog once, independently of the data and code download.
+  if(desktop)return <Modal title={t("Thông báo")} className="tm-notice-drawer" preset="inspector-panel" drawer close={close}><NoticeContent/></Modal>;
+  return <NoticeContent pending={<section className="tm-screen tm-notice-page">
+    <header className="tm-page-header tm-notifications-heading">
+      <button type="button" className="tm-icon-button" aria-label={t('Đóng thông báo')} onClick={close}><ChevronLeft size={21}/></button>
+      <h1>{t("Thông báo")}</h1>
+    </header><Message loading/>
+  </section>}/>;
+}
 const communityRoute = routeGroup<'CommunityPage' | 'PostDetailPage'>(() => import('@/features/Community'));
 const CommunityPage = communityRoute('CommunityPage');
 const PostDetailPage = communityRoute('PostDetailPage');
@@ -263,9 +280,13 @@ export function WorkspaceRoutes() {
     // No session, feed or location data is read speculatively.
     function onPress(event: PointerEvent) {
       if (!event.isPrimary || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if(event.target instanceof Element && event.target.closest('[data-create-trigger][aria-expanded="false"]')){
+        void communityRoute.prepare().catch(()=>{});
+        return;
+      }
       const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href]');
       if (!link || link.origin !== window.location.origin || link.target || link.hasAttribute('download')) return;
-      if (!/^\/(community|explore|search|places|guides)(\/|$)/.test(link.pathname)) return;
+      if (!/^\/(community|explore|search|places|guides|notifications|inbox|profile|saved|u|trips|today)(\/|$)/.test(link.pathname)) return;
       void prepareWorkspaceStyle()?.catch(() => {});
       void prepareEntry(link.pathname)?.catch(() => {});
     }

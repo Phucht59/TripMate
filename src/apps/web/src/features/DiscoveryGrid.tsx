@@ -275,7 +275,7 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
           {featured && <div className="tm-cover-copy"><strong className="tm-cover-title">{label}</strong>
             {hook && <span className="tm-place-hook">{hook}</span>}</div>}
           {(print || (drawing && showPhoto)) && <span className="tm-art-credit">{t('Minh họa')}</span>}
-          {guide && showPhoto && <span><BookOpen size={14}/>{t('Cẩm nang')}</span>}
+          {guide && showPhoto && <span><BookOpen size={14}/>{t('Cẩm nang thành viên')}</span>}
         </div>
         {!featured && (media || showPhoto || print) && <strong>{label}</strong>}
         {place && !note && (query || drawing) && <small className="tm-venue-type">{t(place.category)}{place.aliases?.includes('miễn phí') && ' · '+t('Miễn phí')}</small>}
@@ -296,7 +296,7 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
       </button>}
       {by && <Link className="tm-result-person" to={'/u/'+by.handle} state={{fromExplore:true}}>
         {guide?<BookOpen size={17}/>:<Avatar handle={by.handle} name={by.displayName}/>}
-        <small>{(guide ? t('Cẩm nang')+' · ' : '')+(by.displayName || '@'+by.handle)+scope}</small>
+        <small>{(guide ? t('Cẩm nang thành viên')+' · ' : '')+(by.displayName || '@'+by.handle)+scope}</small>
       </Link>}
       {place && !place.match && add && <button type="button" className="tm-button tm-primary" onClick={()=>add(place)}>{t('Thêm vào chuyến đi')}</button>}
       <div className="tm-moment-actions">

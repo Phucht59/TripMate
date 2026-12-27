@@ -1215,7 +1215,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
             <p>{t("Bạn đã từ chối. Người gửi chưa thể nhắn thêm.")}</p>
             <button className="tm-inline-action" type="button" disabled={decide.pending} onClick={() => void decideRequest(false)}>{t("Đưa về tin chờ")}</button>
           </div> : current.data.canAccept ? <div className="tm-chat-request">
-            <p>{current.data.kind === 'direct' ? current.data.participant.displayName : t("Thành viên")} {t("muốn nhắn tin với bạn.")}</p>
+            <p>{current.data.kind === 'direct' ? current.data.participant.displayName : t("Thành viên")} {t("muốn nhắn tin với bạn.")} <small>{t('Chấp nhận để trả lời.')}</small></p>
             {current.data.requestState === 'waiting' && newest && <button type="button" className="tm-text-button" disabled={decide.pending || accept.pending}
               onClick={() => void decideRequest(true)}>{t("Từ chối")}</button>}
             <button type="button" className="tm-button tm-primary" disabled={accept.pending || decide.pending} onClick={async () => {
@@ -1225,7 +1225,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
               }
             }}>{t("Chấp nhận")}</button>
           </div> : current.data.pending && messages.items.length > 0 && <p className="tm-chat-request">
-            {t("Đang chờ")} {current.data.kind === 'direct' ? current.data.participant.displayName : t("người nhận")} {t("chấp nhận.")}
+            {t("Đang chờ")} {current.data.kind === 'direct' ? current.data.participant.displayName : t("người nhận")} {t("chấp nhận.")} <small>{t('Bạn có thể nhắn tiếp khi được chấp nhận.')}</small>
           </p>}
           <Message error={accept.error ?? decide.error} retry={refreshRequest} />
           <div ref={log} className="tm-chat-list" role="region" aria-label={t("Tin nhắn")} data-scroll-region>
@@ -1264,7 +1264,10 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         </>}
       </section>
       {info && !denied && current.data && <aside className="tm-inbox-person tm-stack">
-        <h2>{t("Thông tin hội thoại")}</h2>
+        <div className="tm-room-tools"><h2>{t("Thông tin hội thoại")}</h2>
+          <button type="button" className="tm-icon-button" aria-label={t('Đóng thông tin hội thoại')} onClick={()=>{
+            setInfo(false);threadPane.current?.querySelector<HTMLButtonElement>('.tm-inbox-info-toggle')?.focus();
+          }}><X size={18}/></button></div>
         {!mobileInfo && threadInfo}
       </aside>}
     </div>

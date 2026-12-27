@@ -134,7 +134,8 @@ export function ProfilePortrait({handle,name,isSelf,display,refresh}:{handle:str
   </div>;
 }
 
-function ArrangeGrid({display,posts,refresh,close}:EditorProps & {posts:Post[]}){
+type GridSource={posts:Post[];more?:()=>void;loading?:boolean};
+function ArrangeGrid({display,posts,refresh,close,more,loading}:EditorProps & GridSource){
   const t=useTranslate();
   const [order,arrange]=useState(display.grid);
   const [defaultView,chooseView]=useState(display.defaultView??'all');
@@ -163,7 +164,8 @@ function ArrangeGrid({display,posts,refresh,close}:EditorProps & {posts:Post[]})
         {defaultView==='all' && <small className="tm-muted">{t('Ưu tiên ảnh, sau đó đến bài chữ và cẩm nang đã chia sẻ.')}</small>}
       </div>
       <p className="tm-muted">{t('Chọn tối đa 9 bài ảnh công khai để xếp lên đầu hồ sơ.')}</p>
-      {!choices.length && !order.length && <p className="tm-muted">{t('Đăng một bài ảnh công khai để bắt đầu. Ảnh riêng tư và bài chỉ dành cho người theo dõi không thể ghim.')}</p>}
+      {!choices.length && !order.length && more && <small className="tm-muted">{t('Chưa có ảnh công khai để ghim trong các bài đã tải.')}</small>}
+      {!choices.length && !order.length && !more && <p className="tm-muted">{t('Đăng một bài ảnh công khai để bắt đầu. Ảnh riêng tư và bài chỉ dành cho người theo dõi không thể ghim.')}</p>}
       {order.length>0 && <>
         <div className="tm-studio-choices tm-pin-preview" aria-label={t('Xem trước lưới ảnh')}>
           {items.map((item,i)=><button type="button" data-position={i} key={order[i]} aria-pressed={i===current} aria-label={t('Vị trí')+' '+(i+1)}
@@ -199,18 +201,19 @@ function ArrangeGrid({display,posts,refresh,close}:EditorProps & {posts:Post[]})
         </button>;
       })}</div>
       <Message error={save.error} retry={save.error instanceof TripMateError && save.error.status===409?()=>{close();refresh();}:undefined}/>
+      {more && <button type="button" className="tm-inline-action" disabled={loading || save.pending} onClick={more}>{t(loading?'Đang tải…':'Tải thêm bài ảnh')}</button>}
       <button type="button" className="tm-button tm-primary" disabled={save.pending || (!display.grid.length && !order.length && defaultView===(display.defaultView??'all'))}
         onClick={async()=>{if(await save.run(undefined)){close();refresh();}}}>{t('Lưu thứ tự')}</button>
     </div>
   </Modal>;
 }
 
-export function GridOrder({display,posts,refresh}:Omit<EditorProps,'close'> & {posts:Post[]}){
+export function GridOrder({display,posts,refresh,more,loading}:Omit<EditorProps,'close'> & GridSource){
   const t=useTranslate();
   const [open,setOpen]=useState(false);
   return <>
     <button className="tm-studio-arrange" type="button" aria-label={t('Sắp xếp lưới ảnh')} title={t('Sắp xếp lưới ảnh')} onClick={()=>setOpen(true)}>{t("Sửa lưới")}</button>
-    {open && <ArrangeGrid display={display} refresh={refresh} posts={posts} close={()=>setOpen(false)}/>}
+    {open && <ArrangeGrid more={more} loading={loading} display={display} refresh={refresh} posts={posts} close={()=>setOpen(false)}/>}
   </>;
 }
 
@@ -239,6 +242,13 @@ export function SharedVisits({posts,places,render,more,openPrivate}:{
   const place=byId.get(selected);
   const current=groups.get(selected);
   const photos=useRef<HTMLDivElement>(null);
+  const gallery=useRef<HTMLDivElement>(null);
+  const selectPin=(id:string)=>{
+    choose(id);
+    if(window.matchMedia('(max-width: 767px)').matches){
+      requestAnimationFrame(()=>gallery.current?.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'}));
+    }
+  };
   usePanelMotion(photos,selected,'visits');
   useEffect(()=>{
     const strip=rail.current;
@@ -256,8 +266,8 @@ export function SharedVisits({posts,places,render,more,openPrivate}:{
     </header>
     {more && <small className="tm-muted">{t('Thống kê chỉ tính những lần ghé đã tải.')}</small>}
     <div className="tm-visit-stage">
-      {place?.coordinates && <TravelMap places={pins} selected={selected} choose={choose} localOnly/>}
-      <div className="tm-visit-gallery">
+      {place?.coordinates && <TravelMap places={pins} selected={selected} choose={selectPin} localOnly/>}
+      <div className="tm-visit-gallery" ref={gallery}>
         {ids.length>1 && <div ref={rail} role="group" aria-label={t('Chọn địa điểm')} className="tm-studio-places">
           {ids.map((id,index)=><button type="button" key={id} aria-pressed={id===selected} onClick={()=>choose(id)}>
             {byId.get(id)?.name??(t('Địa điểm')+' '+(index+1))}

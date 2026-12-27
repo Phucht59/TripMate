@@ -1,3 +1,4 @@
+import {recordReturn} from './returnSignals';
 import {useSyncExternalStore} from 'react';
 import {useSession} from './session';
 import {isMuted,muteKey,setMute} from './muteKey';
@@ -28,6 +29,7 @@ export function useTaskNotices(){
   const enabled=useSyncExternalStore(subscribe,()=>!isMuted(key));
   function change(value:boolean){
     if(!uid || uid!==useSession.getState().user?.uid)return;
+    if(!value && enabled)recordReturn('optout');
     setMute(key,!value);
     window.dispatchEvent(new Event('tripmate:task-preference'));
   }

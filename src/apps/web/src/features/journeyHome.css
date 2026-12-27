@@ -222,3 +222,4 @@
   .tm-main .tm-day-home .tm-today-layout>.tm-agenda-panel>.tm-today-agenda {order:-2}
   .tm-main .tm-day-home .tm-today-layout>.tm-agenda-panel>:not(.tm-today-agenda) {order:4}
 }
+.tm-main .tm-trip-hub-grid .tm-trip-preview .tm-primary .tm-card-next{display:block;margin:2px 0 4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%;min-width:0;font-size:.92rem;font-weight:520;line-height:1.4}

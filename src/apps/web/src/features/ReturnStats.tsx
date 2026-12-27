@@ -1,0 +1,31 @@
+import {useState} from 'react';
+import {useLanguage} from '@/lib/language';
+import {enableSignals,readSignals,summary} from '@/lib/returnSignals';
+
+export function ReturnStats(){
+  const en=useLanguage(s=>s.language==='en');
+  const [rows,setRows]=useState(readSignals);
+  const [failed,fail]=useState(false);
+  const [now]=useState(Date.now);
+  const totals=summary(rows??[],now);
+  const ratio=([done,all]:number[])=>all?done+' / '+all:'—';
+  return <section className="tm-stack">
+    <h2>{en?'Your activity on this device':'Hoạt động trên thiết bị này'}</h2>
+    <div className="tm-card tm-stack">
+      <label className="tm-check"><input type="checkbox" checked={!!rows} onChange={e=>{
+        fail(!enableSignals(e.target.checked));setRows(readSignals());
+      }}/>{en?'Measure useful returns privately':'Thống kê riêng những lần quay lại'}</label>
+      <small className="tm-muted">{en?'Optional. Only dates, actions and reference IDs for your account are kept in this browser for up to 30 days. Switching off clears them.':'Tùy chọn. Chỉ lưu thời điểm, thao tác và mã tham chiếu của tài khoản này trong trình duyệt tối đa 30 ngày. Tắt để xóa.'}</small>
+      {failed && <small role="alert">{en?'Browser storage unavailable.':'Trình duyệt chưa cho phép lưu.'}</small>}
+      {rows && <>
+        <div>{en?'Questions answered within 24 h':'Câu hỏi có người khác trả lời trong 24 giờ'} · <b>{ratio(totals.questions)}</b></div>
+        <div>{en?'Opened suggestions':'Gợi ý đã mở'} · <b>{totals.opened}</b></div>
+        <div>{en?'Added suggestions seen in plan after 24 h':'Gợi ý còn trong lịch khi mở lại sau 24 giờ'} · <b>{ratio(totals.planned)}</b></div>
+        <div>{en?'Journals revisited within 7 days':'Nhật ký mở lại trong 7 ngày'} · <b>{ratio(totals.recaps)}</b></div>
+        <div>{en?'Useful action on day 7':'Có thao tác hữu ích vào ngày thứ 7'} · <b>{totals.d7===null?'—':totals.d7?en?'Yes':'Có':en?'No':'Chưa'}</b></div>
+        <div>{en?'Posts hidden':'Lượt ẩn bài'} · {totals.hides} · {en?'Task reminders turned off':'Lượt tắt nhắc việc'} · {totals.optedOut}</div>
+        <small className="tm-muted">{en?'Based on observed activity only. A dash means more time or data is needed.':'Chỉ tính những gì quan sát được trên máy này khi bạn mở lại bài viết, lịch hoặc nhật ký. Dấu gạch ngang nghĩa là chưa đủ thời gian hoặc dữ liệu.'}</small>
+      </>}
+    </div>
+  </section>;
+}

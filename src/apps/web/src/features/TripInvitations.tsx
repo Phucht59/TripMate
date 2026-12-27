@@ -256,7 +256,7 @@ function InviteForm({initial, members, pending, sent, close}: {
           if (role !== id) {reset(); setRole(id);}
         }}>{t(label)}</button>)}
       </div>
-      <p className="tm-muted tm-role-copy" aria-live="polite"><RoleIcon size={17} aria-hidden="true"/><span key={role}>{t(permissions[role])}</span></p>
+      <p className="tm-muted tm-role-copy" aria-live="polite"><RoleIcon size={17} aria-hidden="true"/><span key={role}>{t(permissions[role])} {role!=='VIEWER' && t('Quyền quản lý quỹ được cấp riêng.')}</span></p>
       <label className="tm-invite-letter"><MessageCircle size={17} aria-hidden="true"/>
         <textarea rows={1} maxLength={160} aria-label={t("Lời nhắn (tùy chọn)")} placeholder={t("Lời nhắn (tùy chọn)")} disabled={create.pending} value={note} onChange={event => {reset(); setNote(event.target.value);}}/>
         <small>{note.length}/160</small>

@@ -51,3 +51,9 @@
  .tm-moment-list .tm-moment-chip {width:70px}
  .tm-moment-list .tm-moment-chip>span {width:60px;height:60px}
 }
+.tm-story-compose .tm-story-preview[data-fit=true] img{object-fit:contain}
+.tm-story-fit{display:flex;margin-inline:auto;background:var(--tm-mist);padding:3px;border-radius:24px}
+.tm-story-fit button{min-height:44px;padding:0 18px;border-radius:22px;color:var(--tm-ink-secondary);font-weight:550}
+.tm-story-fit [aria-pressed=true]{background:var(--tm-surface-elevated);color:var(--tm-ink-primary);box-shadow:0 1px 5px #0001}
+.tm-story-compose .tm-story-preview[data-fit=true]:has(img){background:#121617;box-shadow:0 2px 9px #08151214;border-radius:15px}
+.tm-story-compose .tm-story-preview[data-fit=true] img{object-position:center}

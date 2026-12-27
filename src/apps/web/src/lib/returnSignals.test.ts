@@ -1,0 +1,26 @@
+import {expect,it} from 'vitest';
+import {observe,summary,type Signal} from './returnSignals';
+const day=86400000;
+it('only counts qualifying observations and never double counts a matching question',()=>{
+  const sent:Signal[]=[{kind:'question',at:0,ref:'post'},{kind:'question',at:0,ref:'other'}];
+  const first=observe(sent,'question',new Set(['post']),day);
+  expect(summary(first,day-1).questions).toEqual([0,0]);
+  expect(summary(observe(first,'question',new Set(['post','other']),day+1),day+1).questions).toEqual([1,2]);
+  expect(sent[0].outcome).toBeUndefined();
+});
+it('requires a new observation of an activity after a full day and a timely journal revisit',()=>{
+  const rows:Signal[]=[{kind:'suggestion',at:0,ref:'trip/item'},{kind:'recap',at:0,ref:'trip'}];
+  const refs=new Set(['trip/item','trip']);
+  expect(summary(observe(rows,'suggestion',refs,day-1),day).planned).toEqual([0,1]);
+  expect(summary(observe(rows,'suggestion',refs,day),day).planned).toEqual([1,1]);
+  expect(summary(observe(rows,'recap',refs,1000),7*day).recaps).toEqual([0,1]);
+  expect(summary(observe(rows,'recap',refs,day*3),7*day).recaps).toEqual([1,1]);
+  expect(summary(observe(rows,'recap',refs,day*8),8*day).recaps).toEqual([0,1]);
+});
+it('measures a useful action on day seven, excluding passive visits and old events',()=>{
+  const rows:Signal[]=[{kind:'question',at:0},{kind:'opened',at:7*day}];
+  expect(summary(rows,day).d7).toBeNull();
+  expect(summary(rows,8*day).d7).toBe(false);
+  expect(summary([...rows,{kind:'answer',at:7*day+400}],8*day).d7).toBe(true);
+  expect(summary(rows,40*day).questions).toEqual([0,0]);
+});

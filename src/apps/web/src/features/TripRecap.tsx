@@ -1,3 +1,4 @@
+import {recordReturn,checkReturn} from '@/lib/returnSignals';
 import {VisitList} from './VisitedPlaces';
 import type {PersonalTrip,TripResult} from './journey';
 import {SaveButton} from '@/components/tripmate/SaveButton';
@@ -121,6 +122,20 @@ function Composer({info,base,owner,busy,save}:{info:Info;base:string;owner:boole
     {info.partial && <small>{t('Đang xem 250 lần ghé. Chưa đủ dữ liệu để tổng hợp cả chuyến.')}</small>}
     {!info.visits && <small>{t('Bạn chưa xác nhận lần ghé nào. Lịch dự kiến không được tính.')}</small>}
     {info.meters===null && <small>{t('Chưa đủ tọa độ cho các chặng giữa những lần ghé.')}</small>}
+    {!draft && !title && !moment && !places.length && info.places.length>0 &&
+      <aside className="tm-recap-seed">
+        <strong>{t('Nhớ lại những nơi đã ghé')}</strong>
+        <span>{info.places.slice(0,3).map(p=>p.name).join(' · ')}</span>
+        <button type="button" className="tm-inline-action" disabled={busy} onClick={()=>{
+          const visited=info.places.slice(0,5);
+          const cities=Array.from(new Set(visited.map(p=>p.destination).filter(Boolean)));
+          const label=cities.join(' · ') || visited[0].name;
+          rename(Array.from(label).slice(0,68).join(''));
+          pick(visited.map(p=>p.id));
+          count(false);measure(false);include(false);
+        }}>{t('Bắt đầu từ các điểm này')}</button>
+        <small>{t('Bạn tự chọn ảnh và viết cảm nhận. Bản nháp chỉ mình bạn thấy.')}</small>
+      </aside>}
     <label>{t('Tiêu đề nhật ký')}<input name="recapTitle" maxLength={72} value={title} disabled={busy} onChange={e=>{
       rename(e.target.value);
     }}/></label>
@@ -223,6 +238,7 @@ export function TripRecap({id,owner,activities}:{id:string;owner:boolean;activit
   const mine=useResource<Info>(active && !group?base+'/recap':null);
   const stories=usePaged<Card>(active && group?base+'/recaps':null);
   const info=mine.data;
+  useEffect(()=>{if(info?.draft)checkReturn('recap',[id]);},[info?.draft,id]);
   const refresh=group?stories.refresh:mine.refresh;
   const compose=!group && (editing || !info?.draft || notes.get(base)?.version===info.version);
   useEffect(()=>{
@@ -252,7 +268,7 @@ export function TripRecap({id,owner,activities}:{id:string;owner:boolean;activit
     say('');
     const result=await write.run({action,fields});
     if(result){
-      if(result==='save')notes.delete(base);
+      if(result==='save'){notes.delete(base);recordReturn('recap',id);}
       say(result==='save'?'Đã lưu nháp riêng.':result==='withdraw'?'Đã gỡ bản của nhóm.':'Đã chia sẻ với nhóm.');
       edit(false);mine.refresh();
     }

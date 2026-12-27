@@ -1,3 +1,4 @@
+import {recordReturn} from '@/lib/returnSignals';
 import {SequenceSummary} from './PostSequence';
 import {ExperienceNote} from './PostExperience';
 import {QuestionComparison} from './QuestionComparison';
@@ -248,7 +249,7 @@ function FeedCard({refresh,...props}:CardProps & {refresh:()=>void}){
     const version=await change.run({id:props.item.id,operationId,previous});
     if(!version)return;
     if(previous || version==='refresh')refresh();
-    else{hide(version);renew(operationKey());}
+    else{recordReturn('hide');hide(version);renew(operationKey());}
   };
   return <>
     {previous?<div className="tm-hidden-feed tm-stack" data-feed-id={props.item.id}>

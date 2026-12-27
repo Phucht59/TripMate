@@ -1,6 +1,6 @@
 import { noticeLink } from '@/lib/noticeReturn';
 import { useTaskNotices } from '@/lib/useTaskNotices';
-import { useTranslate } from '@/lib/language';
+import { useLanguage,useTranslate } from '@/lib/language';
 import type { ReactNode } from 'react';
 import { ArrowLeft, Bell, BellRing, Flag, Palette, ShieldCheck } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
@@ -26,14 +26,17 @@ export function SettingsLayout({ title, children }: { title: string; children: R
   const user = useSession(state => state.verified ? state.user : null);
   const location=useLocation();
   const detail = location.pathname !== '/settings';
+  const tasks=useTaskNotices();
+  const lang=useLanguage(s=>s.language);
+  const theme=usePreferences(s=>s.theme);
   return <section className="tm-screen tm-settings-shell" data-detail={detail}>
     <aside className="tm-settings-nav">
       {!detail && <h1 className="tm-settings-nav-title">{title}</h1>}
       <nav aria-label={t("Mục cài đặt")}>
-        <NavLink to="/settings" end><Palette size={19} />{t("Giao diện và tài khoản")}</NavLink>
-        <NavLink to="/settings/privacy"><ShieldCheck size={19} />{t("Quyền riêng tư và dữ liệu")}</NavLink>
+        <NavLink to="/settings" end><Palette size={19} /><span>{t("Giao diện và tài khoản")}<small aria-hidden>{t(themes.find(([id])=>id===theme)?.[1]??'Hệ thống')} · {lang==='vi'?'Tiếng Việt':'English'}</small></span></NavLink>
+        <NavLink to="/settings/privacy"><ShieldCheck size={19} /><span>{t("Quyền riêng tư và dữ liệu")}<small aria-hidden>{t('Kỷ niệm riêng tư mặc định')}</small></span></NavLink>
         {user && <>
-        <NavLink to="/settings/notifications"><BellRing size={19}/>{t("Chọn thông báo muốn nhận")}</NavLink>
+        <NavLink to="/settings/notifications"><BellRing size={19}/><span>{t("Chọn thông báo muốn nhận")}<small aria-hidden>{tasks.enabled?t('Nhắc việc nhóm')+' · '+tasks.time:t('Đã tắt nhắc việc nhóm')}</small></span></NavLink>
         <Link to="/settings/privacy#reports"><Flag size={19} />{t("Báo cáo vi phạm")}</Link></>}
       </nav>
     </aside>

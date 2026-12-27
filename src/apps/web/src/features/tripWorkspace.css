@@ -353,3 +353,9 @@
   .tm-main .tm-trips-home .tm-trip-hub-card .tm-hub-tools>a:hover {background:var(--tm-mist)}
   .tm-main .tm-journal-toggle:hover,.tm-main .tm-memory-home .tm-album-guide:hover {color:var(--tm-accent-ink)}
 }
+.tm-main .tm-expense-list .tm-ledger-tools{
+ display:flex;align-items:center;flex-wrap:wrap;gap:0 16px;min-width:0;border-block:1px solid var(--tm-hairline);
+ &>.tm-text-button{margin:0;min-height:44px;font-weight:550;line-height:1.35;text-align:start;font-size:.875rem}
+ &>.tm-limits{width:100%;min-width:0;margin:0}
+}
+.tm-main .tm-expense-list .tm-ledger-tools:empty{display:none}

@@ -104,7 +104,9 @@ export function AuthPage() {
       {saving?t('Đăng nhập để quay lại lưu địa điểm'):t('Đăng nhập để dùng lịch mẫu')} <strong>{saving || sample?.name}</strong>
     </p>:!creating && <div className="tm-guest-start">
       <Link to="/explore" className="tm-inline-action">{t('Khám phá không cần đăng nhập')} <ChevronRight size={18}/></Link>
-      <SampleCollection/>
+      <details className="tm-auth-sample"><summary>{t('Xem chuyến mẫu')}<ChevronRight aria-hidden size={18}/></summary>
+        <SampleCollection/>
+      </details>
     </div>}
     <button type="button" className="tm-button tm-google" disabled={google.pending || action.pending} onClick={() => void google.run(undefined)}>
       <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">

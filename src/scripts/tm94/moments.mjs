@@ -151,7 +151,11 @@ export async function run({p,login,record,shot,wait,dir}){
     await wait(680);await shot(visitor,'visitor-390');
     assert.equal(await visitor.locator('.tm-profile-story[data-text-only=true]').count(),0);
     await visitor.locator('.tm-profile-tabs [aria-label="Bài chữ"]').click();
-    await visitor.locator('.tm-profile-byline .tm-avatar img').first().waitFor();
+    // The profile header identifies the author once. Repeating the portrait
+    // above each short note made the actual text harder to scan.
+    await visitor.locator('.tm-studio-portrait img.tm-profile-avatar').waitFor();
+    await visitor.locator('[data-content=text] .tm-profile-byline time').first().waitFor();
+    assert.equal(await visitor.locator('[data-content=text] .tm-profile-byline .tm-avatar').count(),0);
     await wait(360);await shot(visitor,'text-390');
     const note=visitor.locator('[data-content=text] .tm-profile-story').first();
     assert.equal(await visitor.locator('.tm-profile-grid [data-text-only=false]').count(),0);

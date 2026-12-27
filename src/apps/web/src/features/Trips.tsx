@@ -1,3 +1,4 @@
+import {usePlanPreview,nextStop} from './tripPreview';
 import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import { useSelectionSlide } from '@/components/tripmate/useSelectionSlide';
 import {returnFromCreate} from '@/components/tripmate/composeMotion';
@@ -65,13 +66,14 @@ export function tripPhoto(places: CatalogPlace[], destination: string) {
   return places.find(place => destination.toLocaleLowerCase('vi').includes(place.destination.toLocaleLowerCase('vi')));
 }
 
-function TripHubCard({ entry, photo, clock, onDay }: { clock:Date; entry: Extract<TripEntry, { available: true }>; photo?: string; onDay?:string }) {
+function TripHubCard({ entry, photo, clock, onDay, plan }: { plan?:TripResult; clock:Date; entry: Extract<TripEntry, { available: true }>; photo?: string; onDay?:string }) {
   const t = useTranslate();
   const stage = phase(entry.trip, clock);
   const planning = stage === 'undated' && entry.trip.state === 'OPEN' && ['OWNER','EDITOR'].includes(entry.role);
   const budget = entry.finances?.budget;
   const actual = Object.entries(entry.finances?.sharedActual ?? {}).map(([currency, amount]) => money(amount, currency, true));
   const active = stage==='active';
+  const preview=plan && nextStop(plan,clock,onDay);
   const hasTotals = !!budget || actual.length > 0;
   const {startDate,endDate}=entry.trip;
   const local=localDate(entry.trip.timezone,clock);
@@ -97,6 +99,10 @@ function TripHubCard({ entry, photo, clock, onDay }: { clock:Date; entry: Extrac
           {entry.trip.destination !== entry.trip.title && (entry.trip.startDate ? ' · ' : '') + entry.trip.destination}
         </p>
         <h3>{entry.trip.title}</h3>
+        {preview && (preview.next || preview.empty) && <small className="tm-card-next">
+          {preview.next ? [preview.next.time,preview.next.title].filter(Boolean).join(' · ') :
+            t(preview.today?'Hôm nay chưa có lịch':onDay?'Ngày này chưa có hoạt động':'Ngày đầu chưa có hoạt động')}
+        </small>}
         <span>{onDay ? t('Xem lịch ngày này') : planning ? t("Chọn ngày đi") : memories ? t("Xem kỷ niệm") : t("Xem lịch trình")} <ArrowRight size={16}/></span>
       </div>
     </Link>
@@ -144,6 +150,7 @@ export function TripsPage() {
   const places = useCatalog<CatalogPlace>();
   const available = trips.items.filter(entry => entry.available);
   const matches=matchingTrips(available,filter);
+  const preview=usePlanPreview(matches,clock);
   // Keep the same cover when searching or narrowing the calendar.
   const covers=new Map<string,string>();
   const used=new Set<string>();
@@ -168,7 +175,7 @@ export function TripsPage() {
         const entries = matches.filter(entry => phase(entry.trip, clock) === state);
         return entries.length > 0 && <section className="tm-stack tm-trip-group" data-phase={state} key={state}>
           <h2>{t(phaseLabels[state])}{!trips.cursor && <span>{entries.length}</span>}</h2>
-          <div className="tm-trip-hub-grid">{entries.map(entry => <TripHubCard clock={clock} entry={entry} key={entry.id} onDay={filter?.kind==='date'?filter.value:undefined}
+          <div className="tm-trip-hub-grid">{entries.map(entry => <TripHubCard clock={clock} plan={preview?.trip.id===entry.id?preview:undefined} entry={entry} key={entry.id} onDay={filter?.kind==='date'?filter.value:undefined}
             photo={covers.get(entry.id)} />)}</div>
         </section>;
       })}</div>

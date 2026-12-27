@@ -34,3 +34,12 @@ it('clears the community itinerary choice on account changes',()=>{
   expect(useWorkspace.getState().communitySample).toBe('');
   setActor(null);
 });
+it('keeps a chosen destination across a daily rotation and filters dismissed destinations before choosing',()=>{
+  const render=(selected:string,day:number,city?:string)=>renderToStaticMarkup(<MemoryRouter>
+    <SampleCollection allow={s=>s.city!=='Hội An'} community={{selected,day,city,select:()=>{}}}/>
+  </MemoryRouter>);
+  expect(render('dalat-2',6)).toContain('Từ hồ Xuân Hương đến khu Hòa Bình');
+  expect(render('',4,'Đà Lạt')).toContain('href="/places/da-lat"');
+  expect(render('',2,'Hội An')).not.toContain('href="/places/hoi-an"');
+  expect(render('',0)).not.toEqual(render('',1));
+});

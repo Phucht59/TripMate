@@ -1,3 +1,4 @@
+import {ReturnStats} from './ReturnStats';
 import {AccountSupport} from './AccountSupport';
 import {reportDestination,ReportStatus,ReportConfirmation,type ReportResult} from './ReportStatus';
 import { HiddenPosts } from './FeedSafety';
@@ -139,6 +140,7 @@ export function PrivacyPage() {
         </div>
       </section>
       {user && <h2>{t('Quản lý bài ẩn và tài khoản đã chặn')}</h2>}
+      {user && <ReturnStats key={'stats:'+user.uid}/>}
       {user && <HiddenPosts key={'hidden:'+user.uid+hash} expanded={hash==='#hidden-posts'}/>}
       {user && <BlockList key={user.uid+hash} expanded={hash === '#blocks'}/>}
       <section className="tm-stack">

@@ -1,3 +1,5 @@
+import {usePlanPreview} from './tripPreview';
+import type {TripEntry} from './journey';
 import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import '../saved-polish.css';
 import './profileCover.css';
@@ -132,7 +134,7 @@ function SavedCover({ src }: { src: string }) {
 // Remounting a filtered tile must not grant another cache read from an old list.
 const presented = new WeakSet<SavedItem>();
 
-function SavedPreview({ row, places, selecting, checked, limitReached, change, denyPhoto }: {
+function SavedPreview({ row, places, selecting, checked, limitReached, change, denyPhoto, planned }: { planned?:string;
   denyPhoto: (id:string)=>void;
   row: Extract<SavedItem, { available: true }>; places: CatalogPlace[]; selecting: boolean; checked: boolean; limitReached: boolean; change: (value: boolean) => void;
 }) {
@@ -171,6 +173,7 @@ function SavedPreview({ row, places, selecting, checked, limitReached, change, d
     : cover ? <SavedCover src={cover} /> : <Bookmark aria-hidden="true" />}
     <div className="tm-saved-caption">
       <strong>{row.title}</strong>
+      {planned && <small className="tm-in-plan"><Check size={14} aria-hidden/>{planned}</small>}
       <small><KindIcon size={14} aria-hidden="true"/><span>{t(savedLabels[row.kind], 1)}{source && ' · ' + source}</span></small>
   </div></>;
   if (selecting && row.kind === 'place') return <label className="tm-saved-image-card tm-saved-check">
@@ -217,6 +220,9 @@ export function SavedPage() {
   // the traveller refines their selection and returns from a trip preview.
   const [stopQuery, searchStops] = useState(() => selecting ? useWorkspace.getState().savedView.stopQuery ?? query : '');
   const filterQuery = selecting ? stopQuery : query;
+  const plans=usePaged<TripEntry>(selecting?'/v1/trips?totals=shared':null);
+  const activePlan=usePlanPreview(selecting?plans.items:[],new Date());
+  const scheduled=new Set(activePlan?.activities.map(a=>a.placeId));
   const savedGrid = useRef<HTMLDivElement>(null);
   usePanelMotion(savedGrid, kind, 'library');
   const filterKind = selecting ? 'place' : kind;
@@ -471,7 +477,7 @@ export function SavedPage() {
         }
       }}>
         {displayed.map(row => <article className="tm-library-item" data-saved-post={row.kind==='post' ? row.id : undefined} key={row.kind + '/' + row.id}>
-          {row.available ? <SavedPreview denyPhoto={denyPhoto} row={row} places={photos} selecting={selecting} checked={selected.includes(row.id)} limitReached={selected.length >= 20}
+          {row.available ? <SavedPreview planned={row.kind==='place' && scheduled.has(row.id)?activePlan?.trip.title:undefined} denyPhoto={denyPhoto} row={row} places={photos} selecting={selecting} checked={selected.includes(row.id)} limitReached={selected.length >= 20}
             change={checked => update('savedSelection', checked ? [...new Set([...selected, row.id])].slice(0,20) : selected.filter(id => id !== row.id))} />
             : row.kind === 'post' && paused.includes(row.id) && !withdrawn.includes(row.id)
               ? <RetrySavedPost id={row.id} missing={missingPhotos.has(row.id)} />
@@ -602,7 +608,7 @@ function ProfileStory({ post, places, pinned, cover=0, singlePhoto }: { post: Po
         publicPost={post.visibility === 'public' && !post.groupId} path={'/v1/posts/' + post.id + '/media/' + media} alt="" />
       : post.trip?.cover && <img loading="lazy" src={post.trip.cover} alt=""/>}
     {!media && !post.trip?.cover && <span className="tm-profile-byline">
-      <Avatar handle={post.author.handle} name={post.author.displayName}/><strong>{post.author.displayName}</strong>
+      {post.groupId && <><Avatar handle={post.author.handle} name={post.author.displayName}/><strong>{post.author.displayName}</strong></>}
       <time dateTime={new Date(post.createdAt).toISOString()}>{elapsed(post.createdAt)}</time>
     </span>}
     <span className="tm-story-flags">
@@ -780,6 +786,8 @@ export function ProfilePage() {
     pinned={photo===undefined && grid.includes(post.id)} singlePhoto={photo!==undefined}/>;
   const selected = tab === 'Riêng tư' ? personal : posts;
   const visible = tab === 'Riêng tư' ? personalPosts : arranged;
+  const published=new Set(guides.items.map(guide=>guide.id));
+  const shares=arranged.filter(p=>!p.trip || !published.has(p.trip.id));
   const gridTab = publicSection || tab === 'Riêng tư';
   const pages = useVisiblePages(selected, gridTab && !openingPending && !visible.length && !(guideSection && guides.items.length));
   const firstVisit = isSelf && tab==='Bài viết' && format==='visits' && import.meta.env.VITE_TRIPMATE_SHARED_VISIT!=='off';
@@ -840,7 +848,8 @@ export function ProfilePage() {
           {!user && handle && !other.data?.groupId && <Link className="tm-inline-action tm-add-tastes" to="/auth" state={{returnTo:location.pathname+location.search}}>{t("Đăng nhập để theo dõi")}</Link>}
         {isSelf && <div className="tm-self-tools">
           <button type="button" onClick={()=>setEditing(true)}>{t('Chỉnh sửa hồ sơ')}</button>
-          {display.data && <GridOrder display={display.data} posts={available} refresh={display.refresh}/>}
+          {display.data && <GridOrder display={display.data} posts={available} refresh={display.refresh}
+            loading={posts.more.pending} more={posts.cursor && !pages.denied?()=>void posts.more.run(undefined):undefined}/>}
         </div>}
           {user && self.data && !owner && <div className="tm-actions tm-profile-connect">
             {other.data?.groupId ? <Link className="tm-button" to={'/inbox/' + encodeURIComponent(other.data.groupId)}>{t("Mở nhóm kín")}</Link> : <button type="button" className="tm-button" disabled={direct.pending} onClick={async event => {
@@ -864,7 +873,7 @@ export function ProfilePage() {
         <Message error={follow.error ?? block.error ?? direct.error} />
         {isSelf && display.error && <Message error={display.error} retry={display.refresh}/>}
         {!hidden && user && !publicOnly && !other.data?.groupId && publicSection && <ProfileHighlights key={current.handle} handle={current.handle} isSelf={isSelf} library={archive && isSelf} show={setArchive}/>}
-        {publicSection && chosen && <Link className="tm-profile-feature" state={{fromProfile:true}} to={`/guides/${chosen.id}?version=${chosen.version}`}>
+        {publicSection && chosen && !(guideSection && published.has(chosen.id)) && <Link className="tm-profile-feature" state={{fromProfile:true}} to={`/guides/${chosen.id}?version=${chosen.version}`}>
           {chosen.cover && <img className="tm-pinned-cover" src={chosen.cover} alt=""/>}
           <span>
             <small><Pin size={14}/>{t("Đã ghim")}</small>
@@ -928,6 +937,10 @@ export function ProfilePage() {
           {guides.items.length>0 && <h3 className="tm-profile-subheading">{t("Cẩm nang đã xuất bản")}</h3>}
           {guides.items.map(guide => <article className="tm-authored-guide" key={guide.id}>
             <GuideTile guide={guide} />
+            {!pages.denied && !posts.error && arranged.filter(p=>p.trip?.id===guide.id).map(p=><Link className="tm-guide-note-link" key={p.id} data-feed-id={p.id}
+              {...postLink(navigate,location,p.id,undefined,p.visibility!=='public')}>
+              <span>{p.body.trim() || t('Bài chia sẻ')}</span><small>{elapsed(p.createdAt)}</small><ChevronRight size={15}/>
+            </Link>)}
             {isSelf && guide.visibility==='public' && <button className="tm-inline-action" type="button"
               disabled={pin.pending || !featured.data} onClick={async ()=>{
                 if(await pin.run(chosen?.id===guide.id ? null : guide.id)) featured.refresh();
@@ -936,9 +949,9 @@ export function ProfilePage() {
           <Message error={guides.more.error}/>
           <More cursor={guides.cursor} pending={guides.more.pending} onMore={() => void guides.more.run(undefined)} />
           <Message error={posts.error} loading={posts.loading || pages.searching} retry={posts.refresh}/>
-          {!pages.denied && arranged.length>0 && <>
+          {!pages.denied && shares.length>0 && <>
             <h3 className="tm-profile-subheading">{t('Bài chia sẻ cẩm nang')}</h3>
-            <div className="tm-profile-grid" data-content="guides">{arranged.map(post=>renderPost(post))}</div>
+            <div className="tm-profile-grid" data-content="guides">{shares.map(post=>renderPost(post))}</div>
           </>}
           <Message error={posts.more.error} retry={pages.retry}/>
           {!pages.searching && !pages.denied && posts.cursor && <button type="button" className="tm-text-button"

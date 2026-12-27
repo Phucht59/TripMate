@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { endpoint, readFeedPage, usePaged, type Page } from '@/lib/api';
 import { usePageHidden, useDisconnected } from '@/lib/pageVisibility';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
+import {orderForYou,type Context} from './feedOrder';
 import type { Post } from './PostCard';
 
 // The account request can carry the first page for the same signed-in visit.
@@ -45,12 +46,41 @@ export function createFeedEntry() {
 }
 export const OpeningFeed = createContext<ReturnType<typeof createFeedEntry> | null>(null);
 
-// Preserve cursor order on the wire. Only promote one already authorized
-// post in the opening viewport, including after a partial page of own posts.
-export function mixOpening<T extends {canDelete?:boolean}>(items:T[]){
-  const other=items.findIndex(post=>!post.canDelete);
-  if(other<3)return items;
-  return [items[0],items[other],...items.slice(1,other),...items.slice(other+1)];
+function openingContext():Context {
+  const state=useWorkspace.getState();
+  return {now:Date.now(),city:state.sampleInterest.city || state.explore.destination,
+    places:state.sampleInterest.places,seen:state.feedSort==='unread'?state.feedRead:[]};
+}
+
+// Keep only identity and order across Back. Every render joins to the
+// current authorized rows, including when access changes during pagination.
+function useRankedFeed(items:Post[],active:boolean,resume:boolean){
+  const sort=useWorkspace(state=>state.feedSort);
+  const [session,setSession]=useState(()=>({sort,active,context:openingContext(),
+    retain:resume?useWorkspace.getState().feedOrder:[] as string[],first:''}));
+  const first=items[0]?.id ?? '';
+  let current=session;
+  if(active!==session.active || sort!==session.sort || (first && session.first && first!==session.first)){
+    current={sort,active,context:openingContext(),retain:[],first};
+    setSession(current);
+  }
+  const ranked=!active?items:sort==='recent'?
+    Array.from(new Map(items.map(p=>[p.id,p])).values()).sort((a,b)=>b.createdAt-a.createdAt):
+    orderForYou(items,current.context,current.retain);
+  // Preserve an already mixed page when fetching more. An opening page of
+  // just my posts may still be diversified by the bounded look-ahead.
+  if(active && sort!=='recent' && ranked.length && (first!==current.first ||
+      ranked.length!==current.retain.length) && ranked.some(p=>!p.canDelete)){
+    setSession({...current,first,retain:ranked.map(p=>p.id)});
+  }
+  const ids=active?ranked.slice(0,300).map(p=>p.id).join(','):'';
+  useLayoutEffect(()=>{
+    if(!ids)return;
+    const state=useWorkspace.getState();
+    state.update('feedOrder',ids.split(','));
+  },[ids]);
+  const refreshOrder=()=>setSession({sort,active,context:openingContext(),retain:[],first});
+  return {ranked,context:current.context,refreshOrder};
 }
 
 // Inside SessionGate, outside the lazy page. The visit owns the request even
@@ -96,8 +126,8 @@ function useFeedVisit(photoPost?: string) {
       refresh();
     });
   }, [items, discard, refresh]);
-  const mixed=user && feedKey==='/community' ? mixOpening(items) : items;
-  return { groupId, groups, mode, feedKey, feed:{...feed,items:mixed}, photoPost, hidden };
+  const {ranked:mixed,context,refreshOrder}=useRankedFeed(items,!!user && feedKey==='/community',Boolean(resume?.id));
+  return { groupId, groups, mode, feedKey, feed:{...feed,items:mixed}, context, refreshOrder, photoPost, hidden };
 }
 
 const Visit = createContext<ReturnType<typeof useFeedVisit> | null>(null);

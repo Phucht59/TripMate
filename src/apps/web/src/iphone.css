@@ -421,3 +421,6 @@ dialog.tm-dialog .tm-route-actions button.tm-button{justify-content:center}
 .tm-main .tm-removed-stop span{flex:1 1 170px}
 .tm-main .tm-removed-stop button{min-height:44px}
 .tm-main .tm-overnight{color:var(--tm-accent-ink);font-weight:600}
+.tm-guest-start>.tm-auth-sample>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:.94rem;font-weight:560;color:var(--tm-ink-primary);cursor:pointer}
+.tm-auth-sample>summary::-webkit-details-marker{display:none}
+.tm-auth-sample[open]>summary svg{rotate:90deg}

@@ -1,8 +1,11 @@
+import {recordReturn,checkReturn} from '@/lib/returnSignals';
 import { canMove, motion } from '@/lib/motion';
 import {MemoryPlacePicker} from './MemoryPlacePicker';
 import './community-reading.css';
 import './community-opening.css';
 import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
+import {authorSamples} from './feedOrder';
+import {ListFilter} from 'lucide-react';
 import {CommunityTrips} from './CommunityTrips';
 import {Distribution,discoveryEnabled} from './Distribution';
 import {alignSequence,SequenceFields,SequenceSummary} from './PostSequence';
@@ -153,18 +156,19 @@ function FollowingDiscovery({emptyFeed,railPlaces,watch,ask}: {emptyFeed:boolean
   const withdrawn = useWorkspace(state => state.withdrawnPosts);
   const paused = useWorkspace(state => state.pausedPosts);
   const checking = useWorkspace(state => state.checkingPosts);
-  const authors = new Map<string,Post>();
+  const {context}=useCommunityFeed();
+  const candidates=authorSamples(publicFeed.items,context,new Set([...withdrawn,...paused,...checking]));
+  const authors=emptyFeed?candidates:[];
   const questions: Post[] = [];
   for (const item of publicFeed.items) {
     if (item.canDelete || item.groupId || item.visibility !== 'public'
       || withdrawn.includes(item.id) || paused.includes(item.id) || checking.includes(item.id)) continue;
-    if (emptyFeed && authors.size < 3 && !authors.has(item.author.handle)) authors.set(item.author.handle,item);
     if (watch.empty && questions.length < 3 && item.purpose === 'question' && item.body.trim()) questions.push(item);
-    if ((!emptyFeed || authors.size === 3) && (!watch.empty || questions.length === 3)) break;
+    if ((!emptyFeed || authors.length === 3) && (!watch.empty || questions.length === 3)) break;
   }
   // Only search automatically when there is no author to follow. Questions
   // use the same pages and let the reader decide whether to fetch more.
-  const seekingAuthors = emptyFeed && !authors.size;
+  const seekingAuthors = emptyFeed && !authors.length;
   const seekingQuestions = watch.empty && !questions.length;
   const pages = useVisiblePages(publicFeed, seekingAuthors);
   const loading = publicFeed.loading || pages.searching;
@@ -173,7 +177,7 @@ function FollowingDiscovery({emptyFeed,railPlaces,watch,ask}: {emptyFeed:boolean
     {(seekingAuthors || seekingQuestions) && !pages.searching && !pages.failure &&
       <More cursor={publicFeed.cursor} pending={publicFeed.more.pending} onMore={pages.next}/>}
   </>;
-  const suggestions=pages.denied?[]:[...authors.values()];
+  const suggestions=pages.denied?[]:authors;
   // Use the rail's public place previews when available. A missing catalog
   // entry must never block following or delay the text of a public post.
   const previews=useResource<Page<CatalogPlace>>(!railPlaces && suggestions.some(post=>post.placeIds.length===1)?'/v1/places':null);
@@ -293,7 +297,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   // A question shortcut is only a starting view. The first edit enters the
   // regular draft flow. Closing untouched must leave the next post unchanged.
   const [questionStart]=useState(()=>scope==='main' && origin?.askTrip && source && canAsk(source)
-    ? {source,initial:{...source,kind:'status' as const,purpose:'question' as const}} : undefined);
+    ? {source,city:useWorkspace.getState().sampleInterest.city,initial:{...source,kind:'status' as const,purpose:'question' as const}} : undefined);
   const draft = questionStart && questionStart.source===source ? questionStart.initial : source ?? blankPost();
   const mounted = useRef(false);
   useLayoutEffect(() => {
@@ -528,6 +532,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     // Back can unmount this form and reopen a fresh editor before the
     // receipt arrives. Only clear the exact draft that was submitted.
     if (result && liveDraft()===result.submitted) {
+      if(purpose==='question')recordReturn('question',result.id);
       void clear();
       if (mounted.current) posted(result.id);
     }
@@ -647,6 +652,11 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           <input type="checkbox" name="confirmAudienceDetails" checked={false} onChange={()=>edit({reconfirmExtras:undefined})}/>
           <span>{t('Giữ thông tin bổ sung cho bài này')} · {audience}</span>
         </label>}
+        <label><span className="sr-only" id="tm-post-composer-body">{t("Nội dung")}</span><textarea ref={writer} aria-labelledby="tm-post-composer-body"
+          value={draft.body} onChange={event => edit({ body: event.target.value })} rows={draft.kind==='photo'?1:3}
+          placeholder={experience?.kind==='tip'?t('Nên thử điều gì, vào lúc nào?'):experience?.kind==='caution'?
+            t('Bạn gặp điều gì và cần lưu ý gì trước khi đi?'):purpose==='question' ? (questionStart?.city ? t('Bạn muốn hỏi gì về {city}?').replace('{city}',questionStart.city) : t("Bạn cần gợi ý gì cho chuyến đi?")) : purpose==='review' ?
+            t("Bạn đã trải nghiệm điều gì ở đây?") : prompt || t("Bạn muốn kể gì về chuyến đi này?")} maxLength={4000} /></label>
         {draft.kind!=='trip' && (import.meta.env.VITE_TRIPMATE_POST_PURPOSE!=='off' || purpose) &&
           <div className="tm-post-purpose">
             <label>{t("Loại bài viết")}
@@ -669,7 +679,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
                 <button type="button" className="tm-button tm-danger-action" onClick={()=>setPostType(changeType)}>{t('Bỏ thời điểm')}</button>
               </div>
             </div>}
-            <small>{t('Loại bài đổi cách trình bày và có thể ảnh hưởng gợi ý. Bạn chọn ai được xem.')}</small>
+            {!purpose && <small>{t('Loại bài đổi cách trình bày và có thể ảnh hưởng gợi ý. Bạn chọn ai được xem.')}</small>}
             {purpose==='review' && !missingPlace && attached[0] && <Link target="_blank" rel="noopener" className="tm-inline-action"
               to={'/places/'+draft.placeIds[0]+'?chapter=reviews'}>{t('Chấm sao tại địa điểm')} · {attached[0].name}</Link>}
             {purpose==='question' && <small>{t(draft.placeIds.length>=2?'Người đọc có thể so sánh giờ mở cửa và giá vé khi có dữ liệu.':'Gắn hai địa điểm để người đọc so sánh.')}</small>}
@@ -712,11 +722,6 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
               onChange={event => edit({photoDescriptions: descriptions.map((value, index) => index === i ? event.target.value : value)})}/>
           </label>)}
         </details>}
-        <label><span className="sr-only" id="tm-post-composer-body">{t("Nội dung")}</span><textarea ref={writer} aria-labelledby="tm-post-composer-body"
-          value={draft.body} onChange={event => edit({ body: event.target.value })} rows={draft.kind==='photo'?1:3}
-          placeholder={experience?.kind==='tip'?t('Nên thử điều gì, vào lúc nào?'):experience?.kind==='caution'?
-            t('Bạn gặp điều gì và cần lưu ý gì trước khi đi?'):purpose==='question' ? t("Bạn cần gợi ý gì cho chuyến đi?") : purpose==='review' ?
-            t("Bạn đã trải nghiệm điều gì ở đây?") : prompt || t("Bạn muốn kể gì về chuyến đi này?")} maxLength={4000} /></label>
         {prompt && !preview && !groupId && draft.kind==='status' && !draft.location && !draft.placeIds.length &&
           <MemoryPlacePicker choose={id=>{
             edit({placeIds:[id]});
@@ -928,6 +933,60 @@ function canAsk(draft:ReturnType<typeof blankPost>){
     !draft.groupId && !draft.sequence && !draft.operationId && !draft.baseKey && !draft.photoKey && !draft.purpose;
 }
 
+function FeedSort({ids}:{ids:string}){
+  const t=useTranslate();
+  const sort=useWorkspace(state=>state.feedSort);
+  const update=useWorkspace(state=>state.update);
+  // Unread is explicitly requested and scoped to this tab and account.
+  // A quick flick or a hidden document is not a read.
+  useEffect(()=>{
+    if(sort!=='unread' || !ids || typeof IntersectionObserver==='undefined')return;
+    const timers=new Map<Element,number>();
+    const clear=(node:Element)=>{window.clearTimeout(timers.get(node));timers.delete(node);};
+    const observer=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        const node=entry.target as HTMLElement;
+        clear(node);
+        const id=node.dataset.feedId;
+        if(!id || entry.intersectionRatio<.35 || document.hidden)continue;
+        timers.set(node,window.setTimeout(()=>{
+          const state=useWorkspace.getState();
+          if(!node.isConnected || document.hidden || state.feedSort!=='unread' || document.querySelector('dialog[open]'))return;
+          if(!state.feedRead.includes(id))update('feedRead',[id,...state.feedRead].slice(0,180));
+          observer.unobserve(node);
+          timers.delete(node);
+        },1200));
+      }
+    },{threshold:.35});
+    document.querySelectorAll('.tm-feed .tm-post[data-feed-id]').forEach(row=>observer.observe(row));
+    return ()=>{observer.disconnect();timers.forEach(timer=>window.clearTimeout(timer));};
+  },[ids,sort,update]);
+  return <label className="tm-feed-order" data-active={sort!=='suggested'}>
+    <ListFilter size={18} aria-hidden="true"/>
+    <select aria-label={t('Sắp xếp bảng tin')} value={sort} onChange={event=>{
+      const value=event.target.value;
+      if(value!=='unread')update('feedRead',[]);
+      update('feedSort',value==='recent'||value==='unread'?value:'suggested');
+    }}>
+      <option value="suggested">{t('Gợi ý cho bạn')}</option>
+      <option value="recent">{t('Mới nhất')}</option>
+      <option value="unread">{t('Ưu tiên bài chưa xem trong phiên này')}</option>
+    </select>
+  </label>;
+}
+function SortStatus(){
+  const {refreshOrder}=useCommunityFeed();
+  const t=useTranslate();
+  const sort=useWorkspace(state=>state.feedSort);
+  if(sort==='suggested')return null;
+  return <div className="tm-order-status" role="status">
+    <span>{t(sort==='recent'?'Mới nhất':'Ưu tiên bài chưa xem')}</span>
+    {sort==='unread' && <button className="tm-inline-action" type="button" onClick={refreshOrder}>{t('Làm mới')}</button>}
+    <button className="tm-icon-button" type="button" aria-label={t('Gợi ý cho bạn')}
+      onClick={()=>{const {update}=useWorkspace.getState();update('feedRead',[]);update('feedSort','suggested');}}><X size={16}/></button>
+  </div>;
+}
+
 export function CommunityPage() {
   const t = useTranslate();
   const { state } = useLocation();
@@ -1095,12 +1154,14 @@ export function CommunityPage() {
           </button>
           <button type="button" className="tm-icon-button" aria-label={t("Chia sẻ ảnh")} disabled={restoring} onClick={() => open('photo')}><Camera size={21} /></button>
           </div>
+          {user && !following && <FeedSort ids={feed.items.map(item=>item.id).join(',')}/>}
           {following && <button type="button" className="tm-follow-questions" aria-expanded={watch.open}
             aria-controls={watch.open ? 'following-questions' : undefined}
             aria-label={t('Câu hỏi đang theo dõi')} title={t('Câu hỏi đang theo dõi')} onClick={watch.toggle}>
             <span>{t('Câu hỏi')}</span><span>{t('Câu hỏi đang theo dõi')}</span><ChevronDown size={15} aria-hidden="true"/>
           </button>}
         </div>
+        {user && !following && <SortStatus/>}
         {following && <FollowingDiscovery watch={watch} emptyFeed={emptyFeed} railPlaces={rail?suggestions:undefined} ask={ask}/>}
         {unavailable && !feed.refreshing ? <div role="alert" className="tm-feed-recovery">
           <p>{t("Chưa tải được bảng tin.")}</p>
@@ -1137,17 +1198,21 @@ export function CommunityPage() {
               </Link>
             </li>)}</ol>
           </section>}
+        {ownOnly && !feed.cursor && !pages.searching && !pages.failure && !feed.error && <section className="tm-sparse-feed tm-my-next-trip">
+          <CommunityTrips signedIn/>
+          {ownQuestion && <button type="button" className="tm-inline-action" onClick={ownQuestion}>{t('Hỏi kinh nghiệm du lịch')}<ChevronRight size={16}/></button>}
+        </section>}
         {!pages.denied && feed.items.map((item, index) => <div key={item.id} className="tm-feed-entry">
           <FeedPost placePreview={taggedPlaces.loading ? 'pending' : 'ready'} feedRefresh={refreshFeed} item={item} places={taggedPlaces.data?.items ?? noPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
           {index===0 && mode==='for-you' && !feed.error && !pages.searching &&
-            (ownOnly || (!feed.cursor && feed.items.length<=2)) && <section className="tm-sparse-feed" data-own={ownOnly}>
+            ((ownOnly && feed.cursor) || (!ownOnly && !feed.cursor && feed.items.length<=2)) && <section className="tm-sparse-feed" data-own={ownOnly}>
               {ownOnly ? <p>{t(feed.cursor?'Các bài vừa tải đều do bạn đăng.':'Hiện chỉ có bài của bạn trong bảng tin.')}</p>
                 : <CommunityTrips signedIn={!!user}/>}
               {ownQuestion
                 ? <button type="button" className="tm-inline-action" onClick={ownQuestion}>{t('Hỏi kinh nghiệm du lịch')}<ChevronRight size={16} aria-hidden="true"/></button>
                 : <Link className="tm-inline-action" to="/explore">{t('Khám phá thêm điểm đến')} <ChevronRight size={16}/></Link>}
             </section>}
-          {mode==='for-you' && index === 0 && user && !ownQuestion && !hasDraft && !restoring && !draftGroup &&
+          {mode==='for-you' && index === 0 && user && !ownOnly && !hasDraft && !restoring && !draftGroup &&
             <button type="button" className="tm-daily-question" onClick={()=>open('status',false,true)}>
               <span><small>{t('Chuyện hôm nay')}</small><strong>{question}</strong></span>
               <Pencil size={19} aria-hidden="true"/>
@@ -1867,6 +1932,8 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
     useWorkspace.setState(state => ({ comments: { ...state.comments,
       [postId]: { body, placeIds, placeNames, parentId, ...patch, operationId: operationKey() } } }));
   }
+  const responseAt=post.canDelete && post.purpose==='question' ? replies.items.find(r=>r.author.handle!==post.author.handle && r.createdAt>=post.createdAt && r.createdAt-post.createdAt<=86400000)?.createdAt:undefined;
+  useEffect(()=>{if(responseAt)checkReturn('question',[postId],responseAt);},[responseAt,postId]);
   const send = useMutation(() => writePost<{ id: string }>(postId, `/v1/posts/${postId}/comments`, {
     method: 'POST', generation: useSession.getState().generation,
     body: { body, placeIds, operationId, ...(parentId && {parentId}), ...(placeNames.length && {placeNames}) },
@@ -1901,6 +1968,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
     } }));
     const published = await send.run(undefined);
     if (published) {
+      if(post.purpose==='question' && !post.canDelete)recordReturn('answer',published.id);
       sent.current = published.id;
       useWorkspace.setState(state => {
         if (state.comments[postId]?.operationId !== operationId) return state;

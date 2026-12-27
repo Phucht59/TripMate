@@ -108,7 +108,7 @@ export function SampleCard({sample=defaultSample,compact=false,budget}:{sample?:
 }
 
 type Allow=(sample:Sample)=>boolean;
-type CommunityChoice={selected:string;select:(key:string)=>void};
+type CommunityChoice={selected:string;select:(key:string)=>void;city?:string;day?:number};
 export function SampleCollection({allow,community}:{allow?:Allow;community?:CommunityChoice}){
   const t=useTranslate();
   const [selection,pick]=useState(defaultSample);
@@ -116,13 +116,20 @@ export function SampleCollection({allow,community}:{allow?:Allow;community?:Comm
   // Restore only an itinerary key. Reapply today's visibility preferences
   // to both the destination and the itinerary before showing any stops.
   const preferred=community ? sampleByKey(community.selected) : selection;
-  const base=choices.find(s=>community ? s.city===preferred?.city : s===selection)??choices[0];
+  const explicit=choices.find(s=>community ? s.city===preferred?.city : s===selection);
+  // Change the opening destination at most once a day. Never undo an
+  // explicit pick or reintroduce a dismissed stop from another variant.
+  const daily=choices.filter(s=>cardPhotos[s.key.split('-')[0]]);
+  const base=explicit ?? choices.find(s=>s.city===community?.city) ??
+    (community?.day!==undefined && daily.length?daily[community.day%daily.length]:choices[0]);
   const options=community && base?samples.filter(item=>item.city===base.city && item.mode!=='coast' && (!allow || allow(item))):[];
   const sample=options.find(item=>item===preferred)??base;
   const select=(next:Sample)=>community?community.select(next.key):pick(next);
   if(!sample)return null;
   const cover=(s:Sample)=>cardPhotos[s.key.split('-')[0]];
-  const featured=choices.filter(s=>!s.key.includes('-') && cover(s)).slice(0,3);
+  const marked=choices.filter(s=>!s.key.includes('-') && cover(s));
+  const offset=community?.day!==undefined && marked.length?community.day%marked.length:0;
+  const featured=[...marked.slice(offset),...marked.slice(0,offset)].slice(0,3);
   if(cover(base) && !featured.includes(base) && featured.length===3)featured[2]=base;
   return <>
     {community && <strong>{t('Gợi ý từ TripMate')}</strong>}

@@ -773,12 +773,15 @@ function Ledger({visit}: {visit:string}) {
         {shared && finance?.deposits && Object.keys(finance.deposits).length>0 &&
           <div className="tm-deposits"><strong>{t('Cọc chờ xử lý')} · {Object.entries(finance.deposits).map(([code,n])=>money(n,code,true)).join(' · ')}</strong>
             <small>{t('Mở khoản đặt cọc để ghi nhận phần được trả lại hoặc chuyển thành chi phí.')}</small></div>}
+        {(categoryPlan || (shared && open && finance && overview.data?.canManage)) && <div className="tm-ledger-tools" role="group" aria-label={t('Công cụ chi phí')}>
+        {shared && open && finance && overview.data?.canManage && <button className="tm-text-button tm-split-link" type="button" onClick={()=>setAllocation('new')}>{t(overview.data.members.length > 1 ? 'Chia nâng cao hoặc nhiều người trả' : 'Đặt cọc và tùy chọn nâng cao')}</button>}
         {categoryPlan && uid && entries.data && !entries.error && !!entries.items.length && <ExpenseReport
           key={data.trip.id+':'+visibility+':'+uid+':'+expenseKind} category={expenseKind} tripId={data.trip.id} zone={data.trip.timezone} names={memberNames} uid={uid}
           scope={visibility} rows={visible} partial={!!entries.cursor} plan={categoryPlan}
           busy={overview.refreshing || entries.more.pending || entries.refreshing} load={()=>void entries.more.run(undefined)} refresh={reload}/>}
         {categoryPlan && <CategoryLimits key={visibility} plan={categoryPlan} visibility={visibility} canEdit={open && (!shared || !!overview.data?.canManage)}
           record={record} refresh={overview.refresh} syncing={overview.refreshing}/>}
+        </div>}
         {shared && group && overview.data && <button className="tm-balance-jump" type="button" aria-controls="trip-transfers"
           onClick={()=>{
             balancePanel.current?.focus({preventScroll:true});
@@ -793,7 +796,6 @@ function Ledger({visit}: {visit:string}) {
           {single && <b>{money(single.minorAmount,single.currency,true)}</b>}
           <ArrowRight aria-hidden="true" size={18}/>
         </button>}
-        {shared && open && finance && overview.data?.canManage && <button className="tm-text-button tm-split-link" type="button" onClick={()=>setAllocation('new')}>{t(overview.data.members.length > 1 ? 'Chia nâng cao hoặc nhiều người trả' : 'Đặt cọc và tùy chọn nâng cao')}</button>}
         {visible.map(item => {
           const Icon = categoryIcons[expenseCategories.indexOf(item.category)] ?? Ellipsis;
           const amount=Math.round(item.originalAmount*10**currencyDigits(item.currency));

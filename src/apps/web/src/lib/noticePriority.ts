@@ -2,11 +2,11 @@ import type { z } from 'zod';
 import type { notification } from '@tripmate/api-contract/connection';
 
 type Entry=z.infer<typeof notification>;
-type Priority='schedule'|'task'|undefined;
+type Priority='schedule'|'task'|'invite'|undefined;
 type Decorated={item:Entry;priority:Priority;title?:string;distance?:number};
 const minutes=(value:string)=>Number(value.slice(0,2))*60+Number(value.slice(3));
 const validTime=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
-const score=(row:Decorated)=>row.priority==='schedule'?0:row.priority==='task'?1:2;
+const score=(row:Decorated)=>row.priority==='schedule'?0:row.priority==='task'?1:row.priority==='invite'?2:3;
 const compare=(a:Decorated,b:Decorated)=>score(a)-score(b) || (a.distance??0)-(b.distance??0);
 
 // Group only after live permissions and device-specific mutes have been
@@ -16,6 +16,7 @@ export function orderNotices(entries:Entry[], now:Date, at:string):Decorated[]{
   const groups=new Map<string,Decorated[]>();
   function prioritize(row:Decorated){
     const {item}=row;
+    if(!item.read && item.type==='invite' && item.href?.startsWith('/invites/'))row.priority='invite';
     const slot=item.schedule;
     if(!slot?.date || item.type!=='schedule' || item.read || !item.href)return;
     if(!byZone.has(slot.zone)){
