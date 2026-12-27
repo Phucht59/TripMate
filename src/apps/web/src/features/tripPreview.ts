@@ -27,5 +27,5 @@ export function nextStop(plan:TripResult,now:Date,onDay?:string){
   const rows=plan.activities.filter(a=>a.date===date);
   const next=rows.filter(a=>!a.time || date!==today || a.time>=time)
     .sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))[0];
-  return {next,empty:!rows.length,today:today===date};
+  return {next,count:rows.length,today:today===date};
 }

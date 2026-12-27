@@ -104,9 +104,42 @@ export async function run({p:root,login,wait,baseURL,browser,shot,record}){
         await p.locator('.tm-card-next').first().waitFor();
       });
       await check('planner',async()=>{
-        await p.goto('/trips/'+now.id+'/planner?day='+civil(0));
+        let release, before;
+        const ready=new Promise(resolve=>{release=resolve;});
+        const places=/\/v1\/places(\?|$)/;
+        const delay=async route=>{
+          await ready;
+          if(!route.request().failure())await route.continue();
+        };
+        const action=p.locator('.tm-day-start .tm-add-day-stop');
+        if(!mobile){
+          await p.goto('about:blank');
+          await p.route(places,delay);
+        }
+        try{
+          await p.goto('/trips/'+now.id+'/planner?day='+civil(0));
+          if(!mobile){
+            await p.locator('.tm-itinerary-page > .tm-atlas[aria-busy=true]').waitFor();
+            await action.waitFor();
+            await wait(360);
+            before=await action.boundingBox();
+            await shot(p,'planner-pending-'+width);
+          }
+        }finally{
+          release();
+          if(!mobile)await p.unrouteAll({behavior:'wait'});
+        }
         const idea=p.locator('.tm-day-choice .tm-start-saved');
         await idea.waitFor();
+        if(!mobile){
+          await p.locator('.tm-itinerary-page > .tm-atlas:not([aria-busy=true])').waitFor();
+          await wait(360);
+          const after=await action.boundingBox();
+          assert.ok(before && after);
+          const shift=Math.max(Math.abs(after.x-before.x),Math.abs(after.y-before.y));
+          console.log('Planner button shift',shift);
+          assert.ok(shift<=2,'planner button moved '+shift+'px');
+        }
         const previous=await idea.innerText();
         await press(p.locator('.tm-day-choice .tm-icon-button'));
         const next=await idea.innerText();

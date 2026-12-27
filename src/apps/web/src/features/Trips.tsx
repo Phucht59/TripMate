@@ -99,8 +99,9 @@ function TripHubCard({ entry, photo, clock, onDay, plan }: { plan?:TripResult; c
           {entry.trip.destination !== entry.trip.title && (entry.trip.startDate ? ' · ' : '') + entry.trip.destination}
         </p>
         <h3>{entry.trip.title}</h3>
-        {preview && (preview.next || preview.empty) && <small className="tm-card-next">
+        {preview && <small className="tm-card-next">
           {preview.next ? [preview.next.time,preview.next.title].filter(Boolean).join(' · ') :
+            preview.count ? t('Hôm nay · {n} hoạt động',preview.count).replace('{n}',String(preview.count)) :
             t(preview.today?'Hôm nay chưa có lịch':onDay?'Ngày này chưa có hoạt động':'Ngày đầu chưa có hoạt động')}
         </small>}
         <span>{onDay ? t('Xem lịch ngày này') : planning ? t("Chọn ngày đi") : memories ? t("Xem kỷ niệm") : t("Xem lịch trình")} <ArrowRight size={16}/></span>

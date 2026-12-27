@@ -737,14 +737,16 @@ export function ProfilePage() {
   const guides = usePaged<Guide>(!hidden && current && !other.data?.groupId ? endpoint('/v1/guides', { handle: current.handle }) : null);
   const places = useCatalog<CatalogPlace>();
   const featured = useResource<{guide:Guide|null}>(!hidden && current && !other.data?.groupId ? `/v1/profiles/${current.handle}/featured-guide` : null);
-  const displayPath=!hidden && current && !other.data?.groupId ? '/v1/profiles/'+current.handle+'/display' : null;
+  // The display endpoint independently checks visibility. Start alongside
+  // the public profile, while keeping pinned content gated by the profile.
+  const displayPath=!hidden && author && !other.error && !other.data?.groupId ? '/v1/profiles/'+author+'/display' : null;
   const display=useResource<Display>(displayPath,undefined,false,0,()=>displayPath!);
   const requested = formats.find(style=>style.key===params.get('view'))?.key;
   const opening = params.get('view')==='all' ? 'all' : display.data?.defaultView??'all';
   const grid=display.data?.grid??[];
   // A pin can predate the first page. Fetch only missing IDs, through
   // the normal post permission check, and replace them as pages arrive.
-  const missingPins=posts.data && posts.cursor && !hidden
+  const missingPins=current && posts.data && posts.cursor && !hidden
     ? grid.filter(id=>!withdrawn.includes(id) && !posts.items.some(item=>item.id===id)):[];
   const pins=useResource<Post[]>(missingPins.length?'/v1/profiles/'+author+'/pins/'+missingPins.join(','):null,readOlderPins);
   const pin = useMutation(async (guideId:string|null) => api('/v1/account/featured-guide',{method:'PUT',body:{guideId}}));

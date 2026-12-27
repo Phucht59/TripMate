@@ -23,6 +23,7 @@ export const english: Readonly<Record<string, string>> = {
   "Nhớ lại những nơi đã ghé": "Look back at your visits",
   "Bắt đầu từ các điểm này": "Start with these stops",
   "Bạn tự chọn ảnh và viết cảm nhận. Bản nháp chỉ mình bạn thấy.": "Choose your own photos and write a note. Only you can see the draft.",
+  "Hôm nay · {n} hoạt động": "Today · {n} activities",
   "Ngày này chưa có hoạt động": "Nothing planned for this day",
   "Ngày đầu chưa có hoạt động": "Nothing planned for the first day",
   "Kỷ niệm riêng tư mặc định": "Memories are private by default",

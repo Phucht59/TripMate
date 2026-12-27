@@ -359,3 +359,9 @@
  &>.tm-limits{width:100%;min-width:0;margin:0}
 }
 .tm-main .tm-expense-list .tm-ledger-tools:empty{display:none}
+.tm-itinerary-page.tm-plan-layout > .tm-atlas.tm-pending-map {
+  display:grid;
+  place-items:center;
+  color:var(--tm-ink-secondary);
+  background:var(--tm-mist);
+}

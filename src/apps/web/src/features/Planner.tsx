@@ -821,11 +821,16 @@ export function PlannerPage() {
       dayIndex: base.dayIndex || (day?.startsWith('Ngày ') ? day.slice(5) : ''),
     } });
   }
-  const mapDetail = <button type="button" className="tm-button tm-toggle-streets" aria-pressed={map}
+  // A catalog stop already implies a map on desktop. Reserve its column
+  // before the place coordinates arrive so the day controls stay put.
+  const pendingMap=wide && !routePlaces.length && places.loading && ordered.some(stop=>!!stop.placeId);
+  const mapDetail = <button type="button" disabled={pendingMap} className="tm-button tm-toggle-streets" aria-pressed={map}
     title={t('Bản đồ chi tiết')} aria-label={t('Bản đồ chi tiết')} onClick={() => setMap(!map)}>
     <Layers size={18} aria-hidden="true"/><span>{t("Bản đồ chi tiết")}</span>
   </button>;
-  const overview=routePlaces.length>0 && <TravelMap key={String(map)} places={routePlaces} route={visits} driving={driving} activeDay={focused ? dayLabel(focused) : undefined} street={onlineMaps && map}
+  const overview=pendingMap ? <section className="tm-atlas tm-pending-map" data-route="true" aria-busy="true" aria-label={t('Bản đồ')}>
+    <span role="status">{t('Đang tải bản đồ…')}</span>
+  </section> : routePlaces.length>0 && <TravelMap key={String(map)} places={routePlaces} route={visits} driving={driving} activeDay={focused ? dayLabel(focused) : undefined} street={onlineMaps && map}
     missingPin={firstMissing?.title}
     actions={!wide && role!=='VIEWER' ? mapDetail : undefined}
     placePin={onlineMaps && canEdit && !refreshing && !transport.pending?(point,id)=>{
@@ -1038,7 +1043,7 @@ export function PlannerPage() {
       {overview && !wide && !inspectorOpen && <button type="button" className="tm-atlas-toggle" aria-label={t(showOverview?'Ẩn bản đồ':'Xem bản đồ')} aria-expanded={showOverview} onClick={()=>setShowOverview(!showOverview)}>
         <MapIcon size={18}/><span>{t(showOverview?'Ẩn bản đồ':'Bản đồ')}</span>
       </button>}
-      {!!pins.length && (wide || !overview) && mapDetail}
+      {(pendingMap || !!pins.length) && (wide || !overview) && mapDetail}
       {(canEdit || role === 'OWNER') && <ActionMenu label={t("Quản lý chuyến đi")} trigger={<Ellipsis size={20} />}>
         {dayTools && currentStops.length>1 && <button type="button" disabled={refreshing || send.pending || transport.pending}
           onClick={()=>startDayEdit(false)}>{t('Đổi thứ tự')}</button>}
@@ -1157,7 +1162,7 @@ export function PlannerPage() {
       {waiting && !stale ? <div className="tm-actions tm-opening-stop">
         <span role="status">{t('Đang mở hoạt động')}{pendingStop && ' · '+pendingStop.title}</span>
         <button type="button" className="tm-inline-action" onClick={() => setWaiting(undefined)}>{t("Hủy")}</button>
-      </div> : own.loading && <p className="tm-muted" role="status">{t("Đang tải ghi chú riêng…")}</p>}
+      </div> : own.loading && currentStops.length>0 && <p className="tm-muted" role="status">{t("Đang tải ghi chú riêng…")}</p>}
       {!plan.get(focused)?.length && <div className="tm-day-start">
         <p>{canEdit ? t("Bạn muốn bắt đầu ngày này ở đâu?") : t("Ngày này chưa có lịch.")}</p>
         {canEdit && !inspectorOpen && <div className="tm-first-actions">
