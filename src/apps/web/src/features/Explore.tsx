@@ -443,7 +443,7 @@ export function ExplorePage() {
       {state?.withdrawn && <p role="status">{t("Đã thu hồi hướng dẫn.")}</p>}
       <div className="tm-explore-search">
         <label className="tm-search-field"><Search size={20} aria-hidden="true" />
-          <input type="search" spellCheck={false} aria-label={t("Tìm kiếm trên TripMate")} placeholder={!wide ? t("Tìm…") : filter === 'Bài viết' ? t("Tìm trong bài viết…") : filter === 'Cẩm nang' ? t("Tìm cẩm nang…") : filter === 'Tất cả' ? t(!mapOpen?'Tìm điểm đến, món ăn, trải nghiệm':'Tìm nơi, món ăn…') : t("Tìm địa điểm…")} maxLength={100}
+          <input type="search" spellCheck={false} aria-label={t("Tìm kiếm trên TripMate")} placeholder={!wide && filter === 'Tất cả' ? t("Tìm nơi, món ăn…") : filter === 'Bài viết' ? t("Tìm trong bài viết…") : filter === 'Cẩm nang' ? t("Tìm cẩm nang…") : filter === 'Tất cả' ? t(!mapOpen?'Tìm điểm đến, món ăn, trải nghiệm':'Tìm nơi, món ăn…') : t("Tìm địa điểm…")} maxLength={100}
             enterKeyHint="search" autoComplete="off" onFocus={()=>setTyping(true)}
             onBlur={event=>{if(!event.relatedTarget?.closest('.tm-search-ideas'))setTyping(false)}}
             onKeyDown={event=>{

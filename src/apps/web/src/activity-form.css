@@ -144,7 +144,7 @@
 
 /* One group for location, priority, visit duration and notes. */
 .tm-form.tm-activity-note > .tm-stop-field:first-of-type { border-radius: 18px 18px 0 0; }
-.tm-form.tm-activity-note > .tm-stop-field:last-of-type { border-radius: 0 0 18px 18px; }
+.tm-form.tm-activity-note > label.tm-priority-choice { border-radius: 0 0 18px 18px; }
 .tm-form.tm-activity-note > :is(.tm-priority-choice, .tm-visit-fields, .tm-stop-field:last-of-type) {
   border-top: 1px solid var(--activity-line);
 }
@@ -172,24 +172,19 @@
 }
 .tm-form.tm-activity-note :is(.tm-stop-field, .tm-visit-fields) > summary > svg:first-child,
 .tm-form.tm-activity-note .tm-priority-choice > svg {
-  width: 28px;
-  height: 28px;
-  padding: 5px;
-  border-radius: 9px;
-  color: var(--tm-teal);
-  background: var(--tm-lagoon);
-}
-.tm-form.tm-activity-note .tm-stop-field:first-of-type > summary > svg:first-child,
-.tm-form.tm-activity-note .tm-priority-choice:has(input:checked) > svg {
-  color: var(--tm-accent-ink);
-  background: var(--tm-accent-soft);
-}
-.tm-form.tm-activity-note .tm-priority-choice:not(:has(input:checked)) > svg,
-.tm-form.tm-activity-note :is(.tm-stop-field, .tm-visit-fields) > summary > svg:last-child {
+  width: 22px;
+  height: 22px;
+  margin-inline: 3px;
+  padding: 1px;
   color: var(--tm-ink-secondary);
 }
-.tm-form.tm-activity-note .tm-priority-choice:not(:has(input:checked)) > svg {
-  background: var(--activity-field);
+.tm-form.tm-activity-note .tm-priority-choice:has(input:checked) > svg { color: var(--tm-teal); }
+.tm-form.tm-activity-note :is(.tm-stop-field, .tm-visit-fields) > summary > svg:last-child { color: var(--tm-ink-secondary); }
+:is(.tm-plan-inspector-sheet, .tm-planner-inspector) .tm-plan-save button.tm-primary:disabled {
+  color: var(--tm-ink-secondary);
+  background: var(--tm-mist);
+  opacity: 1;
+  box-shadow: none;
 }
 .tm-form.tm-activity-note .tm-stop-field > summary > span {
   max-inline-size: 48%;

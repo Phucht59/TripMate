@@ -1,4 +1,40 @@
 import assert from 'node:assert/strict';
+
+// Replay the no-eligible-authors case separately from the seeded feed.
+// Emulate an empty public page without changing any relationships.
+export async function checkEmptyFollowing({p,shot,record}){
+  const path='**/v1/community?mode=for-you*';
+  const restrict=route=>route.request().method()==='GET'
+    ? route.fulfill({json:{items:[],nextCursor:null}})
+    : route.fallback();
+  const toggle=p.getByRole('button',{name:'Câu hỏi đang theo dõi',exact:true});
+  const empty=p.locator('.tm-discover-authors[data-empty=true]');
+  await p.route(path,restrict);
+  try {
+    await p.goto('/community?feed=following');
+    await empty.getByRole('heading',{name:'Chưa có bài mới'}).waitFor();
+    assert.equal(await empty.locator('a').count(),1);
+    assert.equal(await empty.locator('a').getAttribute('href'),'/community');
+    assert.equal(await p.getByText('Gợi ý theo dõi',{exact:true}).count(),0);
+    for(const width of [320,390,1440]){
+      await p.setViewportSize({width,height:844});
+      await toggle.waitFor();
+      await shot(p,'following-no-authors-'+width);
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      assert.ok((await toggle.boundingBox()).height>=44);
+      await toggle.click();
+      await p.locator('.tm-question-watch').waitFor();
+      assert.equal(await p.locator('.tm-discover-authors').count(),0);
+      await toggle.click();
+      await empty.waitFor();
+    }
+    await empty.locator('a').click();
+    await p.waitForURL('**/community');
+    await record({id:'TM-012',step:'no-eligible-authors',singleAction:true,stackedEmptyStates:false});
+  }finally{
+    await p.unroute(path,restrict);
+  }
+}
 export async function run({p,record,shot,wait}){
   const route='/community?feed=following';
   const suggestions=p.locator('.tm-discover-authors');
@@ -50,5 +86,6 @@ export async function run({p,record,shot,wait}){
     await p.reload();await visible(suggestions,'empty-restored');
     assert.equal(await posts.count(),0);
     await shot(p,'unfollow-phone-dark');
+    await checkEmptyFollowing({p,shot,record});
   }catch(e){await shot(p,'error');throw e}
 }

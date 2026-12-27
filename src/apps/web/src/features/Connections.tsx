@@ -123,7 +123,7 @@ function TripMembers() {
     <Message loading={members.loading} error={members.error ?? members.more.error ?? (confirm || viewer ? undefined : change.error)} retry={refresh} />
     {members.items.map(member => <div className="tm-member" key={member.uid}>
       <Avatar handle={member.handle ?? member.uid} name={member.name}/>
-      <div><strong>{member.name}</strong><p className="tm-muted">{t(roles[member.role])}{member.handle && " · @" + member.handle}</p></div>
+      <div><strong>{member.name}</strong><p className="tm-muted">{t(roles[member.role])}{member.handle && <> · <bdi className="tm-member-handle">@{member.handle}</bdi></>}</p></div>
       {data.role === 'OWNER' && member.role !== 'OWNER' && <>
         <button type="button" className="tm-icon-button" aria-label={t('Quản lý')+' ' + member.name}
           aria-expanded={expanded === member.uid} onClick={() => setExpanded(expanded === member.uid ? '' : member.uid)}><Ellipsis size={20}/></button>

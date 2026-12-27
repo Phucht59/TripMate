@@ -19,8 +19,29 @@ export async function run({browser,baseURL,f,record,shot,wait}){
     const readings=[];
     for(const [width,height] of sizes){
      await tab.setViewportSize({width,height});await wait(320);
-     const trigger=tab.locator('[data-create-trigger]:visible');
+     // In the planner, the primary action creates an activity for this day.
+     const onPlan=name==='planner' && width<1024;
+     const trigger=tab.locator(onPlan?'.tm-add-day-stop:visible':'[data-create-trigger]:visible');
      const box=await trigger.boundingBox();
+     if(onPlan) {
+      assert.equal(await tab.locator('[data-create-trigger]:visible').count(),0);
+      await tab.getByRole('button',{name:'Xem bản đồ',exact:true}).click();
+      await wait(280);
+      const visible=await trigger.evaluate(button=>{
+       const b=button.getBoundingClientRect(), nav=document.querySelector('.tm-mobile-bottom nav').getBoundingClientRect();
+       return b.left>=nav.right && b.right<=innerWidth && b.bottom<=innerHeight &&
+        [[.1,.5],[.5,.5],[.9,.5]].every(([x,y])=>button.contains(document.elementFromPoint(b.x+b.width*x,b.y+b.height*y))) &&
+        [...document.querySelectorAll('.tm-mobile-bottom nav a')].every(a=>a.offsetWidth>=44 && a.offsetHeight>=44);
+      });
+      if(!visible)failures.push(engine+'-map-controls-'+width);
+      await shot(tab,engine+'-map-'+width);
+      if(width===390){
+       await trigger.click();await tab.locator('.tm-activity-note').waitFor();
+       await tab.keyboard.press('Escape');await tab.locator('.tm-activity-note').waitFor({state:'hidden'});
+      }
+      await tab.getByRole('button',{name:'Ẩn bản đồ',exact:true}).click();
+      await wait(180);
+     }
      const showMenu=name==='following';
      const following=showMenu ? await tab.locator('.tm-discover-authors').evaluate(node=>{
        const top=node.getBoundingClientRect().top;

@@ -310,6 +310,8 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
   const t = useTranslate();
   const navigate = useNavigate();
   const [picked,pick] = useState<string[]>([]);
+  const [selecting, setSelecting] = useState(false);
+  const panelId = useId();
   const selectionPanel = useRef<HTMLElement>(null);
   const hasGuide = useWorkspace(state=>!!state.guideDraft);
   const posts = usePaged<Post>(tripId && !footprint ? endpoint('/v1/community', { albumTripId: tripId }) : null);
@@ -447,13 +449,6 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
       <Empty>{footprint ? t("Đánh dấu Đã ghé trong Hôm nay để xem các điểm dừng trên bản đồ.") :
         tripId ? t("Đăng ảnh kèm chuyến đi hoặc đánh dấu Đã ghé để lưu kỷ niệm ở đây.") : t("Đánh dấu Đã ghé trong Hôm nay để tạo album.")}
         {' '}<Link className="tm-inline-action" to={tripId ? '/trips/'+tripId+'/planner' : '/today'}>{tripId ? t("Xem lịch trình") : t("Hôm nay")}</Link></Empty>}
-    {tripId && !footprint && !suspended && !entries.error && !!entries.data &&
-      entries.items.some(item=>item.tripId===tripId && item.placeId && catalog.has(item.placeId)) &&
-      <details className="tm-private-timeline">
-        <summary>{t('Ghé lại nơi yêu thích')}</summary>
-        <VisitList info={{places:places.data?.items??[],timeline:entries.items.filter(item=>item.tripId===tripId)
-          .sort((a,b)=>a.visitedAt-b.visitedAt).map(({placeId})=>({placeId}))}} partial={!!entries.cursor}/>
-      </details>}
     {showMap && !footprint && entries.items.length > 0 && <div className="tm-footprint-summary tm-static-panel">
       <strong><MapPin size={17} /> {t("Dấu chân hành trình")}</strong>
       <span className="tm-muted">{visited.size - Number(visited.has(null))}{entries.cursor ? '+' : ''} {t("địa điểm đã ghé")}</span>
@@ -480,8 +475,13 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
         </span>
       </p>
     </div>}
-    {tripId && !footprint && entries.items.length>0 && <section className="tm-stack tm-journal-selection" ref={selectionPanel} tabIndex={-1} aria-label={t('Kể lại những điểm đã ghé')}>
-      <strong>{t('Kể lại những điểm đã ghé')}</strong>
+    {tripId && !footprint && entries.items.length>0 && <>
+      <button type="button" className="tm-journal-toggle" aria-controls={panelId} aria-expanded={selecting}
+        onClick={()=>setSelecting(value=>!value)}>
+        {t('Kể lại những điểm đã ghé')}{chosen.length > 0 && !hasGuide && ' · ' + chosen.length}
+        <ChevronDown size={16} aria-hidden="true"/>
+      </button>
+      <section className="tm-stack tm-journal-selection" id={panelId} hidden={!selecting} ref={selectionPanel} tabIndex={-1} aria-label={t('Kể lại những điểm đã ghé')}>
       {!hasGuide && !chosen.length && <span>{t('Chọn điểm ở album bên dưới để viết cẩm nang.')}</span>}
       <small>{t('Chỉ lấy tên và điểm danh mục theo ngày đã ghé. Không đưa ảnh, giờ ghé hoặc ghi chú vào cẩm nang.')}</small>
       {!hasGuide && chosen.length>0 && <ol className="tm-visit-order" aria-label={t('Điểm đã ghé')}>
@@ -512,7 +512,8 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
           }}>{t('Sắp xếp và viết cẩm nang')} · {chosen.length}</button>}
       {tooMany && <small role="alert">{t('Chọn tối đa 14 ngày, hoặc tách cẩm nang.')}</small>}
       {fullDay && <small role="alert">{fullDay.day} · {t('Chọn tối đa 12 điểm trong ngày này.')}</small>}
-    </section>}
+      </section>
+    </>}
     <div className="tm-memory-grid" data-footprint={footprint || undefined} data-journal={tripId && !footprint ? true : undefined}>{!tripId && !footprint ? [...grouped].map(([id, group]) => {
       const trip = trips.data?.items.find(entry => entry.id === id);
       const summary = trip?.available ? trip.trip : null;
@@ -550,7 +551,7 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
           {(item.privatePin || !marker) && !places.loading && <button type="button" className="tm-text-button tm-memory-locate"
             onClick={()=>editPin(item.id)}><MapPinned size={17} aria-hidden="true"/>{t(item.privatePin?'Sửa ghim':'Thêm ghim riêng')}</button>}
         </div> : <>
-          {tripId && !hasGuide && <div className="tm-journal-pick"><label className="tm-check"><input type="checkbox" checked={picked.includes(item.id)}
+          {tripId && selecting && !hasGuide && <div className="tm-journal-pick"><label className="tm-check"><input type="checkbox" checked={picked.includes(item.id)}
             onChange={event=>pick(event.target.checked ? [...picked,item.id] : picked.filter(id=>id!==item.id))}/>
             {t('Chọn cho cẩm nang')}<span className="sr-only"> · {item.title}</span></label>
             {picked.includes(item.id) && <button type="button" className="tm-inline-action" onClick={()=>{
@@ -566,6 +567,13 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
       </article>;
     })}</div>
     <More cursor={entries.cursor} pending={entries.more.pending} onMore={() => void entries.more.run(undefined)} />
+    {tripId && !footprint && !suspended && !entries.error && !!entries.data &&
+      entries.items.some(item=>item.tripId===tripId && item.placeId && catalog.has(item.placeId)) &&
+      <details className="tm-private-timeline">
+        <summary>{t('Ghé lại nơi yêu thích')}</summary>
+        <VisitList info={{places:places.data?.items??[],timeline:entries.items.filter(item=>item.tripId===tripId)
+          .sort((a,b)=>a.visitedAt-b.visitedAt).map(({placeId})=>({placeId}))}} partial={!!entries.cursor}/>
+      </details>}
     {pinEntry && <MemoryPin key={pinEntry.id+':'+pinEntry.revision} entry={pinEntry} catalog={catalog}
       close={()=>editPin('')} refresh={()=>{editPin('');entries.refresh()}}
       saved={row=>{setSelectedPin(markerId(row)??'');editPin('');entries.refresh();announceAlbumChange()}}/>}
@@ -586,10 +594,7 @@ export function MemoriesPage() {
   if (data.role === 'VIEWER') return <Empty>{t("Kỷ niệm không khả dụng trong chế độ Chỉ xem.")}</Empty>;
   const ready=data.recap && (data.trip.state==='CLOSED' || phase(data.trip)==='past');
   return <div className="tm-stack tm-memory-home">
-    <header className="tm-actions tm-page-with-actions">
-      <h2>{t("Kỷ niệm")}</h2>
-      {data.role === 'OWNER' && <button type="button" className="tm-button tm-primary" onClick={share}>{t("Biến thành cẩm nang")}</button>}
-    </header>
+    <h2 className="sr-only">{t("Kỷ niệm")}</h2>
     <div className="tm-page-tabs" role="group" aria-label={t("Chế độ xem kỷ niệm")}>
       <button type="button" aria-pressed={view==='mine'} onClick={()=>setView('mine')}>Album</button>
       {data.groupAlbum && <button type="button" aria-pressed={view==='group'} aria-label={t('Album nhóm')} onClick={()=>setView('group')}><span className="tm-full-tab">{t('Album nhóm')}</span><span className="tm-small-tab">{t('Nhóm')}</span></button>}
@@ -603,6 +608,7 @@ export function MemoriesPage() {
     </div>}
     {ready && view==='recap' ? <TripRecap activities={data.activities} id={data.trip.id} owner={data.role==='OWNER'} key={data.trip.id}/> : view==='group' && data.groupAlbum ? <GroupAlbum key={data.trip.id} id={data.trip.id}/> :
       <MemoryAlbum key={data.trip.id} groupAlbum={data.groupAlbum} tripId={data.trip.id} footprint={view==='map'} onRevoked={recheck} />}
+    {data.role === 'OWNER' && <button type="button" className="tm-inline-action tm-album-guide" onClick={share}>{t("Biến thành cẩm nang")}</button>}
   </div>;
 }
 

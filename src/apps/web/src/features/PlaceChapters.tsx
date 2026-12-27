@@ -161,7 +161,7 @@ export function PlaceChapters({name,children,album,experienceTitle,ready,sparse,
     else requestAnimationFrame(()=>revealChapter(id));
   }
   return <><nav ref={ref} className="tm-place-index" aria-label={t('Nội dung địa điểm')}>
-    <button type="button" aria-haspopup="dialog" onClick={()=>setOpen(true)}><List size={19}/>{t('Mục lục')}<ChevronDown size={15}/></button>
+    <button type="button" aria-haspopup="dialog" onClick={()=>setOpen(true)}><List size={19}/>{t('Mục lục')}<span aria-hidden="true" className="tm-reading-position">{t(current==='experiences'?experienceTitle:chapters[current as Chapter]?.[0] ?? chapters.intro[0])}</span><ChevronDown size={15}/></button>
     {ids.map(id=><button key={id} type="button"
       data-chapter={id} aria-current={id===current?'location':undefined} onClick={()=>choose(id)}>{t(id==='experiences'?experienceTitle:chapters[id][0])}</button>)}
     {open && <Modal sheet title={name} className="tm-chapter-sheet" close={()=>setOpen(false)}>

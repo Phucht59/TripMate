@@ -24,6 +24,9 @@ export function DayRail({data,day,time,exclude,disabled,choose,title,setTime,dat
     .sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')) : [];
   const conflicts = new Set(inspectSlot(timeline,{time, date:start && selected ? date(day) : null,dayIndex:day,visit}).overlaps.map(o=>o.item.id));
   const compact=!!dateField;
+  const original=data.activities.find(item=>item.id===exclude);
+  const showPreview=!original || !selected || original.time!==time || (start ? original.date!==date(selected) : original.dayIndex!==selected) ||
+    (original.visit?.minutes??60)!==(visit?.minutes??60);
   const preview=useRef<HTMLLIElement>(null);
   const insertion=time ? timeline.filter(row=>row.time && row.time<time).length : -1;
   const rows=timeline.map(row=>({id:row.id,time:row.time,title:row.title,draft:false}));
@@ -84,6 +87,6 @@ export function DayRail({data,day,time,exclude,disabled,choose,title,setTime,dat
       <button type="button" disabled={disabled} aria-expanded={times} onClick={()=>showTimes(!times)}>{t(times?'Xong':'Gợi ý giờ')}</button>
     </section>
     {!disabled && times && presets}
-    {selected>0 && time && schedule}
+    {selected>0 && time && showPreview && schedule}
   </div>;
 }

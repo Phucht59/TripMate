@@ -83,6 +83,8 @@ async function inspect({p,login,record,shot,wait,cdp,open,icons,dock,menu,show,g
     await menu.waitFor();await wait(230);
     assert.equal(await p.locator('#tm-create-actions').count(),1);
     assert.deepEqual(await menu.locator('a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),hrefs);
+    assert.equal(await menu.locator('svg').count(),0);
+    assert.deepEqual(await menu.locator('a').allInnerTexts(),['Viết bài','Chọn nơi để viết bài','Tạo chuyến đi','Viết cẩm nang']);
     assert.ok(await focus(menu.locator('a').first()));
   };
   for(const url of tabs){
@@ -116,7 +118,7 @@ async function inspect({p,login,record,shot,wait,cdp,open,icons,dock,menu,show,g
     assert.equal(await dock.locator('.tm-nav-label:visible').count(),0);
     const cells=await dock.locator('.tm-nav-link').evaluateAll(nodes=>nodes.map(n=>{
       const {width,height}=n.getBoundingClientRect();
-      return [n.getAttribute('aria-label'),Math.floor(width),Math.floor(height),n.hasAttribute('aria-current')&&getComputedStyle(n,'::after').display!=='none'];
+      return [n.getAttribute('aria-label'),Math.floor(width),Math.floor(height),n.hasAttribute('aria-current') && getComputedStyle(n.parentElement,'::before').display !== 'none' && getComputedStyle(n).color !== getComputedStyle(n.nextElementSibling).color];
     }));
     assert.deepEqual(cells.map(c=>c[0]),targets);
     assert.ok(cells.every(c=>c[1]>=44&&c[2]>=44));assert.ok(cells[0][3]);

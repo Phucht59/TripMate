@@ -8,7 +8,7 @@ import { useLocation } from 'react-router-dom';
 import { usePageVisibility } from '@/lib/pageVisibility';
 import { createPortal } from 'react-dom';
 import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowDownLeft, ArrowUpRight, ArrowRight, CheckCircle2, Wallet, LockKeyhole, Users, BedDouble, Bus, Clock3, Coffee, Ellipsis, Plus, ShoppingBag, Ticket } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ArrowRight, CheckCircle2, Wallet, LockKeyhole, Users, BedDouble, Bus, Clock3, Coffee, Ellipsis, ShoppingBag, Ticket } from 'lucide-react';
 import type { z } from 'zod';
 import {CategoryLimits} from './CategoryLimits';
 import {SplitExpense} from './SplitExpense';
@@ -203,6 +203,10 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   // cannot validate this draft, including while retrying a failed refresh.
   const roster = summary.data ?? (summary.error || rejectedRoster ? undefined : overview);
   const group = (roster?.members.length ?? 0) > 1;
+  // Only simplify a verified, single-person ledger. Never obscure a restored
+  // split, a missing payer or a draft that still needs a roster check.
+  const solo = roster?.members.length === 1 && roster.members[0].uid === uid &&
+    (!payer || payer === uid) && (!customSplit || (splitWith.length === 1 && splitWith[0] === uid));
   const splitCount = customSplit ? splitWith.length : roster?.members.length;
   const emptySelection=checkPeople && customSplit && splitWith.length===0;
   const selected = (id: string) => roster?.members.find(member => member.uid === id);
@@ -322,7 +326,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   return <Modal title={existing ? t("Sửa khoản chi") : t("Ghi nhanh chi phí")} sheet className="tm-dialog-expense" close={() => { if (!action.pending) close(); }}
     footer={!conflict && <button form={formId} className="tm-button tm-primary" disabled={action.pending || cannotSave}>
       {emptySelection ? t("Chọn người để chia") : action.pending ? t(checking ? "Đang kiểm tra…" : "Đang lưu…") : retry ? t("Kiểm tra & thử lại") : t("Lưu khoản chi")}
-      {!emptySelection && checkPeople && !action.pending && !cannotSave && !!splitCount && (group || customSplit) && <span className="tm-save-count"> · {t('Chia {n} người',splitCount).replace('{n}',String(splitCount))}</span>}
+      {!solo && !emptySelection && checkPeople && !action.pending && !cannotSave && !!splitCount && (group || customSplit) && <span className="tm-save-count"> · {t('Chia {n} người',splitCount).replace('{n}',String(splitCount))}</span>}
     </button>}>
     {conflict ? <ExpenseConflict recheck={recheck} tripId={data.trip.id} base={conflict} uncertain={uncertain} members={roster?.members}
       draft={{...conflict,category,originalAmount:Number(amount),currency,note,payerUid:payer||uid,splitWith}}
@@ -359,7 +363,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         {t('Người trả')} · {selected(payer || uid)?.name ?? t('Tôi')} · {currency}<br/>
         {t('Chia cho')} · {roster.members.filter(member=>!splitWith.length || splitWith.includes(member.uid)).map(member=>member.name).join(', ')}
       </small>}
-      {checkPeople && roster && <small className="tm-muted">{t('Người chỉ xem lịch trình không tham gia chia chi phí.')}</small>}
+      {checkPeople && group && <small className="tm-muted">{t('Người chỉ xem lịch trình không tham gia chia chi phí.')}</small>}
       {checkPeople && rejectedRoster && !waitingForRoster && !missingMember && !restrictedPayer &&
         <small role="alert">{t('Nhóm đã thay đổi. Kiểm tra lại phần chia trước khi lưu.')}</small>}
       {problem && <small role="alert">{problem}</small>}
@@ -373,12 +377,13 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       <details onToggle={event => { if (event.currentTarget.open) setOptionsMounted(true); }}>
         <summary>{t("Tùy chọn khoản chi")} <small className="tm-muted">{visibility === 'private' ? t("Chỉ mình tôi") :
           emptySelection ? t('Chưa chọn ai') : waitingForRoster || missingMember || restrictedPayer ? t("Kiểm tra người trả và phần chia") :
+          solo ? t('Tôi trả') + ' · ' + currency :
           `${payerName ? payerName + ' ' + t('trả') : t('Tôi trả')} · ${splitCount ? t('Chia {n} người', splitCount).replace('{n}',String(splitCount)) : t('Đang kiểm tra…')}`}</small></summary>
         {optionsMounted && <div className="tm-form">
           <label>{t("Tiền tệ gốc")}<input disabled={locked} name="currency" value={currency} onChange={event => setCurrency(event.target.value.toUpperCase())} minLength={3} maxLength={3}
             pattern="[A-Z]{3}" autoCapitalize="characters" required /></label>
           <label>{t("Ghi chú")}<input disabled={locked} name="note" maxLength={200} value={note} onChange={event=>setNote(event.target.value)} /></label>
-          {(group || customSplit) && roster && visibility === 'shared' && <>
+          {!solo && (group || customSplit) && roster && visibility === 'shared' && <>
             {roster?.canManage && <label>{t("Người trả")}<select disabled={locked} name="payer" value={payer || uid} onChange={event => setPayer(event.target.value)}>
               <option value={uid}>{t("Tôi")}</option>
               {payer && !selected(payer) && <option disabled value={payer}>{t("Thành viên")}</option>}
@@ -693,6 +698,7 @@ function Ledger({visit}: {visit:string}) {
   const fullTotal = selectedTotals &&
     Array.from(subtotal.keys()).every(code => selectedTotals[code] !== undefined) && selectedTotals;
   const amounts = fullTotal ? Object.entries(fullTotal) : Array.from(subtotal);
+  const emptyLedger = !!entries.data && !entries.items.length && !entries.cursor && !entries.error && !expenseKind;
   const single = personal.length === 1 && !finance?.pending.length ? personal[0] : undefined;
   const spent = budget ? totals?.[budget.currency] ?? 0 : 0;
   const limit = budget ? Math.round(budget.amount * 10 ** currencyDigits(budget.currency)) : 0;
@@ -708,7 +714,7 @@ function Ledger({visit}: {visit:string}) {
     if (staleTransfer) reload();
   }
   const add = <QuickExpense recheck={recheck} triggerTarget={firstTools ?? expenseTools} className="tm-button tm-primary" data={data} defaults={{ visibility, category: expenseKind }} overview={overview.data} afterSave={kind => { setPosition(undefined); setVisibility(kind); setExpenseKind(''); reload(); }}>
-    <Plus size={17} /><span>{t("Ghi nhanh chi phí")}</span>
+    <Wallet size={18} aria-hidden="true"/><span>{t("Ghi nhanh chi phí")}</span>
   </QuickExpense>;
   return <div className="tm-stack">
     <h2 className="sr-only">{t("Chi phí")}</h2>
@@ -729,7 +735,7 @@ function Ledger({visit}: {visit:string}) {
             aria-pressed={expenseKind === kind} onClick={() => setExpenseKind(kind)}>{t(kind)}</button>)}
         </div>
         <Message error={entries.more.error} loading={entries.loading} />
-        {entries.data && <section className="tm-ledger tm-spend-card" data-shared={shared} aria-live="polite">
+        {entries.data && <section className="tm-ledger tm-spend-card" data-shared={shared} data-empty={emptyLedger} aria-live="polite">
           <h3>{shared ? <Users size={18}/> : <LockKeyhole size={18}/>}{shared ? t("Đã chi chung") : t("Đã chi riêng")}{expenseKind && ' · ' + t(expenseKind)}</h3>
           <strong>{amounts.map(([code, amount]) => money(amount, code, true)).join(' · ') || (!entries.items.length && !entries.cursor && !entries.error?t('Chưa có khoản chi'):'—')}</strong>
           {entries.cursor && <small className="tm-muted"><span>{t("Đã tải một phần")}</span> · {t(fullTotal ? "Tổng gồm cả các khoản chưa tải" : "Tạm tính các khoản đã tải")}</small>}
@@ -742,6 +748,9 @@ function Ledger({visit}: {visit:string}) {
             <span>{usage}{limit > 0 && ' '+t("ngân sách")}{multiCurrency && ' · '+budget.currency}</span>
           </button>}
           {!shared && <small className="tm-muted">{t("Không tính vào ngân sách và cân đối nhóm.")}</small>}
+          {emptyLedger && open && shared && <div className="tm-first-expense" ref={setFirstTools}>
+            <p>{group ? t("Ghi số tiền, chọn người trả và những ai cùng chia.") : t("Ghi lại chi phí để theo dõi ngân sách chuyến đi.")}</p>
+          </div>}
         </section>}
         {shared && uid && finance && !!finance.pending.length &&
           <details className="tm-pending-notices">
@@ -760,9 +769,6 @@ function Ledger({visit}: {visit:string}) {
               </button>;
             })}
           </details>}
-        {shared && entries.data && !entries.items.length && !entries.cursor && !expenseKind && open && <div className="tm-first-expense" ref={setFirstTools}>
-          <h3>{t("Khoản chi đầu tiên")}</h3><p>{group ? t("Ghi số tiền, chọn người trả và những ai cùng chia.") : t("Ghi lại chi phí để theo dõi ngân sách chuyến đi.")}</p>
-        </div>}
         {shared && categoryPlan && (budget || entries.items.some(item=>item.visibility==='shared') || entries.cursor) && <DataSuggestions tripId={data.trip.id} query="Vì sao vượt ngân sách, có thể tiết kiệm ở đâu?"/>}
         {shared && finance?.deposits && Object.keys(finance.deposits).length>0 &&
           <div className="tm-deposits"><strong>{t('Cọc chờ xử lý')} · {Object.entries(finance.deposits).map(([code,n])=>money(n,code,true)).join(' · ')}</strong>
@@ -787,7 +793,7 @@ function Ledger({visit}: {visit:string}) {
           {single && <b>{money(single.minorAmount,single.currency,true)}</b>}
           <ArrowRight aria-hidden="true" size={18}/>
         </button>}
-        {shared && open && finance && overview.data?.canManage && <button className="tm-text-button tm-split-link" type="button" onClick={()=>setAllocation('new')}>{t('Chia nâng cao hoặc nhiều người trả')}</button>}
+        {shared && open && finance && overview.data?.canManage && <button className="tm-text-button tm-split-link" type="button" onClick={()=>setAllocation('new')}>{t(overview.data.members.length > 1 ? 'Chia nâng cao hoặc nhiều người trả' : 'Đặt cọc và tùy chọn nâng cao')}</button>}
         {visible.map(item => {
           const Icon = categoryIcons[expenseCategories.indexOf(item.category)] ?? Ellipsis;
           const amount=Math.round(item.originalAmount*10**currencyDigits(item.currency));
@@ -817,7 +823,7 @@ function Ledger({visit}: {visit:string}) {
             <button type="button" className="tm-danger-action" onClick={() => setRemove(item)}>{t("Xóa")}</button>
           </ActionMenu>}
         </div>; })}
-        {entries.data && !visible.length && (!open || !shared || expenseKind || entries.cursor) &&
+        {entries.data && !visible.length && (expenseKind || entries.cursor) &&
           <div className="tm-stack">
             <p className="tm-muted">{entries.cursor ? t("Chưa thấy khoản phù hợp trong phần đã tải.") : t("Chưa có khoản chi trong mục này.")}</p>
             {expenseKind && <button type="button" className="tm-text-button" onClick={() => setExpenseKind('')}>{t("Xem mọi danh mục")}</button>}

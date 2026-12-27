@@ -110,7 +110,7 @@ export async function run({p,wait,record,shot,browser,baseURL,dir,cdp}){
         await plus.tap();await options.waitFor();await wait(880);await shot(tab,'tap');
         await plus.tap();await options.waitFor({state:'hidden'});await wait(780);
         await plus.tap();await options.waitFor();await wait(960);
-        await options.getByRole('link',{name:'Tạo chuyến đi mới',exact:true}).tap();
+        await options.getByRole('link',{name:'Tạo chuyến đi',exact:true}).tap();
         await tab.waitForURL('**/trips/new');await tab.locator('.tm-writing-header').waitFor();await wait(820);
         await shot(tab,'trip-start');
       }finally{await ctx.close()}

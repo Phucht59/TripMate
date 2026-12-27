@@ -8,7 +8,8 @@ import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 import { operationKey, TripMateError, useMutation, useResource } from '@/lib/api';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useWorkspace } from '@/state/workspace';
-import { applyTrip, type TripResult } from './journey';
+import { applyTrip, localDate, type TripResult } from './journey';
+import { useTripClock } from './useTripClock';
 
 export function RouteMerge({ fromPlan, target, selection, refreshSaved, places, postId, complete, showTitle, days, setDays, onSaved }: {
   fromPlan?: boolean; selection: string[]; refreshSaved: () => void;
@@ -22,6 +23,7 @@ export function RouteMerge({ fromPlan, target, selection, refreshSaved, places, 
     day:'numeric', month:'short', year:'numeric', timeZone:'UTC',
   });
   const plan = useResource<TripResult>('/v1/trips/' + encodeURIComponent(target));
+  const clock = useTripClock();
   const trip = plan.data?.trip;
   const [changed, setChanged] = useState(false);
   const intent = useRef<{body:string; key:string} | null>(null);
@@ -71,8 +73,17 @@ export function RouteMerge({ fromPlan, target, selection, refreshSaved, places, 
   if (!trip) return <Message error={plan.error} loading={plan.loading} retry={plan.refresh}/>;
   if (!writable) return <p>{t('Bạn không thể thêm địa điểm vào chuyến này.')}</p>;
   const conflict = save.error instanceof TripMateError && save.error.status === 409;
+  const currentDay = showTitle && first ? (Date.parse(localDate(trip.timezone,clock)) - Date.parse(first))/86400000 + 1 : 0;
+  const todayAvailable = currentDay > 0 && currentDay <= count;
   return <section className="tm-route-merge tm-stack">
     {showTitle && <h2>{trip.title}</h2>}
+    {todayAvailable && <div className="tm-merge-today">
+      <span>{t('Hôm nay')} · {dayLabel(currentDay)}</span>
+      {additions.some(place=>!days[place.id]) && <button type="button" className="tm-inline-action" disabled={save.pending}
+        onClick={()=>setDays({...days,...Object.fromEntries(additions.filter(place=>!days[place.id]).map(place=>[place.id,currentDay]))})}>
+        {t('Xếp điểm chưa chọn ngày vào hôm nay')}
+      </button>}
+    </div>}
     {changed && <p role="status">{t("Lịch vừa thay đổi. Kiểm tra các điểm còn lại trước khi thêm.")}</p>}
     {places.some(place => present.has(place.id)) && <div>
       <h3>{t("Đã có trong chuyến")}</h3>

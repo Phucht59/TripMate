@@ -14,9 +14,9 @@ export async function run({p,shot,record,wait,f}){
   .filter(el=>el.getClientRects().length)
   .flatMap(el=>[el.getAttribute('aria-label'),el.getAttribute('placeholder'),el.innerText])
   .filter(Boolean).flatMap(text=>text.split('\n').map(label=>label.trim()).filter(Boolean)));
- const untranslated=new Set(['Tài khoản','Cộng đồng','Tùy chỉnh thông báo','Cẩm nang','Đăng xuất','Ngôn ngữ','Bài viết',
+ const untranslated=new Set(['Tài khoản','Cộng đồng','Chọn thông báo muốn nhận','Tùy chỉnh thông báo','Cẩm nang','Đăng xuất','Ngôn ngữ','Bài viết',
   'Kỷ niệm','Quyền riêng tư và dữ liệu','Bản đồ dấu chân','Kiểm tra & thử lại','Đã lưu','Chuyến đi','Hôm nay',
-  'Khám phá','Người theo dõi','Ngày','Hiện nhắc việc nhóm trên thiết bị này','Chưa đọc','Hồ sơ','Lịch trình','Xem thông báo']);
+  'Khám phá','Người theo dõi','Ngày','Hiện nhắc việc nhóm trên thiết bị này','Chưa đọc','Hồ sơ','Lịch trình','Mở hộp thông báo']);
  const inspect=async key=>{
   const labels=await ui();
   const leaks=[...new Set(labels.filter(t=>untranslated.has(t)||/\{[a-zA-Z]+\}|^(?:nav|settings|button)\.[a-z]+$/.test(t)))];

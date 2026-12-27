@@ -105,20 +105,16 @@ export function TripInvitations({members, refreshMembers}: {members: Member[]; r
     refreshMembers();
   }
   const noPending = pending.data && !pending.cursor && !pending.items.length;
-  return <section className="tm-host-invitations">
+  return <section className="tm-host-invitations" data-empty={!!noPending}>
     <div className="tm-invite-launch">
-      {members.length > 0 && <span className="tm-travel-party" aria-hidden="true">
-        {members.slice(0, 4).map(member => <Avatar key={member.uid} name={member.name} handle={member.handle ?? ''}/>)}
-      </span>}
       <span><button type="button" aria-describedby="invite-route" onClick={() => {setOpened(true); setFeedback('');}}>
         <strong>{t("Mời bạn đồng hành")}</strong>
-      </button><small id="invite-route">{itinerary(data.trip, data.trip.title) || t("Chưa chốt ngày")}</small></span>
+      </button><small id="invite-route">{itinerary({startDate:data.trip.startDate, endDate:data.trip.endDate}) || t("Chưa chốt ngày")}</small></span>
       <UserPlus size={20} aria-hidden="true"/>
     </div>
     {feedback && <p className="tm-invite-result" role="status"><Check size={18}/>{feedback}</p>}
     <div className="tm-invite-queue">
-      {noPending ? <p className="tm-muted">{t("Không có lời mời đang chờ.")}</p> :
-        <h2>{t("Đang chờ phản hồi")}{!pending.cursor && pending.items.length > 0 && ' · ' + pending.items.length}</h2>}
+      {!noPending && <h2>{t("Đang chờ phản hồi")}{!pending.cursor && pending.items.length > 0 && ' · ' + pending.items.length}</h2>}
       <button className="tm-icon-button" type="button" aria-label={t("Làm mới danh sách")} disabled={pending.loading} onClick={() => {setFeedback(''); refresh();}}><RefreshCw size={16}/></button>
     </div>
     <Message loading={pending.loading} error={pending.error ?? pending.more.error} retry={refresh} />

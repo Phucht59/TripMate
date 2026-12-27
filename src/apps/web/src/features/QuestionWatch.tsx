@@ -67,7 +67,7 @@ export function WatchedQuestions({watch,suggestions}:{watch:ReturnType<typeof us
     }
     page.refresh();
   });
-  return <section className="tm-question-watch">
+  return <section id="following-questions" className="tm-question-watch">
     <header>
       <strong>{t('Câu hỏi đang theo dõi')}</strong>
       {open && <button className="tm-icon-button" type="button" disabled={page.loading} onClick={page.refresh}

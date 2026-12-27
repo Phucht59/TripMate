@@ -210,12 +210,11 @@ function GuideItinerary({ trip }: { trip: NonNullable<Post['trip']> }) {
   const { days, placeCount, costRange } = trip;
   return <>
     <div className="tm-itinerary-summary">
+      <span>{days} {t('ngày', days)}</span>
+      <span aria-hidden="true">·</span>
       <span>{placeCount} {t("điểm dừng", placeCount)}</span>
       {costRange && <><span aria-hidden="true">·</span><GuideFacts costRange={costRange} compact /></>}
     </div>
-    <p className="tm-itinerary-days">{days > 0 && days <= 4
-      ? Array.from({ length: days }, (_, day) => `${t('Ngày')} ${day + 1}`).join('  ·  ')
-      : `${days} ${t('ngày')}`}</p>
   </>;
 }
 

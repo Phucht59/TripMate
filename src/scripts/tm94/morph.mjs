@@ -67,7 +67,8 @@ export async function run({p,record,shot,browser,baseURL,dir,f}){
     await grid.locator('button').nth(1).tap();await wait(730);await shot(tab,'viewer');
     await tab.getByRole('button',{name:'Ảnh tiếp theo'}).tap();await wait(620);
     await tab.locator('.tm-place-lightbox [aria-label="Đóng"]').tap();await grid.waitFor({state:'hidden'});await wait(630);
-    await tab.locator('.tm-place-index [data-chapter="practical"]').tap();await wait(800);await shot(tab,'practical');
+    await tab.locator('.tm-place-index button[aria-haspopup="dialog"]').tap();
+    await tab.locator('.tm-chapter-links button').filter({hasText:'Trước khi đi'}).tap();await wait(800);await shot(tab,'practical');
     const practical=await tab.locator('#practical').evaluate(n=>n.getBoundingClientRect().top);
     assert.ok(practical>=0&&practical<120);await record({album:true,practical});
   } catch(e){await shot(tab,'failure').catch(()=>{});throw e}finally{

@@ -74,6 +74,7 @@ export async function run({p,login,record,shot,wait,dir}){
   const path=entry+'/media/'+photo.mediaIds[0];
   const mediaStatus=async actor=>(await actor.tab.request.get(path,{headers:actor.headers})).status();
   assert.equal(await mediaStatus(user),200);assert.equal(await mediaStatus(owner),404);
+  await q.locator('.tm-journal-toggle').click();
   await card(first).locator('.tm-journal-pick input').check();await card(second).locator('.tm-journal-pick input').check();
   const selection=q.locator('.tm-journal-selection');await selection.scrollIntoViewIfNeeded();
   const chosen=await selection.innerText();assert.ok(chosen.includes(first)&&chosen.includes(second)&&chosen.includes('Hồ Xuân Hương'));

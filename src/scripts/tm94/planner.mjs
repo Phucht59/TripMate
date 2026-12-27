@@ -25,7 +25,9 @@ export async function run({p,shot,wait,record}){
    assert.ok(y+52<height);
    assert.match((await focus.innerText()).replace(/\s+/g,' '),/Khoảng 2 giờ hoạt động/);
    assert.doesNotMatch(await focus.innerText(),/Ăn sáng/);
-   assert.match(await focus.locator('.tm-first-pin').getAttribute('aria-label'),/Ăn sáng/);
+   const firstPin=p.locator('.tm-plan-node').filter({hasText:'Ăn sáng'}).locator('.tm-first-pin');
+   assert.match(await firstPin.getAttribute('aria-label'),/Ăn sáng/);
+   assert.equal(await firstPin.innerText(),'Ghim vị trí');
    const first=await rows.first().innerText();
    assert.match(first,/07:30/);assert.match(first,/Ăn sáng/);
    assert.equal(await drawer.evaluate(n=>n.open),false);
@@ -37,9 +39,29 @@ export async function run({p,shot,wait,record}){
    await record({id:'TM-052',width,y,pin:'Ăn sáng',tab:true});
   }
   if(before)return;
+  for(const [width,height] of [[320,844],[667,375],[390,844]]){
+   await p.setViewportSize({width,height});
+   const map=p.locator('.tm-atlas-toggle');
+   await map.click();await p.locator('.tm-atlas .tm-toggle-streets').waitFor();
+   const dock=await p.evaluate(()=>{
+    const nav=document.querySelector('.tm-mobile-bottom nav');
+    const add=document.querySelector('.tm-add-day-stop');
+    const a=add.getBoundingClientRect(),n=nav.getBoundingClientRect();
+    return {separate:n.right<=a.left && a.right<=innerWidth,clear:add.contains(document.elementFromPoint(a.left+a.width/2,a.top+a.height/2)),
+     visible:a.top>0 && a.bottom<=innerHeight && a.height>=44 && a.width>=44,
+     targets:[...nav.querySelectorAll('a')].every(link=>link.offsetWidth>=44 && link.offsetHeight>=44),
+     overflow:document.documentElement.scrollWidth-innerWidth};
+   });
+   await record({width,height,...dock});
+   assert.deepEqual(dock,{separate:true,clear:true,visible:true,targets:true,overflow:0});
+   await shot(p,'map-'+width);await map.click();
+  }
   const input=p.locator('.tm-activity-note .tm-writing-title input');
   const save=p.locator('.tm-plan-save button[type=submit]');
   await p.locator('.tm-first-pin').click();await input.waitFor();assert.equal(await input.inputValue(),'Ăn sáng');
+  assert.ok(await save.isDisabled());
+  await input.fill('Ăn sáng ở chợ');assert.ok(await save.isEnabled());
+  await input.fill('Ăn sáng');assert.ok(await save.isDisabled());
   assert.ok(await p.locator('form.tm-activity-note .tm-stop-field').first().evaluate(n=>n.open));
   await p.keyboard.press('Escape');await input.waitFor({state:'hidden'});
   const day1=(await read()).activities;

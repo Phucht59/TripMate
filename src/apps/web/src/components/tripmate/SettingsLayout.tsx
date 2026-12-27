@@ -29,8 +29,8 @@ export function SettingsLayout({ title, children }: { title: string; children: R
       <nav aria-label={t("Mục cài đặt")}>
         <NavLink to="/settings" end><Palette size={19} />{t("Giao diện và tài khoản")}</NavLink>
         <NavLink to="/settings/privacy"><ShieldCheck size={19} />{t("Quyền riêng tư và dữ liệu")}</NavLink>
-        {user && <><Link to="/notifications" {...noticeLink(location,'settings')}><Bell size={19} />{t("Xem thông báo")}</Link>
-        <NavLink to="/settings/notifications"><BellRing size={19}/>{t("Tùy chỉnh thông báo")}</NavLink>
+        {user && <><Link to="/notifications" {...noticeLink(location,'settings')}><Bell size={19} />{t("Mở hộp thông báo")}</Link>
+        <NavLink to="/settings/notifications"><BellRing size={19}/>{t("Chọn thông báo muốn nhận")}</NavLink>
         <Link to="/settings/privacy#reports"><Flag size={19} />{t("Báo cáo vi phạm")}</Link></>}
       </nav>
     </aside>
@@ -45,7 +45,7 @@ export function SettingsLayout({ title, children }: { title: string; children: R
 export function NotificationSettings(){
   const t=useTranslate();
   const tasks=useTaskNotices();
-  return <SettingsLayout title={t('Tùy chỉnh thông báo')}>
+  return <SettingsLayout title={t("Chọn thông báo muốn nhận")}>
     <div className="tm-stack">
       <label className="tm-check tm-task-notices">
         <input type="checkbox" checked={tasks.enabled} onChange={event=>tasks.change(event.target.checked)}/>

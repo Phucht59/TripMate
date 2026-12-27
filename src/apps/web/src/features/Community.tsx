@@ -42,7 +42,7 @@ import type { comment, guideDetail, guideShelf, profileView } from '@tripmate/ap
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
-import { BellRing, RotateCw } from 'lucide-react';
+import { RotateCw } from 'lucide-react';
 import { More, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { PostActions, photoCaption, photoLabel } from './PostCard';
 import { TripMateError, writePost } from '@/lib/api';
@@ -127,7 +127,7 @@ function SuggestedAuthor({post,place}:{post:Post;place?:CatalogPlace}) {
     </Link>
     <button type="button" className="tm-button" disabled={follow.pending}
       aria-label={t('Theo dõi')+' @'+handle} onClick={()=>void follow.run(undefined)}>
-      <Plus size={16} aria-hidden="true"/>{t('Theo dõi')}
+      {t('Theo dõi')}
     </button>
     <Link to={'/posts/'+post.id} className="tm-author-sample">
       {place?.photo && <img loading="lazy" width={60} height={60} alt="" src={catalogPreview(place.photo,'rail')}/>}
@@ -161,8 +161,9 @@ function FollowingDiscovery({emptyFeed,railPlaces,watch}: {emptyFeed:boolean;rai
   const seekingAuthors = emptyFeed && !authors.size;
   const seekingQuestions = watch.empty && !questions.length;
   const pages = useVisiblePages(publicFeed, seekingAuthors);
+  const loading = publicFeed.loading || pages.searching;
   const status = <>
-    <Message loading={publicFeed.loading || pages.searching} error={pages.failure} retry={pages.retry}/>
+    <Message loading={loading && !watch.page.loading} error={pages.failure} retry={pages.retry}/>
     {(seekingAuthors || seekingQuestions) && !pages.searching && !pages.failure &&
       <More cursor={publicFeed.cursor} pending={publicFeed.more.pending} onMore={pages.next}/>}
   </>;
@@ -171,25 +172,27 @@ function FollowingDiscovery({emptyFeed,railPlaces,watch}: {emptyFeed:boolean;rai
   // entry must never block following or delay the text of a public post.
   const previews=useResource<Page<CatalogPlace>>(!railPlaces && suggestions.some(post=>post.placeIds.length===1)?'/v1/places':null);
   const catalog=railPlaces??previews.data?.items;
-  const watched = <WatchedQuestions watch={watch} suggestions={pages.denied ? [] : questions}/>;
+  // Never promise a list of people until an eligible author has actually
+  // loaded. The open question panel owns the only empty state in that view.
+  const hasAuthors = suggestions.length > 0;
+  const showEmpty = !watch.open && !loading && !pages.failure && !publicFeed.cursor;
   return <>
-    {watch.open && watched}
-    {emptyFeed && <section className="tm-discover-authors">
-      <header className="tm-follow-intro">
-        <div><h2>{t('Gợi ý theo dõi')}</h2><p>{t('Chưa có bài viết từ người bạn theo dõi.')}</p></div>
-      </header>
-      {!watch.empty && status}
+    {watch.open && <WatchedQuestions watch={watch} suggestions={pages.denied ? [] : questions}/>}
+    {status}
+    {emptyFeed && (hasAuthors || showEmpty) && <section className="tm-discover-authors" data-empty={!hasAuthors}>
+      {hasAuthors ? <header className="tm-follow-intro">
+        <h2>{t('Gợi ý theo dõi')}</h2>
+        {!watch.open && <p>{t('Chưa có bài viết từ người bạn theo dõi.')}</p>}
+      </header> : <>
+        <h2>{t('Chưa có bài mới')}</h2>
+        <p>{t('Bài viết của những người bạn theo dõi sẽ hiện ở đây.')}</p>
+      </>}
       {suggestions.map(post=><SuggestedAuthor key={post.author.handle} post={post}
         place={post.placeIds.length===1?catalog?.find(place=>place.id===post.placeIds[0]):undefined}/>)}
       <div className="tm-actions">
-        <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')} <ChevronRight size={16} aria-hidden="true"/></Link>
-        {!authors.size && <>
-          <Link className="tm-inline-action" to="/community?feed=groups">{t('Xem bài trong nhóm')}</Link>
-          <Link className="tm-inline-action" to="/explore">{t('Khám phá địa điểm')}</Link>
-        </>}
+        <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')}</Link>
       </div>
     </section>}
-    {watch.empty && status}
   </>;
 }
 
@@ -858,8 +861,11 @@ function GroupBoards() {
   return <section className="tm-group-boards" aria-label={t("Nhóm của bạn")}>
     <Message loading={threads.loading || pages.searching} error={pages.failure} retry={pages.retry} />
     {!pages.denied && groups.map(group => <Link key={group.id} to={endpoint('/community', { groupId: group.id })}>
-      <Users size={21} aria-hidden="true"/>
-      <span><strong>{group.title}</strong><small>{group.members.length} {t("thành viên · Bài viết nhóm")}</small></span>
+      <div className="tm-group-faces" aria-hidden="true">
+        {group.members.length ? group.members.slice(0,2).map(member =>
+          <Avatar key={member.handle} handle={member.handle} name={member.displayName}/>) : <Users size={21}/>}
+      </div>
+      <span><strong>{group.title}</strong><small>{group.members.length} {t("thành viên")}</small></span>
       <ChevronRight size={18} aria-hidden="true"/>
     </Link>)}
     {threads.data && !groups.length && !threads.cursor && !threads.refreshing && !pages.failure && <Empty>{t("Bạn chưa có nhóm chung.")} <Link to="/trips">{t("Mở chuyến đi")}</Link></Empty>}
@@ -1065,8 +1071,9 @@ export function CommunityPage() {
           <button type="button" className="tm-icon-button" aria-label={t("Chia sẻ ảnh")} disabled={restoring} onClick={() => open('photo')}><Camera size={21} /></button>
           </div>
           {following && <button type="button" className="tm-follow-questions" aria-expanded={watch.open}
+            aria-controls={watch.open ? 'following-questions' : undefined}
             aria-label={t('Câu hỏi đang theo dõi')} title={t('Câu hỏi đang theo dõi')} onClick={watch.toggle}>
-            <BellRing size={18} aria-hidden="true"/><span>{t('Hỏi đáp')}</span>
+            <span>{t('Câu hỏi')}</span><span>{t('Câu hỏi đang theo dõi')}</span><ChevronDown size={15} aria-hidden="true"/>
           </button>}
         </div>
         {following && <FollowingDiscovery watch={watch} emptyFeed={emptyFeed} railPlaces={rail?suggestions:undefined}/>}
@@ -1075,18 +1082,13 @@ export function CommunityPage() {
           <button type="button" className="tm-inline-action" onClick={retryFeed}>
             <RotateCw size={16} aria-hidden />{t("Kiểm tra & thử lại")}
           </button>
-        </div> : <Message loading={feed.loading || pages.searching || (feed.refreshing && !!feed.error)}
+        </div> : <Message loading={!watch.open && (feed.loading || pages.searching || (feed.refreshing && !!feed.error))}
           error={pages.denied ? pages.failure : feed.error} retry={retryFeed} />}
         {feed.data && !feed.items.length && feed.cursor && !pages.searching && !pages.failure &&
           <Empty>{t("Chưa có bài phù hợp trên trang này.")}</Empty>}
-        {!hidden && !groups && !groupId && mode==='for-you' && !pages.denied && !!feed.data && !feed.error &&
-          !pages.searching && (ownOnly || (!feed.cursor && feed.items.length<=2)) && <section className="tm-sparse-feed">
-            {ownOnly ? <p>{t(feed.cursor?'Các bài vừa tải đều do bạn đăng.':'Hiện chỉ có bài của bạn trong bảng tin.')}</p>
-              : <CommunityTrips signedIn={!!user}/>}
-            <Link className="tm-inline-action" to="/explore">{t('Khám phá thêm điểm đến')} <ChevronRight size={16}/></Link>
-          </section>}
         {inspiration && <>
           <Empty>{t("Chưa có bài viết để xem.")} <Link className="tm-inline-action" to="/explore">{t("Khám phá địa điểm")}</Link></Empty>
+          <section className="tm-sparse-feed"><CommunityTrips signedIn={!!user}/></section>
           {places.error && <div className="tm-message" role="alert">
             <p>{t("Chưa tải được gợi ý địa điểm.")}</p>
             <button className="tm-button" type="button" onClick={places.refresh}>{t("Kiểm tra & thử lại")}</button>
@@ -1109,6 +1111,12 @@ export function CommunityPage() {
           </section>}
         {!pages.denied && feed.items.map((item, index) => <div key={item.id} className="tm-feed-entry">
           <FeedPost placePreview={taggedPlaces.loading ? 'pending' : 'ready'} feedRefresh={refreshFeed} item={item} places={taggedPlaces.data?.items ?? noPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
+          {index===0 && mode==='for-you' && !feed.error && !pages.searching &&
+            (ownOnly || (!feed.cursor && feed.items.length<=2)) && <section className="tm-sparse-feed" data-own={ownOnly}>
+              {ownOnly ? <p>{t(feed.cursor?'Các bài vừa tải đều do bạn đăng.':'Hiện chỉ có bài của bạn trong bảng tin.')}</p>
+                : <CommunityTrips signedIn={!!user}/>}
+              <Link className="tm-inline-action" to="/explore">{t('Khám phá thêm điểm đến')} <ChevronRight size={16}/></Link>
+            </section>}
           {mode==='for-you' && index === 0 && user && !hasDraft && !restoring && !draftGroup &&
             <button type="button" className="tm-daily-question" onClick={()=>open('status',false,true)}>
               <span><small>{t('Chuyện hôm nay')}</small><strong>{question}</strong></span>

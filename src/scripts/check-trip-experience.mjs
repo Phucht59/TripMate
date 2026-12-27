@@ -253,6 +253,9 @@ async function business() {
   await l('.tm-spend-card[data-shared=false]').waitFor();
   assert.equal(await l('.tm-balance-jump,#trip-transfers,#trip-budget').count(),0);
   await go(trip+'memories');
+  await l('.tm-journal-toggle').waitFor();
+  assert.equal(await l('.tm-journal-pick').count(),0);
+  await l('.tm-journal-toggle').click();
   const pick = l('.tm-journal-pick').first();
   await pick.waitFor();
   const guide = l('.tm-journal-selection > button');

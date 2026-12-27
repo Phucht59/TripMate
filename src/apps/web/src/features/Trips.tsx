@@ -1,5 +1,6 @@
 import {returnFromCreate} from '@/components/tripmate/composeMotion';
 import '../journey-polish.css';
+import './tripWorkspace.css';
 import { RegionTransfer, transferFor } from './RegionTransfer';
 import { transferIssue, type Transfer } from '@tripmate/api-contract/journey';
 import {sampleByKey,SampleTimeline} from './TripSamples';
@@ -67,6 +68,7 @@ function TripHubCard({ entry, photo, clock }: { clock:Date; entry: Extract<TripE
   const budget = entry.finances?.budget;
   const actual = Object.entries(entry.finances?.sharedActual ?? {}).map(([currency, amount]) => money(amount, currency, true));
   const active = stage==='active';
+  const hasTotals = !!budget || actual.length > 0;
   const day = active && entry.trip.startDate
     ? (Date.parse(localDate(entry.trip.timezone, clock))-Date.parse(entry.trip.startDate))/86_400_000+1 : 0;
   const invite = entry.role==='OWNER' && entry.trip.state==='OPEN';
@@ -86,12 +88,13 @@ function TripHubCard({ entry, photo, clock }: { clock:Date; entry: Extract<TripE
         <span>{planning ? t("Chọn ngày đi") : memories ? t("Xem kỷ niệm") : t("Xem lịch trình")} <ArrowRight size={16}/></span>
       </div>
     </Link>
-    {active && entry.role!=='VIEWER' && <div className="tm-hub-tools">
+    {active && entry.role!=='VIEWER' && <div className="tm-hub-tools" data-wallet={!hasTotals}>
       <Link className="tm-day-launch" to="/today" state={{todayTrip:entry.id}}><CalendarDays/>{t("Hôm nay")}</Link>
+      {!hasTotals && <Link to={`/trips/${entry.id}/expenses`}><Wallet/>{t("Chi phí")}</Link>}
       <Link to={`/trips/${entry.id}/memories`}><Images/>{t("Kỷ niệm")}</Link>
       <Link to={`/trips/${entry.id}/members`} state={invite?{inviteHandle:''}:undefined}><UserRoundPlus/>{t(invite ? "Mời bạn" : "Thành viên")}</Link>
     </div>}
-    {entry.role!=='VIEWER' && (active || budget || actual.length>0) && <Link to={`/trips/${entry.id}/expenses`} className="tm-inline-meta tm-hub-wallet">
+    {entry.role!=='VIEWER' && hasTotals && <Link to={`/trips/${entry.id}/expenses`} className="tm-inline-meta tm-hub-wallet">
       <Wallet size={19} />
       <span>{actual.length ? t('Đã chi chung') : t('Chi phí')} {actual.length>0 && <strong>{actual.join(' · ')}</strong>}</span>
       {budget && <span>{t('Dự kiến')} <strong>{money(budget.amount,budget.currency)}</strong></span>}
@@ -124,10 +127,11 @@ export function TripsPage() {
   const available = trips.items.filter(entry => entry.available);
   return <section className="tm-screen tm-trips-home">
     <header className="tm-page-header tm-actions tm-page-with-actions">
-      <h1>{t("Chuyến đi")}</h1><Link className="tm-button tm-primary" to="/trips/new"><Plus size={18} /> {t("Tạo chuyến đi")}</Link>
+      <h1>{t("Chuyến đi")}</h1>
+      {weekendDemo && <Link className="tm-inline-action tm-week-link" to="/trips/new?from=weekend"><CalendarDays size={18}/>{t("Cuối tuần đi đâu?")} <ArrowRight size={16}/></Link>}
+      <Link className="tm-button tm-primary" to="/trips/new"><Plus size={18} /> {t("Tạo chuyến đi")}</Link>
     </header>
     <div className="tm-screen-body tm-explore tm-stack">
-      {weekendDemo && <Link className="tm-inline-action tm-week-link" to="/trips/new?from=weekend"><CalendarDays size={18}/>{t("Cuối tuần đi đâu?")} <ArrowRight size={16}/></Link>}
       <Message loading={trips.loading} error={trips.error ?? trips.more.error} retry={trips.refresh} />
       {trips.data && !trips.items.length && <Empty>{t("Bạn muốn đi đâu đầu tiên?")}<br/><Link className="tm-inline-action" to="/explore">{t("Tìm cảm hứng trong Khám phá")} <ArrowRight size={16}/></Link></Empty>}
       {available.some(entry => entry.role !== 'VIEWER') && !available.some(entry=>entry.role!=='VIEWER' && phase(entry.trip, clock)==='active') && <Link className="tm-day-launch" to="/today">
@@ -560,12 +564,12 @@ function TripForm({ source }: { source?: RouteSource }) {
             </summary>
             <PlacePicker choices={available} selected={selection} change={setSelection} max={20} />
           </details> : <PlacePicker choices={available} selected={selection} change={setSelection} max={20} />)}
-          {complete && !singleSavedStop && <details className="tm-journey-settings tm-picked-order" open={chosen.length<=3}>
+          {complete && chosen.length > 1 && <details className="tm-journey-settings tm-picked-order" open={chosen.length<=3}>
             <summary>{t("Thứ tự")} · {chosen.length} {t("địa điểm")}</summary>
             {schedule && <small className="tm-muted">{language==='en'?'The suggested schedule groups stops by city. Check the final order below.':'Lịch gợi ý gom điểm theo thành phố. Xem thứ tự theo ngày ở dưới.'}</small>}
             {chosen.map((place,index)=><label key={place.id}>
               <span>{place.name}</span>
-              <select value={index+1} disabled={chosen.length<2 || write.pending} aria-label={t("Đổi thứ tự")+' · '+place.name}
+              <select value={index+1} disabled={write.pending} aria-label={t("Đổi thứ tự")+' · '+place.name}
                 onChange={event=>setSelection(reorderSelection(selection,index,Number(event.target.value)-1))}>
                 {chosen.map((_,i)=><option value={i+1} key={i}>{i+1}</option>)}
               </select>
@@ -754,10 +758,13 @@ export function TripWorkspace() {
       <div className="tm-trip-title">
         {origin ? <button type="button" className="tm-icon-button" aria-label={origin.label} title={origin.label} onClick={() => navigate(-1)}><ArrowLeft size={19} /></button>
           : <Link className="tm-icon-button" to="/trips" aria-label={t("Quay lại Chuyến đi")}><ArrowLeft size={19} /></Link>}
-        <div><div className="tm-actions"><h1>{data?.trip.title ?? t("Chuyến đi")}</h1>{data && <span className="tm-trip-badge">
-          {data.role === 'VIEWER' ? t("Chỉ xem (Viewer)") : t(roleLabels[data.role])}
-        </span>}</div>
-          {data && <p className="tm-muted">{data.trip.destination} · {t(phaseLabels[phase(data.trip, clock)])}</p>}
+        <div><h1>{data?.trip.title ?? t("Chuyến đi")}</h1>
+          {data && <p className="tm-trip-context">
+            <span className="tm-trip-badge">{data.role === 'VIEWER' ? t("Chỉ xem (Viewer)") : t(roleLabels[data.role])}</span>
+            <span className="tm-trip-phase">{t(phaseLabels[phase(data.trip, clock)])}</span>
+            {!data.trip.title.toLocaleLowerCase().includes(data.trip.destination.toLocaleLowerCase()) &&
+              <span className="tm-trip-city">{data.trip.destination}</span>}
+          </p>}
         </div>
       </div>
       {data && <>
@@ -1063,6 +1070,10 @@ export function TodayPage() {
   const dayNumber = plan?.trip.startDate && active && !carryOnly ? (Date.parse(today) - Date.parse(plan.trip.startDate)) / 86_400_000 + 1 : null;
   const checkedCount = stops.filter(stop => visited.has(stop.id)).length;
   const skippedCount = stops.filter(stop => skipped.has(stop.id)).length;
+  const canSwitchTrip = haveChoice || options.length > 1 || !!trips.cursor;
+  const dayStatus = !personal.data ? t("Lịch hôm nay") : skippedCount ? t("Không còn điểm nào trong hôm nay") :
+    stops.length ? t("Đã ghé hết các điểm hôm nay") : t("Hôm nay chưa có lịch");
+  const stopDetail = next ? next.location || place?.name : undefined;
   const preview = plan?.activities.filter(stop => stop.date || stop.dayIndex)
     .sort((a,b) => (a.date ?? '').localeCompare(b.date ?? '') || (a.dayIndex ?? 0)-(b.dayIndex ?? 0) || (a.time ?? '99').localeCompare(b.time ?? '99')) ?? [];
   const focus=active?'active':plan && todayPhase(today,clock.getTime(),plan.trip.timezone,plan.trip.startDate,plan.trip.endDate,preview[0]);
@@ -1129,8 +1140,8 @@ export function TodayPage() {
   return <>{disconnected && <TripOffline/>}<Activity mode={access}><section className="tm-screen">
     <header className="tm-page-header tm-today-header"><h1>{t("Hôm nay")}</h1>
       {plan && <time className="tm-local-time" title={plan.trip.timezone}><Clock3 size={16} aria-hidden="true"/>{now} · {t('Giờ địa phương')}</time>}
-      {plan && (haveChoice || options.length > 1 || trips.cursor) && <div className="tm-actions">
-        <ActionMenu label={`${t('Chuyến đi đang xem')} · ${stage} · ${plan.trip.title}${dayNumber ? ' · ' + t('Ngày') + ' ' + dayNumber : ''}`} trigger={<>{plan.trip.title}{dayNumber && ' · ' + t('Ngày') + ' ' + dayNumber} <ChevronDown size={16} /></>}>
+      {plan && canSwitchTrip && <div className="tm-actions">
+        <ActionMenu label={`${t('Chuyến đi đang xem')} · ${stage} · ${plan.trip.title}${dayNumber ? ' · ' + t('Ngày') + ' ' + dayNumber : ''}`} trigger={<><span>{plan.trip.title}{dayNumber && ' · ' + t('Ngày') + '\u00a0' + dayNumber}</span><ChevronDown size={16} /></>}>
           <small className="tm-today-choice">{t(haveChoice?'Đang xem chuyến bạn đã chọn.':activeTrip?'Ưu tiên chuyến đang diễn ra.':upcoming?'Ưu tiên chuyến sắp khởi hành gần nhất.':selected?.available && !selected.trip.startDate?'Ưu tiên chuyến chưa chốt ngày.':'Đang xem chuyến vừa kết thúc gần nhất.')}</small>
           {haveChoice && <button type="button" onClick={() => chooseTrip('')}>
             <RotateCw size={16} aria-hidden="true"/>{t('Tự chọn chuyến đi')}
@@ -1199,15 +1210,17 @@ export function TodayPage() {
                     <ProposalPhoto tripId={plan.trip.id} suggestionId={next.photoSuggestionId}/>
                   </Link>
                 : active && place && next && <Link to={'/places/'+place.id} aria-label={t('Xem')+' '+place.name}><ArrowUpRight size={21}/></Link>}
-              <p className="tm-photo-eyebrow">{next ? (t(arrivedHere?'Bạn đã đến':selectedStop ? 'Đang xem' : underway ? 'Đang diễn ra theo lịch' : upcomingStop ? 'Hoạt động tiếp theo' : 'Đã qua giờ')) + (next.time ? ' · ' + (arrivedHere?t('Theo lịch')+' ':'') + next.time : '') : active ? (!personal.data ? t("Lịch hôm nay") : skippedCount ? t("Không còn điểm nào trong hôm nay") : stops.length ? t("Đã ghé hết các điểm hôm nay") : t("Hôm nay chưa có lịch")) : until ? (until === 1 ? t("Ngày mai khởi hành") : t('Còn {days} ngày nữa').replace('{days}', String(until))) : stage}</p>
-              {next && options.length===1 && !trips.cursor && <small className="tm-today-trip-name">{plan.trip.title}</small>}
-              <h2 id="today-stop">{next?.title ?? plan.trip.title}</h2>
+              {(!active || next) && <p className="tm-photo-eyebrow">{next ? (t(arrivedHere?'Bạn đã đến':selectedStop ? 'Đang xem' : underway ? 'Đang diễn ra theo lịch' : upcomingStop ? 'Hoạt động tiếp theo' : 'Đã qua giờ')) + (next.time ? ' · ' + (arrivedHere?t('Theo lịch')+' ':'') + next.time : '') : until ? (until === 1 ? t("Ngày mai khởi hành") : t('Còn {days} ngày nữa').replace('{days}', String(until))) : stage}</p>}
+              {active && !canSwitchTrip && <small className="tm-today-trip-name">{plan.trip.title}</small>}
+              <h2 id="today-stop">{next?.title ?? (active ? dayStatus : canSwitchTrip ? plan.trip.destination : plan.trip.title)}</h2>
               {overdue && <strong className="tm-overdue-prompt">{t('Bạn đã ghé điểm này chưa?')}</strong>}
               {next && next===underway && <small className="tm-live-duration">
                 {next.date!==today && t('Từ hôm qua')+' · '}{next.visit?.minutes} {t('phút')}
                 {upcomingStop && <> · {t('Tiếp theo')} {upcomingStop.time} · {upcomingStop.title}</>}
               </small>}
-              <p>{active ? [dayNumber && t('Ngày')+' '+dayNumber, next ? next.location || place?.name || plan.trip.title : plan.trip.destination].filter(text=>text && text!==next?.title).join(' · ') : plan.trip.startDate ? [formatDate(plan.trip.startDate), plan.trip.endDate && plan.trip.endDate!==plan.trip.startDate && formatDate(plan.trip.endDate)].filter(Boolean).join(' – ') : t("Chọn ngày đi để theo dõi lịch từng ngày.")}</p>
+              <p>{active ? [!canSwitchTrip && dayNumber && t('Ngày')+' '+dayNumber,
+                next ? stopDetail !== next.title && stopDetail : formatDate(today)].filter(Boolean).join(' · ') :
+                plan.trip.startDate ? [formatDate(plan.trip.startDate), plan.trip.endDate && plan.trip.endDate!==plan.trip.startDate && formatDate(plan.trip.endDate)].filter(Boolean).join(' – ') : t("Chọn ngày đi để theo dõi lịch từng ngày.")}</p>
               {searchName && !destination && <small>{t("Chưa có tọa độ")}</small>}
               {missingPlace && <small role="status">{places.loading ? t("Đang tải tên địa điểm…")
                 : places.error ? t("Chưa tải được thông tin địa điểm.") : t("Địa điểm không còn trong danh mục.")}</small>}
@@ -1304,7 +1317,7 @@ export function TodayPage() {
           {!restoring && (hasDraft || takingPhoto || (active && plan.trip.state==='OPEN')) && <div className="tm-capture">
             {hasDraft && <Link className="tm-inline-action" to="/community?create=post" state={{captureTrip:plan.trip.id}}>{t("Viết tiếp bản nháp")}</Link>}
             {(active || takingPhoto) && plan.trip.state==='OPEN' && (capture?.files.length ?? 0)<5 &&
-              <label key={plan.trip.id}><Camera size={20}/> {hasDraft?t("Chụp thêm vào bản nháp"):t("Chụp và chia sẻ")}
+              <label key={plan.trip.id}><Camera size={18}/> <span>{hasDraft?t("Chụp thêm vào bản nháp"):t("Chụp và chia sẻ")}</span>
                 <input type="file" accept="image/*" capture="environment" aria-label={t("Chụp và chia sẻ")}
                   onClick={()=>setQuickEntry({kind:'camera',tripId:plan.trip.id,stopId:captureStopId})}
                   ref={input=>{

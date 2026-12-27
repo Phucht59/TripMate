@@ -211,7 +211,8 @@ export function NotificationsPage() {
         <button type="button" aria-pressed={mode === 'all'} onClick={() => change('mode','all')}>{t("Tất cả")}</button>
       </div>
     </div>
-    <div className="tm-notice-strip" data-overflow={edges.left || edges.right}>
+    <div className="tm-notice-strip" data-overflow={edges.left || edges.right}
+      hidden={filter === 'all' && !!notices.data && !notices.items.length && !notices.cursor}>
       <button className="tm-icon-button" type="button" aria-label={t("Nhóm trước")} disabled={!edges.left} onClick={() => moveFilters(-1)}><ChevronLeft size={18}/></button>
       <div ref={filters} className="tm-actions tm-notice-filters" role="group" aria-label={t("Nhóm thông báo")}>
         {([['all', 'Mọi loại'], ['comment', 'Bình luận'], ['mention', 'Nhắc đến bạn'], ['invite', 'Lời mời'], ['guide', 'Cẩm nang'], ['message', 'Tin nhắn'], ['schedule', 'Lịch trình']] as const).map(([value, label]) =>
@@ -248,7 +249,7 @@ export function NotificationsPage() {
     <More cursor={more.error ? null : notices.cursor} pending={notices.more.pending} onMore={() => void notices.more.run(undefined)} />
   </div>;
   if (desktop) return <Modal title={t("Thông báo")} preset="inspector-panel" drawer close={() => closeNotices(navigate,state)}>{content}</Modal>;
-  return <section className="tm-screen"><header className="tm-page-header">
+  return <section className="tm-screen"><header className="tm-page-header tm-notifications-heading">
     <button type="button" className="tm-icon-button" aria-label={t('Đóng thông báo')} onClick={()=>closeNotices(navigate,state)}><ChevronLeft size={21}/></button>
     <h1>{t("Thông báo")}</h1></header><div className="tm-screen-body">{content}</div></section>;
 }

@@ -166,7 +166,8 @@ try {
   await page.locator('.tm-expense-row').nth(2).waitFor();
   assert((await page.locator('.tm-expense-row').count()) >= 3);
   await page.getByRole('button', { name: 'Chỉ mình tôi', exact: true }).click();
-  await page.getByText('Chưa có khoản chi trong mục này.').waitFor();
+  await page.locator('.tm-spend-card[data-shared=false][data-empty=true]').getByText('Chưa có khoản chi',{exact:true}).waitFor();
+  assert.equal(await page.getByText('Chưa có khoản chi trong mục này.').count(),0);
   const companion = await login(1);
   await open(companion.page, trip + '/expenses', '.tm-expense-layout');
   await companion.page.getByRole('button', { name: 'Chỉ mình tôi', exact: true }).click();

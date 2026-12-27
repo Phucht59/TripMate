@@ -82,8 +82,8 @@ const NavItem = memo(function NavItem({ item, tooltip, onClick, expanded }: {
 
 const createActions = [
   { label: 'Viết bài', description: 'Chia sẻ trải nghiệm hoặc hỏi kinh nghiệm', href: '/community?create=post', Icon: SquarePen },
-  { label: 'Đăng tại một nơi', description: 'Chọn nơi bạn muốn kể', href: '/community?create=post&pick=place', Icon: MapPin },
-  { label: 'Tạo chuyến đi mới', description: 'Lên lịch trình và mời bạn đồng hành', href: '/trips/new', Icon: Route },
+  { label: 'Chọn nơi để viết bài', description: 'Chọn nơi bạn muốn kể', href: '/community?create=post&pick=place', Icon: MapPin },
+  { label: 'Tạo chuyến đi', description: 'Lên lịch trình và mời bạn đồng hành', href: '/trips/new', Icon: Route },
   { label: 'Viết cẩm nang', description: 'Chia sẻ cẩm nang từ trải nghiệm của bạn', href: '/guides/new', Icon: NotebookPen },
 ] as const;
 
@@ -92,7 +92,7 @@ export function CreateLinks({ floating=false }: { floating?: boolean }) {
   const open=useComposeLink();
   return createActions.map(({ label, description, href, Icon }) => <Link to={href} key={href} aria-label={t(label)}
     onClick={floating?event=>open(event,href):undefined}>
-    <Icon size={20} strokeWidth={1.75} aria-hidden="true"/>
+    {!floating && <Icon size={20} strokeWidth={1.75} aria-hidden="true"/>}
     <span><strong>{t(label)}</strong>{!floating && <small>{t(description)}</small>}</span>
   </Link>);
 }
@@ -157,6 +157,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const [shortcut, setShortcut] = useState<{ generation: number; epoch: number; id?: string }>();
   const hint = user && desktop && shortcut?.generation === generation && shortcut.epoch === visit.epoch
     ? shortcut.id : undefined;
+  const planner = /^\/trips\/[^/]+\/planner(?:\/|$)/.test(pathname);
   const tripWorkspace = /^\/trips\/[^/]+\/(planner|expenses|memories|members)(\/|$)/.test(pathname);
   const [menu,setMenu] = useState<{button:HTMLButtonElement; visit:string; generation:number; closing?:boolean} | null>(null);
   const trigger = menu?.button;
@@ -246,10 +247,9 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       const gap = available < 244 ? 4 : 10;
       const cap = Math.max(0,end-start);
       const rem = parseFloat(getComputedStyle(root).fontSize);
-      const width = Math.min(cap,rem*16);
+      const width = Math.min(cap,rem*14.25);
       // Use the actual visible space, including when zoomed or in landscape.
       panel.dataset.compact = String(available < 15*rem);
-      panel.dataset.narrow = String(width < 12*rem);
       const center = anchor.left + anchor.width/2;
       const left = Math.max(start, Math.min(end-width,center-width/2));
       panel.style.width = width+'px';
@@ -365,14 +365,14 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
         <InboxShortcut chat={chat} generation={generation} epoch={visit.epoch} publish={setShortcut} />}
       {/* Keep the touch layout's CSS glass on narrow desktop windows too.
           Compiling the optical shader here can block the first feed frame. */}
-      <div ref={dock} data-glass-host="" className="tm-glass tm-glass-fallback tm-glass--floating-dock tm-mobile-bottom">
+      <div ref={dock} data-planner={planner || undefined} data-glass-host="" className="tm-glass tm-glass-fallback tm-glass--floating-dock tm-mobile-bottom">
         <nav aria-label={t("Điều hướng chính")}>
           <NavItem item={navigation[0]} />
           <NavItem item={navigation[2]} />
           <NavItem item={navigation[3]} />
           <NavItem item={navigation[8]} />
         </nav>
-        <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>
+        {!planner && <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>}
       </div>
     </div>
   );

@@ -2,8 +2,7 @@
    without pushing the first stop below the fold. */
 .tm-main .tm-trip-workspace:has(.tm-itinerary-page) {
   --route-line:color-mix(in srgb,var(--tm-ink-primary) 11%,transparent);
-  --route-strong:light-dark(#123f41,#a0e2d9);
-  --route-on:light-dark(#fff,#0b302f);
+  --route-strong:var(--tm-teal);
   background:var(--tm-paper);min-height:100svh;
 }
 .tm-main .tm-trip-workspace:has(.tm-itinerary-page) .tm-trip-header {
@@ -28,6 +27,8 @@
 .tm-main .tm-itinerary-page.tm-plan-layout>.tm-atlas {
   border-radius:22px;box-shadow:0 0 0 1px var(--route-line),var(--tm-depth);overflow:hidden
 }
+.tm-itinerary-page .tm-road-info summary>span {text-wrap:balance}
+.tm-road-info summary .tm-missing-leg {display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .tm-main .tm-trip-content .tm-itinerary-page .tm-planner-columns[data-inspector=false] {
   gap:12px;align-items:start;align-content:start;min-width:0
 }
@@ -42,7 +43,7 @@
   flex-wrap:wrap;min-width:0;border:0;background:none;box-shadow:none
 }
 .tm-main .tm-itinerary-page.tm-plan-layout .tm-plan-toolbar .tm-day-city {
-  order:-2;font-size:clamp(1.25rem,1.75vw,1.6rem);font-weight:720;line-height:1.21;
+  order:-2;font-size:clamp(1.16rem,1.55vw,1.46rem);font-weight:660;line-height:1.21;
   letter-spacing:-.032em;min-width:0;flex:1 1 24%;margin:0 auto 0 0;overflow-wrap:anywhere;text-wrap:balance
 }
 .tm-main .tm-itinerary-page .tm-plan-toolbar .tm-action-menu {order:3;margin:0}
@@ -51,8 +52,8 @@
 .tm-main .tm-itinerary-page .tm-plan-toolbar>.tm-atlas-toggle,
 .tm-main .tm-itinerary-page .tm-plan-toolbar .tm-plan-drawer>summary {
   min-width:44px;min-height:44px;margin:0;gap:7px;display:flex;align-items:center;
-  justify-content:center;padding:6px 12px;border-radius:15px;border:1px solid var(--route-line);
-  background:var(--tm-panel);color:var(--tm-ink-primary);font-size:.88rem;line-height:1.3;font-weight:580
+  justify-content:center;padding:6px 10px;border-radius:12px;border:0;
+  background:transparent;color:var(--tm-ink-secondary);font-size:.88rem;line-height:1.3;font-weight:580
 }
 .tm-main .tm-itinerary-page .tm-plan-toolbar .tm-action-menu>summary {padding:0}
 .tm-main .tm-itinerary-page .tm-plan-toolbar>.tm-atlas-toggle[aria-expanded=true],
@@ -75,23 +76,23 @@
   width:min(18rem,calc(100vw - 28px));max-inline-size:calc(100vw - 28px)
 }
 .tm-main .tm-itinerary-page .tm-plan-toolbar .tm-action-menu-panel button {min-height:44px;border-radius:12px;overflow-wrap:anywhere}
-.tm-main .tm-itinerary-page .tm-plan-days .tm-plan-day-list {padding:0;gap:7px;margin:0;border:0}
+.tm-main .tm-itinerary-page .tm-plan-days .tm-plan-day-list {padding:3px;gap:3px;margin:0;border:0;background:var(--tm-mist);border-radius:16px}
 .tm-main .tm-itinerary-page .tm-plan-days .tm-plan-day-list button:has(small) {
   display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
-  gap:4px;margin:0;padding:10px 13px;min-height:60px;
-  background:var(--tm-panel);color:var(--tm-ink-primary);border:1px solid var(--route-line);
-  border-radius:16px;line-height:1.27;font-weight:625;font-size:.93rem;
+  gap:2px;margin:0;padding:8px 12px;min-height:52px;
+  background:none;color:var(--tm-ink-secondary);border:0;
+  border-radius:13px;line-height:1.24;font-weight:590;font-size:.93rem;
   font-variant-numeric:tabular-nums;box-shadow:none;text-align:start
 }
 .tm-main .tm-itinerary-page.tm-plan-layout .tm-plan-days .tm-plan-day-list button[aria-current] {
-  background:var(--route-strong);color:var(--route-on);border-color:transparent;box-shadow:none;outline-color:var(--route-on)
+  background:light-dark(#fff,#364143);color:var(--tm-ink-primary);border-color:transparent;box-shadow:0 1px 5px #0b1e2214;outline-color:var(--route-strong)
 }
 .tm-main .tm-itinerary-page .tm-plan-days .tm-plan-day-list button small {
   font-size:.8rem;line-height:1.28;color:var(--tm-ink-secondary);font-weight:480;white-space:normal;overflow-wrap:anywhere
 }
 .tm-itinerary-page .tm-plan-day-list small :is(em,i){font-style:normal}
 .tm-itinerary-page .tm-plan-day-list .tm-day-number{font-weight:inherit}
-.tm-main .tm-itinerary-page .tm-plan-days .tm-plan-day-list button[aria-current] small{color:inherit}
+.tm-main .tm-itinerary-page .tm-plan-days .tm-plan-day-list button[aria-current] small{color:var(--route-strong)}
 .tm-main .tm-itinerary-page .tm-plan-days .tm-plan-day-list button[data-today] small b{font-weight:670}
 .tm-main .tm-itinerary-page .tm-planner-columns[data-inspector=false] .tm-plan-days .tm-plan-day-list {
   display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;align-items:stretch
@@ -100,30 +101,23 @@
   flex:1 0 auto;min-width:max-content;max-width:none
 }
 .tm-main .tm-itinerary-page .tm-planner-columns[data-inspector=false] .tm-plan-day-list[data-many=true] button {flex:0 0 auto}
-.tm-main .tm-itinerary-page .tm-plan-timeline .tm-itinerary-date {font-size:1.32rem;line-height:1.3;margin:0}
+
 .tm-main .tm-itinerary-page .tm-plan-timeline .tm-day-tools.tm-itinerary-tools {
   display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:8px;width:100%;margin:0;padding:0
 }
 .tm-itinerary-primary {
-  --add-size:6rem;--repair-size:0px;
-  display:grid;gap:0;grid-template-columns:minmax(0,1fr) var(--repair-size) var(--add-size);
-  align-items:start;min-width:0
+  --tool-width:min(50%,11rem);
+  display:grid;grid-template-columns:minmax(0,1fr) var(--tool-width);align-items:start;min-width:0
 }
-.tm-itinerary-primary:has(.tm-first-pin){--repair-size:7.85rem}
 .tm-itinerary-primary>strong {grid-area:1/1;line-height:1.35;align-self:center}
-.tm-main .tm-itinerary-primary>.tm-first-pin {
-  grid-area:1/2;z-index:1;justify-self:end;display:flex;align-items:center;gap:4px;justify-content:center;
-  min-height:44px;min-width:48px;padding:4px 8px;background:var(--tm-accent-soft);
-  color:var(--tm-accent-ink);font-size:.88rem;font-weight:640;border-radius:14px;line-height:1.3
-}
-.tm-main .tm-itinerary-primary>.tm-first-pin svg{flex:none}
 .tm-main .tm-itinerary-page .tm-plan-timeline .tm-add-day-stop {
-  min-height:44px;padding:8px 16px;display:flex;align-items:center;justify-content:center;gap:5px;
-  color:var(--tm-on-accent);background:var(--tm-accent);border-radius:30px;
-  font-size:.95rem;font-weight:630;line-height:1.32;border:none;min-width:44px
+  min-height:44px;padding:8px 15px;display:flex;align-items:center;justify-content:center;gap:5px;
+  color:var(--tm-on-accent);background:var(--tm-accent);border-radius:26px;box-shadow:none;
+  font-size:.925rem;font-weight:610;line-height:1.35;border:none;min-width:44px;
+  white-space:normal;overflow-wrap:anywhere
 }
 .tm-main .tm-itinerary-page .tm-itinerary-primary .tm-add-day-stop {
-  grid-area:1/3;z-index:1;justify-self:end;width:calc(100% - 8px);padding-inline:4px;border-radius:14px
+  grid-area:1/2;z-index:1;justify-self:end;width:fit-content
 }
 .tm-itinerary-actions {
   background:var(--tm-panel);border:1px solid var(--tm-fine-line);
@@ -145,7 +139,7 @@
 }
 .tm-main .tm-itinerary-page .tm-plan-timeline .tm-day-review>summary {
   display:block;min-height:44px;padding:0;color:var(--tm-ink-primary);font-weight:590;font-size:.9rem;line-height:1.38;
-  margin-inline-end:calc(var(--repair-size) + var(--add-size))
+  margin-inline-end:var(--tool-width)
 }
 .tm-main .tm-itinerary-page .tm-day-review>summary>span{
   display:flex;align-items:center;gap:6px;min-height:44px
@@ -154,7 +148,7 @@
 .tm-main .tm-itinerary-page .tm-day-review>summary svg:last-child {margin-inline-start:0}
 .tm-main .tm-itinerary-page .tm-day-review>summary small {
   background:var(--tm-accent-soft);border-radius:12px;padding:7px 12px;margin-top:6px;
-  margin-inline-end:calc(0px - var(--repair-size) - var(--add-size));
+  margin-inline-end:calc(0px - var(--tool-width));
   font-size:.87rem;line-height:1.45;color:var(--tm-accent-ink);font-weight:600
 }
 .tm-main .tm-itinerary-page .tm-day-review>div {background:var(--tm-panel);border:1px solid var(--route-line);border-radius:16px;padding:14px;margin-top:8px}
@@ -166,58 +160,42 @@
 .tm-day-estimates small+small{margin-top:6px}
 .tm-main .tm-itinerary-page .tm-overlap{border-radius:14px;overflow-wrap:anywhere}
 
-/* Fixed time rail, variable-height stops. The clock belongs to the same
-   link or button as its title. The lock remains an independent target. */
+/* Alignment comes from the shared time column. Photos support the title
+   instead of reserving an empty square on every stop. */
 .tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-line {
-  --rail:3.95rem;--thumbnail:clamp(56px,5vw,76px);
+  --rail:3.95rem;--thumbnail:clamp(52px,4vw,64px);
   display:grid;grid-template-columns:minmax(0,1fr);align-items:start;
-  gap:12px;padding:0;margin:0;min-width:0;border:0;background:none
+  gap:0;padding:0;margin:0;min-width:0;border:0;background:none
 }
 .tm-main .tm-itinerary-page .tm-plan-line::before {content:none}
-.tm-itinerary-page .tm-plan-step {min-width:0;position:relative}
-.tm-itinerary-page .tm-plan-step:not(:last-child):has(.tm-plan-row time)::before {
-  content:"";position:absolute;left:calc(var(--rail) / 2 - 5px);top:45px;bottom:-16px;
-  width:2px;background:var(--route-line);border-radius:2px
-}
+.tm-itinerary-page .tm-plan-step {min-width:0;position:relative;border-block-end:1px solid var(--route-line)}
+.tm-itinerary-page .tm-plan-step:first-child{border-block-start:1px solid var(--route-line)}
 .tm-main .tm-itinerary-page .tm-plan-line .tm-plan-step .tm-plan-node {
-  display:grid;grid-template-columns:minmax(0,1fr);align-items:start;
-  position:relative;background:var(--tm-panel);box-shadow:var(--tm-depth);
-  border-radius:19px;border:1px solid var(--tm-fine-line);padding:0;isolation:isolate;gap:0
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:center;
+  position:relative;background:transparent;box-shadow:none;
+  border-radius:12px;border:0;padding:0;isolation:isolate;gap:0
 }
-.tm-main .tm-itinerary-page .tm-plan-step .tm-plan-node:has(.tm-plan-row time) {margin-inline-start:var(--rail)}
 .tm-main .tm-itinerary-page .tm-plan-step .tm-plan-node[data-timed=true] {grid-template-columns:minmax(0,1fr) 44px}
 .tm-main .tm-itinerary-page .tm-plan-line .tm-plan-node::before {display:none}
-.tm-main .tm-itinerary-page .tm-plan-line .tm-plan-node:has(.tm-plan-row time)::before {
-  display:block;position:absolute;content:"";width:10px;height:10px;
-  top:37px;left:calc(var(--rail) / -2 - 10px);transform:none;translate:none;
-  border-radius:50%;background:var(--tm-paper);border:2px solid var(--tm-teal);
-  box-shadow:0 0 0 4px var(--tm-paper)
-}
-.tm-main .tm-itinerary-page .tm-plan-line .tm-plan-step:first-child .tm-plan-node::before,
-.tm-main .tm-itinerary-page .tm-plan-line .tm-plan-node:has(.tm-plan-row[data-current=true])::before {
-  background:var(--tm-teal)
-}
 .tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-line .tm-plan-step .tm-plan-node .tm-plan-row:not([data-idea=true]) {
-  display:grid;position:relative;grid-template-columns:var(--thumbnail) minmax(0,1fr);
-  align-items:start;gap:13px;min-height:calc(var(--thumbnail) + 24px);padding:12px;
-  border-radius:18px;border:0;background:none;color:inherit;overflow:visible;box-shadow:none;text-align:left;
-  scroll-margin-block:12rem 7rem
+  display:grid;position:relative;grid-template-columns:var(--rail) minmax(0,1fr) auto;
+  align-items:start;gap:0;min-height:62px;padding:14px 2px;
+  border-radius:12px;border:0;background:none;color:inherit;overflow:visible;box-shadow:none;text-align:left;
+  scroll-margin-block:10rem 10rem
 }
-.tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-line .tm-plan-step .tm-plan-node[data-timed=true] .tm-plan-row:not([data-idea=true]){padding-inline-end:0}
-.tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-node .tm-plan-row :is(img,.tm-waypoint) {
-  width:var(--thumbnail);height:var(--thumbnail);max-width:100%;object-fit:cover;border-radius:13px
+.tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-node .tm-plan-row>:is(img,.tm-proposal-photo) {
+  grid-column:3;grid-row:1;align-self:center;width:var(--thumbnail);height:var(--thumbnail);margin-inline-start:8px;
+  object-fit:cover;border-radius:12px
 }
-.tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-node .tm-plan-row .tm-waypoint svg{width:22px;height:22px}
 .tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-line .tm-plan-node .tm-plan-row time.tm-tabular-nums {
-  position:absolute;left:calc(-1 * var(--rail) - 1px);width:calc(var(--rail) - 9px);top:12px;
-  text-align:center;line-height:1.3;letter-spacing:-.02em;font-weight:695;
-  font-size:.98rem;color:var(--tm-ink-primary);background:var(--tm-paper);padding:0
+  grid-column:1;grid-row:1;text-align:start;line-height:1.4;letter-spacing:-.02em;font-weight:630;
+  font-size:.98rem;color:var(--tm-ink-primary);background:none;padding:0
 }
 .tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-line .tm-plan-node .tm-plan-row .tm-stop-description {
-  display:grid;gap:4px;align-self:center;line-height:1.38;letter-spacing:0
+  grid-column:2;grid-row:1;display:grid;gap:3px;align-self:start;line-height:1.38;letter-spacing:0;overflow-wrap:anywhere
 }
 .tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-line .tm-plan-node .tm-plan-row .tm-stop-description strong {
-  font-weight:685;line-height:1.32;letter-spacing:-.014em;font-size:1.045rem;text-wrap:pretty
+  font-weight:640;line-height:1.32;letter-spacing:-.014em;font-size:1.045rem;text-wrap:pretty
 }
 .tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-line .tm-plan-node .tm-plan-row .tm-stop-description small {
   line-height:1.4;font-size:.855rem;color:var(--tm-ink-secondary);margin:0
@@ -233,11 +211,27 @@
   border-inline-start:2px solid var(--tm-teal);padding-inline-start:8px
 }
 .tm-main .tm-itinerary-page .tm-plan-line .tm-plan-node .tm-appointment {
-  display:grid;place-items:center;align-self:start;margin-top:1px;width:44px;height:44px;border-radius:15px;color:var(--tm-ink-secondary)
+  display:grid;place-items:center;align-self:start;margin-top:4px;width:44px;height:44px;border-radius:12px;color:var(--tm-ink-secondary)
 }
 .tm-main .tm-itinerary-page .tm-plan-line .tm-plan-node .tm-appointment[aria-pressed=true]{color:var(--tm-accent-ink);background:var(--tm-accent-soft)}
 .tm-main .tm-itinerary-page .tm-plan-line .tm-plan-node:has(.tm-plan-row:is([data-current=true],[aria-current=location])) {
-  border-color:var(--tm-teal);box-shadow:0 0 0 2px var(--tm-lagoon)
+  background:var(--tm-lagoon);box-shadow:0 0 0 2px var(--tm-lagoon)
+}
+
+.tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-line .tm-plan-node .tm-plan-row[data-untimed=true] .tm-stop-description {
+  grid-column:1/3
+}
+.tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-node .tm-plan-row .tm-proposal-photo img {width:100%;height:100%;object-fit:cover}
+.tm-main .tm-itinerary-page .tm-plan-line .tm-plan-node .tm-pin-stop {
+  grid-column:1/-1;justify-self:start;align-self:start;display:flex;align-items:center;min-height:44px;
+  margin:0 0 1px 2px;padding-inline:0;color:var(--tm-teal);font-size:.87rem;font-weight:540;
+  background:none;white-space:normal;text-align:start
+}
+.tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-line .tm-plan-step .tm-plan-node:has(.tm-pin-stop) .tm-plan-row:not([data-idea=true]) {
+  padding-block-end:2px;min-height:48px
+}
+.tm-main .tm-itinerary-page .tm-plan-line .tm-plan-node:has(time) .tm-pin-stop {
+  margin-inline-start:calc(var(--rail) + 2px)
 }
 .tm-main .tm-itinerary-page .tm-plan-step .tm-transfer{
   min-height:32px;margin:0 0 9px var(--rail);display:flex;align-items:center;gap:7px;
@@ -253,12 +247,15 @@
 .tm-itinerary-page .tm-plan-costs .tm-inline-meta{display:inline-flex;align-items:center;gap:7px;font-size:.86rem;overflow-wrap:anywhere}
 .tm-itinerary-page .tm-plan-costs a.tm-plan-spend{min-height:44px;color:var(--tm-accent-ink);font-weight:610}
 .tm-main .tm-itinerary-page .tm-plan-days .tm-plan-ideas-trigger {
-  min-height:48px;background:var(--tm-panel);border-radius:16px;padding:10px 14px;border:1px solid var(--tm-fine-line)
+  min-height:44px;background:none;border-radius:12px;padding:6px 2px;border:0;box-shadow:none;justify-self:start;gap:9px;
+  font-weight:540;font-size:.9rem;color:var(--tm-ink-secondary);text-align:start;white-space:normal
 }
+.tm-main .tm-itinerary-page .tm-plan-days .tm-plan-ideas-trigger::after {content:none}
+.tm-itinerary-page .tm-plan-ideas-trigger[aria-expanded=true] svg {rotate:180deg}
 .tm-main .tm-itinerary-page .tm-plan-timeline .tm-day-start {
-  width:100%;min-width:0;display:grid;gap:14px;justify-items:stretch;
-  grid-template-columns:minmax(0,1fr);padding:20px;
-  background:var(--tm-panel);border-radius:21px;box-shadow:var(--tm-depth);border:1px solid var(--tm-fine-line)
+  width:100%;min-width:0;display:grid;gap:12px;justify-items:stretch;
+  grid-template-columns:minmax(0,1fr);padding:18px 2px;
+  background:none;border-radius:0;box-shadow:none;border:0
 }
 .tm-main .tm-itinerary-page .tm-day-start p {font-size:1.1rem;font-weight:640;letter-spacing:-.019em;margin:0;line-height:1.4;text-wrap:balance}
 .tm-first-actions {display:flex;gap:8px;flex-wrap:wrap}
@@ -272,24 +269,98 @@
   background:var(--tm-mist);border:0;border-radius:16px;padding:10px;font-weight:620
 }
 .tm-start-saved img{object-fit:cover;border-radius:12px}
-.tm-main .tm-itinerary-page .tm-day-start .tm-jump-day{justify-self:start;min-height:44px;text-align:left}
+.tm-main .tm-itinerary-page .tm-day-start .tm-jump-day{justify-self:start;min-height:44px;text-align:left;color:var(--tm-teal);font-size:.9rem}
 @media(min-width:1024px){
   .tm-main .tm-trip-content .tm-itinerary-page.tm-plan-layout:has(>.tm-atlas) {
-    grid-template-columns:minmax(440px,44%) minmax(0,1fr);column-gap:clamp(18px,2vw,36px);
+    grid-template-columns:minmax(450px,46%) minmax(0,1fr);column-gap:clamp(18px,2vw,36px);
     grid-template-rows:auto auto 1fr;row-gap:12px
   }
   .tm-main .tm-trip-content .tm-itinerary-page.tm-plan-layout:has(>.tm-atlas) .tm-planner-columns[data-inspector=false]{gap:12px}
-  .tm-main .tm-itinerary-page .tm-planner-columns[data-inspector=false] .tm-plan-day-list button:has(small){padding:12px}
+  .tm-main .tm-itinerary-page .tm-planner-columns[data-inspector=false] .tm-plan-day-list button:has(small){padding:10px}
+  .tm-main .tm-trip-content .tm-itinerary-page.tm-plan-layout>.tm-atlas {
+    top:12px;height:calc(100dvh - 180px);min-height:380px
+  }
+  @media(max-width:1199px){
+    .tm-main .tm-trip-content .tm-itinerary-page.tm-plan-layout>.tm-atlas {height:calc(100dvh - 215px)}
+  }
   .tm-main .tm-itinerary-page .tm-plan-timeline .tm-itinerary-actions button {flex:1 1 auto;flex-direction:row;gap:6px;min-height:46px;font-size:.87rem}
 }
+
 @media(max-width:1023px){
+  .tm-main .tm-itinerary-page .tm-itinerary-primary {--tool-width:min(50%,9.5rem)}
+  .tm-main .tm-itinerary-page .tm-itinerary-primary:not(:has(.tm-arrange-toggle)) {--tool-width:0px}
+  .tm-main .tm-itinerary-page.tm-plan-layout>.tm-atlas[data-route=true] {height:clamp(315px,40svh,390px);min-height:315px}
+  .tm-main .tm-itinerary-page .tm-atlas .tm-place-callout {gap:3px;padding:6px}
+  .tm-main .tm-itinerary-page .tm-place-callout .tm-toggle-streets {
+    display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;min-width:44px;
+    color:var(--tm-ink-primary);background:none;border:0;box-shadow:none;border-radius:12px
+  }
+  .tm-main .tm-itinerary-page .tm-place-callout .tm-toggle-streets svg {grid-area:1/1}
+  .tm-main .tm-itinerary-page .tm-place-callout .tm-toggle-streets[aria-pressed=true] {
+    color:var(--tm-teal);background:var(--tm-lagoon)
+  }
+  .tm-main .tm-itinerary-page .tm-place-callout .tm-toggle-streets span {display:none}
+
   .tm-main .tm-trip-workspace:has(.tm-itinerary-page) .tm-trip-content {padding-inline:clamp(12px,3.4vw,24px)}
   .tm-main .tm-trip-content .tm-itinerary-page {max-width:760px;margin-inline:auto;gap:9px}
   .tm-main .tm-itinerary-page.tm-plan-layout .tm-plan-toolbar>.tm-atlas-toggle,
   .tm-main .tm-itinerary-page.tm-plan-layout .tm-plan-toolbar .tm-plan-drawer:not([open])>summary {padding:6px 10px;gap:5px}
   .tm-main .tm-itinerary-page .tm-planner-columns[data-inspector=false] .tm-plan-day-list button:has(small){padding:9px 11px;font-size:.88rem}
 }
+
+/* The local action occupies the global create slot on phones. Share the
+   dock's minimum 44px per tab and keep both in the same safe-area row. */
+.tm-main .tm-itinerary-page .tm-add-day-stop .tm-add-short {display:none}
+@media(max-width:1023px) {
+  .tm-shell:has(.tm-itinerary-page .tm-add-day-stop) {
+    --plan-side:clamp(10px,3.3vw,20px);
+    --plan-left:max(var(--plan-side),env(safe-area-inset-left,0px));
+    --plan-right:max(var(--plan-side),env(safe-area-inset-right,0px));
+    --plan-space:calc(100vw - var(--plan-left) - var(--plan-right));
+    --plan-add:min(166px,calc(var(--plan-space) - 196px))
+  }
+  .tm-shell:has(.tm-itinerary-page .tm-add-day-stop) .tm-mobile-bottom.tm-glass.tm-glass--floating-dock[data-planner] {
+    padding-inline-end:calc(var(--plan-add) + 8px)
+  }
+  .tm-main .tm-itinerary-page .tm-plan-timeline .tm-add-day-stop {
+    position:fixed;z-index:7;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    right:calc(var(--plan-right) + max(0px,(var(--plan-space) - 550px)/2));
+    box-shadow:0 2px 10px #091f221c;padding:4px;min-height:54px;grid-area:auto;
+    container:plan-add / inline-size;white-space:nowrap;
+  }
+  .tm-main .tm-itinerary-page .tm-plan-timeline :is(.tm-itinerary-primary,.tm-first-actions) .tm-add-day-stop {
+    width:var(--plan-add);max-width:none
+  }
+  .tm-itinerary-page :is(a,button,input,summary,textarea) {scroll-margin-block-end:var(--tm-dock-clearance)}
+  .tm-main .tm-itinerary-page .tm-atlas .tm-place-callout img,
+  .tm-main .tm-itinerary-page .tm-atlas .tm-place-callout a>svg {display:none}
+  .tm-main .tm-itinerary-page .tm-atlas .tm-place-callout a {display:flex;min-width:0}
+  .tm-main .tm-itinerary-page .tm-atlas .tm-place-callout .tm-pin-label {min-width:0}
+  .tm-main .tm-itinerary-page .tm-atlas .tm-place-callout .tm-pin-label strong {font-size:.87rem}
+  .tm-main .tm-itinerary-page .tm-atlas .tm-place-callout .tm-pin-label small {display:none}
+}
+@container plan-add (max-width:9.1rem) {
+  .tm-main .tm-itinerary-page .tm-add-day-stop span:not(.tm-add-short) {display:none}
+  .tm-main .tm-itinerary-page .tm-add-day-stop .tm-add-short {display:inline}
+}
+@container plan-add (max-width:4.7rem) {
+  .tm-main .tm-itinerary-page .tm-add-day-stop svg {display:none}
+}
 @media(max-width:600px){
+  .tm-main .tm-itinerary-page.tm-plan-layout .tm-plan-toolbar {gap:2px}
+  .tm-main .tm-trip-workspace:has(.tm-itinerary-page) .tm-trip-content{padding-block-start:4px}
+  .tm-main .tm-trip-content .tm-itinerary-page.tm-plan-layout{gap:4px}
+  .tm-main .tm-trip-content .tm-itinerary-page .tm-planner-columns[data-inspector=false]{gap:4px}
+  .tm-main .tm-trip-content .tm-itinerary-page .tm-planner-columns .tm-plan-timeline{gap:3px}
+  .tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-costs{margin-top:10px}
+  .tm-main .tm-itinerary-page.tm-plan-layout .tm-plan-toolbar .tm-toggle-streets span {display:none}
+
+  .tm-main .tm-itinerary-page.tm-plan-layout .tm-plan-toolbar>.tm-atlas-toggle span {display:none}
+  .tm-main .tm-itinerary-page.tm-plan-layout .tm-plan-toolbar>.tm-atlas-toggle,
+  .tm-main .tm-itinerary-page.tm-plan-layout .tm-plan-toolbar .tm-plan-drawer:not([open])>summary {padding:0}
+  .tm-main .tm-itinerary-page.tm-plan-layout .tm-plan-toolbar .tm-day-city {font-size:1.08rem;flex-basis:38%}
+  .tm-main .tm-itinerary-page .tm-planner-columns[data-inspector=false] .tm-plan-day-list {scrollbar-width:none}
+
   .tm-main .tm-itinerary-page .tm-planner-columns[data-inspector=false] .tm-plan-day-list:not([data-many=true]) button:has(small) {
     flex:1 0 auto;min-width:0;padding:9px 8px;align-items:center;letter-spacing:-.02em;font-size:.855rem
   }
@@ -303,19 +374,12 @@
   }
   .tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-line {--rail:3.47rem;--thumbnail:46px}
   .tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-line .tm-plan-step .tm-plan-node .tm-plan-row:not([data-idea=true]) {
-    padding:11px;gap:10px
+    padding:13px 2px;gap:0
   }
   .tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-line .tm-plan-node .tm-plan-row .tm-stop-description strong{font-size:.985rem}
   .tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-line .tm-plan-node .tm-plan-row time.tm-tabular-nums{font-size:.9rem}
   .tm-main .tm-itinerary-page.tm-plan-layout .tm-plan-toolbar .tm-plan-drawer:not([open])>summary span {display:none}
-  .tm-main .tm-itinerary-page .tm-plan-timeline .tm-day-start {padding:16px}
-}
-@media(max-width:374px), (max-width:24rem){
-  .tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-first-pin){--add-size:52px;--repair-size:min(40vw,7.6rem)}
-  .tm-main .tm-itinerary-page .tm-day-review>summary>span{gap:4px}
-  .tm-main .tm-itinerary-page .tm-day-review>summary svg:first-child{display:none}
-  .tm-main .tm-itinerary-primary>.tm-first-pin{padding-inline:5px;text-align:center}
-  .tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-first-pin) .tm-add-day-stop span {display:none}
+  .tm-main .tm-itinerary-page .tm-plan-timeline .tm-day-start {padding:16px 2px}
 }
 @media(max-width:369px){
   .tm-itinerary-page .tm-plan-day-list:has(button:nth-child(3)) .tm-day-number {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
@@ -325,12 +389,18 @@
   .tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-line {--rail:3.3rem;--thumbnail:36px}
   .tm-main .tm-itinerary-page .tm-planner-columns[data-inspector=false] .tm-plan-day-list button:has(small){padding:8px;font-size:.835rem}
   .tm-main .tm-itinerary-page .tm-plan-days .tm-plan-day-list button small{font-size:.77rem}
-  .tm-main .tm-itinerary-page.tm-plan-layout .tm-plan-toolbar>.tm-atlas-toggle span {display:none}
+}
+@media(min-width:1024px) and (hover:hover) and (pointer:fine) {
+  .tm-main .tm-itinerary-page .tm-plan-line .tm-plan-node:not(:hover,:focus-within) .tm-appointment[aria-pressed=false] {opacity:0}
 }
 @media(hover:hover){
+  .tm-main .tm-itinerary-page .tm-plan-toolbar :is(button,summary):hover:not(:disabled),
+  .tm-main .tm-itinerary-page .tm-itinerary-primary .tm-arrange-toggle:hover {background:var(--tm-mist);color:var(--tm-ink-primary)}
+  .tm-main .tm-itinerary-page .tm-pin-stop:hover{text-decoration:underline;text-underline-offset:3px}
+
   .tm-main .tm-itinerary-page .tm-plan-timeline .tm-itinerary-actions button:hover:not(:disabled),
   .tm-main .tm-itinerary-page .tm-plan-line .tm-plan-node .tm-appointment:hover {background:var(--tm-lagoon);color:var(--tm-teal)}
-  .tm-main .tm-itinerary-page .tm-plan-line .tm-plan-node:has(button.tm-plan-row:hover,a.tm-plan-row:hover){border-color:var(--route-line);box-shadow:0 3px 14px #10243a10}
+  .tm-main .tm-itinerary-page .tm-plan-line .tm-plan-node:has(button.tm-plan-row:hover,a.tm-plan-row:hover){background:var(--tm-mist);box-shadow:none}
 }
 @media(prefers-reduced-motion:no-preference) {
   .tm-itinerary-page .tm-itinerary-stops {animation:tm-itinerary-arrive .21s cubic-bezier(.22,.72,.25,1)}
@@ -401,30 +471,14 @@
 .tm-trip-workspace[data-reader=true] .tm-reader-day .tm-plan-node .tm-plan-row {border:0;border-radius:16px;background:var(--tm-mist);padding:10px}
 .tm-trip-workspace[data-reader=true] .tm-reader-day .tm-plan-node img {border-radius:12px}
 
-/* Keep route tools one tap away without competing with the times. */
-.tm-main .tm-itinerary-page .tm-itinerary-actions[hidden],
-.tm-main .tm-itinerary-page .tm-first-pin>b{display:none}
-.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) {
- --arrange:6.4rem;--add-size:5.35rem;--repair-size:0px;
- grid-template-columns:minmax(0,1fr) var(--repair-size) var(--arrange) var(--add-size)
+
+.tm-main .tm-itinerary-page .tm-itinerary-actions[hidden]{display:none}
+.tm-main .tm-itinerary-page .tm-itinerary-primary .tm-arrange-toggle {
+ display:flex;align-items:center;justify-self:end;gap:5px;grid-area:1/2;z-index:1;
+ min-height:44px;font-size:.88rem;line-height:1.3;font-weight:560;color:var(--tm-teal);
+ border:0;background:none;border-radius:12px;padding:4px 2px 4px 8px;white-space:normal
 }
-.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle):has(.tm-first-pin){--repair-size:3.25rem}
-.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-day-review>summary{
- margin-inline-end:calc(var(--repair-size) + var(--arrange) + var(--add-size))
-}
-.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-day-review>summary small{
- margin-inline-end:calc(0px - var(--repair-size) - var(--arrange) - var(--add-size))
-}
-.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-add-day-stop{grid-area:1/4}
-.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-first-pin{background:transparent;padding:0;min-width:44px;justify-self:center}
-.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-first-pin span{display:none}
-.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-first-pin b{display:block}
-.tm-main .tm-itinerary-page .tm-arrange-toggle{
- display:flex;align-items:center;justify-content:center;gap:5px;grid-area:1/3;z-index:1;
- min-height:44px;font-size:.865rem;line-height:1.2;font-weight:620;color:var(--tm-teal);
- border:1px solid var(--tm-fine-line);background:var(--tm-panel);border-radius:14px;padding:4px
-}
-.tm-main .tm-itinerary-page .tm-arrange-toggle[aria-expanded=true]{background:var(--tm-lagoon)}
+.tm-main .tm-itinerary-page .tm-arrange-toggle[aria-expanded=true] svg{rotate:180deg}
 .tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-conflict{
  display:flex;align-items:flex-start;gap:10px;background:var(--tm-accent-soft);color:var(--tm-ink-primary);
  padding:10px 13px;margin:0;font-size:.86rem;line-height:1.45;border:0
@@ -433,18 +487,6 @@
 .tm-plan-conflict>svg{margin-top:2px}
 .tm-main .tm-itinerary-page .tm-plan-row .tm-slot-short{
  font-size:.81rem;display:block;margin:2px 0;line-height:1.45;font-variant-numeric:tabular-nums
-}
-.tm-main .tm-itinerary-page .tm-plan-row .tm-slot-short ins{color:var(--tm-teal);font-weight:700}
-.tm-slot-short del{text-decoration-color:var(--tm-ink-secondary)}
-@media(max-width:440px){
- .tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle){--add-size:52px;--arrange:5.7rem}
- .tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle):has(.tm-first-pin){--repair-size:44px}
- .tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-add-day-stop span{display:none}
- .tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-day-review>summary>span{gap:3px;font-size:.82rem}
-}
-@media(max-width:360px){
- .tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle){--arrange:4.45rem}
- .tm-main .tm-itinerary-page .tm-arrange-toggle svg{display:none}
 }
 @media(prefers-reduced-motion:no-preference){
  .tm-itinerary-tools[data-compact=true] .tm-itinerary-actions:not([hidden]){animation:tm-actions-open .19s ease-out}

@@ -1,2 +1,13 @@
 .tm-notice-trip{display:block;overflow-wrap:anywhere;line-height:1.38;font-size:.925rem;margin-block:2px 6px}
 .tm-notice-priority{display:block;font-weight:650;color:var(--tm-accent-ink);font-size:.8125rem;line-height:1.4;margin-block-end:4px}
+.tm-main .tm-page-header.tm-notifications-heading{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;padding-block:6px}
+.tm-notifications-heading h1{margin:0}
+.tm-notice-list .tm-notice-strip[hidden]{display:none}
+.tm-notice-list .tm-notice-mode.tm-theme-options{
+  background:var(--tm-mist);padding:3px;border-radius:15px;border:0;gap:2px
+}
+.tm-notice-list .tm-notice-mode.tm-theme-options button{border-radius:12px;min-height:44px}
+.tm-notice-list .tm-notice-mode.tm-theme-options button[aria-pressed=true]:not(.tm-primary){
+  color:var(--tm-ink-primary);background:var(--tm-panel);box-shadow:0 1px 3px #0002;font-weight:630
+}
+.tm-notice-list .tm-notice-strip .tm-notice-filters .tm-chip{font-size:.86rem;min-height:44px}

@@ -3263,12 +3263,12 @@ try{
   const menu=l('.tm-create-popover');
   await go('/community');
   for(const [label,target] of [['Viết bài','.tm-composer-form'],['Bài viết gắn địa điểm','.tm-composer-form'],
-      ['Viết cẩm nang','select[name=visibility]'],['Tạo chuyến đi mới','[name=destination]']]){
+      ['Viết cẩm nang','select[name=visibility]'],['Tạo chuyến đi','[name=destination]']]){
     await btn('Tạo').focus();await p.keyboard.press('Enter');await menu.waitFor();
     await p.keyboard.press('End');assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Viết cẩm nang');
     await menu.getByRole('link',{name:label,exact:true}).click();await l(target).first().waitFor();
     assert.equal(await menu.count(),0);
-    if(label==='Tạo chuyến đi mới')break;
+    if(label==='Tạo chuyến đi')break;
     await p.goBack();await menu.waitFor({state:'hidden'});await wait();
   }
   c.menu=true;console.log('tabs + menu');

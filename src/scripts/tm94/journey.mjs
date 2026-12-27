@@ -140,6 +140,7 @@ export async function run({p,login,record,shot,wait}){
   await record({id:'A-today',sharedVND:125000,ledgerOutside:404,visits:3,memberVisits:0,visitOutside:404});
   await p.locator('.tm-checkin-receipt a[href$="/memories"]').click();
   await p.waitForURL('**'+base+'/memories');await p.locator('.tm-memory-card').nth(2).waitFor();
+  await p.locator('.tm-journal-toggle').click();
   for(const name of names)await p.locator('.tm-memory-card').filter({hasText:name}).first().locator('.tm-journal-pick input').check();
   const selection=p.locator('.tm-journal-selection');await selection.scrollIntoViewIfNeeded();await shot(p,'selected');
   await selection.getByRole('button',{name:/Sắp xếp và viết cẩm nang/}).click();

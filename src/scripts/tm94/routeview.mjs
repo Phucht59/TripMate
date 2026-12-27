@@ -132,7 +132,7 @@ export async function run({p,wait,record,shot,f,baseURL}){
      await capture('large-conflict');
      const alert=await p.locator('.tm-day-review>summary small').boundingBox();
      const pin=await p.locator('.tm-first-pin').boundingBox();
-     assert.ok(alert.y>=pin.y+pin.height || alert.x+alert.width<=pin.x,'alert must clear the pin shortcut');
+     assert.ok(alert.y+alert.height<=pin.y,'the alert must finish above the affected activity and its pin shortcut');
      await p.evaluate(()=>{document.documentElement.style.fontSize=''});
      for(const [width,height] of [[390,844],[1440,900]]){
        await size(width,height);

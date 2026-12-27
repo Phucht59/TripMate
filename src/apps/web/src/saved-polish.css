@@ -416,3 +416,52 @@
   .tm-main .tm-library .tm-saved-item-menu summary { background: Canvas; color: CanvasText; }
   .tm-main .tm-library .tm-library-tools .tm-chip[aria-pressed=true] { outline: 2px solid Highlight; }
 }
+/* Collections share the toolbar on a phone. Opening personal ideas gives it
+   the full line again, including its search, feedback and editing controls. */
+@media(max-width:1023px){
+  .tm-main .tm-library .tm-album-index:not(:has(.tm-personal-ideas>button[aria-expanded=true])):has(.tm-personal-ideas) {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;
+  }
+  .tm-main .tm-library .tm-album-index>.tm-personal-ideas:has(>button[aria-expanded=false]){
+    background:none;border:none;box-shadow:none;padding:0;min-width:0;
+  }
+  .tm-main .tm-library .tm-album-index>.tm-personal-ideas>button[aria-expanded=false]{
+    padding:0 4px;justify-content:flex-start;min-height:44px;gap:7px;background:transparent;box-shadow:none;border:0;
+  }
+  .tm-main .tm-library .tm-album-index:has(.tm-personal-ideas)>.tm-albums-title .tm-saved-heading{
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+  }
+  .tm-main .tm-library .tm-album-index>:not(.tm-personal-ideas,.tm-albums-title){
+    grid-column:1/-1;
+  }
+  .tm-main .tm-library .tm-album-index>.tm-albums-title{justify-content:space-between;gap:4px;}
+  .tm-main .tm-library .tm-album-index nav.tm-saved-grid a.tm-saved-collection-card{
+    padding-block:5px;border-color:transparent;background:var(--tm-panel);min-height:50px;
+  }
+  .tm-main .tm-library .tm-album-index nav.tm-saved-grid a.tm-saved-collection-card[data-vacant=true]:not([aria-current]){
+    background:transparent;border:1px solid var(--tm-fine-line);
+  }
+  .tm-main .tm-library .tm-album-index nav.tm-saved-grid [data-vacant=true] small{display:none}
+  .tm-main .tm-library .tm-saved-body{gap:12px}
+  .tm-main .tm-library .tm-saved-catalog{gap:12px}
+  .tm-main .tm-library .tm-saved-catalog>.tm-saved-title:not(:first-child){margin-block:0}
+  .tm-main .tm-library .tm-library-tools .tm-actions{background:transparent;padding:0;gap:4px}
+  .tm-main .tm-library .tm-library-tools .tm-actions .tm-chip{
+    font-size:clamp(.8rem,3.6vw,.9rem);border-radius:12px;min-height:44px;box-shadow:none;border:0;
+  }
+  .tm-main .tm-library .tm-library-tools .tm-actions .tm-chip[aria-pressed=true]{
+    background:var(--tm-mist);color:var(--tm-ink-primary);font-weight:650;
+  }
+}
+@media(min-width:1024px){
+  .tm-main .tm-library .tm-album-index .tm-saved-heading{font-size:1.07rem}
+  .tm-main .tm-library .tm-album-index>.tm-personal-ideas{
+    box-shadow:none;background:transparent;border:0;border-bottom:1px solid var(--tm-fine-line);border-radius:0;padding:0 0 8px;
+  }
+  .tm-main .tm-library .tm-album-index>.tm-personal-ideas>button{padding-inline:0}
+  .tm-main .tm-library .tm-saved-grid .tm-saved-image-card{box-shadow:none}
+}
+@media(max-width:360px){
+  .tm-main .tm-library .tm-album-index>.tm-personal-ideas>button[aria-expanded=false]{font-size:.82rem;gap:4px}
+  .tm-main .tm-library .tm-albums-title .tm-inline-action{font-size:.8rem}
+}

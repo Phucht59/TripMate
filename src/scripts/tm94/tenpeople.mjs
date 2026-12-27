@@ -89,9 +89,9 @@ export async function run({login,f,record,shot,wait}){
    await snap(editor,'overlap');
    const actions=editor.tab.locator('.tm-itinerary-actions');
    assert.ok(!await actions.isVisible());
-   await button(editor.tab,'Sắp xếp').click();await actions.waitFor();
+   await button(editor.tab,'Công cụ ngày').click();await actions.waitFor();
    await snap(editor,'arrange-open');
-   await button(editor.tab,'Sắp xếp').click();
+   await button(editor.tab,'Công cụ ngày').click();
    await apply(editor,{...command,baseRevision:await revision(),operationId:key(),fields:{...fields,time:'10:30'}});
    await see(lead,path,'.tm-plan-row');assert.equal(await lead.tab.locator('.tm-overlap').count(),0);
    await snap(lead,'plan');

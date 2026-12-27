@@ -401,7 +401,7 @@ export function SavedPage() {
     <div className="tm-screen-body tm-stack tm-saved-body">
       {!selecting && <section className="tm-stack tm-album-index">
         {!collectionId && <PersonalIdeas/>}
-        <div className="tm-actions tm-page-with-actions"><h2 className="tm-saved-heading">{t("Bộ sưu tập của tôi")}</h2>
+        <div className="tm-actions tm-page-with-actions tm-albums-title"><h2 className="tm-saved-heading">{t("Bộ sưu tập của tôi")}</h2>
           <Link className="tm-inline-action" to={collectionId ? '/saved' : '/saved/default'}>
             {collectionId ? t("Tất cả bộ sưu tập") : t("Chưa phân loại")}
           </Link></div>
@@ -417,7 +417,7 @@ export function SavedPage() {
             const photo = member && byId.get(member.id)?.photo;
             const size = items.filter(row => row.collectionId === group.id).length;
             return <Link className="tm-saved-collection-card" aria-current={collectionId === group.id ? 'page' : undefined}
-              key={group.id} to={'/saved/' + group.id}>
+              data-vacant={!!entries.data && !entries.cursor && size === 0} key={group.id} to={'/saved/' + group.id}>
               {photo ? <SavedCover src={photo} /> : <Images aria-hidden="true" />}
               <div><strong title={group.title}>{group.title}</strong>
                 {(!collectionId || collectionId === group.id) && entries.data && (!entries.cursor || size > 0) && <small>{size}{entries.cursor ? '+' : ''} {t("mục")}</small>}</div>
@@ -572,7 +572,7 @@ function ProfileStory({ post, places }: { post: Post; places: CatalogPlace[] }) 
   const title = post.location || places.find(place => place.id === post.placeIds[0])?.name || post.trip?.title;
   const label = title || post.body || t('Ảnh chuyến đi');
   const Audience = audienceIcons[post.visibility];
-  return <Link ref={tile} data-feed-id={post.id} className="tm-profile-story" data-text-only={!media && !post.trip?.cover} {...postLink(navigate, location, post.id, media, post.visibility !== 'public' || !!post.groupId)}
+  return <Link ref={tile} data-feed-id={post.id} className="tm-profile-story" data-text-only={!media && !post.trip?.cover} data-group-post={!!post.groupId || undefined} {...postLink(navigate, location, post.id, media, post.visibility !== 'public' || !!post.groupId)}
     >
     <span className="tm-story-a11y">{[post.photoDescriptions?.[0],!title && !post.body?label:'',post.groupId?'':t(audiences[post.visibility])].filter(Boolean).join(' · ')}</span>
     {media ? visible && <PrivatePhoto onDenied={denyPhoto} onReady={() => setFailedPhoto(undefined)}
@@ -758,7 +758,9 @@ export function ProfilePage() {
         </Link>}
         {tab==='Bài viết' && <Message error={featured.error} retry={featured.refresh}/>}
         <div className="tm-page-tabs tm-profile-tabs" role="group" aria-label={t("Nội dung hồ sơ")}>
-          {tabs.map(name => <button key={name} type="button" aria-pressed={tab === name} aria-label={name==='Bản đồ dấu chân'?t(name):undefined} onClick={() => setSelected(name)}>{name === 'Bản đồ dấu chân' ? t("Bản đồ") : t(name)}
+          {tabs.map(name => <button key={name} type="button" aria-pressed={tab === name} aria-label={name==='Bản đồ dấu chân'||name==='Riêng tư'?t(name):undefined} onClick={() => setSelected(name)}>{name === 'Bản đồ dấu chân' ? t("Bản đồ") : name === 'Riêng tư'
+            ? <><LockKeyhole className="tm-private-tab-icon" aria-hidden="true" size={17}/><span className="tm-private-tab-label">{t(name)}</span></>
+            : t(name)}
             {name==='Bài viết' && !pages.denied && !posts.cursor && stories.length>0 && <small> {stories.length}</small>}
             {name==='Cẩm nang' && !guides.cursor && guides.items.length>0 && <small> {guides.items.length}</small>}
           </button>)}
