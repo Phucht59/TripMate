@@ -1,4 +1,4 @@
-# Run from a local checkout with the dependencies described in docs/M0/evidence/m6.
+# Run from a local checkout with the dependencies described in src/README.md.
 # One isolated Firebase session per test. No account data or browser logs in the index.
 [CmdletBinding()]
 param([string[]]$Only)

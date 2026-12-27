@@ -3,7 +3,7 @@ process.env.TRIPMATE_PILOT_PLACES='on';
 const {catalog}=await import('../services/api/src/catalog.ts');
 const {placeDetail}=await import('../services/api/src/place-detail.ts');
 const lines=['# Nguồn thí điểm M6','',
-  'Các ghi chú bằng lời của TripMate, trích dẫn URL để đối chiếu dữ kiện. Quyền dùng ảnh được ghi riêng. Không cấp quyền sao chép bài nguồn hoặc đánh giá của khách. Ghi chú M5 giữ ngày đã kiểm trước đó. Riêng sáu ảnh mới, ngày đối chiếu trang nguồn và giấy phép là 23/12/2026. WebP có đổi kích thước, mã hóa lại và cắt khi hiển thị. Bản thu nhỏ giữ cùng tác giả và điều kiện. Các bản chuyển thể BY-SA theo cùng giấy phép tương ứng. Xem thêm [nguồn ảnh gốc M5 và M6](../../../../src/apps/web/public/assets/catalog/CREDITS.txt).',''];
+  'Các ghi chú bằng lời của TripMate, trích dẫn URL để đối chiếu dữ kiện. Quyền dùng ảnh được ghi riêng. Không cấp quyền sao chép bài nguồn hoặc đánh giá của khách. Ghi chú M5 giữ ngày đã kiểm trước đó. Riêng sáu ảnh mới, ngày đối chiếu trang nguồn và giấy phép là 23/12/2026. WebP có đổi kích thước, mã hóa lại và cắt khi hiển thị. Bản thu nhỏ giữ cùng tác giả và điều kiện. Các bản chuyển thể BY-SA theo cùng giấy phép tương ứng. Xem thêm [nguồn ảnh gốc M5 và M6](../src/apps/web/public/assets/catalog/CREDITS.txt).',''];
 for(const place of catalog.values()){
   const {notes,gallery}=placeDetail(place);
   lines.push('## '+place.name+' · '+place.id,'','| Ảnh | Tác giả | Quyền | Phạm vi |','|---|---|---|---|');
@@ -24,7 +24,7 @@ lines.push('## Quy trình biên tập','',
   '',
   '## Nội dung còn thiếu','',
   'Chưa xác định một bến chung, giá hay thời lượng kayak cho toàn vịnh. Bánh cuốn và cao lầu là gợi ý trong vùng. Chưa gắn quầy bán trong Chợ Hội An. Cà phê Tùng và Là Việt chưa có hồ sơ trong danh mục này. Ghi chú không có đường đi hoặc giờ mở cửa suy đoán. Bài đăng, lượt ghé và phản hồi kiểm thử chỉ tồn tại trong phiên giả lập.','');
-await writeFile('../docs/M0/evidence/m6/SOURCES.md',lines.join('\n'));
+await writeFile('../docs/Nguon-anh.md',lines.join('\n'));
 
 const {readdir}=await import('node:fs/promises');
 const {default:sharp}=await import('sharp');

@@ -29,6 +29,6 @@ try{
   await page.route('**/*',r=>r.abort());
   await page.setContent('<style>body{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:5px;background:#fafaf6;font:14px Segoe UI}figure{margin:0}img{width:172px;height:222px;object-fit:cover;border-radius:12px}</style>'+cards.join(''));
   await page.evaluate(()=>Promise.all([...document.images].map(img=>img.decode())));
-  await page.screenshot({path:'../docs/discovery-v2/checks/tiles-2x.png',fullPage:true});
+  await page.screenshot({path:'.local/disc/tiles-2x.png',fullPage:true});
 }finally{await browser.close()}
 console.log(JSON.stringify({sharp:sharp.versions.sharp,results},null,2));

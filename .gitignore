@@ -29,38 +29,18 @@ src/data/raw/
 src/data/staged/
 src/data/private/
 src/data/backups/
-report/docs/evidence/*
-!report/docs/evidence/README.md
-# Exclude large review archives, local temporary QA scripts, and unpacked design dumps.
+# Local QA runs, release archives and exported reviews.
+/output/
+/report/
+/docs/audits/
+/docs/refinement/
+/docs/qa/
+/docs/M0/evidence/
+/docs/TripMate-*.html
 /*.zip
-/report/releases/*.zip
-/report/beta2/beta2-qa/audit-final/
-/report/beta2/beta2-qa/audit-screenshots/
-/report/beta2/design/ui-restoration/
 /src/*.zip
-report/docs/v7.1/evidence/
-report/docs/design/*.zip
-report/docs/design/TripMate-Coastal-Club-*/
-report/V7.1/evidence/**/*.webm
-report/V7.1/evidence/**/*.mp4
-report/V7.1/runs/
 src/firebase/tests/browser/*-temporary.mjs
 web_demo_design/
 # Lockfiles are intentionally NOT ignored.
 src/firebase/hosting-public/
 **/dist/
-
-# Generated browser evidence remains available on the QA workstation.
-/report/TripMate-Deep-5N4D.zip
-/report/TripMate-Deep-After.zip
-/report/TripMate-UX-10.zip
-/report/deep/
-/report/deep-after/
-/report/experience/
-
-# Keep automated captures local. Stage only selected, reviewed release evidence.
-/docs/refinement/**/*.png
-/docs/refinement/**/*.webm
-/docs/refinement/**/*.mp4
-/docs/refinement/**/*.zip
-/docs/refinement/**/*.trace.json

@@ -112,11 +112,9 @@ export function evaluate(config,scenario,mode,stress='base',bench){
     transferGB:normalize(quantities.transfer),inferences:normalize(quantities.localModel)};
 }
 function benchmark(mode){
-  try{
-    const file=new URL('../../../docs/discovery-after-m12/measure-'+(mode==='A'?'a':'b')+'/report.json',import.meta.url);
-    const data=JSON.parse(readFileSync(file,'utf8'));
-    return Object.fromEntries(data.runs.filter(x=>x.width===390).map(x=>[x.pass,x.explore.sdk]));
-  }catch(e){if(e.code==='ENOENT')return;throw e}
+  // Historical 390 px emulator samples. Modes B and C share the same baseline.
+  const samples=JSON.parse(readFileSync(new URL('./fixtures/sdk-samples.json',import.meta.url),'utf8'));
+  return mode==='A'?samples.A:samples.B;
 }
 if(process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url){
   const config=schema.parse(JSON.parse(readFileSync(process.argv[2]??new URL('costs.json',import.meta.url),'utf8')));

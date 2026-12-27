@@ -1,2 +1,0 @@
-RESULT 200 200 0 0
-PASS isolated amounts and revoked read access

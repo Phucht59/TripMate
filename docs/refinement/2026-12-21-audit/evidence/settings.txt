@@ -1,6 +1,0 @@
-chromium dark [] []
-chromium light [] []
-webkit dark [] []
-webkit light [] []
-firefox dark [] []
-firefox light [] []

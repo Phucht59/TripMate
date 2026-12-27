@@ -1,2 +1,0 @@
-PASS nearby comment chromium dark
-PASS denied GPS to typed map, no referrer or opener

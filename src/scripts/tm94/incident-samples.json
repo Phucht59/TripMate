@@ -1,0 +1,167 @@
+{
+  "before": {
+    "base": "b86dbe946cdae3f84c28e7e8060d042680ac90a4",
+    "observations": [
+      {
+        "id": "TM-076/077",
+        "samples": [
+          2,
+          5,
+          8,
+          11,
+          14,
+          17,
+          21,
+          25,
+          28,
+          31,
+          35
+        ]
+      }
+    ]
+  },
+  "today": {
+    "base": "7ec72a54f3c73ba35567781ae9f0e208a0a29166",
+    "observations": [
+      {
+        "id": "TM-076/077",
+        "checks": 107,
+        "cycles": [
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          }
+        ]
+      },
+      {
+        "id": "TM-076/077",
+        "checks": 107,
+        "cycles": [
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          },
+          {
+            "count": 1,
+            "ax": 1
+          }
+        ]
+      }
+    ]
+  },
+  "reliability": {
+    "base": "e0b7b402b3acbc3654ee5b3b388d23bf5e1bddcf",
+    "observations": [
+      {
+        "id": "TM-034",
+        "kind": "fail",
+        "cards": 0,
+        "reads": 1
+      },
+      {
+        "id": "TM-034",
+        "kind": "retry",
+        "reads": 3,
+        "peak": 1,
+        "excluded": true
+      },
+      {
+        "id": "TM-034",
+        "kind": "offline",
+        "cards": 0,
+        "reads": 4
+      },
+      {
+        "id": "TM-034",
+        "kind": "expired",
+        "cards": 0,
+        "reads": 6
+      },
+      {
+        "id": "TM-034",
+        "kind": "invalid",
+        "cards": 0,
+        "reads": 7
+      },
+      {
+        "id": "TM-034",
+        "kind": "timeout",
+        "cards": 0,
+        "reads": 8
+      },
+      {
+        "id": "TM-034",
+        "kind": "restored",
+        "cards": 20
+      }
+    ]
+  }
+}

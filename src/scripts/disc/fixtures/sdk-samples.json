@@ -1,0 +1,38 @@
+{
+  "A": {
+    "cold": {
+      "keys": 51,
+      "queries": 3,
+      "results": 12,
+      "found": 34,
+      "missing": 17,
+      "writes": 0
+    },
+    "warm": {
+      "keys": 47,
+      "queries": 0,
+      "results": 0,
+      "found": 30,
+      "missing": 17,
+      "writes": 1
+    }
+  },
+  "B": {
+    "cold": {
+      "keys": 51,
+      "queries": 3,
+      "results": 12,
+      "found": 34,
+      "missing": 17,
+      "writes": 0
+    },
+    "warm": {
+      "keys": 57,
+      "queries": 0,
+      "results": 0,
+      "found": 37,
+      "missing": 20,
+      "writes": 1
+    }
+  }
+}

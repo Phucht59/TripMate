@@ -1,9 +1,10 @@
 import {readFile} from 'node:fs/promises';
 import {incidentProof} from '@tripmate/api-contract/admin';
-const reports=async group=>JSON.parse(await readFile(new URL('../../../docs/qa/tm94/'+group+'/results.json',import.meta.url),'utf8'));
 
 export async function incidentFixtures(){
-  const [baseline,today,choices]=await Promise.all(['before','today','reliability'].map(reports));
+  // Only the TM-076/077 and TM-034 observations used by emulator provisioning.
+  const {before:baseline,today,reliability:choices}=JSON.parse(
+    await readFile(new URL('./incident-samples.json',import.meta.url),'utf8'));
   const prior=baseline.observations.find(row=>row.id==='TM-076/077').samples;
   const runs=today.observations.filter(row=>row.id==='TM-076/077');
   const current=runs.flatMap(row=>row.cycles);

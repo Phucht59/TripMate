@@ -1,6 +1,6 @@
 # TripMate Beta 2
 
-TripMate kết hợp mạng xã hội du lịch, Cẩm nang du lịch sống và công cụ lập chuyến đi. Web dùng React và Vite. Android, iOS và Web dùng chung hợp đồng Hono và bộ design token.
+Web dùng React và Vite. API Hono cung cấp hợp đồng dùng chung. Thư mục Android và iOS hiện chứa hướng dẫn tích hợp cho ứng dụng dự kiến phát triển.
 
 | Thư mục | Nội dung |
 |---|---|
@@ -10,20 +10,22 @@ TripMate kết hợp mạng xã hội du lịch, Cẩm nang du lịch sống và
 | [packages/design-tokens](packages/design-tokens/) | Token và tài sản thương hiệu gốc |
 | [packages/api-contract](packages/api-contract/) | Hợp đồng API dùng chung |
 | [firebase](firebase/) | Hosting SPA, Firestore Rules, indexes và cấu hình emulator |
-| [../report/beta2/design-handoff-v2](../report/beta2/design-handoff-v2/) | Thiết kế, nghiệp vụ và checklist nghiệm thu Beta 2 |
-| [report](../report/) | Báo cáo và bằng chứng kiểm thử Beta 1 |
+| [data/world](data/world/) | Dữ liệu địa danh được tra cứu tại máy chủ |
+| [scripts](scripts/) | Công cụ dựng bản phát hành và thử nghiệm trên trình duyệt |
 
-Chạy các lệnh trong thư mục src với Node.js 24.
+Chạy các lệnh trong thư mục `src` với Node.js 24 và npm. Dùng PowerShell 7, JDK 21 và Edge cho các kịch bản mô phỏng trên Windows.
 
 ```sh
 npm ci
-npm run dev
+npm --prefix firebase ci
 npm run typecheck
 npm run lint
-npm test
 npm run build
+npm --workspace services/api run openapi -- --check
 ```
 
-Nhánh `Tripmate_beta1` lưu mã Flutter và lịch sử phát triển của Beta 1. [Hồ sơ bàn giao V7.1](../report/README.md).
+Chạy `npm run dev` để mở máy chủ phát triển giao diện. Để thử có đăng nhập bằng dữ liệu mẫu, dùng `./scripts/preview-m5.ps1` trong PowerShell. Mỗi lần chỉ chạy một phiên giả lập trên cùng bộ cổng.
 
-[Hướng dẫn chạy cục bộ và vận hành Beta 2](../report/beta2/launch/04-operations.md) · [Bằng chứng kiểm chứng](../report/qa10/index.html)
+Chạy `./scripts/tm94/regression.ps1` để kiểm tra web, API và quyền truy cập trong Auth và Firestore Emulator. Lệnh `npm test` chạy riêng có thể bỏ qua các kiểm thử cần hai dịch vụ này.
+
+[Hướng dẫn vận hành](../docs/Van-hanh.md) · [Tài liệu sản phẩm](../README.md)

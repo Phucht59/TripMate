@@ -1,7 +1,7 @@
-import {readFileSync,writeFileSync} from 'node:fs';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-const file=new URL('../../../docs/qa/tm94/thao-tac.md',import.meta.url);
+const file=new URL('../../.local/tm94/thao-tac.md',import.meta.url);
 const spec=JSON.parse(readFileSync(new URL('../../packages/api-contract/openapi.json',import.meta.url),'utf8'));
 const paths=Object.entries(spec.paths);
 const groups=Map.groupBy(paths,([path])=>path.split('/')[2]);
@@ -52,5 +52,8 @@ for(const [group,entries] of groups){
 }
 const result=output.join('\n');
 if(process.argv.includes('--check'))assert.equal(readFileSync(file,'utf8').replaceAll('\r\n','\n'),result);
-else writeFileSync(file,result);
+else {
+  mkdirSync(new URL('.',file),{recursive:true});
+  writeFileSync(file,result);
+}
 console.log(paths.length,'paths,',operations.length,'operations');
