@@ -12,8 +12,8 @@ export function VisitFields({visit,time,change,locked,applyWindow}:{applyWindow?
   const invalid=visit && !visitPlan.safeParse(visit).success;
   const conflict=!!time && !invalid && !fitsVisit(minuteOfDay(time),visit);
   return <details className="tm-visit-fields">
-    <summary><Clock3 size={17}/><span>{t('Thời gian tham quan')} · {minutes || '—'} {t('phút')}
-      <small>{windows===undefined?t(reviewEnabled?'Chưa có khung giờ':'Chưa có giờ mở cửa'):!windows.length?t('Đóng cả ngày'):hoursText(visit)}</small></span><ChevronDown size={17}/></summary>
+    <summary><Clock3 size={17}/><span>{t('Thời gian tham quan')} · {visit?(minutes || '—')+' '+t('phút'):t('Tạm tính 60 phút')}
+      {windows && <small>{!windows.length?t('Đóng cả ngày'):hoursText(visit)}</small>}</span><ChevronDown size={17}/></summary>
     <div>
       <label>{t('Tham quan (phút)')}<input disabled={locked} type="number" inputMode="numeric" min={1} max={1440} required
         value={minutes || ''} onChange={e=>change({...visit,minutes:Number(e.target.value)})}/></label>

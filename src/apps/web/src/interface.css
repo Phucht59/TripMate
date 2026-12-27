@@ -225,27 +225,35 @@
   background:var(--tm-panel);border:1px solid var(--tm-fine-line);border-radius:100px
 }
 .tm-main .tm-feed-page .tm-discover-authors{padding:0 var(--feed-pad) 4px}
-.tm-discover-authors .tm-follow-intro{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:20px 0 16px}
-.tm-discover-authors .tm-follow-intro>svg{flex:none;width:clamp(65px,19vw,104px);height:auto}
-.tm-main .tm-feed-page .tm-follow-intro h2{font-size:1.23rem;letter-spacing:-.035em}
-.tm-discover-authors .tm-follow-intro p{margin:0;max-width:35ch;font-size:.91rem;line-height:1.46;color:var(--tm-ink-secondary)}
-.tm-main .tm-feed-page .tm-discover-authors article{padding:16px 0;border-color:var(--tm-fine-line);gap:8px}
-.tm-main .tm-feed-page .tm-discover-authors article>a:first-child{min-width:0;gap:10px;line-height:1.4}
-.tm-main .tm-feed-page .tm-discover-authors article .tm-avatar{width:44px;height:44px;flex:none;font-size:.9rem;border:none}
+.tm-discover-authors .tm-follow-intro{padding:18px 0 16px}
+.tm-main .tm-feed-page .tm-follow-intro h2{font-size:1.18rem;letter-spacing:-.025em}
+.tm-discover-authors .tm-follow-intro p{margin:4px 0 0;font-size:.92rem;line-height:1.45;color:var(--tm-ink-secondary)}
+.tm-main .tm-feed-page .tm-discover-authors article{padding:16px 0;border-color:var(--tm-fine-line);gap:10px 8px}
+.tm-main .tm-feed-page .tm-discover-authors article>a:first-child{min-width:0;gap:10px;line-height:1.4;min-height:44px}
+.tm-main .tm-feed-page .tm-discover-authors article .tm-avatar{width:42px;height:42px;flex:none;font-size:.9rem;border:none}
 .tm-main .tm-feed-page .tm-discover-authors article strong{font-size:1rem;letter-spacing:-.015em}
-.tm-main .tm-feed-page .tm-discover-authors article small{font-size:.83rem}
+.tm-main .tm-feed-page .tm-discover-authors article small{font-size:.84rem}
 .tm-main .tm-feed-page .tm-discover-authors article>a.tm-author-sample{
-  display:flex;align-items:center;gap:12px;margin-left:54px;min-height:44px;
-  font-size:.93rem;line-height:1.48;text-wrap:pretty;justify-content:space-between
+  display:flex;align-items:center;gap:12px;min-height:44px;min-width:0;
+  font-size:.92rem;line-height:1.42;color:var(--tm-ink-secondary);padding-left:52px
 }
-.tm-author-sample>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tm-main .tm-feed-page .tm-discover-authors article>a.tm-author-sample img{
+  width:68px;height:64px;object-fit:cover;flex:none;border-radius:13px;background:var(--tm-mist)
+}
+.tm-author-sample>span{flex:1;min-width:0}
+.tm-main .tm-feed-page .tm-discover-authors article .tm-author-sample strong{
+  display:flex;align-items:center;gap:5px;font-weight:615;font-size:.92rem;
+  color:var(--tm-ink-primary);line-height:1.35;margin-bottom:3px
+}
+.tm-author-sample strong svg{color:var(--tm-teal);flex:none}
+.tm-author-sample>span>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .tm-author-sample>svg{flex:none;color:var(--tm-ink-secondary)}
 .tm-main .tm-feed-page .tm-discover-authors article>button{
-  position:relative;padding-inline:17px;border-radius:30px;font-weight:630;font-size:.9rem;
-  color:var(--tm-on-accent);background:transparent;isolation:isolate
+  position:relative;padding-inline:14px;border-radius:16px;font-weight:630;font-size:.91rem;display:flex;align-items:center;gap:4px;
+  min-height:44px;color:var(--tm-teal);background:transparent;isolation:isolate;line-height:1.3;border:0;box-shadow:none
 }
 .tm-main .tm-feed-page .tm-discover-authors article>button::before{
-  content:"";position:absolute;inset:4px 0;background:var(--tm-accent);border-radius:24px;z-index:-1
+  content:"";position:absolute;inset:3px 0;background:var(--tm-lagoon);border-radius:14px;z-index:-1
 }
 .tm-main .tm-feed-page .tm-discover-authors .tm-actions{border-top:1px solid var(--tm-fine-line);padding-top:4px;gap:0 18px;justify-content:center}
 .tm-main .tm-feed-page .tm-discover-authors .tm-actions a{min-height:44px;font-size:.9rem;color:var(--tm-accent-ink);gap:4px}
@@ -295,7 +303,7 @@
   }
   .tm-main .tm-feed-page .tm-community .tm-feed .tm-feed-entry .tm-post[data-kind=photo] .tm-post-heading {margin-bottom:6px}
   .tm-main .tm-feed-page .tm-discover-authors article>button{padding-inline:10px}
-  .tm-main .tm-feed-page .tm-discover-authors article>a.tm-author-sample{margin-left:0;gap:5px}
+  .tm-main .tm-feed-page .tm-discover-authors article>a.tm-author-sample{padding-left:0;gap:10px}
   .tm-feed-page .tm-post-place{padding:14px;gap:6px}
   .tm-feed-page .tm-post-place:is([data-image=true],[data-pending]){min-height:clamp(190px,54vw,285px)}
   .tm-feed-page .tm-post-place small{top:11px;left:11px}

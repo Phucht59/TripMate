@@ -20,11 +20,14 @@ export async function run({p,shot,wait,record}){
    await shot(p,(before?'before-':'after-')+width);
    await record({id:'TM-052',width,expanded:await drawer.evaluate(n=>n.open),firstY:(await rows.first().boundingBox()).y,overflow:await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});
    if(before)continue;
-   const focus=p.locator('.tm-planner-focus');
+   const focus=p.locator('.tm-itinerary-primary');
    const y=(await focus.boundingBox()).y;
    assert.ok(y+52<height);
-   assert.match(await focus.innerText(),/07:30 · Ăn sáng/);
-   assert.match(await focus.locator('.tm-first-pin').innerText(),/Ăn sáng/);
+   assert.match((await focus.innerText()).replace(/\s+/g,' '),/Khoảng 2 giờ hoạt động/);
+   assert.doesNotMatch(await focus.innerText(),/Ăn sáng/);
+   assert.match(await focus.locator('.tm-first-pin').getAttribute('aria-label'),/Ăn sáng/);
+   const first=await rows.first().innerText();
+   assert.match(first,/07:30/);assert.match(first,/Ăn sáng/);
    assert.equal(await drawer.evaluate(n=>n.open),false);
    await drawer.locator('summary').focus();await p.keyboard.press('Enter');await p.keyboard.press('Tab');
    assert.equal(await p.evaluate(()=>!!document.activeElement.closest('.tm-plan-kit')),true);

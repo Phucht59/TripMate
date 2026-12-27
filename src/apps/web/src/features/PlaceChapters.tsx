@@ -14,7 +14,16 @@ type Chapter=keyof typeof chapters;
 
 function align(target:HTMLElement,bar:HTMLElement){
   const gap=target.id==='intro'?0:bar.getBoundingClientRect().height+14;
-  window.scrollBy({top:target.getBoundingClientRect().top-gap,behavior:'instant'});
+  const top=scrollY+target.getBoundingClientRect().top-gap;
+  // Sparse places can end less than a viewport below the selected chapter.
+  // Reserve only the space a jump needs, then release it as details expand.
+  const reader=bar.parentElement;
+  if(reader){
+    const prior=parseFloat(reader.style.getPropertyValue('--tm-chapter-tail')) || 0;
+    const needed=target.id==='practical'?Math.max(0,Math.ceil(top+innerHeight-document.documentElement.scrollHeight+prior)):0;
+    if(needed!==prior)reader.style.setProperty('--tm-chapter-tail',needed+'px');
+  }
+  window.scrollTo({top,behavior:'instant'});
 }
 
 export function revealChapter(id:string){
@@ -140,7 +149,7 @@ export function PlaceChapters({name,children,album,experienceTitle,ready,sparse,
     const left=selected.offsetLeft, right=left+selected.offsetWidth;
     const menu=bar.firstElementChild?.clientWidth??0;
     if(bar.scrollWidth>bar.clientWidth && matchMedia('(max-width:767px)').matches){
-      bar.scrollLeft=left-menu-18;
+      bar.scrollLeft=left-menu-3;
       return;
     }
     if(left<bar.scrollLeft+menu+8)bar.scrollLeft=left-menu-12;

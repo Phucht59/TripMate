@@ -116,24 +116,31 @@ const dailyQuestions = [
   'Điều gì làm bạn bất ngờ trong chuyến đi gần nhất?',
 ];
 
-function SuggestedAuthor({ post }: { post: Post }) {
+function SuggestedAuthor({post,place}:{post:Post;place?:CatalogPlace}) {
   const t = useTranslate();
   const { handle, displayName } = post.author;
   const follow = useFollow(handle, false);
+  const snippet=photoCaption(post).text.trim() || post.location || t('Mở bài viết');
   return <article>
     <Link to={'/u/'+handle}><Avatar handle={handle} name={displayName}/>
-      <span><strong>{displayName || '@'+handle}</strong><small>@{handle}</small></span>
+      <span><strong>{displayName || '@'+handle}</strong>{displayName && <small>@{handle}</small>}</span>
     </Link>
     <button type="button" className="tm-button" disabled={follow.pending}
       aria-label={t('Theo dõi')+' @'+handle} onClick={()=>void follow.run(undefined)}>
-      {t('Theo dõi')}
+      <Plus size={16} aria-hidden="true"/>{t('Theo dõi')}
     </button>
-    <Link to={'/posts/'+post.id} className="tm-author-sample"><span>{photoCaption(post).text.trim() || post.location || t('Mở bài viết')}</span><ChevronRight size={15} aria-hidden="true"/></Link>
+    <Link to={'/posts/'+post.id} className="tm-author-sample">
+      {place?.photo && <img loading="lazy" width={60} height={60} alt="" src={catalogPreview(place.photo,'rail')}/>}
+      <span>{place && <strong><MapPin size={14} aria-hidden="true"/>{place.name}</strong>}
+        <span>{snippet}</span>
+      </span>
+      <ChevronRight size={16} aria-hidden="true"/>
+    </Link>
     <Message error={follow.error}/>
   </article>;
 }
 
-function FollowingDiscovery({emptyFeed}: {emptyFeed: boolean}) {
+function FollowingDiscovery({emptyFeed,railPlaces}: {emptyFeed:boolean;railPlaces?:CatalogPlace[]}) {
   const t = useTranslate();
   const watch = useQuestionList();
   // Keep links from a question above suggestions. Expanding in place must not
@@ -163,22 +170,21 @@ function FollowingDiscovery({emptyFeed}: {emptyFeed: boolean}) {
     {(seekingAuthors || seekingQuestions) && !pages.searching && !pages.failure &&
       <More cursor={publicFeed.cursor} pending={publicFeed.more.pending} onMore={pages.next}/>}
   </>;
+  const suggestions=pages.denied?[]:[...authors.values()];
+  // Use the rail's public place previews when available. A missing catalog
+  // entry must never block following or delay the text of a public post.
+  const previews=useResource<Page<CatalogPlace>>(!railPlaces && suggestions.some(post=>post.placeIds.length===1)?'/v1/places':null);
+  const catalog=railPlaces??previews.data?.items;
   const watched = <WatchedQuestions watch={watch} suggestions={pages.denied ? [] : questions}/>;
   return <>
     {fromQuestion && watched}
     {emptyFeed && <section className="tm-discover-authors">
       <header className="tm-follow-intro">
         <div><h2>{t('Gợi ý theo dõi')}</h2><p>{t('Chưa có bài viết từ người bạn theo dõi.')}</p></div>
-        <svg aria-hidden="true" viewBox="0 0 104 74" width="94" height="68" fill="none">
-          <circle cx="72" cy="32" r="30" fill="var(--tm-accent-soft)"/>
-          <path d="M3 64C23 65 44 48 30 43S24 79 61 43" stroke="var(--tm-teal)" strokeWidth="2" strokeLinecap="round" strokeDasharray="3 5"/>
-          <path d="M44 27 96 7 75 54 66 34Z" fill="#ff8958"/>
-          <path d="M66 34 96 7 61 31V47Z" fill="#ffefd9"/>
-          <path d="M61 31 44 27 96 7ZM66 34 70 43 61 47Z" fill="#bf421c"/>
-        </svg>
       </header>
       {!watch.empty && status}
-      {!pages.denied && Array.from(authors.values(),post=><SuggestedAuthor key={post.author.handle} post={post}/>)}
+      {suggestions.map(post=><SuggestedAuthor key={post.author.handle} post={post}
+        place={post.placeIds.length===1?catalog?.find(place=>place.id===post.placeIds[0]):undefined}/>)}
       <div className="tm-actions">
         <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')} <ChevronRight size={16} aria-hidden="true"/></Link>
         {!authors.size && <>
@@ -1049,7 +1055,7 @@ export function CommunityPage() {
           <button type="button" className="tm-icon-button" aria-label={t("Chia sẻ ảnh")} disabled={restoring} onClick={() => open('photo')}><Camera size={21} /></button>
           </div>
         </div>
-        {user && !hidden && !groupId && mode==='following' && <FollowingDiscovery emptyFeed={emptyFeed}/>}
+        {user && !hidden && !groupId && mode==='following' && <FollowingDiscovery emptyFeed={emptyFeed} railPlaces={rail?suggestions:undefined}/>}
         {unavailable && !feed.refreshing ? <div role="alert" className="tm-feed-recovery">
           <p>{t("Chưa tải được bảng tin.")}</p>
           <button type="button" className="tm-inline-action" onClick={retryFeed}>

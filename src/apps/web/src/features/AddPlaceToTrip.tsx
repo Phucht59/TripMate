@@ -23,6 +23,14 @@ import { usePageVisibility } from '@/lib/pageVisibility';
 
 const roles = { OWNER: 'Trưởng chuyến', EDITOR: 'Biên tập viên', COMPANION: 'Bạn đồng hành', VIEWER: 'Chỉ xem' } as const;
 
+// These are civil dates, independent of the device's time zone. Only
+// offer a shortcut when the complete, confirmed range fits in one row.
+function shortTripDays(start:string,end:string){
+  const first=Date.parse(start),count=(Date.parse(end)-first)/86400000+1;
+  if(!Number.isInteger(count) || count<1 || count>3)return [];
+  return Array.from({length:count},(_,i)=>new Date(first+i*86400000).toISOString().slice(0,10));
+}
+
 function CheckGroup({ id, role, onDenied }: {id: string; role: keyof typeof roles; onDenied: (error: TripMateError) => void}) {
   const t = useTranslate();
   const [open, setOpen] = useState(false);
@@ -150,6 +158,8 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   const approval=visits.length || similar ? JSON.stringify([tripId,trip?.revision,visits[0]?.id || (similar && similar.id)]) : '';
   const checking = (timed && !check) || (matchPin && !verified);
   const undecided=!!approval && acknowledged!==approval;
+  const quickDays=trip?.startDate && trip.endDate && !trip.automaticEnd && !proposing && !previous &&
+    !changedMode && !outside ? shortTripDays(trip.startDate,trip.endDate):[];
   function changeDay(value: string) {
     if (changedMode && schedule && restored) {
       setReview({schedule:{...schedule,dated:!!restored.trip.startDate,revision:restored.trip.revision}});
@@ -252,7 +262,8 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
       </div>
       {place.idea && <small className="tm-idea-scope">{t('Chưa có địa chỉ hoặc ghim. Nhóm chỉ thấy tên và nguồn gợi ý.')}</small>}
       {!place.id && !place.idea && <div className="tm-actions">
-        <small className="tm-muted">{point?.join(', ')??t("Điểm tự nhập · Chưa có tọa độ để chỉ đường.")}</small>
+        {point ? <details className="tm-manual-point"><summary>{t('Tọa độ')}</summary>{point.join(', ')}</details>
+          : <small className="tm-muted">{t("Điểm tự nhập · Chưa có tọa độ để chỉ đường.")}</small>}
         <a className="tm-inline-action" target="_blank" rel="noreferrer"
           href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(point?.join(',')??place.name)}><Search size={15}/> {t("Tìm trên bản đồ")}</a>
       </div>}
@@ -307,6 +318,12 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
         {fields && <div>{fields.date ? new Date(fields.date).toLocaleDateString(document.documentElement.lang || 'vi', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : (fields.dayIndex ? t('Ngày') + ' ' + fields.dayIndex : t('Ý tưởng chưa xếp lịch'))}{fields.time && ' · ' + fields.time}</div>}
         <small className="tm-muted">{t("TripMate sẽ kiểm tra trước để tránh gửi trùng.")}</small>
         {add.error && <small>{t("Chưa thể xác nhận. Bạn có thể quay lại sau.")}</small>}
+      </div>}
+      {!!quickDays.length && <div className="tm-trip-shortcuts" role="group" aria-label={t('Chọn ngày trong chuyến đi.')}>
+        {quickDays.map((date,index)=><button key={date} type="button" disabled={add.pending} aria-pressed={day===date}
+          aria-label={t('Ngày')+' '+(index+1)+' · '+dates.format(new Date(date))} onClick={()=>changeDay(date)}>
+          <span>{t('Ngày')} {index+1}</span><time dateTime={date}>{date.slice(5).split('-').reverse().join('/')}</time>
+        </button>)}
       </div>}
       {trip && !proposing && !previous && <div className="tm-calendar-pair">
         <label>{trip.startDate ? t("Ngày đi") : t("Ngày thứ mấy")}<input disabled={add.pending} type={trip.startDate ? 'date' : 'number'} min={trip.startDate ?? 1} max={limit ?? (trip.startDate ? undefined : maxTripDays)} value={changedMode ? '' : day} onChange={e => changeDay(e.target.value)} /></label>

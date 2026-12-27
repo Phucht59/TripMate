@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TripMate · Từ điểm đến tới lịch trình</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:light dark;--paper:light-dark(#f4f6f7,#101517);--text:light-dark(#142329,#f3f6f7);--secondary:light-dark(#51626a,#aec1c7);--line:light-dark(#152a3419,#e0faf222);--accent:light-dark(#b8390a,#ffab85);--panel:light-dark(white,#1a2225);--teal:light-dark(#123f41,#a0e2d9);background:var(--paper);color:var(--text);font:16px/1.52 system-ui,sans-serif}
+body{margin:auto;max-width:1380px;padding:clamp(14px,3vw,42px)}
+main{display:grid;grid-template-columns:minmax(290px,1fr) minmax(0,2.5fr);gap:clamp(24px,4vw,65px)}
+header{color:var(--accent);display:flex;align-items:center;gap:.58rem;font-weight:730;letter-spacing:-.03em}
+header svg{width:25px}
+h1{font-size:clamp(2.05rem,3.1vw,3rem);line-height:1.12;letter-spacing:-.052em;margin:1.8rem 0 1.2rem;text-wrap:balance}
+h2{font-size:1.24rem;margin:18px 0 5px;letter-spacing:-.025em}
+p{color:var(--secondary);margin:.3rem 0 1rem;text-wrap:pretty}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-block:22px}
+button{cursor:pointer;font:inherit;font-weight:580;color:inherit;background:transparent;border:1px solid var(--line);padding:8px 14px;font-size:.9rem;min-height:44px;border-radius:15px}
+button[aria-pressed=true]{color:var(--panel);background:var(--teal)}
+a{color:var(--teal);text-underline-offset:3px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+strong{display:block;font-size:1.38rem;letter-spacing:-.04em;color:var(--accent)}
+aside{border-top:1px solid var(--line);padding-top:16px;color:var(--secondary);font-size:.84rem}
+section{display:flex;gap:18px;align-items:start;justify-content:center}
+section.wide{flex-direction:column;justify-content:start}
+figure{margin:0;max-width:min(390px,42svh);min-width:0}
+.wide figure{max-width:100%}
+figcaption{font-size:.94rem;font-weight:600;line-height:1.36;margin-bottom:10px;text-align:center}
+figure img{display:block;width:100%;border-radius:20px;box-shadow:0 10px 32px #13212a0c;border:1px solid var(--line)}
+figure a{display:block;border-radius:20px}
+@media(max-width:900px){main{display:block}aside{margin-bottom:24px}h1{margin-top:1.25rem}p{max-width:60ch}nav{margin-block:14px}}
+@media(max-width:630px){section{flex-direction:column;align-items:center}figure{max-width:390px;width:100%}header svg{width:22px}nav{flex-wrap:nowrap;overflow:auto;scroll-padding:6px;padding:5px 0}button{flex:none}}
+</style>
+</head>
+<body>
+<main>
+<div>
+<header><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="5" cy="6" r="3"/><circle cx="19" cy="18" r="3"/><path d="M8 6h9a3 3 0 1 1 0 6H7a3 3 0 1 0 0 6h9"/></svg>TripMate</header>
+<h1>Từ điểm đến tới lịch trình</h1>
+<nav aria-label="Chọn màn hình"></nav>
+<div aria-live="polite">
+<strong id="metric"></strong>
+<h2></h2>
+<p id="detail"></p>
+</div>
+<aside>Ảnh chụp trực tiếp trên bản web thử nghiệm với dữ liệu giả lập. Chạm vào ảnh để xem kích thước gốc. <a href="measurements.json">Số đo từng màn hình</a></aside>
+</div>
+<section aria-label="Ảnh giao diện"></section>
+</main>
+<script>
+const pages=[
+ ['Điểm đến','498 → 133 px','Vịnh Hạ Long','Tên địa điểm, thông tin và hai thao tác chính nằm cạnh nhau. Giờ mở cửa và giá vé chưa xác minh được thu gọn.',[['before-practical','Trước'],['after-practical','Sau']]],
+ ['Lịch ngày','2 → 4 điểm','Đọc trọn lịch trong một màn hình','Vẫn có ảnh, mốc giờ và ghi chú hẹn gặp. Chạm “Thiếu 2 ghim” để sửa điểm đầu tiên, hoặc mở tổng thời gian để chọn điểm bất kỳ.',[['before-day','Trước'],['after-day','Sau']]],
+ ['Thêm vào lịch','Một lần chạm để chọn ngày','Chuyến ngắn','Với chuyến đã chốt từ một đến ba ngày, chọn ngày trực tiếp. Nhóm chỉ thấy thay đổi sau khi người dùng bấm lưu.',[['before-pick','Trước'],['after-slot','Sau khi chọn ngày và giờ']]],
+ ['Chi tiết','Một lần chạm','Khi cần kiểm tra lại','Giữ nguyên nguồn, ngày kiểm và tác giả ảnh. Trong lịch, phần cách tính cho biết bao nhiêu hoạt động đang được ước lượng theo mặc định.',[['after-sources','Thông tin và nguồn'],['after-estimates','Cách tính thời gian']]],
+ ['Cảnh báo','','Khi hai lịch hẹn trùng nhau','Trong tình huống thử với vé tàu lúc 13:35, giờ đóng cửa và phần trùng 45 phút vẫn được báo ngay trên lịch.',[['after-conflict','Màn hình 390 px'],['after-large-conflict','Màn hình 320 px · chữ 125%']]],
+ ['Đang theo dõi','','Chọn người để theo dõi','Từ danh sách gợi ý, mở trang cá nhân, xem một bài gần đây hoặc theo dõi tác giả. Bài gắn một điểm có trong danh mục có thêm hình xem trước.',[['before-following-390-light','Trước'],['after-following-390-light','Sau']]],
+ ['Màn hình nhỏ','522 → 133 px','Chiều rộng 320 px','Địa điểm và hành động chính vẫn nằm cùng một cụm. Ảnh bên dưới được chụp với cùng kích thước màn hình.',[['before-small-info','Trước'],['after-small-info','Sau']]],
+ ['Chế độ tối','','Đổi nền, giữ thứ tự đọc','Cùng hành trình từ trang điểm đến đến khi quay lại lịch ngày.',[['after-night-info','Điểm đến'],['after-night','Lịch trình']]],
+ ['Máy tính','','Lịch cạnh bản đồ','Mốc giờ nằm bên trái. Bản đồ, chi tiết tuyến và thao tác thêm điểm vẫn ở trong tầm nhìn.',[['before-desktop','Trước'],['after-desktop','Sau']],true]
+];
+const nav=document.querySelector('nav'),frame=document.querySelector('section');
+function show(i){
+ const [,metric,title,body,shots,wide]=pages[i];
+ document.querySelector('#metric').textContent=metric;
+ document.querySelector('h2').textContent=title;
+ document.querySelector('#detail').textContent=body;
+ frame.classList.toggle('wide',!!wide);
+ frame.replaceChildren(...shots.map(([file,label])=>{
+   const figure=document.createElement('figure'),caption=document.createElement('figcaption'),a=document.createElement('a'),img=new Image();
+   caption.textContent=label;img.alt=title+' · '+label;img.src='images/'+file+'.png';a.href=img.src;
+   a.append(img);figure.append(caption,a);return figure;
+ }));
+ Array.from(nav.children).forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===i)));
+}
+pages.forEach(([label],i)=>{
+ const btn=document.createElement('button');btn.type='button';btn.textContent=label;
+ btn.onclick=()=>{show(i);btn.scrollIntoView({block:'nearest',inline:'nearest'})};
+ nav.append(btn);
+});
+show(0);
+</script>
+</body>
+</html>

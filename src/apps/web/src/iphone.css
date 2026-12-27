@@ -212,7 +212,7 @@
     font-size:0;gap:0;width:44px;height:44px;overflow:hidden
   }
   .tm-main .tm-place-page[data-cover=true]>.tm-guide-nav>.tm-inline-action svg{width:21px;height:21px;flex:none;color:inherit}
-  .tm-main .tm-place-page[data-cover=true]>.tm-reading-body{padding:0 var(--reader-inset) calc(7rem + env(safe-area-inset-bottom))}
+  .tm-main .tm-place-page[data-cover=true]>.tm-reading-body{padding-top:0;padding-inline:var(--reader-inset)}
   .tm-main .tm-place-page[data-cover=true] .tm-reading-body .tm-place-intro>.tm-place-hero{margin-inline:calc(-1 * var(--reader-inset));border-radius:0}
   .tm-main .tm-place-page[data-cover=true] .tm-reading-body .tm-place-hero .tm-photo-launch{border-radius:0}
   .tm-main .tm-place-page[data-cover=true] .tm-reading-body .tm-place-intro .tm-place-hero .tm-photo-launch img{aspect-ratio:1.4;border-radius:0 0 22px 22px;min-height:244px;max-height:max(244px,48svh)}
@@ -421,12 +421,7 @@ dialog.tm-dialog .tm-route-actions button.tm-button{justify-content:center}
   }
 }
 
-.tm-main .tm-planner-focus{display:flex;gap:12px;min-width:0;align-items:start}
-.tm-main .tm-planner-focus button{min-height:46px;min-width:0;flex:1;text-align:start;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:3px}
-.tm-planner-focus small,.tm-start-saved small{display:flex;align-items:center;gap:5px;font-size:.81rem;line-height:1.35;color:var(--tm-ink-secondary)}
-.tm-main .tm-planner-focus strong{font-size:.98rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.012em}
-.tm-main .tm-planner-focus .tm-first-pin{padding-inline-start:12px;border-inline-start:1px solid var(--tm-hairline)}
-.tm-planner-focus .tm-first-pin small{color:var(--tm-accent-ink)}
+.tm-start-saved small{display:flex;align-items:center;gap:5px;font-size:.81rem;line-height:1.35;color:var(--tm-ink-secondary)}
 .tm-main .tm-day-start button.tm-start-saved{width:100%;padding:10px 12px;text-align:start;overflow-wrap:anywhere;min-height:48px}
 .tm-main .tm-plan-layout .tm-plan-drawer:not([open]){flex:0 0 auto}
 @media (min-width:981px) and (max-height:760px){

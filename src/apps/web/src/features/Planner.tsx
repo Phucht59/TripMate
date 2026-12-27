@@ -37,7 +37,7 @@ import { searchText } from '@tripmate/api-contract/search';
 import { createPortal } from 'react-dom';
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDownUp, Clock3, CloudRain, TimerReset, SlidersHorizontal, Flag, Car, Footprints, Motorbike, ChevronDown, StickyNote, MapPinPlus, Route, Lightbulb, MapPin, NotebookPen, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, LockKeyholeOpen, Undo2, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
+import { ArrowDownUp, Clock3, CloudRain, TimerReset, SlidersHorizontal, Flag, Car, Footprints, Motorbike, ChevronDown, StickyNote, MapPinPlus, Route, Lightbulb, MapPin, NotebookPen, MapPinOff, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, LockKeyholeOpen, Undo2, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
 import type { z } from 'zod';
 import {VisitConsent,useProposalVisits} from './VisitConsent';
 import { visitsFor } from '@tripmate/api-contract/journey';
@@ -83,23 +83,6 @@ function SavedStart({places,used,destination,pick}:{places:CatalogPlace[];used:S
   </button> : null;
 }
 
-function DayFocus({stops,missing,zone,edit,clock}:{clock:Date;stops:Stop[];missing?:Stop;zone:string;edit:(stop:Stop,pin:boolean)=>void}){
-  const t=useTranslate();
-  const today=localDate(zone,clock);
-  const time=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hourCycle:'h23',hour:'2-digit',minute:'2-digit'}).format(clock);
-  const upcoming=stops.find(row=>row.time && row.date && (row.date>today || (row.date===today && row.time>=time)));
-  const first=upcoming ?? stops[0];
-  return <div className="tm-planner-focus">
-    <button type="button" onClick={()=>edit(first,false)}>
-      <small><Clock3 size={14} aria-hidden="true"/>{t(upcoming?'Tiếp theo':'Điểm đầu tiên')}</small>
-      <strong>{first.time && <time>{first.time} · </time>}{first.title}</strong>
-    </button>
-    {missing && <button type="button" className="tm-first-pin" onClick={()=>edit(missing,true)}>
-      <small><MapPinPlus size={15}/>{t('Bổ sung ghim')}</small><strong>{missing.title}</strong>
-    </button>}
-  </div>;
-}
-
 function SavedStops({places,pick}:{places:CatalogPlace[];pick:(place:CatalogPlace)=>void}){
   const t=useTranslate();
   const saved=usePaged<{kind:string;id:string;available:boolean}>('/v1/saved?kind=place');
@@ -114,7 +97,7 @@ function SavedStops({places,pick}:{places:CatalogPlace[];pick:(place:CatalogPlac
   </details>;
 }
 
-function StopRow({ stop, open, active, photo, idea, metadata, linked,tripId }: { tripId:string; linked?: boolean; stop: Stop; open?: () => void; active?: boolean; photo?: string; idea?: boolean; metadata?: string }) {
+function StopRow({ stop, open, active, photo, idea, metadata, linked,tripId,upcoming }: { upcoming?: boolean; tripId:string; linked?: boolean; stop: Stop; open?: () => void; active?: boolean; photo?: string; idea?: boolean; metadata?: string }) {
   const t = useTranslate();
   const priority=stop.priority && <small className="tm-stop-priority"><Flag size={13} aria-hidden="true"/>{t('Ưu tiên của nhóm')}</small>;
   const content = idea ? <>
@@ -124,11 +107,13 @@ function StopRow({ stop, open, active, photo, idea, metadata, linked,tripId }: {
   </> : <>
     {stop.time && <time className="tm-tabular-nums">{stop.time}</time>}
     {"photoSuggestionId" in stop && stop.photoSuggestionId ? <ProposalPhoto tripId={tripId} suggestionId={stop.photoSuggestionId}/> : photo ? <img className="tm-plan-thumb" src={photo} alt="" /> : <span className="tm-waypoint">{stop.placeId || stop.coordinates ? <MapPin size={19}/> : <NotebookPen size={19}/>}</span>}
-    <span className="tm-stop-description">{linked && <LinkedDay stop={stop}/>}<strong>{stop.title}</strong>{priority}<SlotChange stop={stop}/>
+    <span className="tm-stop-description">
+      {upcoming && <small className="tm-stop-next">{t('Tiếp theo')}</small>}
+      {linked && <LinkedDay stop={stop}/>}<strong>{stop.title}</strong>{priority}<SlotChange stop={stop}/>
       {(stop.location || metadata) && (stop.location || metadata) !== stop.title && <small>{stop.location && parsePin(stop.location) ? t("Đã ghim") : stop.location || metadata}</small>}
       {stop.timeLocked && <small>{t('Đã cố định giờ')}</small>}
-      <small className="tm-stop-hours">{stop.visit ? stop.visit.minutes+' '+t('phút') : t('Tạm tính 60 phút')} · {stop.visit?.windows
-        ? hoursText(stop.visit)||t('Đóng cả ngày') : t('Chưa rõ giờ mở cửa')}</small>
+      {stop.visit && <small className="tm-stop-hours"><Clock3 size={13} aria-hidden="true"/>
+        {stop.visit.minutes} {t('phút')}{stop.visit.windows && ' · '+(hoursText(stop.visit)||t('Đóng cả ngày'))}</small>}
       {stop.sharedNote && <small className="tm-stop-shared">{stop.sharedNote}</small>}
     </span>
   </>;
@@ -685,7 +670,15 @@ export function PlannerPage() {
     place && hasCoordinates(place.coordinates)?[[place.id,place] as const]:[])).values());
   const currentStops=plan.get(focused) ?? [];
   const dayStops=ordered.filter(stop=>currentStops.includes(stop));
-  const unpinned=dayStops.filter(stop=>!hasCoordinates(pinFor(stop)?.coordinates));
+  const unpinned=dayStops.filter(stop=>(!stop.placeId || places.data) && !hasCoordinates(pinFor(stop)?.coordinates));
+  const firstMissing=unpinned[0];
+  const pinWarning=document.documentElement.lang==='en'
+    ? unpinned.length+(unpinned.length===1?' missing pin':' missing pins')
+    : 'Thiếu '+unpinned.length+' ghim';
+  const now=focused===today
+    ? new Intl.DateTimeFormat('en-GB',{timeZone:trip.timezone,hourCycle:'h23',hour:'2-digit',minute:'2-digit'}).format(clock)
+    : undefined;
+  const upcoming=now && dayStops.find(stop=>stop.time && stop.time>=now);
   const dayTools=canEdit && !inspectorOpen && currentStops.length>0;
   const startDayEdit=(copy:boolean)=>setArrangement({copy,day:ordered.filter(s=>currentStops.includes(s)),revision:trip.revision});
   const cities=[...new Set(currentStops.flatMap(stop=>stop.placeId ? photos.get(stop.placeId)?.destination || [] : []))];
@@ -863,7 +856,7 @@ export function PlannerPage() {
                 tabIndex={stop === requested ? -1 : undefined}>
                 {stop === requested && <LinkedDay stop={stop}/>}
                 <h3>{stop.time && <time>{stop.time} · </time>}{stop.title}</h3>
-                {stop.location && stop.location !== stop.title && <p className="tm-muted">{stop.location}</p>}
+                {stop.location && stop.location !== stop.title && <p className="tm-muted">{parsePin(stop.location)?t('Đã ghim'):stop.location}</p>}
                 {place && <div className="tm-plan-row">
                   <Link to={'/places/' + place.id}>
                     <img src={place.photo} alt="" loading="lazy" />
@@ -1062,7 +1055,17 @@ export function PlannerPage() {
       <h2 className={days.length>1?'sr-only':'tm-itinerary-date'} key={focused} aria-live="polite">{focused ? dayLabel(focused) : t("Lịch trình")}</h2>
       {dayTools && <div className="tm-day-tools tm-itinerary-tools">
         <div className="tm-itinerary-primary">
-          <DayFocus stops={dayStops} clock={clock} missing={places.data ? unpinned[0] : undefined} zone={trip.timezone} edit={(stop,pin)=>edit(stop,undefined,pin)}/>
+          {reviewEnabled ? <DayReview key={focused} missingPins={unpinned}
+            rows={dayStops} zone={trip.timezone} edit={(stop,location)=>edit(stop,undefined,location)}
+            roads={new Map(Array.from(transfers,([id,leg])=>[id!,leg.road!.seconds]))}
+            ordered={data.preparation?ordered:undefined} budget={budgetStatus(finance.data??undefined)} tripId={trip.id}/> :
+            <strong>{dayStops.length} {t('hoạt động')}</strong>}
+          {firstMissing && <button type="button" className="tm-first-pin"
+            title={t('Bổ sung ghim')+' · '+firstMissing.title} aria-label={pinWarning+' · '+t('Bổ sung ghim')+' · '+firstMissing.title}
+            onClick={()=>edit(firstMissing,undefined,true)}>
+            <MapPinOff size={16} aria-hidden="true"/>
+            {pinWarning}
+          </button>}
           <button type="button" className="tm-add-day-stop tm-primary" aria-label={t("Thêm hoạt động")} title={t("Thêm hoạt động")}
             onClick={() => edit(undefined, focused)}><Plus size={19} aria-hidden="true"/><span>{t('Thêm')}</span></button>
         </div>
@@ -1114,11 +1117,6 @@ export function PlannerPage() {
         {jump && <button type="button" className="tm-inline-action tm-jump-day" onClick={() => setDayFocus(jump[0],true)}>{t("Xem")} {dayLabel(jump[0])} · {jump[1].length} {t("hoạt động")}</button>}
       </div>}
       {days.filter(([day]) => day === focused).map(([day, stops]) => <section className="tm-stack tm-itinerary-stops" key={day}>
-        {reviewEnabled && canEdit && !inspectorOpen && !!stops.length && <DayReview
-          missingPins={unpinned}
-          rows={dayStops} zone={trip.timezone} edit={(stop,location)=>edit(stop,undefined,location)}
-          roads={new Map(Array.from(transfers,([id,leg])=>[id!,leg.road!.seconds]))}
-          ordered={data.preparation?ordered:undefined} budget={budgetStatus(finance.data??undefined)} tripId={trip.id}/>}
         {stops.map(stop => {
           const clashes = inspectSlot(activities,stop).overlaps.filter(({item}) => !stops.includes(item) || stop.id < item.id);
           if (!clashes.length) return null;
@@ -1140,7 +1138,7 @@ export function PlannerPage() {
             {leg?.road && <div className="tm-transfer"><Icon size={16} aria-hidden="true"/>
               {t(modeName[mode])} · {distance(leg.road.meters,lang)} · {travelTime(leg.road.seconds,lang)}
             </div>}
-            <div className="tm-plan-node" data-timed={!!stop.time && canEdit}><StopRow tripId={trip.id} stop={stop} linked={stop === requested}
+            <div className="tm-plan-node" data-timed={!!stop.time && canEdit}><StopRow tripId={trip.id} stop={stop} upcoming={upcoming===stop} linked={stop === requested}
               photo={place?.photo} metadata={place && (stop.title!==place.name?place.name:place.destination+' · '+t(place.category))}
               active={(inspector?.activityId ?? pendingStop?.id) === stop.id} open={canEdit ? () => edit(stop) : undefined} />
               {canEdit && stop.time && <button type="button" className="tm-appointment" aria-pressed={!!stop.timeLocked}
