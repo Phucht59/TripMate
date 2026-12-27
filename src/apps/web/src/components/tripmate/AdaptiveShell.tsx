@@ -82,7 +82,7 @@ const NavItem = memo(function NavItem({ item, tooltip, onClick, expanded }: {
 
 const createActions = [
   { label: 'Viết bài', description: 'Chia sẻ trải nghiệm hoặc hỏi kinh nghiệm', href: '/community?create=post', Icon: SquarePen },
-  { label: 'Bài viết gắn địa điểm', description: 'Chọn nơi bạn muốn kể', href: '/community?create=post&pick=place', Icon: MapPin },
+  { label: 'Đăng tại một nơi', description: 'Chọn nơi bạn muốn kể', href: '/community?create=post&pick=place', Icon: MapPin },
   { label: 'Tạo chuyến đi mới', description: 'Lên lịch trình và mời bạn đồng hành', href: '/trips/new', Icon: Route },
   { label: 'Viết cẩm nang', description: 'Chia sẻ cẩm nang từ trải nghiệm của bạn', href: '/guides/new', Icon: NotebookPen },
 ] as const;

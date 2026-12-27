@@ -1,7 +1,7 @@
 import { useLanguage, useTranslate } from '@/lib/language';
 import type { Stop } from './journey';
 
-export function SlotChange({stop}:{stop:Stop}) {
+export function SlotChange({stop,compact=false}:{stop:Stop;compact?:boolean}) {
   const t=useTranslate();
   const language=useLanguage(state=>state.language);
   const old='previousSlot' in stop && stop.previousSlot;
@@ -14,8 +14,12 @@ export function SlotChange({stop}:{stop:Stop}) {
   const sameDay=old.date===stop.date && (old.date || (old.dayIndex??null)===(stop.dayIndex??null));
   const before=sameDay ? old.time || t('Chưa xếp giờ') : label(old);
   const after=sameDay ? stop.time || t('Chưa xếp giờ') : label(stop);
+  const source=t(old.source==='OWNER'?'Chủ chuyến đổi lịch':'Người chỉnh sửa đổi lịch');
+  if(compact)return <small className="tm-slot-change tm-slot-short" title={source}>
+    <span className="sr-only">{source}. </span>{t(sameDay?'Đổi giờ':'Đổi lịch')} · <del>{before}</del> → <ins>{after}</ins>
+  </small>;
   return <small className="tm-slot-change">
-    {t(old.source==='OWNER'?'Chủ chuyến đổi lịch':'Người chỉnh sửa đổi lịch')}
+    {source}
     <span aria-hidden="true">{before} → <ins>{after}</ins></span>
     <b className="sr-only">{t('Giờ cũ')} {before}. {t('Giờ mới')} {after}.</b>
   </small>;

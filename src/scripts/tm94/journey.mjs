@@ -126,7 +126,7 @@ export async function run({p,login,record,shot,wait}){
   const sheet=p.locator('.tm-dialog-expense'),amount=sheet.getByLabel('Số tiền',{exact:true});
   await amount.pressSequentially('125000');assert.equal(await amount.inputValue(),'125.000');
   await sheet.locator('.tm-expense-private input').uncheck();await btn('Ăn uống',sheet).click();
-  const ledger=trip+'/expenses',expense=posted(ledger);await btn('Lưu khoản chi',sheet).click();
+  const ledger=trip+'/expenses',expense=posted(ledger);await sheet.getByRole('button',{name:/^Lưu khoản chi/}).click();
   assert.equal((await expense).status(),200);await sheet.waitFor({state:'hidden'});
   assert.equal((await call(member,ledger+'/overview')).sharedActual.VND,125000);await denied(ledger+'/overview');
   for(let n=1;n<=3;n++){

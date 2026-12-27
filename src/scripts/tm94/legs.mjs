@@ -21,7 +21,7 @@ export async function run({p,record,shot}){
  });
  p.setDefaultTimeout(12000);await p.setViewportSize({width:390,height:844});
  const dialog=p.locator('.tm-optimize');
- const open=async()=>{await p.getByRole('button',{name:'Tối ưu tuyến',exact:true}).click();await dialog.waitFor()};
+ const open=async()=>{await p.locator('.tm-itinerary-tools').waitFor();if(!await p.locator('.tm-itinerary-actions').isVisible())await p.locator('.tm-arrange-toggle').click();await p.getByRole('button',{name:'Tối ưu tuyến',exact:true}).click();await dialog.waitFor()};
  const close=async()=>{await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'})};
  try{
   await p.goto(path);const initial=await read();await open();

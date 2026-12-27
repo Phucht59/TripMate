@@ -11,6 +11,16 @@ const sources:Record<string,string>={
   'vn-cau-truong-tien':'https://vinwonders.com/vi/wonderpedia/news/cau-truong-tien-hue/',
   'vn-cua-hang-luon':'https://vinwonders.com/vi/wonderpedia/news/danh-lam-thang-canh-vinh-ha-long/',
 };
+// Compared with the referenced OSM node, independently of the visitor information.
+export const coordinateChecks=new Map([['vn-bao-tang-quang-ninh','2026-12-27']]);
+const visitorInfo:Partial<Record<string,Pick<Place,'hours'|'admission'|'checkedAt'|'visitorSource'>>>={
+  'vn-bao-tang-quang-ninh':{
+    hours:'Hằng ngày 08:00–12:00. Buổi chiều từ 13:00 đến 17:00 (thứ Hai–Năm) hoặc 22:00 (thứ Sáu–Chủ nhật). Mua vé trước giờ đóng cửa 30 phút.',
+    admission:'Người lớn 40.000 ₫. Học sinh, sinh viên có thẻ 20.000 ₫. Trẻ em từ 1,2 m 10.000 ₫, dưới 1,2 m miễn phí.',
+    checkedAt:'2026-12-27',
+    visitorSource:'https://travel.quangninh.gov.vn/article/bao-tang-quang-ninh-bieu-tuong-than-da-giua-long-ha-long-2d1',
+  },
+};
 const illustration:Record<string,string>={
   'Ẩm thực':'meal','Cà phê':'coffee','Thiên nhiên':'ridge','Văn hóa':'heritage','Đi bộ':'walk','Biển đảo':'coast',
 };
@@ -45,5 +55,6 @@ export const localPlaces:Place[]=landmarks.map(([id,name,destination,category,la
     hours:null,admission:free?'Tham quan khu vực công cộng miễn phí, chưa tính dịch vụ':null,
     ...(free?{admissionRangeVnd:[0,0] as [number,number]}:{}),
     checkedAt:null,visitorSource:sources[id]??coordinatesSource,
+    ...visitorInfo[id],
   };
 });

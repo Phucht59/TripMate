@@ -42,9 +42,9 @@ function RecentQuestions({questions}:{questions:Post[]}){
     {questions.map(post=><Link key={post.id} to={'/posts/'+post.id}>{post.body}</Link>)}
   </div>;
 }
-export function useQuestionList(){
+export function useQuestionList(enabled=true){
   const [params,setParams]=useSearchParams();
-  const open=params.get('questions')==='1';
+  const open=enabled && params.get('questions')==='1';
   const page=usePaged<z.infer<typeof watchedQuestion>>(open?'/v1/account/questions':null,'checked');
   useFeedVisibilitySignal(open,()=>{page.discard();page.refresh()},true);
   const empty=open && !!page.data && !page.items.length && !page.error;
@@ -57,7 +57,7 @@ export function useQuestionList(){
 }
 export function WatchedQuestions({watch,suggestions}:{watch:ReturnType<typeof useQuestionList>;suggestions:Post[]}){
   const t=useTranslate();
-  const {open,page,empty,toggle}=watch;
+  const {open,page,empty}=watch;
   const change=useWatchChange();
   const unavailable=page.items.filter(row=>!row.question);
   const clear=useMutation(async()=>{
@@ -69,9 +69,7 @@ export function WatchedQuestions({watch,suggestions}:{watch:ReturnType<typeof us
   });
   return <section className="tm-question-watch">
     <header>
-      <button type="button" className="tm-inline-action" aria-expanded={open} onClick={toggle}>
-        <BellRing size={17}/>{t('Câu hỏi đang theo dõi')}
-      </button>
+      <strong>{t('Câu hỏi đang theo dõi')}</strong>
       {open && <button className="tm-icon-button" type="button" disabled={page.loading} onClick={page.refresh}
         aria-label={t('Cập nhật câu trả lời')}><RefreshCw size={17}/></button>}
     </header>

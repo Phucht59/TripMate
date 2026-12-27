@@ -85,7 +85,7 @@ export async function run({p,wait,record,shot,f,baseURL}){
    if(!before){
      assert.equal(await rows.locator('.tm-stop-hours').count(),0);
      assert.equal(await p.locator('.tm-stop-next').count(),0);
-     assert.match(await p.locator('.tm-first-pin').innerText(),/Thiếu 2 ghim/);
+     assert.match(await p.locator('.tm-first-pin').getAttribute('aria-label'),/Thiếu 2 ghim/);
      assert.match(await rows.first().innerText(),/Gặp ở sảnh/);
      assert.doesNotMatch(await rows.first().innerText(),/Chỉ mình tôi/);
      const review=p.locator('.tm-day-review');

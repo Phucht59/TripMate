@@ -1,3 +1,5 @@
+import type {expensesOverview} from '@tripmate/api-contract/journey';
+import {money} from './expenseMoney';
 import {ReportConfirmation,type ReportResult} from './ReportStatus';
 import { useDisconnected } from '@/lib/pageVisibility';
 import {OfferInbox} from './PlaceOffers';
@@ -65,12 +67,28 @@ export function MembersPage() {
   return <TripMembers key={JSON.stringify([data.trip.id,data.role,data.trip.state])} />;
 }
 
+function ViewerBalance({tripId,uid}:{tripId:string;uid:string}){
+  const t=useTranslate();
+  const overview=useResource<z.infer<typeof expensesOverview>>('/v1/trips/'+tripId+'/expenses/overview');
+  const net=new Map<string,number>();
+  for(const row of overview.data?.split??[]){
+    if(row.from!==uid && row.to!==uid)continue;
+    net.set(row.currency,(net.get(row.currency)??0)+(row.to===uid?1:-1)*row.minorAmount);
+  }
+  return <span className="tm-viewer-balance" role="status">
+    {overview.loading?t('Đang tải…'):!overview.data?t('Chưa kiểm tra được số dư. Hãy xem sổ trước khi đổi quyền.'):
+      !net.size?t('Hiện không có khoản cần chuyển hoặc nhận.'):
+      [...net].map(([currency,value])=><span key={currency}>{t(value>0?'Cần nhận':'Cần chuyển')} <b>{money(Math.abs(value),currency,true)}</b></span>)}
+  </span>;
+}
+
 function TripMembers() {
   const t = useTranslate();
   const { data, recheck } = useTrip();
   const path = `/v1/trips/${data.trip.id}`;
   const members = usePaged<Member>(data.role === 'VIEWER' ? null : path + '/members');
   const [confirm, setConfirm] = useState<Member | null>(null);
+  const [viewer,setViewer]=useState<Member|null>(null);
   const [transfer, setTransfer] = useState<(Member & { operationId: string; baseRevision: number }) | null>(null);
   const [scope, setScope] = useState({});
   const [expanded, setExpanded] = useState('');
@@ -87,6 +105,7 @@ function TripMembers() {
     setScope({});
     setTransfer(null);
     setConfirm(null);
+    setViewer(null);
     setExpanded('');
     members.refresh();
     if (stale) recheck();
@@ -101,7 +120,7 @@ function TripMembers() {
     {canInvite && <TripInvitations members={members.items} refreshMembers={members.refresh} />}
     <section className="tm-member-list">
     <h2>{t("Thành viên")}{!members.cursor && members.items.length > 0 && ' · ' + members.items.length}</h2>
-    <Message loading={members.loading} error={members.error ?? members.more.error ?? (confirm ? undefined : change.error)} retry={refresh} />
+    <Message loading={members.loading} error={members.error ?? members.more.error ?? (confirm || viewer ? undefined : change.error)} retry={refresh} />
     {members.items.map(member => <div className="tm-member" key={member.uid}>
       <Avatar handle={member.handle ?? member.uid} name={member.name}/>
       <div><strong>{member.name}</strong><p className="tm-muted">{t(roles[member.role])}{member.handle && " · @" + member.handle}</p></div>
@@ -110,6 +129,7 @@ function TripMembers() {
           aria-expanded={expanded === member.uid} onClick={() => setExpanded(expanded === member.uid ? '' : member.uid)}><Ellipsis size={20}/></button>
         {expanded === member.uid && <div className="tm-actions tm-member-actions">
         <select aria-label={`${t('Vai trò của')} ${member.name}`} value={member.role} disabled={busy || stale} onChange={async event => {
+          if(event.target.value==='VIEWER'){setScope({});setViewer(member);return}
           if (await change.run({ member, role: event.target.value })) members.refresh();
         }}>{roleOptions.map(role => <option key={role} value={role}>{t(roles[role])}</option>)}</select>
         <button className="tm-button" type="button" disabled={busy || stale} onClick={() => { setScope({}); setRemoveFromChat(member.chatVersion===undefined); setConfirm(member); }}>{t("Thu hồi")}</button>
@@ -119,6 +139,18 @@ function TripMembers() {
     <More cursor={members.cursor} pending={members.more.pending} onMore={() => void members.more.run(undefined)} />
       <LeaveTrip />
     </section>
+    {viewer && <ConfirmRemoval title={t('Chuyển sang Chỉ xem?')} pending={change.pending} error={change.error}
+      label={stale?t('Kiểm tra lại'):t('Xác nhận đổi quyền')} keep={t('Hủy')} progress={t('Đang xử lý…')}
+      cancel={()=>stale?refresh():setViewer(null)} confirm={async()=>{
+        if(stale)return refresh();
+        if(await change.run({member:viewer,role:'VIEWER'})){refresh();recheck()}
+      }}>
+      {!stale && <><strong>{viewer.name}</strong> {t('vẫn xem được lịch, nhưng sẽ mất quyền xem sổ và đối soát. Số dư cũ được giữ nguyên.')}
+        <ViewerBalance key={viewer.uid} uid={viewer.uid} tripId={data.trip.id}/>
+        {t('Quyền trong nhóm chat vẫn giữ nguyên.')}
+        {viewer.chatVersion && <> {t('Để gỡ khỏi chat, mở Thông tin hội thoại trong nhóm.')}</>}
+      </>}
+    </ConfirmRemoval>}
     {confirm && <ConfirmRemoval title={t("Thu hồi quyền truy cập")} pending={change.pending} error={change.error}
       label={stale ? t("Kiểm tra lại") : t("Xác nhận thu hồi")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => stale ? refresh() : setConfirm(null)} confirm={async () => {
         if (stale) return refresh();
@@ -814,9 +846,9 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   const activeReceipt = receiptFor(current.data);
   const mark = useMutation(readNotice, activeReceipt);
   const [updated, setUpdated] = useState<string>();
-  const acknowledge = async () => {
+  const acknowledge = async (seenMessage?:string) => {
     if (!activeReceipt || denied || !newest || document.hidden) return;
-    const outcome = await mark.run(activeReceipt);
+    const outcome = await mark.run({...activeReceipt,seenMessage});
     if (outcome === 'read') {
       remembered(activeReceipt);
       setUpdated(undefined);
@@ -827,6 +859,42 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
       messages.refresh();
     }
   };
+  // A receipt is eligible only while its newest incoming bubble is visible
+  // in the explicitly opened room. The server also checks the exact message.
+  const incoming=messages.items.find(item=>!item.mine)?.id;
+  const receiptVersion=activeReceipt?.version;
+  const autoRead=useEffectEvent((id:string,version:string)=>{
+    if(!mark.pending && activeReceipt?.version===version && incoming===id && !document.querySelector('dialog[open]'))
+      void acknowledge(id);
+  });
+  useEffect(()=>{
+    if(!opened || !routeThreadId || source?.pending || !incoming || !receiptVersion || !log.current ||
+      typeof IntersectionObserver==='undefined')return;
+    const node=Array.from(log.current.querySelectorAll<HTMLElement>('[data-message-id]')).find(el=>el.dataset.messageId===incoming);
+    if(!node)return;
+    let timer:number|undefined,visible=false;
+    const schedule=()=>{
+      window.clearTimeout(timer);
+      if(!visible || document.hidden || !document.hasFocus())return;
+      timer=window.setTimeout(()=>{
+        if(!visible || document.hidden || !document.hasFocus() || !node.isConnected)return;
+        const rect=node.getBoundingClientRect();
+        const top=document.elementFromPoint(rect.left+rect.width/2,Math.min(innerHeight-1,rect.bottom-8));
+        if(node.contains(top))autoRead(incoming,receiptVersion);
+      },800);
+    };
+    const observer=new IntersectionObserver(entries=>{
+      const entry=entries.at(-1);
+      visible=!!entry?.isIntersecting && entry.intersectionRatio>=.5;
+      schedule();
+    },{threshold:[0,.5,1]});
+    observer.observe(node);
+    document.addEventListener('visibilitychange',schedule);
+    window.addEventListener('focus',schedule);
+    window.addEventListener('blur',schedule);
+    return ()=>{observer.disconnect();window.clearTimeout(timer);document.removeEventListener('visibilitychange',schedule);
+      window.removeEventListener('focus',schedule);window.removeEventListener('blur',schedule)};
+  },[opened,routeThreadId,source?.pending,incoming,receiptVersion]);
   const recipient = useMemo(() => ({ to, newChat }), [to, newChat]);
   const create = useMutation(async () => api<{ id: string }>('/v1/inbox', { method: 'POST', body: { handle: to } }), recipient);
   const accept = useMutation(async () => api(`/v1/inbox/${threadId}/accept`, { method: 'POST' }), source);
@@ -1047,14 +1115,14 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
             </div>
             {activeReceipt && newest && <button type="button" className="tm-icon-button tm-thread-read"
               title={t("Đánh dấu đã đọc")} aria-label={t("Đánh dấu đã đọc")} disabled={mark.pending}
-              onClick={acknowledge}><MailOpen size={20}/></button>}
+              onClick={()=>void acknowledge()}><MailOpen size={20}/></button>}
             <button className="tm-icon-button tm-inbox-info-toggle" type="button" aria-label={info ? t("Ẩn thông tin") : t("Mở thông tin")}
               aria-pressed={info} onClick={() => setInfo(!info)}>{info ? <PanelRightClose size={20} /> : <PanelRightOpen size={20} />}</button>
             <button className="tm-icon-button tm-inbox-info-popup" type="button" aria-label={t("Thông tin hội thoại")}
               onClick={() => setMobileInfo(true)}><PanelRightOpen size={20} /></button>
           </div>
           {updated === threadId && activeReceipt && <small role="status">{t("Có cập nhật mới nên thông báo này vẫn chưa đọc.")}</small>}
-          <Message error={mark.error} retry={acknowledge} />
+          <Message error={mark.error} retry={()=>void acknowledge()} />
           {current.data.requestState === 'declined' ? <div className="tm-chat-request">
             <p>{t("Bạn đã từ chối. Người gửi chưa thể nhắn thêm.")}</p>
             <button className="tm-inline-action" type="button" disabled={decide.pending} onClick={() => void decideRequest(false)}>{t("Đưa về tin chờ")}</button>

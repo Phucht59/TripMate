@@ -473,7 +473,7 @@ export const expensesOverview = z.object({
       accounts:fundBook.shape.accounts,managers:z.array(entityId)}).optional(),
     permissions: z.array(z.object({ uid: entityId, expected: entityId, manage: z.boolean() })).optional(),
   }).optional(),
-  former: z.array(z.object({ uid: entityId, code: z.string() })).optional(),
+  former: z.array(z.object({ uid: entityId, code: z.string(), viewer: z.literal(true).optional() })).optional(),
   members: z.array(z.object({ uid: entityId, name: z.string() })),
   canManage: z.boolean(),
 });

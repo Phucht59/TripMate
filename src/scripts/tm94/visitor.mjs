@@ -36,11 +36,13 @@ export async function run({p,record,shot,wait}){
   await view('practical');
   const sources=practical.locator('.tm-visit-details>summary');
   assert.equal(await practical.locator('.tm-visitor-fact:visible').count(),0);
-  assert.equal(await p.locator('.tm-visit-summary,.tm-visit-highlights').count(),0);
+  const verified=Date.now()-Date.parse('2026-12-27T00:00:00+07:00')>180*86400000?'stale':'checked';
+  if(verified==='checked')assert.match(await practical.locator('.tm-visit-highlights').innerText(),/08:00/);
   await sources.click();
   await practical.locator('[data-fact=coordinates] a').waitFor();
-  assert.match(await practical.innerText(),/Chưa xác nhận giờ mở cửa và giá vé/);
-  assert.deepEqual(await facts(),{coordinates:'undated'});
+  assert.match(await practical.innerText(),/40.000/);
+  assert.match(await practical.locator('[data-fact=admission] a').getAttribute('href'),/^https:\/\/travel\.quangninh\.gov\.vn\//);
+  assert.deepEqual(await facts(),{hours:verified,admission:verified,coordinates:verified});
   await shot(p,'sources');
   await sources.click();
   assert.match(await practical.locator('[data-fact=coordinates] a').getAttribute('href'),/openstreetmap|wikivoyage/);
@@ -56,6 +58,14 @@ export async function run({p,record,shot,wait}){
   const fresh={checkedAt:recent,editorial:true},expired={checkedAt:stale,editorial:true};
   const plain=await p.request.get('/v1'+path);
   const data=await plain.json();assert.ok(data.evidence.coordinates.link);
+  await p.route('**/v1'+path,r=>r.fulfill({json:{...data,hours:null,admission:null,evidence:{
+   hours:{checkedAt:null},admission:{checkedAt:null},coordinates:{...data.evidence.coordinates,checkedAt:null}
+  }}}),{times:1});
+  await p.goto(path+'?chapter=practical');await view('missing');
+  assert.equal(await p.locator('.tm-visit-summary,.tm-visit-highlights').count(),0);
+  await sources.click();await practical.locator('[data-fact=coordinates]').waitFor();
+  assert.match(await practical.innerText(),/Chưa xác nhận giờ mở cửa và giá vé/);
+  assert.deepEqual(await facts(),{coordinates:'undated'});
   const variants=[
     ['mixed',{hours:fresh,admission:expired,coordinates:fresh},true],
     ['expired',{hours:expired,admission:fresh,coordinates:expired},false],
@@ -89,6 +99,6 @@ export async function run({p,record,shot,wait}){
    if(name==='expired')assert.deepEqual(states,{hours:'stale',admission:'checked',coordinates:'stale'});
    checks.push({name,states,allowed});
   }
-  await record({id:'TM-041',realCatalog:'missing, missing, undated',simulatedDetailResponses:checks});
+  await record({id:'TM-041',realCatalog:verified,missingVariant:true,simulatedDetailResponses:checks});
  }catch(e){await shot(p,'failure');throw e}
 }

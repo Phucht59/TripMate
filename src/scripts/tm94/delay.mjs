@@ -12,7 +12,7 @@ export async function run({p,record,shot,login}){
   await add({title:'Dạo đêm',time:'23:00',visit:{minutes:30}},'','night');
   const baseline=await read(),prior=await notices();
   await p.bringToFront();await p.setViewportSize({width:390,height:844});p.setDefaultTimeout(8000);await p.goto(path);
-  await p.locator('.tm-start-delay').click();const form=p.locator('.tm-delay-day');
+  await p.locator('.tm-arrange-toggle').click();await p.locator('.tm-start-delay').click();const form=p.locator('.tm-delay-day');
   const anchor=form.locator('[name=delayFrom]'),confirm=form.locator('.tm-primary');
   assert.equal(await form.locator('[name=lateMinutes]').inputValue(),'45');
   await form.locator('input[name=delayTravel]').fill('10');

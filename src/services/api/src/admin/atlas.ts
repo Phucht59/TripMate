@@ -4,6 +4,7 @@ import {z} from 'zod';
 import {entityId} from '@tripmate/api-contract';
 import {visitorPin,factSource,placeStatus,type PlaceStatus,type PlaceChange} from '@tripmate/api-contract/admin';
 import {catalog,type Place} from '../catalog.ts';
+import {coordinateChecks} from '../landmarks.ts';
 import {ApiError} from '../http.ts';
 import {adminEnabled} from './access.ts';
 
@@ -65,7 +66,8 @@ function fieldEvidence(base:Place,change:Patch|undefined,field:string){
   const visitor=field==='hours'||field==='admission';
   const hasValue=visitor && !!base[field];
   const link=hasValue?base.visitorSource:field==='coordinates'?base.coordinatesSource:undefined;
-  return {ref,link,checkedAt:ref?.checkedAt??(hasValue?base.checkedAt:null),visitor};
+  const mapCheck=field==='coordinates' ? coordinateChecks.get(base.id) : undefined;
+  return {ref,link,checkedAt:ref?.checkedAt??(hasValue?base.checkedAt:mapCheck??null),visitor};
 }
 // Do not publish staff case codes, free text or the identity of the verifier.
 export function publicEvidence(atlas:Atlas,id:string){

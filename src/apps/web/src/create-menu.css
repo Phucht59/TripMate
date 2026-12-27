@@ -21,7 +21,7 @@
   max-width: none;
   overflow: auto;
   scrollbar-width: thin;
-  box-shadow: var(--tm-nav-depth);
+  box-shadow: var(--tm-nav-depth),0 12px 36px #08182124;
   -webkit-backdrop-filter: saturate(1.7) blur(23px);
   backdrop-filter: saturate(1.7) blur(23px);
 }
@@ -30,20 +30,27 @@
   align-items: center;
   position: relative;
   color: inherit;
-  min-height: 50px;
-  padding: 8px 13px;
-  gap: 13px;
+  min-height: 54px;
+  padding: 8px 10px;
+  gap: 11px;
   border: none;
   border-radius: 17px;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
 .tm-shell > #tm-create-actions a svg {
-  width: 20px;
-  height: 20px;
-  color: inherit;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 11px;
+  color: var(--tm-accent-ink);
+  background: color-mix(in srgb, currentColor 11%, transparent);
   flex: none;
 }
+.tm-shell > #tm-create-actions a:nth-child(2) svg { color: var(--tm-teal); }
+.tm-shell > #tm-create-actions a:nth-child(3) svg { color: light-dark(#2968ac,#91caff); }
+.tm-shell > #tm-create-actions a:nth-child(4) svg { color: light-dark(#7556a8,#cdb2ff); }
 .tm-shell > #tm-create-actions a strong {
   font-size: .975rem;
   font-weight: 550;
@@ -53,7 +60,7 @@
 .tm-shell > #tm-create-actions a + a::before {
   content: "";
   position: absolute;
-  inset: 0 14px auto 46px;
+  inset: 0 14px auto 55px;
   height: 1px;
   background: var(--tm-fine-line);
 }

@@ -101,7 +101,7 @@ export function registerNotifications({ app, db, member }: ApiScope) {
           } else if (row.type === 'message') {
             const room=await resolveChat(store, tx, row.targetId, uid);
             if(room.kind==='trip' && !await visibleGroupNotice(store,tx,row.targetId,uid,row))return null;
-            label = 'Bạn có tin nhắn mới.';
+            label = room.kind==='trip' ? 'Tin nhắn nhóm' : 'Tin nhắn riêng';
             href = `/inbox/${row.targetId}`;
           } else if (row.type === 'comment') {
             const post = (await tx.get(store.doc('beta2Posts/' + row.targetId))).data();
@@ -145,18 +145,19 @@ export function registerNotifications({ app, db, member }: ApiScope) {
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/notifications/{id}/read', middleware: [member] as const, security: bearer,
-    request: { params: z.object({ id: entityId }), query: z.object({ version: noticeVersion.optional() }) },
+    request: { params: z.object({ id: entityId }), query: z.object({ version: noticeVersion.optional(), seenMessage:entityId.optional() }) },
     responses: responses(acknowledgement, 'Mark the displayed notification read. A stale version returns 409 if the replacement is unread.'),
   }), async c => {
     const store = db();
     const ref = store.doc(`beta2Accounts/${c.get('actor').uid}/notifications/${c.req.valid('param').id}`);
-    const { version } = c.req.valid('query');
+    const { version,seenMessage } = c.req.valid('query');
     await store.runTransaction(async tx => {
       const row = await tx.get(ref);
       if (!row.exists || !row.updateTime) throw new ApiError(404, 'unavailable');
       if (row.get('read') === true) return;
       // Previous clients omit the version. Keep that request shape valid.
       if (version && version !== noticeVersionOf(row.updateTime)) throw new ApiError(409, 'notice-changed');
+      if (seenMessage && (!version || row.get('type')!=='message' || row.get('latest')!==seenMessage)) throw new ApiError(409, 'notice-changed');
       tx.update(ref, { read: true });
     });
     return c.json({ ok: true as const }, 200);

@@ -27,10 +27,15 @@ export async function run({p,login,record,shot,wait}){
    const strip=button.parentElement.getBoundingClientRect(),tile=button.getBoundingClientRect();
    return tile.left>=strip.left+5 && tile.right<=strip.right-5 && tile.right<=innerWidth;
   });
+  const bio=p.locator('.tm-edit-travel textarea[name=bio]');
+  const draft='Mình đang lên lịch cho chuyến đi biển.';
+  await bio.fill(draft);
   const broken=choices.filter({hasText:'Tải lại'}).first();await broken.waitFor();
   await wait(400);await shot(p,'cover-retry');await broken.focus();await p.keyboard.press('Enter');
   const lake=p.getByRole('button',{name:'Đà Lạt · Hồ Xuân Hương',exact:true});await lake.waitFor();
   await p.waitForFunction(()=>document.querySelector('.tm-cover-picker [aria-label="Đà Lạt · Hồ Xuân Hương"] img')?.naturalWidth>0);
+  assert.equal(await bio.inputValue(),draft);
+  await record({coverRetryKeptDraft:true});
   const labels=await choices.evaluateAll(items=>items.map(x=>x.getAttribute('aria-label')));
   assert.ok(labels.every(Boolean));assert.equal(new Set(labels).size,labels.length);
   assert.ok(labels.filter(label=>label.startsWith('Đà Lạt · ')).length>=2);
@@ -75,8 +80,13 @@ export async function run({p,login,record,shot,wait}){
    }finally{release()}
    const alert=p.locator(profile+' .tm-message[role=alert]').first();await alert.waitFor();
    if(key==='private')await shot(p,'error');
-   await alert.locator('button').first().click();
+   const retry=alert.locator('button').first();
+   await retry.scrollIntoViewIfNeeded();
+   const y=await p.evaluate(()=>scrollY);
+   await retry.click();
    await p.locator(content).first().waitFor();await wait(300);
+   const scrollShift=await p.evaluate(before=>Math.abs(scrollY-Math.min(before,Math.max(0,document.documentElement.scrollHeight-innerHeight))),y);
+   assert.ok(scrollShift<=3,'scroll after retry '+key+' '+scrollShift);
    await shot(p,'self-'+(key||'posts'));
    await record({id:'TM-089',tab:key||'posts',empty:true,loading:true,error:503,retry:true,data:true});
   }

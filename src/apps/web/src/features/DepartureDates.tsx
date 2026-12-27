@@ -91,7 +91,9 @@ export function DepartureDates({start, end, timezone, flexible, setFlexible, cha
             <span id={description}>{range ? quickLabel(range,today) : '—'}</span>
           </button>;
         })}
-        {days({start,end})>0 && <small role="status">{duration({start,end},t)}</small>}
+        {days({start,end})>0 && <small role="status">{duration({start,end},t)}
+          {start<today && <strong className="tm-date-past">{t(start===offset(today,-1)?'Bắt đầu từ hôm qua':'Ngày bắt đầu đã qua')}</strong>}
+        </small>}
       </div>
     </>}
     {picker && createPortal(<Calendar today={today} range={{start,end}} pickingEnd={picker==='end' && !!start}

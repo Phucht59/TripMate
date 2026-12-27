@@ -400,3 +400,60 @@
 .tm-trip-workspace[data-reader=true] .tm-reader-day .tm-plan-node time {color:var(--tm-teal);font-variant-numeric:tabular-nums}
 .tm-trip-workspace[data-reader=true] .tm-reader-day .tm-plan-node .tm-plan-row {border:0;border-radius:16px;background:var(--tm-mist);padding:10px}
 .tm-trip-workspace[data-reader=true] .tm-reader-day .tm-plan-node img {border-radius:12px}
+
+/* Keep route tools one tap away without competing with the times. */
+.tm-main .tm-itinerary-page .tm-itinerary-actions[hidden],
+.tm-main .tm-itinerary-page .tm-first-pin>b{display:none}
+.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) {
+ --arrange:6.4rem;--add-size:5.35rem;--repair-size:0px;
+ grid-template-columns:minmax(0,1fr) var(--repair-size) var(--arrange) var(--add-size)
+}
+.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle):has(.tm-first-pin){--repair-size:3.25rem}
+.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-day-review>summary{
+ margin-inline-end:calc(var(--repair-size) + var(--arrange) + var(--add-size))
+}
+.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-day-review>summary small{
+ margin-inline-end:calc(0px - var(--repair-size) - var(--arrange) - var(--add-size))
+}
+.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-add-day-stop{grid-area:1/4}
+.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-first-pin{background:transparent;padding:0;min-width:44px;justify-self:center}
+.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-first-pin span{display:none}
+.tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-first-pin b{display:block}
+.tm-main .tm-itinerary-page .tm-arrange-toggle{
+ display:flex;align-items:center;justify-content:center;gap:5px;grid-area:1/3;z-index:1;
+ min-height:44px;font-size:.865rem;line-height:1.2;font-weight:620;color:var(--tm-teal);
+ border:1px solid var(--tm-fine-line);background:var(--tm-panel);border-radius:14px;padding:4px
+}
+.tm-main .tm-itinerary-page .tm-arrange-toggle[aria-expanded=true]{background:var(--tm-lagoon)}
+.tm-main .tm-itinerary-page .tm-plan-timeline .tm-plan-conflict{
+ display:flex;align-items:flex-start;gap:10px;background:var(--tm-accent-soft);color:var(--tm-ink-primary);
+ padding:10px 13px;margin:0;font-size:.86rem;line-height:1.45;border:0
+}
+.tm-plan-conflict>svg,.tm-plan-conflict strong{color:var(--tm-accent-ink);display:block;flex:none}
+.tm-plan-conflict>svg{margin-top:2px}
+.tm-main .tm-itinerary-page .tm-plan-row .tm-slot-short{
+ font-size:.81rem;display:block;margin:2px 0;line-height:1.45;font-variant-numeric:tabular-nums
+}
+.tm-main .tm-itinerary-page .tm-plan-row .tm-slot-short ins{color:var(--tm-teal);font-weight:700}
+.tm-slot-short del{text-decoration-color:var(--tm-ink-secondary)}
+@media(max-width:440px){
+ .tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle){--add-size:52px;--arrange:5.7rem}
+ .tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle):has(.tm-first-pin){--repair-size:44px}
+ .tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-add-day-stop span{display:none}
+ .tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle) .tm-day-review>summary>span{gap:3px;font-size:.82rem}
+}
+@media(max-width:360px){
+ .tm-main .tm-itinerary-page .tm-itinerary-primary:has(.tm-arrange-toggle){--arrange:4.45rem}
+ .tm-main .tm-itinerary-page .tm-arrange-toggle svg{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .tm-itinerary-tools[data-compact=true] .tm-itinerary-actions:not([hidden]){animation:tm-actions-open .19s ease-out}
+ @keyframes tm-actions-open{from{opacity:0;transform:translateY(-4px)}}
+}
+
+.tm-change-preview .tm-slot-change,.tm-activity-note>.tm-slot-change {
+  padding:10px 12px;border-radius:13px;background:var(--tm-lagoon);line-height:1.5
+}
+.tm-change-preview .tm-slot-change span {font-size:1.25rem;font-weight:550;color:var(--tm-ink-primary)}
+.tm-change-preview .tm-slot-change ins {color:var(--tm-teal)}
+.tm-change-preview .tm-stack p {margin:0;overflow-wrap:anywhere;white-space:pre-wrap}

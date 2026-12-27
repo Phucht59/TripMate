@@ -147,7 +147,7 @@ function ExpenseConflict({tripId,base,draft,members,apply,uncertain,recheck}:{
 // unmount. The trip and its roster must be read again before resuming.
 export function createExpenseDraft() {
   type Fields = {
-    note:string; category:Expense['category']; visibility:Expense['visibility']; splitWith:string[];
+    note:string; category:Expense['category']; visibility:Expense['visibility']; splitWith:string[]; customSplit:boolean;
     payerUid:string; currency:string; originalAmount:string; operationId:string;
   };
   let value: Fields | undefined;
@@ -184,6 +184,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const [operationId, setOperationId] = useState(() => retry?.operationId ?? restored?.operationId ?? operationKey());
   const [revision, setRevision] = useState(retry?.baseRevision ?? data.trip.revision);
   const [splitWith, setSplitWith] = useState(initial?.splitWith ?? []);
+  const [customSplit,setCustomSplit]=useState(restored?.customSplit ?? !!initial?.splitWith.length);
   const [payer, setPayer] = useState(initial?.payerUid ?? '');
   const [currency, setCurrency] = useState(initial?.currency ?? 'VND');
   const [amount, setAmount] = useState(String(initial?.originalAmount ?? ''));
@@ -191,8 +192,8 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const formId = useId();
   // A shared quick entry must identify the recipients even with options collapsed.
   useLayoutEffect(() => {
-    if (!retry) draft?.save({note,category,visibility,splitWith,payerUid:payer,currency,originalAmount:amount,operationId});
-  }, [draft,retry,note,category,visibility,splitWith,payer,currency,amount,operationId]);
+    if (!retry) draft?.save({note,category,visibility,splitWith,customSplit,payerUid:payer,currency,originalAmount:amount,operationId});
+  }, [draft,retry,note,category,visibility,splitWith,customSplit,payer,currency,amount,operationId]);
   const [optionsMounted, setOptionsMounted] = useState(Boolean(initial));
   const checkPeople = !retry && visibility === 'shared';
   const summary = useResource<Overview>(optionsMounted || (checkPeople && !overview) ? `/v1/trips/${data.trip.id}/expenses/overview` : null);
@@ -202,7 +203,8 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   // cannot validate this draft, including while retrying a failed refresh.
   const roster = summary.data ?? (summary.error || rejectedRoster ? undefined : overview);
   const group = (roster?.members.length ?? 0) > 1;
-  const splitCount = splitWith.length || roster?.members.length;
+  const splitCount = customSplit ? splitWith.length : roster?.members.length;
+  const emptySelection=checkPeople && customSplit && splitWith.length===0;
   const selected = (id: string) => roster?.members.find(member => member.uid === id);
   const remainingMembers = splitWith.filter(id => selected(id));
   const noneRemain = splitWith.length > 0 && !remainingMembers.length;
@@ -213,7 +215,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const restrictedPayer = checkPeople && roster?.canManage === false && !!payer && payer !== uid;
   // Restored selections can outlive membership. Keep receipt retries intact.
   const waitingForRoster = checkPeople && !roster?.members.length;
-  const cannotSave = missingMember || restrictedPayer || waitingForRoster || unavailable;
+  const cannotSave = emptySelection || missingMember || restrictedPayer || waitingForRoster || unavailable;
   const repairLabel = missingPayer
     ? noneRemain ? t("Tôi trả và chịu toàn bộ khoản chi")
       : missingShare ? t("Tôi trả, chỉ chia cho người còn lại") : t("Đổi người trả thành tôi")
@@ -228,7 +230,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       payerUid: visibility === 'shared' ? payer || undefined : undefined,
       // The old empty array expands to whoever is active at commit time.
       // Bind the default to the people displayed when the user pressed Save.
-      splitWith: visibility === 'private' ? [] : splitWith.length ? splitWith : roster!.members.map(member => member.uid),
+      splitWith: visibility === 'private' ? [] : customSplit ? splitWith : roster!.members.map(member => member.uid),
     };
     const body=form.has('separatePayment')?{...command,separatePayment:true as const}:
       form.has('distinctActivity')?{...command,distinctActivity:true as const}:command;
@@ -319,13 +321,14 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const payerName = payer && payer !== uid ? selected(payer)?.name ?? t('Thành viên') : null;
   return <Modal title={existing ? t("Sửa khoản chi") : t("Ghi nhanh chi phí")} sheet className="tm-dialog-expense" close={() => { if (!action.pending) close(); }}
     footer={!conflict && <button form={formId} className="tm-button tm-primary" disabled={action.pending || cannotSave}>
-      {action.pending ? t(checking ? "Đang kiểm tra…" : "Đang lưu…") : retry ? t("Kiểm tra & thử lại") : t("Lưu khoản chi")}
+      {emptySelection ? t("Chọn người để chia") : action.pending ? t(checking ? "Đang kiểm tra…" : "Đang lưu…") : retry ? t("Kiểm tra & thử lại") : t("Lưu khoản chi")}
+      {!emptySelection && checkPeople && !action.pending && !cannotSave && !!splitCount && (group || customSplit) && <span className="tm-save-count"> · {t('Chia {n} người',splitCount).replace('{n}',String(splitCount))}</span>}
     </button>}>
     {conflict ? <ExpenseConflict recheck={recheck} tripId={data.trip.id} base={conflict} uncertain={uncertain} members={roster?.members}
       draft={{...conflict,category,originalAmount:Number(amount),currency,note,payerUid:payer||uid,splitWith}}
       apply={(latest,merged,nextRevision)=>{
         setBase(latest); setUncertain(false); setNote(merged.note); setAmount(String(merged.originalAmount)); setCurrency(merged.currency);
-        setPayer(merged.payerUid ?? ''); setSplitWith(merged.splitWith); setCategory(merged.category);
+        setPayer(merged.payerUid ?? ''); setSplitWith(merged.splitWith); setCustomSplit(!!merged.splitWith.length); setCategory(merged.category);
         setRevision(nextRevision); setOperationId(operationKey()); setResolved(action.error); summary.refresh();
       }}/> : <form id={formId} className="tm-form tm-expense-sheet" onChange={event=>{
         setProblem('');
@@ -351,7 +354,8 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       {showTrip && <small className="tm-muted">{data.trip.title}</small>}
       {retry && (!action.pending || checking) && <p className="tm-muted" role="status">{t("Chưa xác nhận khoản chi. Kiểm tra trước khi ghi thêm.")}</p>}
       <ExpenseAmount locked={locked} amount={amount} currency={currency} onChange={setAmount} />
-      {group && checkPeople && !missingMember && !restrictedPayer && roster && <small className="tm-muted">
+      {emptySelection && <small role="alert">{t('Chọn ít nhất một người hoặc chuyển về Cả nhóm.')}</small>}
+      {group && checkPeople && !emptySelection && !missingMember && !restrictedPayer && roster && <small className="tm-muted">
         {t('Người trả')} · {selected(payer || uid)?.name ?? t('Tôi')} · {currency}<br/>
         {t('Chia cho')} · {roster.members.filter(member=>!splitWith.length || splitWith.includes(member.uid)).map(member=>member.name).join(', ')}
       </small>}
@@ -368,20 +372,24 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       </div></fieldset>
       <details onToggle={event => { if (event.currentTarget.open) setOptionsMounted(true); }}>
         <summary>{t("Tùy chọn khoản chi")} <small className="tm-muted">{visibility === 'private' ? t("Chỉ mình tôi") :
-          waitingForRoster || missingMember || restrictedPayer ? t("Kiểm tra người trả và phần chia") :
+          emptySelection ? t('Chưa chọn ai') : waitingForRoster || missingMember || restrictedPayer ? t("Kiểm tra người trả và phần chia") :
           `${payerName ? payerName + ' ' + t('trả') : t('Tôi trả')} · ${splitCount ? t('Chia {n} người', splitCount).replace('{n}',String(splitCount)) : t('Đang kiểm tra…')}`}</small></summary>
         {optionsMounted && <div className="tm-form">
           <label>{t("Tiền tệ gốc")}<input disabled={locked} name="currency" value={currency} onChange={event => setCurrency(event.target.value.toUpperCase())} minLength={3} maxLength={3}
             pattern="[A-Z]{3}" autoCapitalize="characters" required /></label>
           <label>{t("Ghi chú")}<input disabled={locked} name="note" maxLength={200} value={note} onChange={event=>setNote(event.target.value)} /></label>
-          {group && visibility === 'shared' && <>
+          {(group || customSplit) && roster && visibility === 'shared' && <>
             {roster?.canManage && <label>{t("Người trả")}<select disabled={locked} name="payer" value={payer || uid} onChange={event => setPayer(event.target.value)}>
               <option value={uid}>{t("Tôi")}</option>
               {payer && !selected(payer) && <option disabled value={payer}>{t("Thành viên")}</option>}
               {roster.members.filter(member => member.uid !== uid).map(member => <option value={member.uid} key={member.uid}>{member.name}</option>)}
             </select></label>}
-            <fieldset disabled={locked}><legend>{t("Chia cho (để trống để chia đều cho mọi người có quyền tham gia)")}</legend>
-              {roster?.members.map(member => <label className="tm-check" key={member.uid}>
+            <fieldset disabled={locked} className="tm-split-options"><legend>{t('Chia cho')}</legend>
+              <div className="tm-split-switch">
+                <button type="button" aria-pressed={!customSplit} onClick={()=>{setCustomSplit(false);setSplitWith([])}}>{t('Cả nhóm')}</button>
+                <button type="button" aria-pressed={customSplit} onClick={()=>setCustomSplit(true)}>{t('Chọn người')}</button>
+              </div>
+              {customSplit && roster.members.map(member => <label className="tm-check" key={member.uid}>
                 <input type="checkbox" checked={splitWith.includes(member.uid)} onChange={event =>
                   setSplitWith(event.target.checked ? [...splitWith, member.uid] : splitWith.filter(uid => uid !== member.uid))} />
                 {member.name}
@@ -401,7 +409,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         <p>{t("Có người đã rời nhóm. Hãy kiểm tra lại người trả và phần chia.")}</p>
         <button type="button" className="tm-inline-action" onClick={() => {
           if (missingPayer) setPayer(uid);
-          setSplitWith(noneRemain ? [uid] : remainingMembers);
+          setCustomSplit(true);setSplitWith(noneRemain ? [uid] : remainingMembers);
         }}>{repairLabel}</button>
       </div>}
       <Message error={summary.error} retry={summary.refresh} />
@@ -655,12 +663,14 @@ function Ledger({visit}: {visit:string}) {
   if (data.role === 'VIEWER') return <Empty>{t("Chi phí không khả dụng trong chế độ Chỉ xem.")}</Empty>;
   const memberNames = new Map(overview.data?.members.map(member => [member.uid, member.name]));
   const former = overview.data?.former ?? [];
-  for (const person of former) memberNames.set(person.uid, t('Thành viên cũ') + ' · ' + person.code);
+  for (const person of former) memberNames.set(person.uid, t(person.viewer?'Chỉ xem':'Không tham gia chia chi phí') + ' · ' + person.code);
   const group = (overview.data?.members.length ?? 0) > 1 || former.length > 0 || !!finance?.pending.length || !!finance?.hasHistory || !!finance?.fund?.incoming;
   const open = data.trip.state === 'OPEN';
   const budget = overview.data?.budget;
   const transfers = overview.data?.split ?? [];
   const personal = transfers.filter(row => uid === row.from || uid === row.to);
+  const net=new Map<string,number>();
+  for(const row of personal)net.set(row.currency,(net.get(row.currency)??0)+(row.to===uid?1:-1)*row.minorAmount);
   const canFilter = transfers.length > 1 && personal.length < transfers.length;
   const shownTransfers = canFilter && onlyMine ? personal : transfers;
   const shared = visibility === 'shared';
@@ -770,6 +780,9 @@ function Ledger({visit}: {visit:string}) {
           }}>
           <span aria-hidden="true">{single ? single.to===uid ? <ArrowDownLeft/> : <ArrowUpRight/> : <Users/>}</span>
           <span><strong>{single ? t(single.to===uid ? 'Bạn sẽ nhận' : 'Bạn cần chuyển') : t('Cân đối nhóm')}</strong>
+            {!single && [...net].map(([currency,value])=><span key={currency} className="tm-net-line" data-positive={value>0}>
+              {t(value>0?'Bạn sẽ nhận':'Bạn cần chuyển')} <b>{money(Math.abs(value),currency,true)}</b>
+            </span>)}
             <small>{finance?.pending.length ? t('Đang đối soát')+' · '+finance.pending.length : single ? t('Cân đối nhóm') : transfers.length ? t('Khoản liên quan đến tôi')+' · '+personal.length : t("Không còn khoản cần chuyển.")}</small></span>
           {single && <b>{money(single.minorAmount,single.currency,true)}</b>}
           <ArrowRight aria-hidden="true" size={18}/>
@@ -779,6 +792,8 @@ function Ledger({visit}: {visit:string}) {
           const Icon = categoryIcons[expenseCategories.indexOf(item.category)] ?? Ellipsis;
           const amount=Math.round(item.originalAmount*10**currencyDigits(item.currency));
           const portions=item.allocation ? allocateExpense(amount,item.allocation)?.shares : equalExpenseShares(amount,item.splitWith);
+          const extras=shared && !item.allocation && item.splitWith.length>1 && amount%item.splitWith.length
+            ? portions?.filter(row=>row.minorAmount>Math.floor(amount/item.splitWith.length)) : undefined;
           const portion=item.deposit!=='held' && item.deposit!=='returned' && shared && uid && (item.allocation || item.splitWith.length>1) ? portions?.find(share=>share.uid===uid):undefined;
           return <div className="tm-activity tm-expense-row" data-expense-id={item.id} key={item.id}>
           <div className="tm-expense-entry"><span className="tm-notice-icon"><Icon size={18} /></span>
@@ -789,6 +804,9 @@ function Ledger({visit}: {visit:string}) {
               {(item.deposit==='held'||item.deposit==='returned') && ' · '+t('Không tính vào tổng chi')}
               {item.funded && ' · '+t('Quỹ chung')}{item.allocation && ' · '+item.allocation.paid.length+' '+t('người ứng')}
               {item.splitWith.length > 1 && ' · ' + t('Chia {n} người').replace('{n}',String(item.splitWith.length))}</p>
+              {!!extras?.length && <details className="tm-rounding"><summary>{t('Phần lẻ')} · {money(extras.length,item.currency,true)}</summary>
+                {extras.map(row=>memberNames.get(row.uid)??t('Thành viên')).join(', ')} · {t('Mỗi người thêm')} {money(1,item.currency,true)}
+              </details>}
               {portion && <small className="tm-expense-share">{t('Phần của bạn')} · {money((item.refundOf?-1:1)*portion.minorAmount,item.currency,true)}</small>}
             </div>
           </div>
@@ -828,7 +846,7 @@ function Ledger({visit}: {visit:string}) {
             {canFilter && <button type="button" className="tm-text-button" aria-pressed={onlyMine}
               onClick={() => setOnlyMine(!onlyMine)}>{t("Liên quan đến tôi")} · {personal.length}</button>}
           </div>
-          {former.length > 0 && <p className="tm-muted">{t('Khoản của thành viên cũ vẫn cần đối soát. Mã bên cạnh tên chỉ dùng trong chuyến này.')}</p>}
+          {former.length > 0 && <p className="tm-muted">{t('Số dư cũ được giữ khi đổi quyền hoặc rời chuyến. Mã đối chiếu chỉ dùng trong chuyến này.')}</p>}
           {finance && uid ? <FinancePanel finance={finance} transfers={shownTransfers} uid={uid} names={memberNames}
             tripId={data.trip.id} open={open} record={record} refresh={overview.refresh} syncing={overview.refreshing}/> :
           shownTransfers.map(transfer => <TransferCard transfer={transfer} uid={uid} names={memberNames}

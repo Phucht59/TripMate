@@ -31,6 +31,13 @@ export async function run({p,wait,shot,f,record,login}){
     await record({name,...data});
     if(data.overflow>1||!data.count||data.broken)failures.push(name);
     if(name.startsWith('plan-')){
+      const toggle=p.locator('.tm-arrange-toggle');
+      const collapsed=await toggle.isVisible();
+      if(collapsed){
+        assert.ok(!await p.locator('.tm-itinerary-actions').isVisible());
+        await toggle.click();await p.locator('.tm-itinerary-actions').waitFor();
+        await shot(p,name+'-actions');
+      }
       const metrics=await p.evaluate(()=>{
         const days=document.querySelector('.tm-plan-day-list');
         const buttons=[...document.querySelectorAll('.tm-itinerary-actions button')];
@@ -40,7 +47,7 @@ export async function run({p,wait,shot,f,record,login}){
           missingIcon:buttons.filter(b=>!b.querySelector('svg')?.getBoundingClientRect().width).length,
           firstStop:Math.round(row.getBoundingClientRect().top)};
       });
-      await record({controls:name,...metrics});
+      await record({controls:name,...metrics});if(collapsed)await toggle.click();
       if(data.visible<1 || metrics.tooSmall || metrics.missingIcon || metrics.actions<3 ||
          metrics.daysOverflow>1 || (data.width===390 && data.visible<2))failures.push(name+' controls');
     }
@@ -106,6 +113,7 @@ export async function run({p,wait,shot,f,record,login}){
   await days.first().click();await p.locator(rows).nth(1).waitFor();
   const reorder=p.getByRole('button',{name:'Xếp lại hoạt động',exact:true});
   const change=p.locator('.tm-day-order');
+  if(!await reorder.isVisible())await p.locator('.tm-arrange-toggle').click();
   await reorder.click();await change.waitFor();
   const move=async()=>change.getByRole('button',{name:'Đưa xuống · Ăn sáng'}).click();
   await move();

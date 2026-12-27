@@ -5,10 +5,10 @@ import { useSession } from './session';
 export type Receipt = { id: string; version?: string };
 const channelName = 'tripmate.notice-read.v1';
 
-export async function readNotice({ id, version }: Receipt) {
+export async function readNotice({ id, version, seenMessage }: Receipt & {seenMessage?:string}) {
   const generation = useSession.getState().generation;
   try {
-    await api(endpoint(`/v1/notifications/${id}/read`, { version }), { method: 'PUT' });
+    await api(endpoint(`/v1/notifications/${id}/read`, { version,seenMessage }), { method: 'PUT' });
   } catch (error) {
     if (error instanceof TripMateError && error.status === 409 && error.code === 'notice-changed') return 'changed';
     throw error;

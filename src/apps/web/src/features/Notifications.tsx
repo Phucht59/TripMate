@@ -55,6 +55,8 @@ function noticeLabel(item: Notice, english: boolean) {
       : `${count} lượt tạo chuyến từ cẩm nang của bạn.`;
   }
   if (!english) return label;
+  if(type==='message' && label==='Tin nhắn nhóm')return 'Group message';
+  if(type==='message' && label==='Tin nhắn riêng')return 'Direct message';
   if (type === 'message' && label === 'Bạn có tin nhắn mới.') return 'You have a new message.';
   if (type === 'invite' && item.href.startsWith('/trips/')) return label.replace(/^Đã tham gia · /,'Joined · ');
   const prefix = 'Bạn được mời vào chuyến ';

@@ -42,7 +42,7 @@ import type { comment, guideDetail, guideShelf, profileView } from '@tripmate/ap
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
-import { RotateCw } from 'lucide-react';
+import { BellRing, RotateCw } from 'lucide-react';
 import { More, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { PostActions, photoCaption, photoLabel } from './PostCard';
 import { TripMateError, writePost } from '@/lib/api';
@@ -140,12 +140,8 @@ function SuggestedAuthor({post,place}:{post:Post;place?:CatalogPlace}) {
   </article>;
 }
 
-function FollowingDiscovery({emptyFeed,railPlaces}: {emptyFeed:boolean;railPlaces?:CatalogPlace[]}) {
+function FollowingDiscovery({emptyFeed,railPlaces,watch}: {emptyFeed:boolean;railPlaces?:CatalogPlace[];watch:ReturnType<typeof useQuestionList>}) {
   const t = useTranslate();
-  const watch = useQuestionList();
-  // Keep links from a question above suggestions. Expanding in place must not
-  // move the button out from under the reader when the URL changes.
-  const [fromQuestion] = useState(watch.open);
   // Both empty states share one authorized read, including subsequent pages.
   const publicFeed = usePaged<Post>(emptyFeed || watch.empty ? '/v1/community?mode=for-you' : null, 'checked');
   const withdrawn = useWorkspace(state => state.withdrawnPosts);
@@ -177,7 +173,7 @@ function FollowingDiscovery({emptyFeed,railPlaces}: {emptyFeed:boolean;railPlace
   const catalog=railPlaces??previews.data?.items;
   const watched = <WatchedQuestions watch={watch} suggestions={pages.denied ? [] : questions}/>;
   return <>
-    {fromQuestion && watched}
+    {watch.open && watched}
     {emptyFeed && <section className="tm-discover-authors">
       <header className="tm-follow-intro">
         <div><h2>{t('Gợi ý theo dõi')}</h2><p>{t('Chưa có bài viết từ người bạn theo dõi.')}</p></div>
@@ -193,25 +189,37 @@ function FollowingDiscovery({emptyFeed,railPlaces}: {emptyFeed:boolean;railPlace
         </>}
       </div>
     </section>}
-    {!fromQuestion && watched}
     {watch.empty && status}
   </>;
 }
 
-function SimilarTraveler({ handle, tastes }: { handle: string; tastes: string[] }) {
-  const t = useTranslate();
-  const person = useResource<z.infer<typeof profileView>>('/v1/profiles/' + handle);
-  const follow = useFollow(handle, !!person.data?.following);
-  const sharedTaste = person.data?.tastes.find(taste => tastes.includes(taste));
-  if (!person.data || !sharedTaste) return null;
+type TravelerProfile=z.infer<typeof profileView>;
+function useTraveler(handle?:string){
+  return useResource<TravelerProfile>(handle?'/v1/profiles/'+handle:null).data;
+}
+
+function SharedTastes({handles,tastes}:{handles:string[];tastes:string[]}){
+  const t=useTranslate();
+  const profiles=[useTraveler(handles[0]),useTraveler(handles[1]),useTraveler(handles[2])];
+  const matches=profiles.flatMap(person=>{
+    const sharedTaste=person?.tastes.find(taste=>tastes.includes(taste));
+    return person && sharedTaste ? [<SimilarTraveler key={person.handle} person={person} sharedTaste={sharedTaste}/>] : [];
+  });
+  return matches.length ? <section className="tm-shared-tastes"><h2>{t("Người cùng gu du lịch")}</h2>{matches}</section> : null;
+}
+
+function SimilarTraveler({person,sharedTaste}:{person:TravelerProfile;sharedTaste:string}){
+  const t=useTranslate();
+  const {handle}=person;
+  const follow=useFollow(handle,person.following);
   return <>
     <div className="tm-rail-person">
-      <Link to={'/u/' + handle}><Avatar handle={handle} name={person.data.displayName} />
-        <div><strong>{person.data.displayName || '@'+handle}</strong><small>{t("Cùng gu:")} {t(sharedTaste)}</small></div>
+      <Link to={'/u/' + handle}><Avatar handle={handle} name={person.displayName} />
+        <div><strong>{person.displayName || '@'+handle}</strong><small>{t("Cùng gu:")} {t(sharedTaste)}</small></div>
       </Link>
       <button type="button" className="tm-button" disabled={follow.pending}
-        aria-label={person.data.following ? t("Bỏ theo dõi") : t("Theo dõi")}
-        onClick={() => void follow.run(undefined)}>{person.data.following ? t("Đang theo dõi") : t("Theo dõi")}</button>
+        aria-label={person.following ? t("Bỏ theo dõi") : t("Theo dõi")}
+        onClick={() => void follow.run(undefined)}>{person.following ? t("Đang theo dõi") : t("Theo dõi")}</button>
     </div>
     <Message error={follow.error} />
   </>;
@@ -907,6 +915,8 @@ export function CommunityPage() {
   const refreshFeed=useCallback(()=>{discard();refresh();},[discard,refresh]);
   useFeedVisibilitySignal(!!user && !hidden && !groups,refreshFeed);
   const wide = useCommunityRail();
+  const following=!!user && !hidden && !groups && !groupId && mode==='following';
+  const watch=useQuestionList(following);
   const rail = wide && !groups && !groupId;
   // The mobile feed needs the public directory only for tags
   // or destination cards after the last empty page.
@@ -1050,12 +1060,16 @@ export function CommunityPage() {
           <div className="tm-composer-trigger">
           <button type="button" data-draft={hasDraft} disabled={restoring} onClick={() => open(hasDraft ? useWorkspace.getState().composer.kind : 'status')}>
             <Pencil aria-hidden="true" size={18} className="tm-compose-pen"/>
-            <span>{hasDraft ? t("Viết tiếp bản nháp") : t("Bạn vừa đi đâu?")}</span>
+            <span>{hasDraft ? t("Viết tiếp bản nháp") : t(following ? "Viết bài" : "Bạn vừa đi đâu?")}</span>
           </button>
           <button type="button" className="tm-icon-button" aria-label={t("Chia sẻ ảnh")} disabled={restoring} onClick={() => open('photo')}><Camera size={21} /></button>
           </div>
+          {following && <button type="button" className="tm-follow-questions" aria-expanded={watch.open}
+            aria-label={t('Câu hỏi đang theo dõi')} title={t('Câu hỏi đang theo dõi')} onClick={watch.toggle}>
+            <BellRing size={18} aria-hidden="true"/><span>{t('Hỏi đáp')}</span>
+          </button>}
         </div>
-        {user && !hidden && !groupId && mode==='following' && <FollowingDiscovery emptyFeed={emptyFeed} railPlaces={rail?suggestions:undefined}/>}
+        {following && <FollowingDiscovery watch={watch} emptyFeed={emptyFeed} railPlaces={rail?suggestions:undefined}/>}
         {unavailable && !feed.refreshing ? <div role="alert" className="tm-feed-recovery">
           <p>{t("Chưa tải được bảng tin.")}</p>
           <button type="button" className="tm-inline-action" onClick={retryFeed}>
@@ -1126,9 +1140,7 @@ export function CommunityPage() {
           {guides.data.items.slice(0, 3).map(guide => <GuideTeaser key={guide.id} guide={guide} />)}
           <Link className="tm-guide-more" to="/explore">{t("Khám phá thêm")} <ChevronRight size={16} /></Link>
         </section> : null}
-        {own?.tastes.length && people.length ? <section><h2>{t("Người cùng gu du lịch")}</h2>
-          {people.map(handle => <SimilarTraveler key={handle} handle={handle} tastes={own.tastes} />)}
-        </section> : places.data?.items.length ? <section><h2>{t("Khám phá điểm đến")}</h2>
+        {own?.tastes.length && people.length ? <SharedTastes handles={people} tastes={own.tastes}/> : places.data?.items.length ? <section><h2>{t("Khám phá điểm đến")}</h2>
           {railPlaces.map(place => <Link to={`/places/${place.id}`} key={place.id}>
             <img className="tm-rail-thumb" src={catalogPreview(place.photo, 'rail')} alt="" /><div><strong>{place.name}</strong><small>{place.destination} · {t(place.category)}</small></div>
           </Link>)}

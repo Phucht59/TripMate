@@ -390,8 +390,14 @@ export function registerExpenses(scope: ApiScope) {
       const split = suggestTransfers(row?.balances ?? {}).filter(({ from, to }) =>
         (active.has(from) && active.has(to)) || canManage || uid === from || uid === to);
       const finance = twoParty() ? await financeOverview(store,tx,reader,tripId,uid,access,versions,split,row?.fund,row?.chargeRevisions) : undefined;
-      const former = [...new Set([...split,...(finance?.pending ?? [])].flatMap(item => [item.from, item.to]))]
-        .filter(id => !active.has(id)).map(id => ({ uid: id, code: writeKey(tripId, id).slice(0, 6) }));
+      const inactive = [...new Set([...split,...(finance?.pending ?? [])].flatMap(item => [item.from, item.to]))]
+        .filter(id => !active.has(id));
+      // Only the owner may distinguish an active viewer from another historic
+      // participant here. Never fetch names or expose a blocked grant.
+      const former = await Promise.all(inactive.map(async id => ({
+        uid:id,code:writeKey(tripId,id).slice(0,6),
+        ...(access.role==='OWNER' && (await resolveTripAccess(store,reader,id,tripId))?.role==='VIEWER' && {viewer:true as const}),
+      })));
       return {
         budget: row?.budget ?? null,
         actual, sharedActual: actualTotals.parse(row?.actual), privateActual: actualTotals.parse(own.data()?.actual),
