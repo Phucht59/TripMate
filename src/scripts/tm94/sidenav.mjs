@@ -86,12 +86,14 @@ export async function run({p,baseURL,wait,shot,record}) {
         assert.ok(Math.abs((await rail.boundingBox()).width-full)<2);
       } else {
         const links=dock.locator('nav > a:visible');
-        assert.equal(await links.count(),4);
+        assert.equal(await links.count(),3);
         for (const action of [...await links.all(),dock.locator('[data-create-trigger]')]) {
           assert.ok(await visibleInViewport(action),'Top action outside '+width);
         }
         assert.equal(await dock.locator('.tm-more-mobile').count(),0);
-        assert.equal(await dock.locator('.tm-mobile-links a:visible').count(),2);
+        assert.equal(await dock.locator('.tm-mobile-links a:visible').count(),3);
+        const center=await dock.locator('[data-create-trigger]').boundingBox();
+        assert.ok(Math.abs(center.x+center.width/2-width/2)<2);
         const centers=await dock.locator('svg:visible').evaluateAll(icons=>icons.map(icon=>{
           const {y,height}=icon.getBoundingClientRect();return y+height/2;
         }));
@@ -121,6 +123,8 @@ export async function run({p,baseURL,wait,shot,record}) {
           await shot(p,route+'-'+width);
           const panel=await drawer.boundingBox(),side=await rail.boundingBox();
           assert.ok(Math.abs(panel.x-side.width)<=1 && side.width>150 && panel.x+panel.width<=width);
+          const activeBehind=rail.locator('.tm-nav-link[aria-current]:not([href^="/notifications"])');
+          assert.ok(await activeBehind.evaluateAll(items=>items.every(el=>getComputedStyle(el,'::after').display==='none')));
           await record({route,width,drawer:panel.x});
           await p.keyboard.press('Escape');await drawer.waitFor({state:'hidden'});await wait(350);
           assert.ok(await expanded());

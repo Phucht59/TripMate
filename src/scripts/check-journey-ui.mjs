@@ -110,11 +110,11 @@ export async function exercise({page:p,api,call,track,uid,identity}) {
     await shot('photos');
     console.log('PASS private photo-only post, 3 uploads, custom place');
     await p.goto('/community');
-    await button('Tạo Story').click();
+    await button('Tạo tin').click();
     await p.locator('.tm-story-preview input').setInputFiles(files[0]);
     await p.getByLabel('Chú thích').fill('Staging QA');
     await shot('story-compose');
-    const story=await created('/v1/stories',()=>button('Đăng Story').click(),'beta2Stories','uid');
+    const story=await created('/v1/stories',()=>button('Đăng tin').click(),'beta2Stories','uid');
     stories.push(story);
     await p.locator('.tm-story-chip').filter({hasText:'Staging QA'}).first().click();
     await p.locator('.tm-story-frame img').waitFor();

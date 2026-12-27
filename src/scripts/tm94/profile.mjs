@@ -75,7 +75,8 @@ export async function run({p,login,record,shot,wait}){
    await p.route(re,async r=>{await gate;await r.fulfill({status:503,json:{code:'unavailable'}})},{times:1});
    try{
     await p.goto('/profile?tab='+key);await p.locator(tabs).nth(4).waitFor();
-    await p.locator(profile+' .tm-loading').first().waitFor();assert.equal(await p.locator(tabs).nth(index).getAttribute('aria-pressed'),'true');
+    await p.locator(profile+' .tm-loading').first().waitFor();if(index<=1)assert.equal(await p.locator(tabs).nth(index===1?4:0).getAttribute('aria-pressed'),'true');
+    else assert.equal(await p.locator('.tm-private-title').innerText(),['Kỷ niệm','Bản đồ riêng','Riêng tư'][index-2]);
     if(key==='private')await shot(p,'loading');
    }finally{release()}
    const alert=p.locator(profile+' .tm-message[role=alert]').first();await alert.waitFor();
@@ -100,9 +101,9 @@ export async function run({p,login,record,shot,wait}){
   const res=await other.request.get(source+'/media/'+privatePost.mediaIds[0],{headers:guest.headers});assert.equal(res.status(),404);
   for(const key of ['map','private','memories']){
    await other.goto('/u/demo-owner?tab='+key);await other.locator('.tm-profile-story').first().waitFor();
-   assert.equal(await other.locator(tabs).count(),2);
+   assert.equal(await other.locator(tabs).count(),5);
    assert.equal(await other.locator('.tm-profile-grid [data-feed-id]').count(),feed.items.length);
-   assert.equal(Number(await other.locator(tabs).first().locator('small').innerText()),feed.items.length);
+   assert.equal(await other.locator('.tm-private-title,.tm-self-tools,.tm-passport-nav summary').count(),0);
    assert.equal(await other.locator('.tm-footprint-summary,.tm-atlas-profile,.tm-footprint-map,[data-feed-id="'+privatePost.id+'"]').count(),0);
   }
   assert.equal(privateReads,0);await shot(other,'visitor');

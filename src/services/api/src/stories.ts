@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery } from '@tripmate/api-contract';
-import { story, storyInput, storyReply, storyPortraitRepresentation, profileMoment, storyHighlight } from '@tripmate/api-contract/connection';
+import { story, storyInput, storyReply, storyPortraitRepresentation, profileMoment, highlightSet, storyHighlight } from '@tripmate/api-contract/connection';
 import { created, pageOf, handle } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { pageReader } from './page-reader.ts';
@@ -65,6 +65,32 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
     const expired=view==='live' && page.rows.at(-1)?.get('expiresAt')<=serverNow;
     return c.json({items,serverNow,nextCursor:expired?null:page.nextCursor},200);
   });
+  // Apply an entire selection atomically, including removals. A stale
+  // archive view must never republish an item moved to a different set.
+  app.openapi(createRoute({
+    method:'put',path:'/v1/account/highlights',middleware,security:bearer,
+    request:{body:jsonBody(highlightSet)},responses:responses(acknowledgement,'Arrange my profile highlights'),
+  }),async c=>{
+    const uid=c.get('actor').uid,store=db(),{items,title,cover}=c.req.valid('json');
+    await store.runTransaction(async tx=>{
+      const refs=items.map(item=>store.doc('beta2Stories/'+item.id));
+      const rows=await tx.getAll(...refs);
+      const slots=rows.flatMap((doc,i)=>{
+        const row=doc.data();
+        if(!row || row.uid!==uid || !readable(row,uid))throw new ApiError(404,'unavailable');
+        if((row.highlight??null)!==items[i].previous)throw new ApiError(409,'changed-intent');
+        return items[i].remove?[]:[{id:doc.id,ref:store.doc('beta2Media/'+row.photoId)}];
+      });
+      const images=slots.length?await tx.getAll(...slots.map(slot=>slot.ref)):[];
+      images.forEach((doc,i)=>{
+        const slot=doc.data();
+        if(!slot || slot.uid!==uid || slot.storyId!==slots[i].id || slot.removedAt || slot.retiring)throw new ApiError(404,'unavailable');
+      });
+      items.forEach((item,i)=>tx.update(refs[i],{archive:true,highlight:item.remove?null:title,
+        highlightOwner:item.remove?null:uid,highlightOrder:i,highlightCover:item.id===cover}));
+    });
+    return c.json({ok:true as const},200);
+  });
   app.openapi(createRoute({
     method:'put',path:'/v1/stories/{storyId}/highlight',middleware,security:bearer,
     request:{params,body:jsonBody(storyHighlight)},responses:responses(acknowledgement,'Add to a named highlight or remove from profile'),
@@ -76,7 +102,7 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
       if(!row || row.uid!==uid || !readable(row,uid))throw new ApiError(404,'unavailable');
       const slot=(await tx.get(store.doc('beta2Media/'+row.photoId))).data();
       if(!slot || slot.uid!==uid || slot.storyId!==ref.id || slot.removedAt || slot.retiring)throw new ApiError(404,'unavailable');
-      tx.update(ref,{archive:true,highlight:title,highlightOwner:title?uid:null});
+      tx.update(ref,{archive:true,highlight:title,highlightOrder:100,highlightCover:false,highlightOwner:title?uid:null});
     });
     return c.json({ok:true as const},200);
   });

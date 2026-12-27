@@ -73,10 +73,10 @@ async function run(engine,theme) {
     return r.fulfill({json:{ok:true}});
   });
   const publish=async()=>{
-    await button('Tạo Story').click();
+    await button('Tạo tin').click();
     await page.locator('.tm-story-preview input').setInputFiles(photo);
     await page.waitForFunction(()=>document.querySelector('.tm-story-preview img')?.naturalWidth>0);
-    await button('Đăng Story').click();
+    await button('Đăng tin').click();
   };
   await publish();
   await page.locator('dialog [role=alert]').waitFor();
@@ -174,7 +174,7 @@ async function run(engine,theme) {
  });
  report.crops=[];
  for(const [focus,key] of [[0,'Home'],[50,null],[100,'End']]){
-  await button('Tạo Story').click();
+  await button('Tạo tin').click();
   await page.locator('.tm-story-preview input').setInputFiles({name:'portrait.png',mimeType:'image/png',buffer:Buffer.from(buffer,'base64')});
   await page.waitForFunction(()=>document.querySelector('.tm-story-preview img')?.naturalWidth>0);
   if(key)await page.getByRole('slider').press(key);
@@ -182,7 +182,7 @@ async function run(engine,theme) {
   const position=await page.locator('.tm-story-preview img').evaluate(el=>getComputedStyle(el).objectPosition);
   await page.getByLabel('Chú thích').fill('Đêm phố Hội');
   await shot('preview-'+focus);
-  await button('Đăng Story').click();
+  await button('Đăng tin').click();
   await page.locator('.tm-story-chip').filter({hasText:'Linh'}).first().click();await ready();
   const pixels=await frame.locator('img').evaluate(img=>{
    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;

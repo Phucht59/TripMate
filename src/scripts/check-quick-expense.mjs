@@ -34,7 +34,7 @@ try {
   assert.equal(before.x, after.x);
   assert.equal(before.width, after.width);
   await shot('notifications');
-  await p.locator('.tm-notice-filters').getByText('Tin nhắn', { exact: true }).click();
+  await p.locator('select.tm-notice-filters').selectOption('message');
   await p.locator('.tm-notice-row a[href^="/inbox/"]').first().waitFor();
   assert(await p.locator('.tm-notice-row').evaluateAll(rows => rows.every(row =>
     row.querySelector('a') ? row.querySelector('a').pathname.startsWith('/inbox/') && row.innerText.includes('Tin nhắn')

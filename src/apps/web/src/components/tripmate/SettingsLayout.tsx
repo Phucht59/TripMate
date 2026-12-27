@@ -2,12 +2,12 @@ import { noticeLink } from '@/lib/noticeReturn';
 import { useTaskNotices } from '@/lib/useTaskNotices';
 import { useTranslate } from '@/lib/language';
 import type { ReactNode } from 'react';
-import { ArrowLeft, Bell, BellRing, Check, Flag, Palette, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Bell, BellRing, Flag, Palette, ShieldCheck } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSession } from '@/lib/session';
 import { usePreferences } from '@/state/workspace';
 
-const themes = [['dark', 'Tối'], ['light', 'Sáng'], ['system', 'Theo hệ thống']] as const;
+const themes = [['dark', 'Tối'], ['light', 'Sáng'], ['system', 'Hệ thống']] as const;
 
 export function ThemePicker() {
   const t = useTranslate();
@@ -17,7 +17,6 @@ export function ThemePicker() {
     {themes.map(([choice, label]) => <button type="button" key={choice} aria-pressed={theme === choice} onClick={() => setTheme(choice)}>
       <span className="tm-theme-example" data-palette={choice} aria-hidden="true"><i/><i/><i/></span>
       <span>{t(label)}</span>
-      <span className="tm-theme-check" aria-hidden="true">{theme===choice && <Check size={14} strokeWidth={3}/>}</span>
     </button>)}
   </div>;
 }
@@ -33,13 +32,14 @@ export function SettingsLayout({ title, children }: { title: string; children: R
       <nav aria-label={t("Mục cài đặt")}>
         <NavLink to="/settings" end><Palette size={19} />{t("Giao diện và tài khoản")}</NavLink>
         <NavLink to="/settings/privacy"><ShieldCheck size={19} />{t("Quyền riêng tư và dữ liệu")}</NavLink>
-        {user && <><Link to="/notifications" {...noticeLink(location,'settings')}><Bell size={19} />{t("Mở hộp thông báo")}</Link>
+        {user && <>
         <NavLink to="/settings/notifications"><BellRing size={19}/>{t("Chọn thông báo muốn nhận")}</NavLink>
         <Link to="/settings/privacy#reports"><Flag size={19} />{t("Báo cáo vi phạm")}</Link></>}
       </nav>
     </aside>
     <div className="tm-screen-body tm-settings-content tm-stack">
       {detail && <header><Link className="tm-inline-action tm-settings-back" to="/settings"><ArrowLeft size={16} />{t("Cài đặt")}</Link><h1>{title}</h1></header>}
+      {location.pathname==='/settings/notifications' && user && <Link className="tm-inline-action" to="/notifications" {...noticeLink(location,'settings')}><Bell size={19}/>{t("Mở hộp thông báo")}</Link>}
       {children}
       {!detail && <details><summary>{t("Thông tin bản quyền")}</summary>    <small>{t("Địa danh từ")} <a href="https://www.geonames.org/export/" rel="noreferrer" target="_blank">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer" target="_blank">CC BY 4.0</a> {t("· Đã chọn lọc và chuẩn hóa")}</small></details>}
     </div>

@@ -631,8 +631,8 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
         <div className="tm-actions">
           <Link className="tm-button" state={{fromPost:true}} to={`/guides/${trip.id}?version=${trip.version}`+
             (item.placeIds.length===1?'&place='+encodeURIComponent(item.placeIds[0]):'')}>{t("Xem lịch trình")}</Link>
-          {user ? <button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>{t("Tạo chuyến riêng")}</button>
-            : <Link className="tm-button tm-primary" to="/auth" state={{ returnTo: location.pathname }}>{t("Tạo chuyến riêng")}</Link>}
+          {detail && (user ? <button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>{t("Tạo chuyến riêng")}</button>
+            : <Link className="tm-button tm-primary" to="/auth" state={{ returnTo: location.pathname }}>{t("Tạo chuyến riêng")}</Link>)}
         </div>
     </GuideAttachment>}
     {item.kind === 'trip' && !trip && <Empty>{t("Lịch trình này hiện không khả dụng.")}</Empty>}

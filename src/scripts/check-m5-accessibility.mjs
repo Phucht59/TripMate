@@ -138,25 +138,16 @@ export async function verifyAccessibility({p,f,c,wait,shot,data}){
       await p.addScriptTag({content:script});
       await scan(name,width,theme);
       if(name==='notifications'){
-        const rail=p.locator('.tm-notice-filters'),next=p.locator('.tm-notice-strip > button').last();
-        const first=p.locator('.tm-notice-strip > button').first();
-        const dims=await rail.evaluate(e=>({excess:e.scrollWidth-e.clientWidth,bar:getComputedStyle(e).scrollbarWidth}));
-        assert.equal(dims.bar,'none');
-        if(dims.excess>1){
-          assert(await next.isEnabled());
-          await next.click();
-          await p.waitForFunction(()=>document.querySelector('.tm-notice-filters').scrollLeft>0);
-          assert(await first.isEnabled());
-        }
-        const chips=rail.getByRole('button');
-        assert.equal(await chips.count(),7);
-        await chips.first().focus();
-        for(let i=1;i<7;i++)await p.keyboard.press('Tab');
+        const rail=p.locator('select.tm-notice-filters');
+        const dims=await rail.evaluate(e=>({excess:e.scrollWidth-e.clientWidth}));
+        assert.equal(await rail.locator('option').count(),7);
+        await rail.focus();
+        await p.keyboard.press('End');
         await p.keyboard.press('Enter');
         await p.waitForURL(/type=schedule/);
-        await p.waitForFunction(()=>document.querySelector('.tm-notice-filters button:last-child')?.getAttribute('aria-pressed')==='true');
+        assert.equal(await rail.inputValue(),'schedule');
         await wait(360);
-        const end=await chips.last().evaluate(e=>{
+        const end=await rail.evaluate(e=>{
           const box=e.getBoundingClientRect(),rail=e.parentElement.getBoundingClientRect();
           return {shown:box.left>=rail.left-1 && box.right<=rail.right+1,focused:document.activeElement===e,
             height:box.height,overflow:document.documentElement.scrollWidth-innerWidth};

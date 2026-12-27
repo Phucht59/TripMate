@@ -313,16 +313,16 @@
 .tm-profile-story.tm-saved-tombstone {justify-content:center;align-items:center;padding:.6rem;text-align:center}
 .tm-profile-story.tm-saved-tombstone small {font-weight:var(--tm-weight-regular);color:var(--tm-ink-secondary)}
 .tm-profile-story:only-child {aspect-ratio:1.6;grid-column:1/-1;border-radius:15px}
-.tm-profile-story img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
-.tm-profile-story:has(img) {color:#fff}
+.tm-profile-story>img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.tm-profile-story:has(>img) {color:#fff}
 .tm-story-flags,.tm-story-caption {display:flex;align-items:center;gap:var(--tm-space-xs);font-weight:550;padding:.6rem}
 .tm-story-flags {justify-content:end}
-.tm-profile-story:has(img) .tm-story-flags svg {filter:drop-shadow(0 1px 2px #000a)}
-.tm-profile-story:has(img) .tm-story-flags:not(:empty) {background:linear-gradient(#0009,transparent)}
+.tm-profile-story:has(>img) .tm-story-flags svg {filter:drop-shadow(0 1px 2px #000a)}
+.tm-profile-story:has(>img) .tm-story-flags:not(:empty) {background:linear-gradient(#0009,transparent)}
 .tm-story-caption {font-size:clamp(.8rem,1.3vw,1rem);line-height:1.35}
-.tm-profile-story:has(img) .tm-story-caption {padding-top:var(--tm-space-xxl);background:linear-gradient(transparent,rgba(4,13,20,.86))}
+.tm-profile-story:has(>img) .tm-story-caption {padding-top:var(--tm-space-xxl);background:linear-gradient(transparent,rgba(4,13,20,.86))}
 .tm-story-caption > span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
-.tm-profile-story:has(img) .tm-story-caption > span {-webkit-line-clamp:2}
+.tm-profile-story:has(>img) .tm-story-caption > span {-webkit-line-clamp:2}
 .tm-story-caption svg,.tm-place-match svg {flex:none}
 .tm-profile-story:only-child .tm-story-caption {padding-inline:var(--tm-space-lg);padding-bottom:var(--tm-space-lg);font-size:1rem}
 .tm-place-match strong,.tm-post button.tm-location {overflow-wrap:anywhere;min-width:0;text-align:start}
@@ -343,7 +343,7 @@
   .tm-profile-content .tm-profile-tabs button {font-size:.78rem}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference) {
-  .tm-profile-story img {transition:transform .32s ease}
+  .tm-profile-story>img {transition:transform .32s ease}
   .tm-profile-story:hover img {transform:scale(1.035)}
 }
 
@@ -1422,3 +1422,29 @@ body:has(a[data-opening-photo="above"]) .tm-dialog.tm-dialog-post-detail.tm-view
 .tm-visit-order li>span {flex:1 1 5rem;min-width:0;overflow-wrap:anywhere;padding-block:.6rem}
 .tm-visit-order .tm-icon-button {width:44px;height:44px}
 .tm-visit-order button[aria-disabled=true] {opacity:.4;cursor:default}
+.tm-story-frame .tm-story-meter {display:flex;gap:4px;background:none}
+.tm-story-meter i {flex:1;min-width:0;background:#ffffff55;overflow:hidden;border-radius:4px}
+.tm-story-meter i[data-past=true] {background:white}
+.tm-dialog.tm-story-viewer .tm-story-frame>img {object-fit:contain}
+@media(max-width:640px) and (orientation:portrait){
+  dialog.tm-dialog.tm-story-viewer:not([data-keyboard=true]) {
+    position:fixed;inset:0;margin:0;padding:0;width:100vw;max-width:none;height:100dvh;max-height:100dvh;
+    border:0;border-radius:0;background:#090a0b;
+  }
+  dialog.tm-dialog.tm-story-viewer:not([data-keyboard=true]) .tm-dialog-panel {
+    height:100%;max-height:100%;background:none;border:0;border-radius:0;
+  }
+  dialog.tm-dialog.tm-story-viewer:not([data-keyboard=true]) .tm-dialog-body {
+    display:flex;flex-direction:column;padding:0 0 env(safe-area-inset-bottom,0px);
+    height:100%;max-height:none;background:#090a0b;
+  }
+  dialog.tm-dialog.tm-story-viewer:not([data-keyboard=true]) .tm-story-frame {
+    min-height:0;flex:1;max-height:none;aspect-ratio:auto;background:#090a0b;
+  }
+  dialog.tm-dialog.tm-story-viewer:not([data-keyboard=true]) .tm-story-frame>img {
+    position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  }
+  .tm-dialog.tm-story-viewer:not([data-keyboard=true]) :is(.tm-story-meter,.tm-story-byline,.tm-dialog-header) {margin-top:env(safe-area-inset-top,0px)}
+  .tm-story-viewer .tm-dialog-body>:is(.tm-actions,.tm-story-reply,.tm-story-reply-space) {flex:none}
+  .tm-story-viewer .tm-dialog-body>.tm-actions {background:var(--tm-panel)}
+}

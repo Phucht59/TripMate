@@ -1,0 +1,70 @@
+import {useCallback,useSyncExternalStore} from 'react';
+import {api} from './api';
+import {useSession} from './session';
+
+type Listener=()=>void;
+type Entry={image?:string;updated?:number;listeners:Set<Listener>};
+const visible=new Map<string,Entry>();
+const pending=new Set<string>();
+let timer:number|undefined;
+let revision=0;
+
+function queue(handle:string){
+  if(document.hidden)return;
+  pending.add(handle);
+  timer??=window.setTimeout(flush,45);
+}
+function flush(){
+  timer=undefined;
+  const version=revision;
+  const names=[...pending].filter(handle=>visible.has(handle));
+  pending.clear();
+  while(names.length){
+    const batch=names.splice(0,16);
+    const refs=batch.map(handle=>visible.get(handle));
+    void api<{items:{handle:string;avatar:string|null}[]}>('/v1/portraits?names='+batch.join(','),{priority:'low'})
+      .then(({items})=>{
+        if(revision!==version)return;
+        batch.forEach((handle,i)=>{
+          const entry=visible.get(handle);
+          if(!entry || entry!==refs[i])return;
+          const data=items.find(item=>item.handle===handle)?.avatar;
+          entry.image=data?'data:image/webp;base64,'+data:undefined;
+          entry.updated=Date.now();
+          entry.listeners.forEach(notify=>notify());
+        });
+      }).catch(()=>{ /* Initials remain usable on slow or offline connections. */ });
+  }
+}
+export function refreshPortraits(){
+  revision++;
+  visible.forEach((entry,handle)=>{
+    entry.image=undefined;
+    entry.updated=undefined;
+    entry.listeners.forEach(notify=>notify());
+    if(entry.listeners.size)queue(handle);
+    else visible.delete(handle);
+  });
+}
+if(typeof window!=='undefined'){
+  window.addEventListener('tripmate:following',event=>{
+    if((event as CustomEvent).detail?.blockChanged)refreshPortraits();
+  });
+  document.addEventListener('visibilitychange',refreshPortraits);
+  useSession.subscribe((next,prev)=>{if(next.generation!==prev.generation)refreshPortraits()});
+}
+
+export function usePortrait(handle:string){
+  const subscribe=useCallback((notify:Listener)=>{
+    if(!/^[a-z0-9][a-z0-9_-]{1,28}[a-z0-9]$/.test(handle))return ()=>{};
+    const entry:Entry=visible.get(handle)??{listeners:new Set()};
+    visible.set(handle,entry);
+    if(!entry.listeners.size && (!entry.updated || Date.now()-entry.updated>60000))queue(handle);
+    entry.listeners.add(notify);
+    return ()=>{
+      entry.listeners.delete(notify);
+      if(!entry.listeners.size && visible.size>48)visible.delete(handle);
+    };
+  },[handle]);
+  return useSyncExternalStore(subscribe,()=>visible.get(handle)?.image,()=>undefined);
+}

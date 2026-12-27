@@ -27,7 +27,7 @@ import { useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, us
 import { useDesktop } from '@/lib/useDesktop';
 import { useViewportSpace } from '@/lib/useViewportSpace';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUp, ChevronLeft, Info, MailOpen, MessageCircle, ChevronDown, ChevronRight, Ellipsis, LockKeyhole, MapPin, NotebookPen, PanelRightClose, Paperclip, Pencil, Plus, Route, Search, SquarePen, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ChevronLeft, Info, MailOpen, MessageCircle, ChevronDown, ChevronRight, Ellipsis, LockKeyhole, MapPin, NotebookPen, PanelRightClose, Paperclip, Pencil, Pin, Plus, Route, Search, SquarePen, Users, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { messageHead, attachment, chatMessage, chatThread, invite, tripMember } from '@tripmate/api-contract/connection';
 import type { guideDetail } from '@tripmate/api-contract/social';
@@ -688,7 +688,9 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   const selection = useWorkspace(state => state.inboxSelection);
   const preferred = selection.key === inboxKey && box === 'main' ? selection.thread : undefined;
   const [showDeclined, setShowDeclined] = useState(false);
+  const pinnedRooms=useWorkspace(state=>state.pinnedRooms);
   const waitingRows = threads.items.filter(item => item.requestState !== 'declined' || showDeclined);
+  if(box==='main')waitingRows.sort((a,b)=>Number(pinnedRooms.includes(b.id))-Number(pinnedRooms.includes(a.id)));
   const automatic = !selecting && !routeThreadId && desktop && !(box === 'waiting' && search.trim())
     ? (preferred && threads.items.find(row => row.id === preferred)) || waitingRows[0] : undefined;
   const threadId = routeThreadId ?? automatic?.id;
@@ -1079,6 +1081,9 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         <Avatar handle={current.data.participant.handle} name={current.data.participant.displayName} />
         <span><strong>{current.data.participant.displayName}</strong><small>@{current.data.participant.handle}</small></span>
       </Link>}
+    {threadId && box==='main' && <button type="button" className="tm-button tm-pin-chat" aria-pressed={pinnedRooms.includes(threadId)}
+      onClick={()=>useWorkspace.getState().update('pinnedRooms',pinnedRooms.includes(threadId)?pinnedRooms.filter(id=>id!==threadId):[threadId,...pinnedRooms])}>
+      <Pin size={17}/>{t(pinnedRooms.includes(threadId)?'Bỏ ghim hội thoại':'Ghim trong phiên này')}</button>}
     {threadId && <MuteConversation key={'mute-' + threadId} threadId={threadId} />}
     {(shared.length > 0 || meetings.length > 0) && <section className="tm-stack tm-shared-attachments">
       <h3>{t("Đã chia sẻ")}</h3>
@@ -1129,14 +1134,14 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
               (latest?.attachment?.available ? t(attachmentOptions[latest.attachment.type].label,1) :
                 thread.kind === 'trip' ? thread.members.length + ' ' + t("người trong chat") : '@' + thread.participant.handle)}</small>
           </div>
-          <ChevronRight className="tm-room-chevron" size={16} aria-hidden />
+          {box==='main' && pinnedRooms.includes(thread.id)?<Pin size={15} aria-label={t('Đã ghim')}/>:<ChevronRight className="tm-room-chevron" size={16} aria-hidden />}
         </Link>; })}
         {scan && <span className="tm-muted" role="status">{t("Đang tìm hội thoại…")}</span>}
         <Message error={threads.more.error} retry={() => void threads.more.run(undefined)} />
-        {!threads.cursor && !threads.loading && threads.data && !matching.length && !denied && <div className="tm-chat-empty">
+        {!threads.cursor && !threads.loading && threads.data && !matching.length && !denied && (!desktop || threadId || selecting) && <div className="tm-chat-empty">
           <MessageCircle aria-hidden size={35} strokeWidth={1.5}/>
           {search.trim() ? <><p>{t("Không tìm thấy hội thoại.")}</p><button type="button" onClick={() => setSearch('')}>{t("Xóa tìm kiếm")}</button></>
-            : box === 'waiting' ? <p>{t("Không có tin nhắn chờ.")}</p>
+            : box === 'waiting' ? <><p>{t("Không có tin nhắn chờ.")}</p><button type="button" onClick={()=>chooseBox('main')}>{t('Về hộp thư')}</button></>
             : <><p>{t("Chưa có cuộc trò chuyện.")}</p><button type="button" onClick={() => setNewChat(true)}>{t("Bắt đầu trò chuyện")}</button></>}
         </div>}
         {!scan && !threads.more.error && <More cursor={threads.cursor} pending={threads.more.pending} onMore={() => void threads.more.run(undefined)} />}
@@ -1148,7 +1153,11 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         {threadId && <Message error={accessError ?? current.error ?? messages.error} loading={!denied && (current.loading || messages.loading)} retry={() => { setRevoked(undefined); current.refresh(); messages.refresh(); }} />}
         {!threadId && !threads.loading && !threads.error && <div className="tm-room-welcome">
           <MessageCircle size={42} strokeWidth={1.45} aria-hidden/>
-          <Empty>{selecting ? t("Người nhận chỉ mở được chuyến đi khi có quyền truy cập.") : t("Chọn cuộc trò chuyện để xem tin nhắn.")}</Empty>
+          <Empty>{selecting ? t("Người nhận chỉ mở được chuyến đi khi có quyền truy cập.")
+            : matching.length ? t("Chọn cuộc trò chuyện để xem tin nhắn.")
+            : search.trim()?t("Không tìm thấy hội thoại."):box==='waiting'?t("Không có tin nhắn chờ."):t("Chưa có cuộc trò chuyện.")}</Empty>
+          {!selecting && !matching.length && (search.trim()?<button className="tm-text-button" type="button" onClick={()=>setSearch('')}>{t('Xóa tìm kiếm')}</button>:
+            <button className="tm-button tm-primary" type="button" onClick={()=>{setTo('');setNewChat(true)}}>{t('Tin nhắn mới')}</button>)}
         </div>}
         {!denied && current.data && <>
           <div className="tm-actions tm-page-with-actions tm-inbox-conversation-heading" data-room={current.data.kind}>
@@ -1205,6 +1214,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
                 (message.mine || Boolean(message.sender && message.sender.handle === previous.sender?.handle)) &&
                 Math.abs(message.createdAt - previous.createdAt) < 300000;
               return <ChatEntry key={message.id} message={message} thread={current.data!} grouped={Boolean(grouped)}
+                showTime={nextDay || message.createdAt-previous.createdAt>=300000}
                 day={nextDay ? chatDate(message.createdAt,t('Hôm nay'),t('Hôm qua')) : undefined}/>;
             })}
           </div>
@@ -1294,8 +1304,9 @@ function DirectSafety({ handle, blocked }: {handle: string; blocked: () => void}
   </div>;
 }
 
-function ChatEntry({ message, grouped, thread, day }: { message: ChatMessage; grouped: boolean; thread: Thread; day?: string }) {
+function ChatEntry({ message, grouped, thread, day, showTime }: { showTime:boolean; message: ChatMessage; grouped: boolean; thread: Thread; day?: string }) {
   const t = useTranslate();
+  const [details,toggleTime]=useState(false);
   const { mine, createdAt, attachment: item } = message;
   const sender = mine ? undefined : message.sender ?? (thread.kind === 'direct' ? thread.participant : undefined);
   const ambiguous = sender && thread.kind === 'trip' && thread.members.some(member =>
@@ -1303,15 +1314,19 @@ function ChatEntry({ message, grouped, thread, day }: { message: ChatMessage; gr
   const date = new Date(createdAt);
   return <>
   {day && <time className="tm-chat-day" dateTime={date.toISOString()}>{day}</time>}
-  <article className="tm-chat-bubble" data-message-id={message.id} data-mine={mine} data-grouped={grouped} data-room={thread.kind}>
-    <header className={grouped ? 'sr-only' : 'tm-chat-author'}>
+  <article className="tm-chat-bubble" data-time={details || showTime} data-message-id={message.id}
+    title={date.toLocaleString(document.documentElement.lang)}
+    onClick={event=>{
+      if(!(event.target as HTMLElement).closest('button,a,input,summary') && !window.getSelection()?.toString())toggleTime(value=>!value);
+    }} data-mine={mine} data-grouped={grouped} data-room={thread.kind}>
+    <header className={grouped && !details ? 'sr-only' : 'tm-chat-author'}>
       {sender && thread.kind === 'trip' && (grouped
         ? <span>{sender.displayName}{ambiguous && ' @' + sender.handle}</span>
         : <Link to={'/u/' + sender.handle}>
           <Avatar handle={sender.handle} name={sender.displayName} />
           <strong>{sender.displayName}</strong>{ambiguous && <span> @{sender.handle}</span>}
         </Link>)}
-      <time title={date.toLocaleString(document.documentElement.lang)} dateTime={date.toISOString()}>{date.toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' })}</time>
+      <time className={!showTime && !details?'sr-only':undefined} title={date.toLocaleString(document.documentElement.lang)} dateTime={date.toISOString()}>{date.toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' })}</time>
     </header>
     <div className="tm-chat-content">
       {message.text && <p>{message.text}</p>}

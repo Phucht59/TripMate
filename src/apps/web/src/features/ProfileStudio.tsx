@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowDown,ArrowUp,Camera,Check,ChevronRight,ImagePlus,MapPin,PanelTop,UsersRound,X} from 'lucide-react';
+import {ArrowDown,ArrowUp,Camera,Check,ChevronRight,ImagePlus,MapPin,PanelTop,X} from 'lucide-react';
 import type {z} from 'zod';
 import type {profileContact,profileDisplay} from '@tripmate/api-contract/social';
 import {api,TripMateError,useMutation,usePaged,useVisiblePages} from '@/lib/api';
+import {refreshPortraits} from '@/lib/portraits';
 import {useSession} from '@/lib/session';
 import {useTranslate} from '@/lib/language';
 import {Avatar} from '@/components/tripmate/Avatar';
@@ -25,6 +26,7 @@ function Directory({direction,close}:{direction:Direction;close:()=>void}){
   const people=Array.from(new Map(page.items.map(person=>[person.handle,person])).values());
   return <Modal title={t(stages[direction])} close={close} sheet>
     <div className="tm-studio-contacts">
+      {page.data && !visible.denied && <strong>{people.length}{page.cursor?'+':''} {t(stages[direction]).toLowerCase()}</strong>}
       {direction==='followers' && <p className="tm-muted">{t('Danh sách ghi nhận các lượt theo dõi từ khi tính năng này ra mắt.')}</p>}
       <Message error={page.error} loading={page.loading || visible.searching} retry={page.refresh}/>
       {!visible.denied && people.map(person=><Link key={person.handle} to={'/u/'+person.handle} onClick={event=>{
@@ -41,11 +43,11 @@ function Directory({direction,close}:{direction:Direction;close:()=>void}){
   </Modal>;
 }
 
-export function ProfileNetwork(){
+export function ProfileNetwork({posts,more}:{posts?:number;more:boolean}){
   const t=useTranslate();
   const [show,setShow]=useState<Direction>();
   return <div className="tm-studio-network">
-    <UsersRound size={16} aria-hidden/>
+    {posts!==undefined && <span><b>{posts}{more?'+':''}</b> {t('Bài viết').toLowerCase()}</span>}
     {(['followers','following'] as const).map(id=>
       <button key={id} type="button" aria-haspopup="dialog" onClick={()=>setShow(id)}>{t(stages[id])}</button>)}
     {show && <Directory direction={show} close={()=>setShow(undefined)}/>}
@@ -89,7 +91,7 @@ function PortraitEditor({display,close,refresh}:EditorProps){
     return api<Display>('/v1/account/display',{method:'PUT',generation,body:{version:display.version,avatar}});
   });
   const submit=async(remove:boolean)=>{
-    if(await change.run(remove)){close();refresh();}
+    if(await change.run(remove)){refreshPortraits();close();refresh();}
   };
   const preview=source || (display.avatar?'data:image/webp;base64,'+display.avatar:'');
   return <Modal title={t('Ảnh đại diện')} close={close} busy={change.pending} sheet>
@@ -134,34 +136,68 @@ export function ProfilePortrait({handle,name,isSelf,display,refresh}:{handle:str
 function ArrangeGrid({display,posts,refresh,close}:EditorProps & {posts:Post[]}){
   const t=useTranslate();
   const [order,arrange]=useState(display.grid);
+  const [defaultView,chooseView]=useState(display.defaultView??'all');
+  const [covers,setCovers]=useState(()=>new Map(display.covers?.map(c=>[c.postId,c.index])));
+  const [selected,setSelected]=useState(0);
+  const drag=useRef<number|undefined>(undefined);
   const choices=posts.filter(p=>p.kind==='photo' && p.mediaIds.length && p.canDelete && p.visibility==='public' && !p.groupId);
   const items=order.map(id=>choices.find(p=>p.id===id));
-  const save=useMutation(async()=>api<Display>('/v1/account/display',{method:'PUT',body:{version:display.version,grid:order}}));
+  const save=useMutation(async()=>api<Display>('/v1/account/display',{method:'PUT',body:{version:display.version,defaultView,grid:order,covers:order.map(postId=>({postId,index:covers.get(postId)??0}))}}));
   const move=(from:number,to:number)=>{
+    if(from<0 || to<0 || from>=order.length || to>=order.length)return;
+    setSelected(to);
     const next=[...order];
     next.splice(to,0,...next.splice(from,1));arrange(next);
   };
-  const preview=(p?:Post)=>p?<PrivatePhoto publicPost path={'/v1/posts/'+p.id+'/media/'+p.mediaIds[0]} alt=""/>:<span><PanelTop size={20}/></span>;
+  const current=Math.min(selected,order.length-1),album=items[current];
+  const preview=(p?:Post,index?:number)=>p?<PrivatePhoto publicPost path={'/v1/posts/'+p.id+'/media/'+(p.mediaIds[index??covers.get(p.id)??0]??p.mediaIds[0])} alt=""/>:<span><PanelTop size={20}/></span>;
   return <Modal title={t('Sắp xếp lưới ảnh')} close={close} busy={save.pending} sheet>
     <div className="tm-studio-edit tm-stack">
+      <div className="tm-grid-start">
+        <strong>{t('Khi mở hồ sơ')}</strong>
+        <div role="group" aria-label={t('Nội dung hiển thị đầu tiên')}>
+          {([['all','Tất cả'],['photos','Ảnh'],['text','Bài chữ']] as const).map(([id,name])=>
+            <button type="button" key={id} aria-pressed={defaultView===id} onClick={()=>chooseView(id)}>{t(name)}</button>)}
+        </div>
+      </div>
       <p className="tm-muted">{t('Chọn tối đa 9 bài ảnh công khai để xếp lên đầu hồ sơ.')}</p>
-      {order.length>0 && <ol className="tm-studio-ordered">{items.map((p,i)=><li key={order[i]}>
-        <span>{i+1}</span>{preview(p)}
-        <strong>{p?.body || p?.location || t('Ảnh chuyến đi')}</strong>
-        <button type="button" className="tm-icon-button" disabled={!i} aria-label={t('Đưa lên')+' · '+(i+1)} onClick={()=>move(i,i-1)}><ArrowUp size={17}/></button>
-        <button type="button" className="tm-icon-button" disabled={i===order.length-1} aria-label={t('Đưa xuống')+' · '+(i+1)} onClick={()=>move(i,i+1)}><ArrowDown size={17}/></button>
-        <button type="button" className="tm-icon-button" aria-label={t('Bỏ ghim')+' · '+(i+1)} onClick={()=>arrange(order.filter(id=>id!==order[i]))}><X size={17}/></button>
-      </li>)}</ol>}
+      {!choices.length && !order.length && <p className="tm-muted">{t('Đăng một bài ảnh công khai để bắt đầu. Ảnh riêng tư và bài chỉ dành cho người theo dõi không thể ghim.')}</p>}
+      {order.length>0 && <>
+        <div className="tm-studio-choices tm-pin-preview" aria-label={t('Xem trước lưới ảnh')}>
+          {items.map((item,i)=><button type="button" data-position={i} key={order[i]} aria-pressed={i===current} aria-label={t('Vị trí')+' '+(i+1)}
+            onClick={e=>{if(e.detail===0)setSelected(i)}} onPointerDown={e=>{drag.current=i;e.currentTarget.setPointerCapture(e.pointerId)}}
+            onPointerCancel={()=>{drag.current=undefined}}
+            onPointerUp={e=>{
+              const target=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-position]');
+              if(drag.current!==undefined && target && e.currentTarget.parentElement?.contains(target))move(drag.current,Number(target.dataset.position));
+              drag.current=undefined;
+            }}>
+            {preview(item)}<b>{i+1}</b>
+          </button>)}
+        </div>
+        <div className="tm-pin-controls">
+          <strong>{t('Vị trí')} {current+1}/{order.length}</strong>
+          <button type="button" className="tm-icon-button" disabled={!current} aria-label={t('Đưa lên')} onClick={()=>move(current,current-1)}><ArrowUp size={18}/></button>
+          <button type="button" className="tm-icon-button" disabled={current===order.length-1} aria-label={t('Đưa xuống')} onClick={()=>move(current,current+1)}><ArrowDown size={18}/></button>
+          <button type="button" className="tm-icon-button" aria-label={t('Bỏ ghim')} onClick={()=>arrange(order.filter((_,i)=>i!==current))}><X size={18}/></button>
+        </div>
+        {album && album.mediaIds.length>1 && <>
+          <strong>{t('Ảnh bìa bài viết')}</strong>
+          <div className="tm-studio-choices">{album.mediaIds.map((id,i)=><button type="button" key={id}
+            aria-label={t('Ảnh')+' '+(i+1)} aria-pressed={i===(covers.get(album.id)??0)}
+            onClick={()=>setCovers(new Map(covers).set(album.id,i))}>{preview(album,i)}</button>)}</div>
+        </>}
+      </>}
       <div className="tm-studio-choices">{choices.map((p,index)=>{
         const active=order.includes(p.id);
         return <button type="button" key={p.id} aria-pressed={active} disabled={!active && order.length>=9}
           aria-label={(p.body || p.location || t('Ảnh chuyến đi'))+' · '+(index+1)}
-          onClick={()=>arrange(active ? order.filter(id=>id!==p.id):[...order,p.id])}>
+          onClick={()=>{if(!active)setSelected(order.length);arrange(active ? order.filter(id=>id!==p.id):[...order,p.id])}}>
           {preview(p)}{active && <Check size={19} aria-hidden/>}
         </button>;
       })}</div>
       <Message error={save.error} retry={save.error instanceof TripMateError && save.error.status===409?()=>{close();refresh();}:undefined}/>
-      <button type="button" className="tm-button tm-primary" disabled={save.pending}
+      <button type="button" className="tm-button tm-primary" disabled={save.pending || (!display.grid.length && !order.length && defaultView===(display.defaultView??'all'))}
         onClick={async()=>{if(await save.run(undefined)){close();refresh();}}}>{t('Lưu thứ tự')}</button>
     </div>
   </Modal>;
@@ -170,9 +206,8 @@ function ArrangeGrid({display,posts,refresh,close}:EditorProps & {posts:Post[]})
 export function GridOrder({display,posts,refresh}:Omit<EditorProps,'close'> & {posts:Post[]}){
   const t=useTranslate();
   const [open,setOpen]=useState(false);
-  if(!display.grid.length && !posts.some(p=>p.kind==='photo' && p.mediaIds.length && p.canDelete && p.visibility==='public' && !p.groupId))return null;
   return <>
-    <button className="tm-icon-button tm-studio-arrange" type="button" aria-label={t('Sắp xếp lưới ảnh')} title={t('Sắp xếp lưới ảnh')} onClick={()=>setOpen(true)}><PanelTop size={19}/></button>
+    <button className="tm-studio-arrange" type="button" aria-label={t('Sắp xếp lưới ảnh')} title={t('Sắp xếp lưới ảnh')} onClick={()=>setOpen(true)}>{t("Sửa lưới")}</button>
     {open && <ArrangeGrid display={display} refresh={refresh} posts={posts} close={()=>setOpen(false)}/>}
   </>;
 }
@@ -185,10 +220,10 @@ export function SharedVisits({posts,places,render}:{posts:Post[];places:CatalogP
   const place=pins.find(p=>p.id===chosen)??pins[0];
   const hits=place?posts.filter(p=>p.sharedVisit===place.id):posts;
   return <section className="tm-studio-map">
-    <p className="tm-muted">{t('Chỉ hiện địa điểm tác giả đánh dấu đã ghé trong bài viết bạn được xem.')}</p>
+    <p className="tm-muted">{t('Check-in đã chia sẻ')} · {t('Chỉ hiện địa điểm tác giả đánh dấu đã ghé trong bài viết bạn được xem.')}</p>
     {pins.some(p=>p.coordinates) && <TravelMap places={pins} selected={place?.id} choose={choose} localOnly/>}
     {place && <div className="tm-studio-places">
-      {pins.map(p=><button type="button" key={p.id} aria-pressed={p.id===place.id} onClick={()=>choose(p.id)}>{p.name}</button>)}
+      {pins.map(p=><button type="button" key={p.id} aria-pressed={p.id===place.id} onClick={()=>choose(p.id)}>{p.name} · {posts.filter(post=>post.sharedVisit===p.id).reduce((n,post)=>n+post.mediaIds.length,0)} {t('ảnh')}</button>)}
     </div>}
     {place && <Link className="tm-studio-place" to={'/places/'+place.id}><MapPin size={17}/>{place.name}<ChevronRight size={17}/></Link>}
     <div className="tm-profile-grid">{hits.map(render)}</div>

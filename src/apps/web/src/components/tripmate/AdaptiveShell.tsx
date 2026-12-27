@@ -6,11 +6,11 @@ import {useDock} from './useDock';
 import {useSelectionSlide} from './useSelectionSlide';
 import { SavedNotice } from './SavedNotice';
 import { usePageVisibility } from '@/lib/pageVisibility';
-import { useDesktop } from '@/lib/useDesktop';
+import { useDesktop, usePhone } from '@/lib/useDesktop';
 import { InboxHint } from '@/lib/inboxHint';
 import { useTranslate } from '@/lib/language';
 import { memo, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { Bell, Bookmark, Compass, Ellipsis, House, Luggage, PanelLeftClose, PanelLeftOpen, Plus, Send, MessageCircle, NotebookPen, MapPin, Route, SquarePen, UserRound } from 'lucide-react';
+import { Bell, Bookmark, Compass, Settings, House, Luggage, PanelLeftClose, PanelLeftOpen, Plus, Send, MessageCircle, NotebookPen, Camera, Route, SquarePen, UserRound } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import type { z } from 'zod';
 import type { chatThread, inboxShortcut } from '@tripmate/api-contract/connection';
@@ -31,7 +31,7 @@ export const navigation = [
   { label: 'Thông báo', href: '/notifications', Icon: Bell },
   { label: 'Tạo', href: '/create', Icon: Plus },
   { label: 'Hồ sơ', href: '/profile', Icon: UserRound },
-  { label: 'Xem thêm', href: '/settings', Icon: Ellipsis },
+  { label: 'Cài đặt', href: '/settings', Icon: Settings },
 ] as const;
 
 type Entry = typeof navigation[number];
@@ -45,7 +45,8 @@ function initialCompact(){
 function useChatLink() {
   const { pathname } = useLocation();
   const last = useWorkspace(state => state.lastChat);
-  return last && !pathname.startsWith('/inbox') ? '/inbox/' + encodeURIComponent(last) : '/inbox';
+  const desktop=useDesktop();
+  return desktop && last && !pathname.startsWith('/inbox') ? '/inbox/' + encodeURIComponent(last) : '/inbox';
 }
 
 // Opening Quick Create leaves the other links alone. Each still subscribes
@@ -89,7 +90,7 @@ const NavItem = memo(function NavItem({ item, tooltip, onClick, expanded }: {
 
 const createActions = [
   { label: 'Viết bài', description: 'Chia sẻ trải nghiệm hoặc hỏi kinh nghiệm', href: '/community?create=post', Icon: SquarePen },
-  { label: 'Chọn nơi để viết bài', description: 'Chọn nơi bạn muốn kể', href: '/community?create=post&pick=place', Icon: MapPin },
+  { label: 'Khoảnh khắc', description: 'Chia sẻ ảnh trong 24 giờ', href: '/community?create=story', Icon: Camera },
   { label: 'Tạo chuyến đi', description: 'Lên lịch trình và mời bạn đồng hành', href: '/trips/new', Icon: Route },
   { label: 'Viết cẩm nang', description: 'Chia sẻ cẩm nang từ trải nghiệm của bạn', href: '/guides/new', Icon: NotebookPen },
 ] as const;
@@ -265,6 +266,19 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       const cap = Math.max(0,end-start);
       const rem = parseFloat(getComputedStyle(root).fontSize);
       const width = Math.min(cap,rem*14.25);
+      const sheet=trigger.closest('.tm-mobile-bottom[data-top]') && innerWidth<560 && available>240;
+      panel.dataset.sheet=String(!!sheet);
+      if(sheet){
+        panel.dataset.compact='false';
+        panel.style.left=start+'px';
+        panel.style.width=cap+'px';
+        panel.style.maxHeight=(available-gap*2)+'px';
+        panel.style.top='auto';
+        panel.style.bottom=(innerHeight-bottom+12)+'px';
+        panel.style.transformOrigin='center bottom';
+        panel.style.setProperty('--origin-shift','24px');
+        return;
+      }
       // In the desktop feed the opener is halfway down a fixed sidebar.
       // Let the menu grow beside it, including in short landscape windows.
       const side = trigger.closest('.tm-shell[data-side] > .tm-topbar');
@@ -368,14 +382,15 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   }, [createOpen,trigger]);
   // Use the same links, glass surface and swipe targets in both layouts.
   // The trip workspace retains its dedicated header and bottom controls.
+  const phone=usePhone();
   const mobileNav=<div ref={dock} data-top={!tripWorkspace || undefined} data-planner={planner || undefined}
     data-glass-host="" className="tm-glass tm-glass-fallback tm-glass--floating-dock tm-mobile-bottom">
     <nav aria-label={t("Điều hướng chính")}>
-      {[0,2,3,8].map(i=><NavItem key={i} item={navigation[i]}/>)}
+      {(tripWorkspace?[0,2,3,8]:phone?[0,2,3]:[0,2,3,1]).map(i=><NavItem key={i} item={navigation[i]}/>)}
     </nav>
     {!planner && <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>}
     {!tripWorkspace && <div className="tm-mobile-links">
-      {[1,4,6,5].map(i=><NavItem key={i} item={navigation[i]}/>)}
+      {(phone?[6,5,8]:[4,6,5,8]).map(i=><NavItem key={i} item={navigation[i]}/>)}
     </div>}
   </div>;
   return (

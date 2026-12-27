@@ -11,13 +11,13 @@ export async function run({p,login,shot,record,wait,dir}){
  const btn=name=>p.getByRole('button',{name,exact:true}).last();
  const modal=p.locator('.tm-story-compose[open]');
  const file=modal.locator('input[type=file]');
- const publish=btn('Đăng Story');
+ const publish=btn('Đăng tin');
  const caption='Tản bộ bên hồ sau mưa.';
  const stories='/v1/stories';
  const realNow=Date.now;
  try{
   await p.setViewportSize({width:390,height:844});
-  await p.goto('/community');await btn('Tạo Story').click();
+  await p.goto('/community');await btn('Tạo tin').click();
   await modal.getByText('Tất cả thành viên TripMate').waitFor();
   assert.match(await modal.locator('.tm-story-audience').innerText(),/24 giờ/);
   assert.ok(await publish.isDisabled());
@@ -43,7 +43,7 @@ export async function run({p,login,shot,record,wait,dir}){
     await route.abort('connectionreset');
   });
   await publish.click();
-  await modal.getByText(/Chưa xác nhận được Story/).waitFor({timeout:18000});
+  await modal.getByText(/Chưa xác nhận được tin/).waitFor({timeout:18000});
   assert.equal(await modal.getByRole('textbox').inputValue(),caption);
   await shot(p,'retry');
   const retry=p.waitForResponse(r=>r.url().endsWith(stories)&&r.request().method()==='POST');

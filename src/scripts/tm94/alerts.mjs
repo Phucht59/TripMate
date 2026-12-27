@@ -94,7 +94,7 @@ export async function run({p,login,record,shot,wait,f}){
   await record({id:'TM-085',twoTabs:true,unreadBefore:total,unreadAfter:total-1});
   await mirror.close();mirror=null;
   for(const [kind,label] of Object.entries(groups)){
-   await p.goto('/notifications?mode=all');await button(label,p.locator('.tm-notice-filters')).click();
+   await p.goto('/notifications?mode=all');await p.locator('select.tm-notice-filters').selectOption({label});
    const link=p.locator('.tm-notice-row[data-kind='+kind+'] a').first();
    await link.waitFor();assert.equal(await p.locator('.tm-notice-row[data-kind]:not([data-kind='+kind+'])').count(),0);
    const href=await link.getAttribute('href');await link.click();
@@ -121,7 +121,9 @@ export async function run({p,login,record,shot,wait,f}){
    }finally{pending.resolve()}
    await tab.locator('.tm-notice-list [role=alert]').waitFor();assert.equal(await done.count(),0);await shot(tab,'failed');
    await button('Kiểm tra & thử lại',tab).click();await done.waitFor();await shot(tab,'read');
-   await button('Tất cả',tab).click();await button('Lịch trình',tab.locator('.tm-notice-filters')).click();
+   await button('Xem lịch sử thông báo',tab).click();
+   await tab.locator('.tm-notice-mode button[aria-pressed=true]').filter({hasText:'Tất cả'}).waitFor();
+   await tab.locator('select.tm-notice-filters').selectOption('schedule');
    await tab.getByText('Chưa có thông báo trong nhóm này.',{exact:true}).waitFor();assert.equal(await done.count(),0);await shot(tab,'filter-empty');
    assert.equal((await call(empty,all)).items.length,0);
    const privateChat='/v1/inbox/'+(await call(host,'/v1/inbox',{handle:'demo-ux8'})).id;

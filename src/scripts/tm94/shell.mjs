@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 const tabs=['/community','/explore','/trips','/today','/saved'];
-const names=['Tạo','Tin nhắn','Thông báo','Hồ sơ','Xem thêm'];
-const hrefs=['/community?create=post','/community?create=post&pick=place','/trips/new','/guides/new'];
+const names=['Tạo','Tin nhắn','Thông báo','Hồ sơ','Cài đặt'];
+const hrefs=['/community?create=post','/community?create=story','/trips/new','/guides/new'];
 export async function run({p,record,shot,wait,cdp,login}){
   const before=process.env.TRIPMATE_TM94_BEFORE==='on';
   const open=p.locator('[data-create-trigger]:visible');
@@ -109,7 +109,7 @@ async function inspect({p,login,record,shot,wait,cdp,open,icons,dock,menu,show,g
     assert.equal(await p.locator('#tm-create-actions').count(),1);
     assert.deepEqual(await menu.locator('a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),hrefs);
     assert.equal(await menu.locator('svg').count(),0);
-    assert.deepEqual(await menu.locator('a').allInnerTexts(),['Viết bài','Chọn nơi để viết bài','Tạo chuyến đi','Viết cẩm nang']);
+    assert.deepEqual(await menu.locator('a').allInnerTexts(),['Viết bài','Khoảnh khắc','Tạo chuyến đi','Viết cẩm nang']);
     assert.ok(await focus(menu.locator('a').first()));
   };
   for(const url of tabs){
@@ -133,11 +133,12 @@ async function inspect({p,login,record,shot,wait,cdp,open,icons,dock,menu,show,g
     await goto('/community?feed=following');await open.click();await validate();
     await menu.locator('a').nth(i).click();await p.waitForURL('**'+url,{timeout:3000});
     await menu.waitFor({state:'hidden'});await wait(260);
+    if(i===1)await p.locator('.tm-story-compose[open]').waitFor();
     await record({id:'TM-003',selected:url});
   }
   await goto('/community?feed=following');await p.locator('.tm-discover-authors').waitFor();
   await p.addStyleTag({content:'html{scrollbar-gutter:stable;overflow-y:scroll}'});
-  const targets=['Cộng đồng','Khám phá','Chuyến đi','Hồ sơ','Tạo','Thông báo','Tin nhắn'];
+  const targets=['Cộng đồng','Khám phá','Chuyến đi','Tạo','Thông báo','Tin nhắn','Hồ sơ'];
   for(const width of [320,375,390,430]){
     await show(width);
     assert.equal(await dock.locator('.tm-nav-label:visible').count(),0);
@@ -148,7 +149,7 @@ async function inspect({p,login,record,shot,wait,cdp,open,icons,dock,menu,show,g
     assert.deepEqual(cells.map(c=>c[0]),targets);
     assert.ok(cells.every(c=>c[1]>=Math.min(44,Math.floor((width-27)/7))&&c[2]>=44));assert.ok(cells[0][3]);
     const utility=await dock.locator('.tm-mobile-links a:visible').evaluateAll(rows=>rows.map(n=>n.getAttribute('href')));
-    assert.deepEqual(utility,['/notifications','/inbox']);
+    assert.deepEqual(utility,['/notifications','/inbox','/profile']);
     await p.evaluate(()=>scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));await wait(180);
     const last=await p.locator('.tm-discover-authors .tm-actions a').last().boundingBox();
     const bar=await dock.boundingBox();

@@ -2956,9 +2956,9 @@ try{
   assert.ok(redacted);assert.equal(redacted.href,null);
   await go('/notifications?mode=all&type=message');await p.getByText('Nội dung này hiện không khả dụng.').first().waitFor();await shot('unavailable');
   await other.close();
-  await btn('Nhóm trước').click();await wait(200);
-  await l('.tm-notice-filters button').first().click();await btn('Nhóm tiếp theo').click();
-  await l('.tm-notice-filters button').last().click();await wait(250);
+  await l('select.tm-notice-filters').selectOption('comment');await wait(200);
+  await l('select.tm-notice-filters').selectOption('all');
+  await l('select.tm-notice-filters').selectOption('schedule');await wait(250);
   assert.equal(new URL(p.url()).searchParams.get('type'),'schedule');
   await shot('filter');
   const group=prefetched.items.find(item=>item.kind==='trip' && item.tripId===f.privateTripId);
@@ -3421,7 +3421,7 @@ try{
     await options.filter({hasText:title===trip?'Bạn đồng hành':'Trưởng chuyến'}).click();
     await wait();await p.reload();await l('.tm-today-header summary').filter({hasText:title}).waitFor();
   };
-  await go('/community');await btn('Tạo Story').click();
+  await go('/community');await btn('Tạo tin').click();
   await l('.tm-story-audience').waitFor();await shot('story-scope');
   await go('/guides/new');const scope=l('select[name=visibility]');await scope.waitFor();
   assert.equal(await scope.locator('option[value=members]').innerText(),'Thành viên TripMate');

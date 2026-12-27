@@ -23,9 +23,14 @@ const portrait = z.string().min(24).max(20480).regex(/^[A-Za-z0-9+/]+={0,2}$/).n
 const photoGrid = z.array(entityId).max(9).refine(ids => new Set(ids).size === ids.length);
 export const profileDisplay = z.object({
   version: z.number().int().nonnegative(), avatar: portrait, grid: photoGrid,
+  defaultView:z.enum(['all','photos','text']).optional(),
+  covers: z.array(z.object({postId:entityId,index:z.number().int().min(0).max(19)}).strict()).max(9).optional(),
 });
 export const profileDisplayWrite = profileDisplay.partial({avatar:true,grid:true}).strict()
-  .refine(data=>data.avatar!==undefined || data.grid!==undefined);
+  .refine(data=>(data.avatar!==undefined || data.grid!==undefined || data.defaultView!==undefined) &&
+    (!data.covers || (data.covers.every(item=>data.grid?.includes(item.postId)) &&
+      new Set(data.covers.map(item=>item.postId)).size===data.covers.length)));
+export const portraitBatch = z.object({items:z.array(z.object({handle,avatar:portrait}))});
 export const profileContact = profile.pick({handle:true,displayName:true});
 export const onboarding = profile.strict().refine(({ tastes }) => (
   new Set(tastes).size === tastes.length

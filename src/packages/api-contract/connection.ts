@@ -75,6 +75,12 @@ export const story = z.object({
   id: entityId, author, caption: z.string(), expiresAt: z.number().int(),
 });
 export const storyHighlight = z.object({ title:z.string().trim().min(1).max(32).nullable() }).strict();
-export const profileMoment = story.extend({ createdAt:z.number().int(), highlight:storyHighlight.shape.title });
+export const highlightSet=z.object({
+  title:storyHighlight.shape.title.unwrap(),
+  items:z.array(z.object({id:entityId,previous:storyHighlight.shape.title,remove:z.boolean().optional()}).strict()).min(1).max(48),
+  cover:entityId.optional(),
+}).strict().refine(data=>new Set(data.items.map(item=>item.id)).size===data.items.length &&
+  (!data.cover || data.items.some(item=>item.id===data.cover && !item.remove)));
+export const profileMoment = story.extend({ highlightOrder:z.number().int().optional(), highlightCover:z.boolean().optional(), createdAt:z.number().int(), highlight:storyHighlight.shape.title });
 export const storyReply = z.object({ messageId: entityId, operationId, text: z.string().trim().min(1).max(4000) }).strict();
 export const capabilities = z.object({ stories: z.boolean(), media: z.boolean(), publicBrowsing: z.boolean() });

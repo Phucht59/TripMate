@@ -382,3 +382,17 @@
   .tm-messages-screen .tm-inbox-person {animation:tm-room-in .22s cubic-bezier(.22,.74,.2,1)}
 }
 @keyframes tm-room-in {from {opacity:.35;translate:8px 0}}
+.tm-main .tm-messages-screen .tm-inbox {
+  & .tm-inbox-thread .tm-chat-list {max-width:46rem;padding-block:12px 22px}
+  & .tm-inbox-thread .tm-chat-bubble[data-time=false] .tm-chat-author:not(:has(a)) {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  & .tm-inbox-thread .tm-chat-bubble[data-time=false] {row-gap:0}
+  & .tm-inbox-thread .tm-chat-bubble+.tm-chat-bubble[data-grouped=false] {margin-top:8px}
+  & .tm-inbox-thread .tm-chat-bubble .tm-chat-content>p {line-height:1.38;letter-spacing:-.006em;white-space:pre-wrap;cursor:text}
+  & .tm-room-welcome>.tm-button {border-radius:26px;background:var(--msg-bubble);color:#fff;min-height:44px;border:0;padding:8px 19px}
+  & .tm-room-welcome>.tm-empty {font-size:1.05rem;letter-spacing:-.02em;color:var(--tm-ink-primary)}
+}
+.tm-pin-chat[aria-pressed=true] {color:var(--tm-accent-ink)}
+@media (prefers-reduced-motion:no-preference) {
+  .tm-inbox-thread .tm-chat-bubble:last-child .tm-chat-content {animation:tm-message-in .21s cubic-bezier(.2,.8,.3,1)}
+}
+@keyframes tm-message-in {from {opacity:.4;translate:0 4px}}

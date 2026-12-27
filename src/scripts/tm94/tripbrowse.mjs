@@ -38,6 +38,9 @@ export async function run({p,wait,record,shot}){
       const calendar=p.locator('.tm-travel-month');
       await button('Tháng sau').click();await button('Tháng trước').click();
       await calendar.locator('button[aria-current=date]').click();
+      await p.locator('.tm-filter-date').waitFor();
+      assert.equal(await p.locator('.tm-travel-month').count(),0);
+      assert.equal(await p.locator('.tm-trips-links a[href="/today"]').isVisible(),width<1024);
       await capture('calendar-'+width);
       assert.equal(await card.locator('.tm-primary').getAttribute('href'),'/trips/'+id+'/planner?day='+today);
       assert.equal(await p.locator('.tm-trip-group[data-phase=undated]').count(),0);
@@ -59,6 +62,12 @@ export async function run({p,wait,record,shot}){
       assert.equal(await agenda.locator('.tm-focus-stop').count(),0);
       assert.equal(await agenda.locator('.tm-section-line a').getAttribute('href'),'/trips/'+id+'/planner?day='+tomorrow);
       assert.equal(await heading.innerText(),'Cà phê gần hồ');
+      await p.locator('.tm-live-label').waitFor();
+      assert.match(await agenda.locator('h2').first().innerText(),/Xem trước ngày/);
+      if(width<1024){
+        const y=async selector=>(await p.locator(selector).first().boundingBox()).y;
+        assert.ok(await y('.tm-today-agenda')<await y('.tm-today-shortcuts'));
+      }
       await capture('preview-'+width);
       await rail.locator('button').last().click();
       await agenda.getByText('Chưa có điểm dừng trong ngày này.').waitFor();

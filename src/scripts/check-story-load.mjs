@@ -109,7 +109,7 @@ try{
  }
  await p.locator('.tm-composer-trigger').waitFor();await measure('capabilities');
  allowCaps();await p.locator('.tm-new-story').waitFor();await measure('list');
- await p.getByRole('button',{name:english?'Create story':'Tạo Story',exact:true}).waitFor();
+ await p.getByRole('button',{name:english?'Add story':'Tạo tin',exact:true}).waitFor();
  allowList();await chips.last().waitFor();await measure('photos');
  if(press){
    const chip=i=>p.locator('[data-story-id="story-'+i+'"]');

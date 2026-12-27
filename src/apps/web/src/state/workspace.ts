@@ -77,6 +77,7 @@ const drafts = () => ({
   ideaDrafts: new Map<string, {location: string; slots: Record<string, {day: string; time: string; start: string | null}>}>(),
   readSchedules: new Map<string,number>(),
   lastChat: '',
+  pinnedRooms: [] as string[],
   inboxList: { box: 'main' as 'main' | 'waiting', query: '', depth: 0, top: 0 },
   inboxSelection: { key: '', thread: '' },
   chatViews: [] as { thread: string; atEnd: boolean; id: string; top: number; latest: string; depth: number }[],

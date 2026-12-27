@@ -1,3 +1,4 @@
+import {usePortrait} from '@/lib/portraits';
 const demoImages: Record<string, string> = {
   'demo-owner': '/assets/demo/owner.webp',
   'demo-companion': '/assets/demo/companion.webp',
@@ -5,7 +6,7 @@ const demoImages: Record<string, string> = {
 };
 
 export function Avatar({ handle, name = handle, className = '' }: { handle: string; name?: string; className?: string }) {
-  const photo = import.meta.env.DEV ? demoImages[handle] : undefined;
+  const photo = usePortrait(handle) ?? (import.meta.env.DEV ? demoImages[handle] : undefined);
   const words = (name.trim() || handle).split(/\s+/);
   const initials = [words[0], ...(words.length > 1 ? [words.at(-1)!] : [])]
     .map(word => Array.from(word)[0]).join('').toLocaleUpperCase('vi');

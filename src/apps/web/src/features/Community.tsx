@@ -1068,7 +1068,7 @@ export function CommunityPage() {
     {groups ? !hidden && <GroupBoards/> : <div className="tm-community">
       <CommunityFeed shelf={Boolean(guideShelf)}>
         <div className="tm-feed-tools">
-          <StoryStrip retryFailed={retryStories} feedUnavailable={unavailable} />
+          <StoryStrip quickClose={user && params.get('create')==='story'?close:undefined} retryFailed={retryStories} feedUnavailable={unavailable} />
           <div className="tm-composer-trigger">
           <button type="button" data-draft={hasDraft} disabled={restoring} onClick={() => open(hasDraft ? useWorkspace.getState().composer.kind : 'status')}>
             <Pencil aria-hidden="true" size={18} className="tm-compose-pen"/>
@@ -1191,7 +1191,8 @@ function ThreadGrip({up=false,activate,place,position}:{up?:boolean;activate:()=
     </>}</button>;
 }
 
-function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied, retry, reading, viewing }: {
+function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied, retry, reading, viewing, stepSlot }: {
+  stepSlot:HTMLSpanElement|null;
   discuss:()=>void; showPhoto:()=>void; viewing: boolean;
   reading: ReturnType<typeof usePostReading>;
   post: Post; initial?: string; missing?: string; onDenied: (id: string) => void; retry: () => void;
@@ -1357,9 +1358,13 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
       </>}
       {gallery}
     </div>}
-    {(desktop || viewing) && <div className="tm-post-step">{neighbors.map((id,i)=>id && <button type="button" key={id}
+    {!desktop && viewing && stepSlot && createPortal(neighbors.map((id,i)=>id && <button type="button" key={id}
+      data-neighbor={i?'next':'previous'} aria-label={t(i?'Bài tiếp theo':'Bài trước')} onClick={()=>jump(id)}>
+      {i?t('Bài sau'):t('Bài trước')}
+    </button>),stepSlot)}
+    {desktop && <div className="tm-post-step">{neighbors.map((id,i)=>id && <button type="button" key={id}
       data-neighbor={i?'next':'previous'} aria-label={t(i?'Bài tiếp theo':'Bài trước')} title={t(i?'Bài tiếp theo':'Bài trước')}
-      onClick={()=>jump(id)}>{desktop && !viewing ? (i ? <ChevronRight aria-hidden/> : <ChevronLeft aria-hidden/>) : (i?<ChevronRight style={{rotate:'90deg'}} aria-hidden/>:<ChevronLeft style={{rotate:'90deg'}} aria-hidden/>)}</button>)}</div>}
+      onClick={()=>jump(id)}>{viewing && <span>{t(i?'Bài tiếp theo':'Bài trước')}</span>}{desktop && !viewing ? (i ? <ChevronRight aria-hidden/> : <ChevronLeft aria-hidden/>) : (i?<ChevronRight style={{rotate:'90deg'}} aria-hidden/>:<ChevronLeft style={{rotate:'90deg'}} aria-hidden/>)}</button>)}</div>}
     {!viewing && gallery}
   </section>;
 }
@@ -1475,6 +1480,7 @@ function PostDetail({ postId }: { postId: string }) {
   const params = new URLSearchParams(location.search);
   const ordinal = Number(params.get('photo'));
   const requested = Number.isInteger(ordinal) && ordinal>=1 && ordinal<=5;
+  const [stepSlot,setStepSlot]=useState<HTMLSpanElement|null>(null);
   const reading = usePostReading(postId, location.key, location.state?.photoId);
   // Desktop opens the album and comments together. Keep the explicit photo
   // mode for expanding the image, including a jump to a neighboring post.
@@ -1494,9 +1500,9 @@ function PostDetail({ postId }: { postId: string }) {
   const wideReader = desktop && !viewing && (photo || (photoEntry && openingThread));
   const toggleLabel = t(viewing ? "Thảo luận" : "Xem ảnh");
   return <Modal onKeyDown={cyclePostFocus} title={keepSource ? t("Đang tải ảnh…") : photo && viewing ? '@' + post.data?.author.handle : openingPhoto ? t("Ảnh bài viết") : t("Bình luận")} wide sheet
-    headerAction={photo && <button type="button" className="tm-inline-action tm-view-toggle" aria-label={toggleLabel} title={toggleLabel} onClick={() => setMode(viewing ? 'thread' : 'photo')}>
+    headerAction={photo && <>{!desktop && viewing && <span className="tm-adjacent-posts" ref={setStepSlot}/>}<button type="button" className="tm-inline-action tm-view-toggle" aria-label={toggleLabel} title={toggleLabel} onClick={() => setMode(viewing ? 'thread' : 'photo')}>
       {wideReader ? <Maximize2 size={19} aria-hidden/> : toggleLabel}
-    </button>}
+    </button></>}
     className={'tm-dialog-post-detail' + (wideReader ? ' tm-split-reader' : '') + (keepSource ? ' tm-opening-tile' : '') + (viewing && (photo || openingPhoto) ? ' tm-viewing' : '')} close={() => {
     if ((location.state?.background || location.state?.fromNotices) && window.history.state?.idx > 0) navigate(-1);
     else navigate(location.state?.from ?? '/community', { replace: true });
@@ -1506,7 +1512,7 @@ function PostDetail({ postId }: { postId: string }) {
       <div className="tm-opening-photo" role="status">{t("Đang tải ảnh…")}</div>
     </div> : <Message error={post.error} loading={post.loading} retry={post.refresh} />}
     {(post.data || openingThread) && <div className="tm-post-detail" style={post.data ? undefined : { display: "none" }} data-photo={photo}>
-      {photo && post.data && <PostMediaViewer showPhoto={()=>setMode('photo')} discuss={()=>setMode('thread')} viewing={viewing} reading={reading} initial={reading.currentPhoto() ?? (requested ? post.data.mediaIds[ordinal-1] : undefined)} post={post.data}
+      {photo && post.data && <PostMediaViewer stepSlot={stepSlot} showPhoto={()=>setMode('photo')} discuss={()=>setMode('thread')} viewing={viewing} reading={reading} initial={reading.currentPhoto() ?? (requested ? post.data.mediaIds[ordinal-1] : undefined)} post={post.data}
         missing={missing} onDenied={checkAccess} retry={() => setMissing(undefined)} key={post.data.id} />}
       <DiscussionVisit pinSearchRef={pinSearchRef} key={visit.revision} meeting={meeting} setMeeting={setMeeting} opening={opening} onDenied={setThreadDenial} post={post.data} postId={postId} reading={reading} visible={!viewing || !photo} />
     </div>}

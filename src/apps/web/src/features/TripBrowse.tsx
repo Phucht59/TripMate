@@ -43,12 +43,32 @@ function TravelMonth({trips,day,clock,pick}:{trips:Entry[];day:string;clock:Date
   // start/end label in the browser zone, even across a DST boundary.
   const today=localDate(Intl.DateTimeFormat().resolvedOptions().timeZone,clock);
   const [month,setMonth]=useState(()=>(day||nearestTravelDay(trips,today)).slice(0,7));
+  const [expanded,expand]=useState(false);
   const first=month+'-01';
   const last=shiftDate(shiftDate(first,31).slice(0,7)+'-01',-1);
   const offset=(new Date(first).getUTCDay()+6)%7;
   const date=new Intl.DateTimeFormat(locale,{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const weekday=new Intl.DateTimeFormat(locale,{timeZone:'UTC',weekday:'short'});
   function move(to:string){setMonth(to.slice(0,7));pick('')}
+  if(day && !expanded){
+    const hits=trips.filter(entry=>onTripDay(entry,day));
+    return <div className="tm-filter-date">
+      <div>
+        <button type="button" className="tm-inline-action" onClick={()=>{setMonth(day.slice(0,7));expand(true)}}>
+          <CalendarDays size={18}/>{date.format(new Date(day))}
+        </button>
+        <button type="button" className="tm-text-button" onClick={()=>pick('')}>{t('Bỏ lọc')}</button>
+      </div>
+      <strong>{hits.map(entry=>entry.trip.title).join(' · ')}</strong>
+      <div role="group" aria-label={t('Lịch chuyến đi')}>{Array.from({length:7},(_,i)=>{
+        const value=shiftDate(day,i-3);
+        return <button type="button" key={value} aria-pressed={day===value} aria-label={date.format(new Date(value))}
+          disabled={!trips.some(entry=>onTripDay(entry,value))} onClick={()=>pick(value)}>
+          {Number(value.slice(-2))}
+        </button>;
+      })}</div>
+    </div>;
+  }
   return <div className="tm-travel-month">
     <div>
       <button type="button" className="tm-icon-button" aria-label={t('Tháng trước')} onClick={()=>move(shiftDate(first,-1))}><ChevronLeft size={18}/></button>
@@ -64,17 +84,17 @@ function TravelMonth({trips,day,clock,pick}:{trips:Entry[];day:string;clock:Date
           aria-label={date.format(new Date(value))+' · '+count+' '+t('Chuyến đi')}
           aria-pressed={day===value} aria-current={today===value?'date':undefined}
           style={i===0?{gridColumnStart:offset+1}:undefined}
-          onClick={()=>pick(day===value?'':value)}>
+          onClick={()=>{expand(false);pick(value)}}>
           {i+1}{count>0 && <i aria-hidden data-many={count>1}/>}
         </button>;
       })}
     </div>
     <div>
       <button type="button" className="tm-inline-action" onClick={()=>{
-        setMonth(today.slice(0,7));
+        expand(false);setMonth(today.slice(0,7));
         pick(trips.some(entry=>onTripDay(entry,today))?today:'');
       }}>{t('Hôm nay')}</button>
-      <button type="button" className="tm-inline-action" disabled={!day} onClick={()=>pick('')}>{t('Bỏ lọc')}</button>
+      <button type="button" className="tm-inline-action" disabled={!day} onClick={()=>{expand(false);pick('')}}>{t('Bỏ lọc')}</button>
     </div>
   </div>;
 }

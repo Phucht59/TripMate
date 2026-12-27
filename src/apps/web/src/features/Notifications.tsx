@@ -1,4 +1,4 @@
-import { AtSign, Bell, BookOpen, CalendarDays, ChevronLeft, ChevronRight, MessageCircle, Send, UserPlus } from 'lucide-react';
+import { AtSign, Bell, BookOpen, CalendarDays, ChevronLeft, MessageCircle, Send, UserPlus } from 'lucide-react';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -75,40 +75,12 @@ export function NotificationsPage() {
   const t = useTranslate();
   const navigate = useNavigate();
   const { state, key } = useLocation();
-  const english = useLanguage(store => store.language === 'en');
   const [params, setParams] = useSearchParams();
   const mode = params.get('mode') === 'all' ? 'all' : 'unread';
   const type = params.get('type') ?? '';
   const filter = Object.hasOwn(categories, type) ? type : 'all';
   const desktop = useDesktop();
-  const filters = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState({ left: false, right: false });
-  const moveFilters = (direction: number) => {
-    const strip = filters.current;
-    if (strip) strip.scrollBy({ left: direction * Math.max(96, strip.clientWidth - 80) });
-  };
-  useLayoutEffect(() => {
-    const strip = filters.current;
-    const active = strip?.querySelector<HTMLElement>('[aria-pressed=true]');
-    if (!strip || !active) return;
-    const reveal = () => {
-      const rect = active.getBoundingClientRect();
-      const bounds = strip.getBoundingClientRect();
-      if (rect.right > bounds.right) strip.scrollLeft += rect.right - bounds.right + 8;
-      if (rect.left < bounds.left) strip.scrollLeft += rect.left - bounds.left - 8;
-    };
-    const measure = () => {
-      const left = strip.scrollLeft > 1;
-      const right = strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 1;
-      setEdges(previous => previous.left === left && previous.right === right ? previous : { left, right });
-    };
-    const align = () => { reveal(); measure(); };
-    align();
-    const observer = new ResizeObserver(align);
-    observer.observe(strip);
-    strip.addEventListener('scroll', measure, { passive: true });
-    return () => { observer.disconnect(); strip.removeEventListener('scroll', measure); };
-  }, [filter, english, desktop]);
+  const filters=useRef<HTMLSelectElement>(null);
   const change = (key: string, value: string) => {
     setChanged(undefined);
     const next = new URLSearchParams(params);
@@ -184,7 +156,7 @@ export function NotificationsPage() {
     if (!resume || restored.current === resume) return;
     if (notices.data && !rows.length && !cursor) {
       restored.current = resume;
-      if (resume.focus) filters.current?.querySelector<HTMLElement>('[aria-pressed=true]')?.focus();
+      if (resume.focus) filters.current?.focus();
       return;
     }
     if (!list.current) return;
@@ -211,15 +183,13 @@ export function NotificationsPage() {
         <button type="button" aria-pressed={mode === 'all'} onClick={() => change('mode','all')}>{t("Tất cả")}</button>
       </div>
     </div>
-    <div className="tm-notice-strip" data-overflow={edges.left || edges.right}
-      hidden={mode === 'unread' && filter === 'all' && !!notices.data && !notices.items.length && !notices.cursor}>
-      <button className="tm-icon-button" type="button" aria-label={t("Nhóm trước")} disabled={!edges.left} onClick={() => moveFilters(-1)}><ChevronLeft size={18}/></button>
-      <div ref={filters} className="tm-actions tm-notice-filters" role="group" aria-label={t("Nhóm thông báo")}>
-        {([['all', 'Mọi loại'], ['comment', 'Bình luận'], ['mention', 'Nhắc đến bạn'], ['invite', 'Lời mời'], ['guide', 'Cẩm nang'], ['message', 'Tin nhắn'], ['schedule', 'Lịch trình']] as const).map(([value, label]) =>
-          <button key={value} className="tm-chip" type="button" aria-pressed={filter === value} onClick={() => change('type',value)}>{t(label)}</button>)}
-      </div>
-      <button className="tm-icon-button" type="button" aria-label={t("Nhóm tiếp theo")} disabled={!edges.right} onClick={() => moveFilters(1)}><ChevronRight size={18}/></button>
-    </div>
+    <label className="tm-notice-picker" hidden={mode==='unread' && filter==='all' && !!notices.data && !notices.items.length && !notices.cursor}>
+      <span>{t('Nhóm thông báo')}</span>
+      <select ref={filters} className="tm-notice-filters" value={filter} onChange={e=>change('type',e.target.value)}>
+        <option value="all">{t('Mọi loại')}</option>
+        {Object.entries(categories).map(([value,label])=><option key={value} value={value}>{t(label)}</option>)}
+      </select>
+    </label>
     {(filter==='schedule' || (filter==='all' && muteTasks)) &&
       <label className="tm-check tm-task-notices">
         <input type="checkbox" checked={!muteTasks} onChange={event=>{
@@ -232,10 +202,12 @@ export function NotificationsPage() {
     </div>
     {disconnected && <p role="status">{t('Mất kết nối')}</p>}
     <Message loading={notices.loading} error={notices.error} retry={notices.refresh} />
-    {!disconnected && notices.data && !notices.loading && !notices.error && !more.error && !cursor && !rows.length && <Empty>{t(
+    {!disconnected && notices.data && !notices.loading && !notices.error && !more.error && !cursor && !rows.length && <Empty><span>{t(
       notices.items.some(item=>filter==='all'||item.type===filter) ? 'Chỉ còn thông báo đã tắt trên thiết bị này.' :
       filter !== 'all' ? "Chưa có thông báo trong nhóm này." :
-      mode === 'unread' ? 'Bạn đã đọc hết thông báo.' : 'Bạn chưa có thông báo.')}</Empty>}
+      mode === 'unread' ? 'Bạn đã đọc hết thông báo.' : 'Bạn chưa có thông báo.')}</span>
+      {mode==='unread' && <button type="button" className="tm-text-button" onClick={()=>change('mode','all')}>{t('Xem lịch sử thông báo')}</button>}
+    </Empty>}
     {rows.length > 0 && <div ref={list} className="tm-notice-items">
       {rows.map((item,index) => {
         const key = JSON.stringify([generation,item.id,item.version]);

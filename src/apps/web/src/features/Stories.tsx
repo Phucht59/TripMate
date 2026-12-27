@@ -37,8 +37,9 @@ const firstStories = (path:string,signal:AbortSignal) => readStories(path,{signa
 type Capabilities = z.infer<typeof capabilities>;
 
 type Draft = { text: string; replyId: string; messageId: string };
-export function StoryView({ item, index, count, mine, move, draft, update, denied, deleted, paused, pause }: {
+export function StoryView({ item, manage, index, count, mine, move, draft, update, denied, deleted, paused, pause }: {
   paused: boolean; pause: Dispatch<SetStateAction<boolean>>;
+  manage?:()=>void;
   item: Story; index: number; count: number; mine?: boolean;
   move: (step: number) => void; draft?: Draft; update: (draft: Draft) => void; denied: () => void; deleted: (pendingCleanup: boolean) => void;
 }) {
@@ -135,12 +136,12 @@ export function StoryView({ item, index, count, mine, move, draft, update, denie
       if (Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)*1.4) move(dx<0 ? 1 : -1);
     }}>
       {!hidden && <PrivatePhoto key={visit} path={`/v1/stories/${item.id}/photo`}
-        alt={item.caption || t("Ảnh Story du lịch")} onReady={() => setReady(true)} onDenied={denied} retryable />}
-      <div className="tm-story-meter" aria-hidden="true"><span style={{'--play':stopped?'paused':'running'} as CSSProperties}
-        onAnimationEnd={() => { if (!stopped) move(1); }} /></div>
+        alt={item.caption || t("Ảnh khoảnh khắc")} onReady={() => setReady(true)} onDenied={denied} retryable />}
+      <div className="tm-story-meter" aria-hidden="true">{Array.from({length:count},(_,i)=>i!==index?<i key={i} data-past={i<index}/>:<i key={i}><span style={{'--play':stopped?'paused':'running'} as CSSProperties}
+        onAnimationEnd={() => { if (!stopped) move(1); }} /></i>)}</div>
       <div className="tm-story-byline">
         <Link to={'/u/'+item.author.handle}><strong>{item.author.displayName}</strong><small>@{item.author.handle}</small></Link>
-        <small>{index+1}/{count}</small>
+        {count>1 && <small>{index+1}/{count}</small>}
         <button type="button" className="tm-icon-button" aria-label={paused?t("Tiếp tục"):t("Tạm dừng")} onClick={() => pause(!paused)}>
           {paused?<Play size={18}/>:<Pause size={18}/>}
         </button>
@@ -152,6 +153,7 @@ export function StoryView({ item, index, count, mine, move, draft, update, denie
       {ready && item.caption && <p>{item.caption}</p>}
     </div>
     {mine && menu && <div className="tm-actions">
+      {manage && <button type="button" className="tm-text-button" disabled={withdraw.pending} onClick={manage}>{t("Sửa bộ nổi bật")}</button>}
       <button type="button" className="tm-text-button tm-danger-action" disabled={withdraw.pending} onClick={async () => {
         if (!removing) return setRemoving(true);
         const result = await withdraw.run(undefined);
@@ -175,7 +177,7 @@ export function StoryView({ item, index, count, mine, move, draft, update, denie
   </>;
 }
 
-type Recovery = { retryFailed?: Ref<() => void>; feedUnavailable?: boolean; profileEntry?:()=>void };
+type Recovery = { quickClose?:()=>void; retryFailed?: Ref<() => void>; feedUnavailable?: boolean; profileEntry?:()=>void };
 
 export function StoryStrip(props: Recovery) {
   const generation = useSession(state => state.generation);
@@ -216,7 +218,7 @@ function StoryChip({ item, open, denied }: {
   </button>;
 }
 
-function StorySession({ retryFailed, feedUnavailable, profileEntry }: Recovery) {
+function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }: Recovery) {
   const t = useTranslate();
   const session = useSession();
   const capability = useResource<Capabilities>(session.verified ? '/v1/capabilities' : null);
@@ -275,6 +277,7 @@ function StorySession({ retryFailed, feedUnavailable, profileEntry }: Recovery) 
   function closeComposer(confirmed?: string) {
     slots.finish(confirmed ? [confirmed] : []);
     setCompose(false);
+    quickClose?.();
     photoGeneration.current++;
     setFileState(undefined);
     setFile(null);
@@ -422,21 +425,22 @@ function StorySession({ retryFailed, feedUnavailable, profileEntry }: Recovery) 
     return () => window.removeEventListener('pointerdown', start, true);
   }, [press, waiting, strip, planned]);
   const footprint = press?.layout ?? planned;
+  if (footprint === 'hidden' && quickClose && !capability.loading) return <Modal title={t('Khoảnh khắc')} close={quickClose}><p>{t('Hiện chưa thể tạo tin. Vui lòng thử lại sau.')}</p></Modal>;
   if (footprint === 'hidden') return null;
   const compact = footprint === 'create';
   const canCreate = !press && capability.data?.stories && capability.data.media;
   return <>{profileEntry ? canCreate && <button type="button" className="tm-moment-chip" onClick={()=>setCompose(true)}>
     <span><Plus size={23}/></span>{t("Tạo tin")}</button> :
-    <section aria-label={t("Story 24 giờ")} className="tm-stack tm-story-row"
+    <section aria-label={t("Khoảnh khắc 24 giờ")} className="tm-stack tm-story-row"
     data-compact={compact} aria-busy={waiting || !!press}>
     <div className="tm-story-strip" ref={watchRail} onFocus={event => revealStory(event.currentTarget)}>
-      {canCreate && <button className="tm-new-story" aria-label={t("Tạo Story")} type="button" onClick={() => setCompose(true)}>
+      {canCreate && <button className="tm-new-story" aria-label={t("Tạo tin")} type="button" onClick={() => setCompose(true)}>
         <span className="tm-story-self" aria-hidden="true">
           {account.data?.profile && <Avatar handle={account.data.profile.handle} name={account.data.profile.displayName}/>}
           <Plus size={17} />
         </span>
         {t("Tạo tin")}</button>}
-      {compact && !canCreate && <button type="button" disabled className="tm-story-reserve" aria-hidden="true"><Plus size={17}/>Story</button>}
+      {compact && !canCreate && <button type="button" disabled className="tm-story-reserve" aria-hidden="true"><Plus size={17}/>{t('Tạo tin')}</button>}
       {(waiting || press) && !compact && <div className="tm-story-wait" aria-hidden="true">
         {Array.from({length: 10}, (_, i) => <span key={i} />)}
       </div>}
@@ -450,12 +454,12 @@ function StorySession({ retryFailed, feedUnavailable, profileEntry }: Recovery) 
       {!press && strip === 'visible' && <More cursor={stories.cursor} pending={stories.more.pending} onMore={() => void stories.more.run(undefined)} />}
     </div>
     {!press && !combined && <Message error={stories.error} retry={stories.refresh} />}
-    {open && unavailable.has(open.id) && <Modal title="Story" close={() => setOpen(null)}>
+    {open && unavailable.has(open.id) && <Modal title={t("Khoảnh khắc")} close={() => setOpen(null)}>
       <p role="status">{pendingCleanup === open.id
         ? t("Tin không còn hiển thị. Chưa xác nhận xóa tệp ảnh.")
         : t("Tin này không còn khả dụng.")}</p>
     </Modal>}
-    {open && index >= 0 && <Modal className="tm-story-viewer" title={`${t('Story của')} @${open.author.handle}`} close={() => setOpen(null)}>
+    {open && index >= 0 && <Modal className="tm-story-viewer" title={`${t('Tin của')} @${open.author.handle}`} close={() => setOpen(null)}>
       <StoryView key={open.id} paused={paused} pause={pause} item={open} index={index} count={live.length}
         mine={account.data?.profile ? open.author.handle === account.data.profile.handle : undefined}
         draft={drafts[open.id]} update={draft => setDrafts(previous => ({...previous,[open.id]:draft}))}
@@ -472,14 +476,14 @@ function StorySession({ retryFailed, feedUnavailable, profileEntry }: Recovery) 
           setOpen(target && target.deadline > performance.now() ? target : null); }} />
     </Modal>}
     </section>}
-    {compose && <Modal title={t("Tạo khoảnh khắc")} className="tm-story-compose" sheet busy={publish.pending} close={() => closeComposer()}
+    {(compose || (quickClose && canCreate)) && <Modal title={t("Tạo tin")} className="tm-story-compose" sheet busy={publish.pending} close={() => closeComposer()}
       footer={<>
         {!uncertain && <p className="tm-story-audience" id={formId+'-audience'}>
           <Users size={18} aria-hidden="true"/><span>{t("Tất cả thành viên TripMate")}<br/>{t("24 giờ, sau đó lưu vào kho riêng")}</span>
         </p>}
-        {uncertain && <p role="alert">{t("Chưa xác nhận được Story. Thử lại với cùng ảnh và chú thích để tránh đăng trùng.")}</p>}
+        {uncertain && <p role="alert">{t("Chưa xác nhận được tin. Thử lại với cùng ảnh và chú thích để tránh đăng trùng.")}</p>}
         <button form={formId} type="submit" className="tm-button tm-primary" aria-describedby={uncertain?undefined:formId+'-audience'} disabled={publish.pending || !file}>
-          {publish.pending ? t("Đang đăng ảnh…") : uncertain ? t("Thử lại") : t("Đăng Story")}
+          {publish.pending ? t("Đang đăng ảnh…") : uncertain ? t("Thử lại") : t("Đăng tin")}
         </button>
       </>}>
       <form id={formId} className="tm-form" onSubmit={async event => {

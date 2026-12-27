@@ -89,7 +89,7 @@ function MapContent(){
   const pending=write.pending || me.refreshing || visits.refreshing;
   const status=<>{message && <p role="status">{t(message)}</p>}{error}</>;
   const buttons=(row:Visit)=><div className="tm-actions">
-    <button className="tm-text-button" disabled={pending} onClick={()=>{say('');setEdit(row)}}>{t('Sửa dấu ghé')}</button>
+    <button className="tm-text-button" disabled={pending} onClick={()=>{say('');setEdit(row)}}>{t(row.placeId?'Sửa dấu ghé':'Gắn địa điểm')}</button>
     <button className="tm-text-button" disabled={pending} onClick={()=>void apply({action:'hide',expected:row.version,id:row.id,hidden:!row.hidden})}>{t(row.hidden?'Hiện lại':'Ẩn')}</button>
     <button className="tm-text-button tm-danger-action" disabled={pending} onClick={()=>{say('');setRemove(row)}}>{t('Xóa dấu ghé')}</button>
   </div>;
@@ -155,6 +155,8 @@ function MapContent(){
             {buttons(row)}
           </article>;
         })}
+        <Link className="tm-inline-action" to="/community?create=post&pick=place" state={{fromPlaceComposer:true}}>{t('Viết bài check-in')}</Link>
+        <small>{t('Chọn một địa điểm và bật “Tôi đã ghé” trong bài viết để chia sẻ. Bản đồ riêng vẫn chỉ mình bạn xem.')}</small>
         <small>{t('Chỉnh sửa ở đây chỉ đổi bản đồ hồ sơ. Album, lịch và tổng kết vẫn giữ nguyên.')}</small>
       </>}
     </>}

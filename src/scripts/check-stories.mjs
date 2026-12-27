@@ -87,7 +87,7 @@ async function run(engine,theme) {
    await page.setViewportSize({width:390,height:844});
  }
  await page.keyboard.press('Escape');
- await button('Tạo Story').click();
+ await button('Tạo tin').click();
  await page.locator('.tm-story-preview input').setInputFiles(photo);
  await page.getByLabel('Chú thích').fill('Đêm phố Hội');
  await page.waitForFunction(()=>document.querySelector('.tm-story-preview img')?.naturalWidth>0);
@@ -98,7 +98,7 @@ async function run(engine,theme) {
    assert.equal(await page.locator('.tm-story-preview img').evaluate(el=>getComputedStyle(el).objectPosition),'100% 100%');
    await shot('edge');
  }
- await button('Đăng Story').click();await page.locator('.tm-story-chip').filter({hasText:'Linh'}).click();await ready();
+ await button('Đăng tin').click();await page.locator('.tm-story-chip').filter({hasText:'Linh'}).click();await ready();
  await shot('published');
  report.pixels=await frame.locator('img').evaluate(img=>[img.naturalWidth,img.naturalHeight]);
  if(variant==='after'){

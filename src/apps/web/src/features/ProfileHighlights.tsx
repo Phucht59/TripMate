@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
-import {Archive,Star} from 'lucide-react';
+import {HighlightEditor} from './HighlightEditor';
+import {Star} from 'lucide-react';
 import type {z} from 'zod';
 import type {profileMoment} from '@tripmate/api-contract/connection';
 import {useTranslate} from '@/lib/language';
@@ -20,19 +21,19 @@ async function loadLive(path:string,signal:AbortSignal){
     .filter(row=>row.deadline>performance.now())};
 }
 type Choice={id:string;source:'archive'|'live'|'highlights';title?:string};
-type Props={handle:string;isSelf:boolean};
+type Props={handle:string;isSelf:boolean;library:boolean;show:(open:boolean)=>void};
 
-export function ProfileHighlights({handle,isSelf}:Props){
+export function ProfileHighlights({handle,isSelf,library,show}:Props){
   const session=useSession();
   const [hidden,hide]=useState(document.hidden);
   usePageVisibility(hide);
   if(!session.user || !session.verified || hidden)return null;
-  return <Moments key={session.generation+handle} handle={handle} isSelf={isSelf}/>;
+  return <Moments key={session.generation+handle} handle={handle} isSelf={isSelf} library={library} show={show}/>;
 }
 
-function Moments({handle,isSelf}:Props){
+function Moments({handle,isSelf,library,show}:Props){
   const t=useTranslate();
-  const [library,show]=useState(false);
+  const [setTitle,editSet]=useState<string>();
   const [choice,select]=useState<Choice>();
   const [paused,pause]=useState(true);
   const [edit,rename]=useState<Moment>();
@@ -46,6 +47,7 @@ function Moments({handle,isSelf}:Props){
   for(const row of highlights.items){
     if(row.highlight)groups.set(row.highlight,[...(groups.get(row.highlight)??[]),row]);
   }
+  for(const group of groups.values())group.sort((a,b)=>(a.highlightOrder??100)-(b.highlightOrder??100));
   const [expired,expire]=useState<string[]>([]);
   const active=live.items.filter(item=>!expired.includes(item.id));
   const rows=choice?.source==='archive'?archive.items:choice?.source==='live'?active:groups.get(choice?.title??'')??[];
@@ -84,11 +86,13 @@ function Moments({handle,isSelf}:Props){
       {active[0]&&<button className="tm-moment-chip" data-recent="" onClick={()=>open(active[0],'live')}>
         <span>{thumbnail(active[0])}</span>{t('Khoảnh khắc')}</button>}
       {[...groups].map(([label,items])=><button className="tm-moment-chip" key={label} title={label}
-        onClick={()=>open(items[0],'highlights')}><span>{thumbnail(items[0])}</span><strong>{label}</strong></button>)}
-      {isSelf&&<button className="tm-moment-chip" onClick={()=>show(true)}><span><Archive size={21}/></span>{t('Kho riêng')}</button>}
+        onClick={()=>open(items[0],'highlights')}><span>{thumbnail(items.find(item=>item.highlightCover)??items[0])}</span><strong>{label}</strong></button>)}
+      {isSelf&&<button className="tm-moment-chip" aria-label={t('Tạo bộ nổi bật')} onClick={()=>editSet('')}><span><Star size={21} strokeWidth={1.6}/></span>{t('Nổi bật')}</button>}
       <More cursor={highlights.cursor} pending={highlights.more.pending} onMore={()=>void highlights.more.run(undefined)}/>
     </div>
     <Message error={highlights.error??highlights.more.error??live.error} retry={refresh}/>
+    {isSelf && setTitle!==undefined && <HighlightEditor path={path+'archive'} original={setTitle}
+      initial={groups.get(setTitle)??[]} close={()=>editSet(undefined)} done={()=>{editSet(undefined);refresh()}}/>}
     {library&&isSelf&&<Modal title={t('Kho khoảnh khắc')} className="tm-moment-library" sheet close={()=>show(false)}>
       <p>{t('Sau 24 giờ, chỉ bạn xem được các tin chưa ghim. Chọn ngôi sao để ghim tin lên hồ sơ.')}</p>
       <div className="tm-moment-tiles">{archive.items.map(item=><article key={item.id}>
@@ -117,6 +121,7 @@ function Moments({handle,isSelf}:Props){
     {current&&choice&&<Modal className="tm-story-viewer" title={choice.title??t('Khoảnh khắc')} close={()=>select(undefined)}>
       <StoryView key={current.id} item={{...current,deadline:Infinity}} mine={isSelf} index={index} count={rows.length} paused={paused} pause={pause}
         draft={drafts[current.id]} update={draft=>write(prev=>({...prev,[current.id]:draft}))}
+        manage={choice.source==='highlights'&&isSelf?()=>{select(undefined);editSet(choice.title)}:undefined}
         denied={refresh} deleted={refresh} move={step=>{
           const next=rows[index+step];select(next?{...choice,id:next.id}:undefined);
         }}/>

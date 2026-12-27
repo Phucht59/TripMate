@@ -189,3 +189,27 @@
   .tm-day-home .tm-today-agenda li,.tm-trip-browse-panel {animation:tm-journey-entry .2s ease-out}
   @keyframes tm-journey-entry {from{opacity:.55;transform:translateY(4px)}}
 }
+.tm-trips-home .tm-filter-date {display:grid;gap:6px}
+.tm-filter-date>div {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tm-filter-date>div:first-child {flex-wrap:wrap}
+.tm-filter-date>div>button {min-height:44px}
+.tm-filter-date strong {font-size:1rem;font-weight:610;overflow-wrap:anywhere}
+.tm-filter-date>[role=group] {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.tm-filter-date>[role=group]>button {
+  background:none;border:none;border-radius:50px;min-width:0;
+  color:var(--tm-ink-primary);font-variant-numeric:tabular-nums;font-weight:560;padding:0;
+}
+.tm-filter-date>[role=group]>button:disabled {opacity:.36}
+.tm-filter-date>[role=group]>button[aria-pressed=true] {background:var(--tm-ink-primary);color:var(--tm-panel)}
+.tm-day-home .tm-live-label {display:block;font-weight:650;font-size:.94rem;line-height:1.45}
+.tm-day-home .tm-today-layout[data-preview=true] .tm-today-agenda .tm-section-line h2 {color:var(--tm-accent-ink)}
+@media(min-width:1024px){
+  .tm-main .tm-trips-home .tm-browse-trips .tm-trips-links>a {display:none}
+}
+@media(max-width:1023px){
+  .tm-main .tm-day-home .tm-today-content .tm-today-layout {display:flex;flex-direction:column;align-items:stretch;gap:14px}
+  .tm-main .tm-day-home .tm-today-layout>:is(.tm-live-column,.tm-agenda-panel) {display:contents}
+  .tm-main .tm-day-home .tm-today-layout>.tm-live-column>:is(.tm-checkin-receipt,[data-today-backdrop],.tm-visit-hint) {order:-3}
+  .tm-main .tm-day-home .tm-today-layout>.tm-agenda-panel>.tm-today-agenda {order:-2}
+  .tm-main .tm-day-home .tm-today-layout>.tm-agenda-panel>:not(.tm-today-agenda) {order:4}
+}

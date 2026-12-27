@@ -11064,6 +11064,108 @@
         }
       }
     },
+    "/v1/portraits": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 495,
+              "pattern": "^[a-z0-9_-]{3,30}(,[a-z0-9_-]{3,30}){0,15}$"
+            },
+            "required": true,
+            "name": "names",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Available public portraits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "handle": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                          },
+                          "avatar": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 24,
+                            "maxLength": 20480,
+                            "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+                          }
+                        },
+                        "required": [
+                          "handle",
+                          "avatar"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/profiles/{handle}/display": {
       "get": {
         "security": [
@@ -11109,6 +11211,37 @@
                       "items": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "maxItems": 9
+                    },
+                    "defaultView": {
+                      "type": "string",
+                      "enum": [
+                        "all",
+                        "photos",
+                        "text"
+                      ]
+                    },
+                    "covers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "postId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "index": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 19
+                          }
+                        },
+                        "required": [
+                          "postId",
+                          "index"
+                        ],
+                        "additionalProperties": false
                       },
                       "maxItems": 9
                     }
@@ -11197,6 +11330,37 @@
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
                     },
                     "maxItems": 9
+                  },
+                  "defaultView": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "photos",
+                      "text"
+                    ]
+                  },
+                  "covers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "postId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "index": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 19
+                        }
+                      },
+                      "required": [
+                        "postId",
+                        "index"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 9
                   }
                 },
                 "required": [
@@ -11233,6 +11397,37 @@
                       "items": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "maxItems": 9
+                    },
+                    "defaultView": {
+                      "type": "string",
+                      "enum": [
+                        "all",
+                        "photos",
+                        "text"
+                      ]
+                    },
+                    "covers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "postId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "index": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 19
+                          }
+                        },
+                        "required": [
+                          "postId",
+                          "index"
+                        ],
+                        "additionalProperties": false
                       },
                       "maxItems": 9
                     }
@@ -41352,6 +41547,12 @@
                           "expiresAt": {
                             "type": "integer"
                           },
+                          "highlightOrder": {
+                            "type": "integer"
+                          },
+                          "highlightCover": {
+                            "type": "boolean"
+                          },
                           "createdAt": {
                             "type": "integer"
                           },
@@ -41389,6 +41590,132 @@
                     "items",
                     "nextCursor",
                     "serverNow"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/highlights": {
+      "put": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "previous": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 32
+                        },
+                        "remove": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "previous"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 48
+                  },
+                  "cover": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  }
+                },
+                "required": [
+                  "title",
+                  "items"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Arrange my profile highlights",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
                   ]
                 }
               }

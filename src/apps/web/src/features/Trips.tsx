@@ -140,6 +140,14 @@ export function TripsPage() {
   const places = useCatalog<CatalogPlace>();
   const available = trips.items.filter(entry => entry.available);
   const matches=matchingTrips(available,filter);
+  // Keep the same cover when searching or narrowing the calendar.
+  const covers=new Map<string,string>();
+  const used=new Set<string>();
+  for(const {id,trip} of available){
+    const options=places.data?.items.filter(p=>p.photo && trip.destination.toLocaleLowerCase('vi').includes(p.destination.toLocaleLowerCase('vi')))??[];
+    const photo=(options.find(p=>!used.has(p.photo!))??options[0])?.photo;
+    if(photo){covers.set(id,photo);used.add(photo)}
+  }
   return <section className="tm-screen tm-trips-home">
     <header className="tm-page-header tm-actions tm-page-with-actions">
       <h1>{t("Chuyến đi")}</h1>
@@ -157,7 +165,7 @@ export function TripsPage() {
         return entries.length > 0 && <section className="tm-stack tm-trip-group" data-phase={state} key={state}>
           <h2>{t(phaseLabels[state])}{!trips.cursor && <span>{entries.length}</span>}</h2>
           <div className="tm-trip-hub-grid">{entries.map(entry => <TripHubCard clock={clock} entry={entry} key={entry.id} onDay={filter?.kind==='date'?filter.value:undefined}
-            photo={tripPhoto(places.data?.items ?? [], entry.trip.destination)?.photo} />)}</div>
+            photo={covers.get(entry.id)} />)}</div>
         </section>;
       })}</div>
       {trips.items.filter(entry => !entry.available).map(entry => <div className="tm-card tm-trip-row" key={entry.id}>
@@ -1210,8 +1218,8 @@ export function TodayPage() {
       {trips.data && !selected && !trips.cursor && <FirstJourney place={suggestion}
         shared={entries.filter(entry => entry.available && entry.role === 'VIEWER')} />}
 
-      {plan && focus && <div className="tm-today-layout" data-phase={focus}>
-        <div className="tm-stack">
+      {plan && focus && <div className="tm-today-layout" data-phase={focus} data-preview={otherDay}>
+        <div className="tm-stack tm-live-column">
           {checked && <>
             <div role="status" className="tm-checkin-receipt">
               <strong>{t('Vừa đánh dấu đã ghé')} · {receipt.title}</strong>
@@ -1237,6 +1245,7 @@ export function TodayPage() {
               <img className="tm-today-landscape" src={place.photo} alt="" />}
             <div className="tm-next-stop">
               <div className="tm-next-description" key={next?.id ?? 'summary'}>
+              {otherDay && active && <strong className="tm-live-label">{t('Hôm nay')} · {formatDate(today)}</strong>}
               {active && next && 'photoSuggestionId' in next && next.photoSuggestionId
                 ? <Link to={place ? '/places/'+place.id : '/trips/'+plan.trip.id+'/planner?stop='+next.id}
                     aria-label={t('Xem')+' '+(place?.name ?? next.title)}>
@@ -1329,8 +1338,8 @@ export function TodayPage() {
           {selectedStop && <button className="tm-inline-action tm-resume-today" type="button" disabled={check.pending || undo.pending}
             onClick={()=>{focusAfterSelection.current=true; chooseStop(undefined);}}><RotateCw size={16}/>{t("Trở lại lịch tự động")}</button>}
           {next && <small id="tm-today-visit-help" role="status" className="tm-visit-hint">{arrivedHere?
-            t('Chỉ bạn thấy trạng thái này đến hết ngày theo giờ chuyến đi. “Hoàn tất” lưu vào kỷ niệm riêng.'):
-            t('“Hoàn tất” lưu vào kỷ niệm riêng.')+(personal.data && !arrived && plan.trip.state==='OPEN'?' '+t('Chỉ bạn thấy “Đã đến” đến hết ngày theo giờ chuyến đi.'):'')+
+            t('“Đã đến” chỉ hiện hôm nay. “Hoàn tất” lưu kỷ niệm riêng.'):
+            t('“Hoàn tất” lưu vào kỷ niệm riêng.')+(personal.data && !arrived && plan.trip.state==='OPEN'?' '+t('“Đã đến” chỉ hiện hôm nay, riêng bạn.'):'')+
             (overdue && plan.trip.state==='OPEN' && import.meta.env.VITE_TRIPMATE_SKIP_TODAY!=='off'?' '+t('Bỏ qua chỉ thay đổi Hôm nay của bạn.'):'')}</small>}
           {active && personal.data && (overdue || !remaining.length) && (later || tomorrow) && <Link className="tm-review-next"
             to={'/trips/'+plan.trip.id+'/planner?'+(later ? 'stop='+later.id : 'day='+tomorrow)}>
@@ -1386,7 +1395,7 @@ export function TodayPage() {
         </div>
         <div className="tm-stack tm-agenda-panel">
           <section className="tm-stack tm-today-agenda">
-            <div className="tm-section-line"><h2 aria-live="polite">{otherDay && selectedDay?t('Lịch ngày')+' '+formatDate(selectedDay): active ? t("Lịch hôm nay") : finished && !outline.length ? t("Nhìn lại hành trình") : outline.length ? (outline[0].date ? t('Lịch ngày')+' ' + formatDate(outline[0].date) : t('Ngày')+' ' + outline[0].dayIndex) : t("Lên lịch cùng nhau")}</h2>
+            <div className="tm-section-line"><h2 aria-live="polite">{otherDay && selectedDay?t('Xem trước ngày')+' '+formatDate(selectedDay): active ? t("Lịch hôm nay") : finished && !outline.length ? t("Nhìn lại hành trình") : outline.length ? (outline[0].date ? t('Lịch ngày')+' ' + formatDate(outline[0].date) : t('Ngày')+' ' + outline[0].dayIndex) : t("Lên lịch cùng nhau")}</h2>
               {(otherDay || next || finished || (active && !stops.length && editable) || !plan.trip.startDate) && <Link className="tm-inline-action" to={otherDay?'/trips/'+plan.trip.id+'/planner?day='+selectedDay:plannerPath}>{t("Xem lịch trình")}</Link>}
             </div>
             {firstDay && lastDay && selectedDay && !carryOnly && firstDay<lastDay &&
