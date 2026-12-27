@@ -79,6 +79,10 @@ const NavItem = memo(function NavItem({ item, tooltip, onClick, expanded }: {
   );
   return (
     <NavLink className="tm-nav-link" to={target} aria-label={t(item.label)}
+      onClick={item.href==='/community' && location.pathname==='/community' ? event=>{
+        if(event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented)return;
+        if(!window.dispatchEvent(new Event('tripmate:renew-feed',{cancelable:true})))event.preventDefault();
+      }:undefined}
       {...(item.href === '/notifications' ? noticeLink(location,'bell') : {})}>
       {({ isActive }) => <>
         <item.Icon size={23} strokeWidth={isActive ? 2.35 : 1.85} aria-hidden="true" />

@@ -1,3 +1,4 @@
+import {usePlaceDirectory,useWorldPlaces} from '@/lib/world';
 import {usePlanPreview,nextStop} from './tripPreview';
 import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import { useSelectionSlide } from '@/components/tripmate/useSelectionSlide';
@@ -369,7 +370,8 @@ function TripForm({ source }: { source?: RouteSource }) {
   const dates = useTripDates(!target && !undated && !tooLong ? start : '', end, mode !== 'blank' && !fromToday);
   const { existing } = dates;
   const update = useWorkspace(state => state.update);
-  const available = places.data?.items.filter(place => source ? source.placeIds.includes(place.id) : saved.data?.items.some(entry => entry.available && entry.id === place.id)) ?? [];
+  const international=useWorldPlaces(source?.placeIds??saved.data?.items.filter(entry=>entry.available).map(entry=>entry.id)??[]);
+  const available = [...places.data?.items.filter(place => source ? source.placeIds.includes(place.id) : saved.data?.items.some(entry => entry.available && entry.id === place.id)) ?? [],...international];
   const chosen = selection.flatMap(id => available.find(place => place.id === id) ?? []);
   const {labels,period:datesForTarget} = useTripChoices(existing.items.filter(entry => entry.available &&
     entry.trip.state === 'OPEN' && (entry.role === 'OWNER' || entry.role === 'EDITOR')),chosen[0]?.destination);
@@ -380,7 +382,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const suggested=source?.sequence?.kind==='itinerary'?source.sequence.stops:undefined;
   const [duration, setDuration] = useState(draft?.duration??suggested?.at(-1)?.day);
   const [moves, setMoves] = useState<Record<string, number>>(()=>draft?.moves ?? Object.fromEntries((suggested??[]).map(row=>[row.placeId,row.day!])));
-  const [timezone, setTimezone] = useState(draft?.timezone ?? 'Asia/Ho_Chi_Minh');
+  const [timezone, setTimezone] = useState(draft?.timezone ?? (firstStop as Partial<CatalogPlace>|undefined)?.timezone ?? 'Asia/Ho_Chi_Minh');
   const [transfers,setTransfers]=useState<Record<string,Transfer>>(draft?.transfers??{});
   const [mergeDays, setMergeDays] = useState<Record<string, number>>(draft?.mergeDays ?? {});
   // Keep only edits in this account's memory. Always resolve the source and permissions again.
@@ -509,7 +511,10 @@ function TripForm({ source }: { source?: RouteSource }) {
           {mode==='blank' && !city.trim() && !firstStop && <button type="button" className="tm-text-button"
             onClick={()=>{setRoundAfter(true);setDestination(t('Chưa chốt điểm đến'));setUndated(true);if(!title?.trim())setTitle(t('Chuyến đi cùng nhóm'));}}>
             {t('Để nhóm chọn nơi và ngày sau')}</button>}
-          <DestinationMatches query={destination ?? ''} pick={setDestination}/>
+          <DestinationMatches query={destination ?? ''} pick={setDestination} worldPick={place=>{
+            setDestination(place.name);
+            if(place.timezone)setTimezone(place.timezone);
+          }}/>
           {state?.manualStart && !manual && mode === 'blank' && <small role="status" className="tm-muted">
             {t('Địa chỉ tự nhập không còn trong phiên này. Hãy chọn lại nếu muốn thêm điểm đầu tiên.')}
           </small>}
@@ -695,7 +700,7 @@ function TripForm({ source }: { source?: RouteSource }) {
             <summary><SlidersHorizontal size={19}/><span>{title?.trim() || t("Tên chuyến đi và múi giờ")}</span><ChevronDown size={18}/></summary>
             <label>{t("Tên chuyến đi")}<input value={title ?? city} onChange={e=>setTitle(e.target.value)} placeholder={city || t("Cuối tuần ở Hội An")} name="title" maxLength={120} /></label>
             <label>{t("Múi giờ")}<select name="timezone" value={timezone} onChange={e => setTimezone(e.target.value)}>
-            {[...new Set(['Asia/Ho_Chi_Minh', ...Intl.supportedValuesOf('timeZone')])].map(zone => <option key={zone} value={zone}>{zone === 'Asia/Ho_Chi_Minh' ? t("Việt Nam (GMT+7)") : zone.replaceAll('_',' ')}</option>)}
+            {[...new Set(['Asia/Ho_Chi_Minh',timezone, ...Intl.supportedValuesOf('timeZone')])].map(zone => <option key={zone} value={zone}>{zone === 'Asia/Ho_Chi_Minh' ? t("Việt Nam (GMT+7)") : zone.replaceAll('_',' ')}</option>)}
             </select></label>
           </details>
         </>}
@@ -992,7 +997,6 @@ export function TodayPage() {
   },[actor,remembered,selectedTripId,trips.data,trips.error,trips.refreshing]);
   const current = useResource<TripResult>(selected ? `/v1/trips/${selected.id}` : null, undefined, true);
   const personal = useResource<PersonalTrip>(selected ? `/v1/trips/${selected.id}/private` : null, undefined, true);
-  const places = useCatalog<CatalogPlace>();
   const finances = useResource<z.infer<typeof expensesOverview>>(selected ? `/v1/trips/${selected.id}/expenses/overview` : null);
   const [receipt, setReceipt] = useState<{tripId:string; title:string; stopId:string; date:string; confirmed:string[]; checkInId:string; undoId:string}>();
   const attempts = useRef(new Map<string,string>());
@@ -1007,6 +1011,7 @@ export function TodayPage() {
     refreshToday();
   }
   const plan = current.data?.role === 'VIEWER' ? undefined : current.data;
+  const places = usePlaceDirectory(plan?.activities.map(stop=>stop.placeId)??[]);
   // A temporary outage may clear both resources. Keep only local input
   // in this screen while retrying, never a previous trip record or authorization.
   const recoverEntry = [trips.error,current.error].every(

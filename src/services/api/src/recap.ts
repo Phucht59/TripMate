@@ -1,3 +1,4 @@
+import {knownPlaces} from './world.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {Firestore,Transaction,DocumentData} from 'firebase-admin/firestore';
 import {bearer,pageQuery,tripSpan} from '@tripmate/api-contract';
@@ -62,6 +63,7 @@ async function facts(db:Firestore,tx:Transaction,read:PageReader,tripId:string,u
   const partial=rows.size>250;
   const stops=rows.docs.slice(0,250).map(doc=>doc.data()).sort((a,b)=>a.visitedAt-b.visitedAt);
   const visited=new Set<string>();
+  await knownPlaces(db,stops.map(row=>row.placeId).filter(Boolean));
   const places=stops.flatMap(row=>{
     const p=catalog.get(row.placeId);
     if(!p || visited.has(p.id))return [];

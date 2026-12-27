@@ -9,7 +9,8 @@ import { bearer, entityId, pageSize, pageQuery } from '@tripmate/api-contract';
 import { matchesSearch,tripIntent,guideMeetsIntent } from '@tripmate/api-contract/search';
 import { assessGuide, created, guideCard, guideCopy, guideCopyStatus, copyPreview, guideStops, selectGuideStops, publishedGuide, guideDetail, guideShelf, shelfRepresentation, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
-import { catalog, verifyPlaces } from './catalog.ts';
+import {ensurePlaces,knownPlaces} from './world.ts';
+import { catalog } from './catalog.ts';
 import { enabledAuthor, enabledAuthors, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { guideRemix, resolveTripAccess } from './trip-access.ts';
@@ -195,6 +196,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     if (!result) throw new ApiError(404, 'unavailable');
     if(guideRemix() && c.get('actor') && c.req.valid('query').preview){
       const ids=new Set(result.data.itinerary.flatMap(day=>day.placeIds));
+      await knownPlaces(db(),[...ids]);
       const facts=[...ids].flatMap(id=>{
         const place=catalog.get(id);
         if(!place)return [];
@@ -214,7 +216,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     const uid = c.get('actor').uid;
     const value = publishedGuide.parse(input);
     const placeIds = [...new Set(value.itinerary.flatMap(day => day.placeIds))];
-    verifyPlaces(placeIds);
+    await ensurePlaces(db(),placeIds);
     const criteria = guideCriteria(value);
     const store = db();
     const id = input.guideId ?? writeKey(uid, input.operationId);
@@ -308,6 +310,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       if (!guide) throw new ApiError(404, 'unavailable');
       if(input.remix && !guideRemix())throw new ApiError(404,'unavailable');
       const days=guide.data.itinerary;
+      await knownPlaces(store,days.flatMap(day=>day.placeIds));
       const all=guideStops(days,id=>catalog.get(id)?.name ?? id);
       const plan=selectGuideStops(all,days.length,input.remix?.positions);
       if(!plan || plan.stops.length>250 || (input.remix && !plan.stops.length))throw new ApiError(422,'invalid-selection');

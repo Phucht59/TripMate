@@ -6,6 +6,7 @@ import type {CardPlace} from './postcardArt';
 import {api} from '@/lib/api';
 import {useSession} from '@/lib/session';
 import {useLanguage} from '@/lib/language';
+import {WorldSearch} from '@/components/tripmate/WorldSearch';
 import {Modal,Message} from '@/components/tripmate/Controls';
 import './postmark.css';
 
@@ -53,19 +54,19 @@ function CheckIn({place,places,onChange,initial}:{place?:Stop;places?:Stop[];onC
       className="tm-postmark-dialog" close={close} busy={busy}>
       {selected?<div className="tm-postmark-confirm">
         {selected.photo && <img src={selected.photo} alt=""/>}
-        <h3>{selected.name}</h3><p>{selected.destination}</p>
-        <p className="tm-stamp-note"><LockKeyhole size={18}/>{en?'Only you can see this check-in. If you already have a postcard here, it will reopen.':'Check-in này chỉ mình bạn thấy. Nếu đã có bưu thiếp ở đây, bạn sẽ mở lại tấm cũ.'}</p>
+        <h3>{selected.name}</h3><p>{[selected.destination,selected.country].filter((name,i,a)=>name&&name!==selected.name&&a.indexOf(name)===i).join(' · ')}</p>
+        <p className="tm-stamp-note"><LockKeyhole size={18}/>{en?'New cards are private. You can share with friends or everyone when editing.':'Thiếp mới chỉ mình bạn thấy. Khi chỉnh sửa, bạn có thể chia sẻ với bạn bè hoặc công khai.'}</p>
         <Message error={error} retry={()=>void confirm()}/>
         {signed?<button className="tm-postmark-cta" type="button" disabled={busy} onClick={()=>void confirm()}><Stamp size={18}/>{busy?'…':en?'I visited this place':'Tôi đã ghé nơi này'}</button>:
         <Link to="/auth" className="tm-postmark-cta" state={{returnTo:location.pathname+'?chapter=postcard'}}>{en?'Sign in to check in':'Đăng nhập để check-in'}</Link>}
         {!place && <button type="button" className="tm-text-button" disabled={busy} onClick={()=>{select(undefined);report(undefined)}}>{en?'Choose another place':'Chọn nơi khác'}</button>}
       </div>:<div className="tm-postmark-picker">
-        <label><Search size={19}/><input type="search" value={query} onChange={e=>{search(e.target.value);more(12)}} placeholder={en?'Find a place or city':'Tìm địa điểm hoặc thành phố'} aria-label={en?'Search places':'Tìm địa điểm'}/></label>
+        <label><Search size={19}/><input type="search" value={query} onChange={e=>{search(e.target.value);more(12)}} placeholder={en?'Search worldwide':'Tìm trên thế giới, ví dụ Singapore'} aria-label={en?'Search places':'Tìm địa điểm'}/></label>
+        <WorldSearch query={query} onPick={select}/>
         {list.slice(0,count).map(p=><button type="button" key={p.id} onClick={()=>select(p)}>
           {p.photo && <img loading="lazy" alt="" src={p.photo.replace('.webp','-thumb.webp')} onError={e=>{if(e.currentTarget.getAttribute('src')!==p.photo)e.currentTarget.src=p.photo!}}/>}
           <span>{p.name}<small>{p.destination}</small></span><ChevronRight size={17}/>
         </button>)}
-        {!list.length && <p role="status">{en?'Try a different place name.':'Thử tên địa điểm hoặc khu vực khác.'}</p>}
         {count<list.length && <button type="button" onClick={()=>more(count+24)}>{en?'More places':'Xem thêm địa điểm'}</button>}
       </div>}
     </Modal>}

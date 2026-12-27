@@ -1,0 +1,12 @@
+.tm-feed-end{display:grid;justify-items:center;gap:10px;padding:28px 12px 48px;color:var(--tm-ink-secondary);font-size:14px}
+.tm-feed-end .tm-feed-refresh,.tm-feed-update{display:flex;align-items:center;justify-content:center;gap:9px;border-radius:99px;font-size:14px;line-height:1.25;font-weight:600}
+.tm-feed-end .tm-feed-refresh{min-height:44px;padding:0 19px;color:var(--tm-teal);background:color-mix(in srgb,var(--tm-teal) 8%,transparent);border:1px solid color-mix(in srgb,var(--tm-teal) 15%,transparent)}
+.tm-feed-end .tm-feed-refresh:hover{background:color-mix(in srgb,var(--tm-teal) 14%,transparent)}
+.tm-feed-update{position:fixed;z-index:30;right:20px;top:16px;max-width:calc(100vw - 24px);width:fit-content;margin:auto;padding:12px 17px;box-shadow:0 6px 24px #0002;color:var(--tm-bg-canvas);background:var(--tm-ink-primary);pointer-events:none}
+@media(max-width:900px){.tm-feed-update{inset:auto 12px calc(85px + env(safe-area-inset-bottom))}}
+@media (prefers-reduced-motion:no-preference){
+ .tm-feed-update{animation:tm-arrival-in .23s cubic-bezier(.16,.78,.26,1)}
+ .tm-feed-update[data-state=busy] svg,.tm-feed-refresh:disabled svg{animation:tm-check-feed .85s linear infinite}
+ @keyframes tm-arrival-in{from{opacity:0;transform:translateY(-8px) scale(.97)}}
+ @keyframes tm-check-feed{to{transform:rotate(360deg)}}
+}

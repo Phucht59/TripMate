@@ -9130,7 +9130,8 @@
                                   "saved",
                                   "variety",
                                   "experience",
-                                  "recent"
+                                  "recent",
+                                  "following"
                                 ]
                               },
                               "recommendations": {
@@ -11738,6 +11739,15 @@
                           "name": {
                             "type": "string"
                           },
+                          "country": {
+                            "type": "string"
+                          },
+                          "countryCode": {
+                            "type": "string"
+                          },
+                          "timezone": {
+                            "type": "string"
+                          },
                           "aliases": {
                             "type": "array",
                             "items": {
@@ -12091,6 +12101,15 @@
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
                     },
                     "name": {
+                      "type": "string"
+                    },
+                    "country": {
+                      "type": "string"
+                    },
+                    "countryCode": {
+                      "type": "string"
+                    },
+                    "timezone": {
                       "type": "string"
                     },
                     "aliases": {
@@ -13416,7 +13435,8 @@
                               "saved",
                               "variety",
                               "experience",
-                              "recent"
+                              "recent",
+                              "following"
                             ]
                           },
                           "recommendations": {
@@ -14994,7 +15014,8 @@
                         "saved",
                         "variety",
                         "experience",
-                        "recent"
+                        "recent",
+                        "following"
                       ]
                     },
                     "recommendations": {
@@ -16127,7 +16148,8 @@
                         "saved",
                         "variety",
                         "experience",
-                        "recent"
+                        "recent",
+                        "following"
                       ]
                     },
                     "recommendations": {
@@ -16515,7 +16537,8 @@
                             "saved",
                             "variety",
                             "experience",
-                            "recent"
+                            "recent",
+                            "following"
                           ]
                         },
                         "recommendations": {
@@ -20388,6 +20411,15 @@
                                   "name": {
                                     "type": "string"
                                   },
+                                  "country": {
+                                    "type": "string"
+                                  },
+                                  "countryCode": {
+                                    "type": "string"
+                                  },
+                                  "timezone": {
+                                    "type": "string"
+                                  },
                                   "aliases": {
                                     "type": "array",
                                     "items": {
@@ -20848,7 +20880,8 @@
                                       "saved",
                                       "variety",
                                       "experience",
-                                      "recent"
+                                      "recent",
+                                      "following"
                                     ]
                                   },
                                   "recommendations": {
@@ -37425,14 +37458,885 @@
         }
       }
     },
-    "/v1/check-ins": {
+    "/v1/world/cities": {
       "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100,
+              "pattern": "^[^\\p{Cc}]+$/u"
+            },
+            "required": true,
+            "name": "query",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Indexed GeoNames city and country matches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "country": {
+                            "type": "string"
+                          },
+                          "countryCode": {
+                            "type": "string"
+                          },
+                          "timezone": {
+                            "type": "string"
+                          },
+                          "aliases": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "destination": {
+                            "type": "string"
+                          },
+                          "region": {
+                            "type": "string",
+                            "enum": [
+                              "Miền Bắc",
+                              "Miền Trung",
+                              "Miền Nam",
+                              "Quốc tế"
+                            ]
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "photo": {
+                            "type": "string"
+                          },
+                          "photoCredit": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "license": {
+                                "type": "string"
+                              },
+                              "author": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "url",
+                              "license",
+                              "author"
+                            ]
+                          },
+                          "coordinates": {
+                            "type": [
+                              "array",
+                              "null"
+                            ],
+                            "prefixItems": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          "coordinatesSource": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "hours": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "admission": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "admissionRangeVnd": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            ]
+                          },
+                          "checkedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "visitorSource": {
+                            "type": "string",
+                            "format": "uri"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "destination",
+                          "region",
+                          "category",
+                          "photo",
+                          "photoCredit",
+                          "coordinates",
+                          "hours",
+                          "admission",
+                          "checkedAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/world/places": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 719,
+              "pattern": "^world-[gnwr]\\d{1,16}(?:,world-[gnwr]\\d{1,16}){0,29}$"
+            },
+            "required": true,
+            "name": "ids",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public GeoNames and imported OpenStreetMap place metadata by stable ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "country": {
+                            "type": "string"
+                          },
+                          "countryCode": {
+                            "type": "string"
+                          },
+                          "timezone": {
+                            "type": "string"
+                          },
+                          "aliases": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "destination": {
+                            "type": "string"
+                          },
+                          "region": {
+                            "type": "string",
+                            "enum": [
+                              "Miền Bắc",
+                              "Miền Trung",
+                              "Miền Nam",
+                              "Quốc tế"
+                            ]
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "photo": {
+                            "type": "string"
+                          },
+                          "photoCredit": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "license": {
+                                "type": "string"
+                              },
+                              "author": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "url",
+                              "license",
+                              "author"
+                            ]
+                          },
+                          "coordinates": {
+                            "type": [
+                              "array",
+                              "null"
+                            ],
+                            "prefixItems": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          "coordinatesSource": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "hours": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "admission": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "admissionRangeVnd": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            ]
+                          },
+                          "checkedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "visitorSource": {
+                            "type": "string",
+                            "format": "uri"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "destination",
+                          "region",
+                          "category",
+                          "photo",
+                          "photoCredit",
+                          "coordinates",
+                          "hours",
+                          "admission",
+                          "checkedAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/world/landmarks": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "pattern": "^[^\\p{Cc}]+$/u"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Explicit worldwide place lookup from OpenStreetMap via Photon",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "country": {
+                            "type": "string"
+                          },
+                          "countryCode": {
+                            "type": "string"
+                          },
+                          "timezone": {
+                            "type": "string"
+                          },
+                          "aliases": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "destination": {
+                            "type": "string"
+                          },
+                          "region": {
+                            "type": "string",
+                            "enum": [
+                              "Miền Bắc",
+                              "Miền Trung",
+                              "Miền Nam",
+                              "Quốc tế"
+                            ]
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "photo": {
+                            "type": "string"
+                          },
+                          "photoCredit": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "license": {
+                                "type": "string"
+                              },
+                              "author": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "url",
+                              "license",
+                              "author"
+                            ]
+                          },
+                          "coordinates": {
+                            "type": [
+                              "array",
+                              "null"
+                            ],
+                            "prefixItems": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          "coordinatesSource": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "hours": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "admission": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "admissionRangeVnd": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            ]
+                          },
+                          "checkedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "visitorSource": {
+                            "type": "string",
+                            "format": "uri"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "destination",
+                          "region",
+                          "category",
+                          "photo",
+                          "photoCredit",
+                          "coordinates",
+                          "hours",
+                          "admission",
+                          "checkedAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/world/landmarks/{id}": {
+      "post": {
         "security": [
           {
             "firebaseBearer": []
           }
         ],
         "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^world-[nwr]\\d{1,16}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "pattern": "^[^\\p{Cc}]+$/u"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolve a selected OpenStreetMap feature and retain only its public attribution and metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "country": {
+                      "type": "string"
+                    },
+                    "countryCode": {
+                      "type": "string"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "aliases": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "destination": {
+                      "type": "string"
+                    },
+                    "region": {
+                      "type": "string",
+                      "enum": [
+                        "Miền Bắc",
+                        "Miền Trung",
+                        "Miền Nam",
+                        "Quốc tế"
+                      ]
+                    },
+                    "category": {
+                      "type": "string"
+                    },
+                    "photo": {
+                      "type": "string"
+                    },
+                    "photoCredit": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        "license": {
+                          "type": "string"
+                        },
+                        "author": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "url",
+                        "license",
+                        "author"
+                      ]
+                    },
+                    "coordinates": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "prefixItems": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "coordinatesSource": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "hours": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "admission": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "admissionRangeVnd": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      ]
+                    },
+                    "checkedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "visitorSource": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "destination",
+                    "region",
+                    "category",
+                    "photo",
+                    "photoCredit",
+                    "coordinates",
+                    "hours",
+                    "admission",
+                    "checkedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/profiles/{handle}/postcards": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+            },
+            "required": true,
+            "name": "handle",
+            "in": "path"
+          },
           {
             "schema": {
               "type": "string",
@@ -37445,7 +38349,7 @@
         ],
         "responses": {
           "200": {
-            "description": "My private place check-ins, newest first",
+            "description": "Check-ins visible on this profile",
             "content": {
               "application/json": {
                 "schema": {
@@ -37462,11 +38366,23 @@
                           },
                           "createdAt": {
                             "type": "integer"
+                          },
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "postId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "day": {
+                            "type": "string"
                           }
                         },
                         "required": [
                           "placeId",
-                          "createdAt"
+                          "createdAt",
+                          "id"
                         ]
                       }
                     },
@@ -37527,14 +38443,18 @@
         }
       }
     },
-    "/v1/check-ins/{id}": {
-      "post": {
-        "security": [
-          {
-            "firebaseBearer": []
-          }
-        ],
+    "/v1/profiles/{handle}/postcards/{id}": {
+      "get": {
         "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+            },
+            "required": true,
+            "name": "handle",
+            "in": "path"
+          },
           {
             "schema": {
               "type": "string",
@@ -37543,16 +38463,453 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cover"
+              ]
+            },
+            "required": false,
+            "name": "side",
+            "in": "query"
           }
         ],
         "responses": {
           "200": {
-            "description": "Create or reopen my private check-in for this place",
+            "description": "Published card with only the links this reader may open",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "audience": {
+                      "type": "string",
+                      "enum": [
+                        "private",
+                        "friends",
+                        "public"
+                      ]
+                    },
+                    "pages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "version": {
+                            "type": "number",
+                            "enum": [
+                              1
+                            ]
+                          },
+                          "tone": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 4
+                          },
+                          "variation": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9999
+                          },
+                          "ratio": {
+                            "type": "integer",
+                            "minimum": 65,
+                            "maximum": 190
+                          },
+                          "layout": {
+                            "type": "string",
+                            "enum": [
+                              "print",
+                              "bleed",
+                              "paper",
+                              "travel",
+                              "letter",
+                              "plain"
+                            ]
+                          },
+                          "layers": {
+                            "type": "array",
+                            "items": {
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "text"
+                                      ]
+                                    },
+                                    "text": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 140
+                                    },
+                                    "color": {
+                                      "type": "string",
+                                      "pattern": "^#[0-9a-fA-F]{6}$"
+                                    },
+                                    "font": {
+                                      "type": "string",
+                                      "enum": [
+                                        "pen",
+                                        "book",
+                                        "bold",
+                                        "type",
+                                        "poster"
+                                      ]
+                                    },
+                                    "label": {
+                                      "type": "boolean"
+                                    },
+                                    "align": {
+                                      "type": "string",
+                                      "enum": [
+                                        "left",
+                                        "center",
+                                        "right"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "text",
+                                    "color",
+                                    "font",
+                                    "label"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "memory"
+                                      ]
+                                    },
+                                    "source": {
+                                      "type": "string",
+                                      "enum": [
+                                        "post",
+                                        "story"
+                                      ]
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                    },
+                                    "frame": {
+                                      "type": "string",
+                                      "enum": [
+                                        "instant",
+                                        "tape",
+                                        "bare",
+                                        "ink",
+                                        "round"
+                                      ]
+                                    },
+                                    "crop": {
+                                      "type": "object",
+                                      "properties": {
+                                        "zoom": {
+                                          "type": "number",
+                                          "minimum": 1,
+                                          "maximum": 4
+                                        },
+                                        "x": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "zoom",
+                                        "x",
+                                        "y"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "source",
+                                    "id",
+                                    "frame"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "drawing"
+                                      ]
+                                    },
+                                    "color": {
+                                      "type": "string",
+                                      "pattern": "^#[0-9a-fA-F]{6}$"
+                                    },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 1,
+                                      "maximum": 32
+                                    },
+                                    "lines": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 1500
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 4000
+                                      },
+                                      "minItems": 1,
+                                      "maxItems": 512
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "color",
+                                    "thickness",
+                                    "lines"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "photo"
+                                      ]
+                                    },
+                                    "frame": {
+                                      "type": "string",
+                                      "enum": [
+                                        "instant",
+                                        "tape",
+                                        "bare",
+                                        "ink",
+                                        "round"
+                                      ]
+                                    },
+                                    "crop": {
+                                      "type": "object",
+                                      "properties": {
+                                        "zoom": {
+                                          "type": "number",
+                                          "minimum": 1,
+                                          "maximum": 4
+                                        },
+                                        "x": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "zoom",
+                                        "x",
+                                        "y"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "image": {
+                                      "type": "string",
+                                      "maxLength": 150000,
+                                      "pattern": "^data:image\\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "frame",
+                                    "image"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "stamp"
+                                      ]
+                                    },
+                                    "mark": {
+                                      "type": "string",
+                                      "enum": [
+                                        "post",
+                                        "pin",
+                                        "heart",
+                                        "plane",
+                                        "date",
+                                        "star"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "mark"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "maxItems": 14
+                          }
+                        },
+                        "required": [
+                          "version",
+                          "tone",
+                          "variation",
+                          "layout",
+                          "layers"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 7
+                    },
                     "revision": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -37588,6 +38945,11 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9999
+                        },
+                        "ratio": {
+                          "type": "integer",
+                          "minimum": 65,
+                          "maximum": 190
                         },
                         "layout": {
                           "type": "string",
@@ -38000,6 +39362,1503 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9999
+                        },
+                        "ratio": {
+                          "type": "integer",
+                          "minimum": 65,
+                          "maximum": 190
+                        },
+                        "layout": {
+                          "type": "string",
+                          "enum": [
+                            "print",
+                            "bleed",
+                            "paper",
+                            "travel",
+                            "letter",
+                            "plain"
+                          ]
+                        },
+                        "layers": {
+                          "type": "array",
+                          "items": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "text"
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 140
+                                  },
+                                  "color": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "font": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pen",
+                                      "book",
+                                      "bold",
+                                      "type",
+                                      "poster"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "boolean"
+                                  },
+                                  "align": {
+                                    "type": "string",
+                                    "enum": [
+                                      "left",
+                                      "center",
+                                      "right"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "text",
+                                  "color",
+                                  "font",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "memory"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "post",
+                                      "story"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
+                                  "frame": {
+                                    "type": "string",
+                                    "enum": [
+                                      "instant",
+                                      "tape",
+                                      "bare",
+                                      "ink",
+                                      "round"
+                                    ]
+                                  },
+                                  "crop": {
+                                    "type": "object",
+                                    "properties": {
+                                      "zoom": {
+                                        "type": "number",
+                                        "minimum": 1,
+                                        "maximum": 4
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": -1,
+                                        "maximum": 1
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                        "minimum": -1,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "zoom",
+                                      "x",
+                                      "y"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "source",
+                                  "id",
+                                  "frame"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "drawing"
+                                    ]
+                                  },
+                                  "color": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "thickness": {
+                                    "type": "number",
+                                    "minimum": 1,
+                                    "maximum": 32
+                                  },
+                                  "lines": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1500
+                                      },
+                                      "minItems": 2,
+                                      "maxItems": 4000
+                                    },
+                                    "minItems": 1,
+                                    "maxItems": 512
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "color",
+                                  "thickness",
+                                  "lines"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "photo"
+                                    ]
+                                  },
+                                  "frame": {
+                                    "type": "string",
+                                    "enum": [
+                                      "instant",
+                                      "tape",
+                                      "bare",
+                                      "ink",
+                                      "round"
+                                    ]
+                                  },
+                                  "crop": {
+                                    "type": "object",
+                                    "properties": {
+                                      "zoom": {
+                                        "type": "number",
+                                        "minimum": 1,
+                                        "maximum": 4
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": -1,
+                                        "maximum": 1
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                        "minimum": -1,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "zoom",
+                                      "x",
+                                      "y"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "image": {
+                                    "type": "string",
+                                    "maxLength": 150000,
+                                    "pattern": "^data:image\\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$"
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "frame",
+                                  "image"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "stamp"
+                                    ]
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "post",
+                                      "pin",
+                                      "heart",
+                                      "plane",
+                                      "date",
+                                      "star"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "mark"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "maxItems": 14
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "tone",
+                        "variation",
+                        "layout",
+                        "layers"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "memories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "post",
+                              "story"
+                            ]
+                          },
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "image": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "id",
+                          "text",
+                          "createdAt"
+                        ]
+                      }
+                    },
+                    "createdAt": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "revision",
+                    "editable",
+                    "placeId",
+                    "shared",
+                    "design"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/check-ins": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "My private place check-ins, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "placeId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "createdAt": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "placeId",
+                          "createdAt"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/check-ins/{id}": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Create or reopen my private check-in for this place",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "audience": {
+                      "type": "string",
+                      "enum": [
+                        "private",
+                        "friends",
+                        "public"
+                      ]
+                    },
+                    "pages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "version": {
+                            "type": "number",
+                            "enum": [
+                              1
+                            ]
+                          },
+                          "tone": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 4
+                          },
+                          "variation": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9999
+                          },
+                          "ratio": {
+                            "type": "integer",
+                            "minimum": 65,
+                            "maximum": 190
+                          },
+                          "layout": {
+                            "type": "string",
+                            "enum": [
+                              "print",
+                              "bleed",
+                              "paper",
+                              "travel",
+                              "letter",
+                              "plain"
+                            ]
+                          },
+                          "layers": {
+                            "type": "array",
+                            "items": {
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "text"
+                                      ]
+                                    },
+                                    "text": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 140
+                                    },
+                                    "color": {
+                                      "type": "string",
+                                      "pattern": "^#[0-9a-fA-F]{6}$"
+                                    },
+                                    "font": {
+                                      "type": "string",
+                                      "enum": [
+                                        "pen",
+                                        "book",
+                                        "bold",
+                                        "type",
+                                        "poster"
+                                      ]
+                                    },
+                                    "label": {
+                                      "type": "boolean"
+                                    },
+                                    "align": {
+                                      "type": "string",
+                                      "enum": [
+                                        "left",
+                                        "center",
+                                        "right"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "text",
+                                    "color",
+                                    "font",
+                                    "label"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "memory"
+                                      ]
+                                    },
+                                    "source": {
+                                      "type": "string",
+                                      "enum": [
+                                        "post",
+                                        "story"
+                                      ]
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                    },
+                                    "frame": {
+                                      "type": "string",
+                                      "enum": [
+                                        "instant",
+                                        "tape",
+                                        "bare",
+                                        "ink",
+                                        "round"
+                                      ]
+                                    },
+                                    "crop": {
+                                      "type": "object",
+                                      "properties": {
+                                        "zoom": {
+                                          "type": "number",
+                                          "minimum": 1,
+                                          "maximum": 4
+                                        },
+                                        "x": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "zoom",
+                                        "x",
+                                        "y"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "source",
+                                    "id",
+                                    "frame"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "drawing"
+                                      ]
+                                    },
+                                    "color": {
+                                      "type": "string",
+                                      "pattern": "^#[0-9a-fA-F]{6}$"
+                                    },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 1,
+                                      "maximum": 32
+                                    },
+                                    "lines": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 1500
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 4000
+                                      },
+                                      "minItems": 1,
+                                      "maxItems": 512
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "color",
+                                    "thickness",
+                                    "lines"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "photo"
+                                      ]
+                                    },
+                                    "frame": {
+                                      "type": "string",
+                                      "enum": [
+                                        "instant",
+                                        "tape",
+                                        "bare",
+                                        "ink",
+                                        "round"
+                                      ]
+                                    },
+                                    "crop": {
+                                      "type": "object",
+                                      "properties": {
+                                        "zoom": {
+                                          "type": "number",
+                                          "minimum": 1,
+                                          "maximum": 4
+                                        },
+                                        "x": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "zoom",
+                                        "x",
+                                        "y"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "image": {
+                                      "type": "string",
+                                      "maxLength": 150000,
+                                      "pattern": "^data:image\\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "frame",
+                                    "image"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "stamp"
+                                      ]
+                                    },
+                                    "mark": {
+                                      "type": "string",
+                                      "enum": [
+                                        "post",
+                                        "pin",
+                                        "heart",
+                                        "plane",
+                                        "date",
+                                        "star"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "mark"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "maxItems": 14
+                          }
+                        },
+                        "required": [
+                          "version",
+                          "tone",
+                          "variation",
+                          "layout",
+                          "layers"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 7
+                    },
+                    "revision": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "editable": {
+                      "type": "boolean"
+                    },
+                    "placeId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "shared": {
+                      "type": "boolean"
+                    },
+                    "design": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "version": {
+                          "type": "number",
+                          "enum": [
+                            1
+                          ]
+                        },
+                        "tone": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4
+                        },
+                        "variation": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9999
+                        },
+                        "ratio": {
+                          "type": "integer",
+                          "minimum": 65,
+                          "maximum": 190
+                        },
+                        "layout": {
+                          "type": "string",
+                          "enum": [
+                            "print",
+                            "bleed",
+                            "paper",
+                            "travel",
+                            "letter",
+                            "plain"
+                          ]
+                        },
+                        "layers": {
+                          "type": "array",
+                          "items": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "text"
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 140
+                                  },
+                                  "color": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "font": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pen",
+                                      "book",
+                                      "bold",
+                                      "type",
+                                      "poster"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "boolean"
+                                  },
+                                  "align": {
+                                    "type": "string",
+                                    "enum": [
+                                      "left",
+                                      "center",
+                                      "right"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "text",
+                                  "color",
+                                  "font",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "memory"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "post",
+                                      "story"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
+                                  "frame": {
+                                    "type": "string",
+                                    "enum": [
+                                      "instant",
+                                      "tape",
+                                      "bare",
+                                      "ink",
+                                      "round"
+                                    ]
+                                  },
+                                  "crop": {
+                                    "type": "object",
+                                    "properties": {
+                                      "zoom": {
+                                        "type": "number",
+                                        "minimum": 1,
+                                        "maximum": 4
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": -1,
+                                        "maximum": 1
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                        "minimum": -1,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "zoom",
+                                      "x",
+                                      "y"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "source",
+                                  "id",
+                                  "frame"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "drawing"
+                                    ]
+                                  },
+                                  "color": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "thickness": {
+                                    "type": "number",
+                                    "minimum": 1,
+                                    "maximum": 32
+                                  },
+                                  "lines": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1500
+                                      },
+                                      "minItems": 2,
+                                      "maxItems": 4000
+                                    },
+                                    "minItems": 1,
+                                    "maxItems": 512
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "color",
+                                  "thickness",
+                                  "lines"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "photo"
+                                    ]
+                                  },
+                                  "frame": {
+                                    "type": "string",
+                                    "enum": [
+                                      "instant",
+                                      "tape",
+                                      "bare",
+                                      "ink",
+                                      "round"
+                                    ]
+                                  },
+                                  "crop": {
+                                    "type": "object",
+                                    "properties": {
+                                      "zoom": {
+                                        "type": "number",
+                                        "minimum": 1,
+                                        "maximum": 4
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": -1,
+                                        "maximum": 1
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                        "minimum": -1,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "zoom",
+                                      "x",
+                                      "y"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "image": {
+                                    "type": "string",
+                                    "maxLength": 150000,
+                                    "pattern": "^data:image\\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$"
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "frame",
+                                  "image"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "stamp"
+                                    ]
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "post",
+                                      "pin",
+                                      "heart",
+                                      "plane",
+                                      "date",
+                                      "star"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "mark"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "maxItems": 14
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "tone",
+                        "variation",
+                        "layout",
+                        "layers"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "inside": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "version": {
+                          "type": "number",
+                          "enum": [
+                            1
+                          ]
+                        },
+                        "tone": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4
+                        },
+                        "variation": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9999
+                        },
+                        "ratio": {
+                          "type": "integer",
+                          "minimum": 65,
+                          "maximum": 190
                         },
                         "layout": {
                           "type": "string",
@@ -38743,6 +41602,432 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "audience": {
+                      "type": "string",
+                      "enum": [
+                        "private",
+                        "friends",
+                        "public"
+                      ]
+                    },
+                    "pages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "version": {
+                            "type": "number",
+                            "enum": [
+                              1
+                            ]
+                          },
+                          "tone": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 4
+                          },
+                          "variation": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9999
+                          },
+                          "ratio": {
+                            "type": "integer",
+                            "minimum": 65,
+                            "maximum": 190
+                          },
+                          "layout": {
+                            "type": "string",
+                            "enum": [
+                              "print",
+                              "bleed",
+                              "paper",
+                              "travel",
+                              "letter",
+                              "plain"
+                            ]
+                          },
+                          "layers": {
+                            "type": "array",
+                            "items": {
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "text"
+                                      ]
+                                    },
+                                    "text": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 140
+                                    },
+                                    "color": {
+                                      "type": "string",
+                                      "pattern": "^#[0-9a-fA-F]{6}$"
+                                    },
+                                    "font": {
+                                      "type": "string",
+                                      "enum": [
+                                        "pen",
+                                        "book",
+                                        "bold",
+                                        "type",
+                                        "poster"
+                                      ]
+                                    },
+                                    "label": {
+                                      "type": "boolean"
+                                    },
+                                    "align": {
+                                      "type": "string",
+                                      "enum": [
+                                        "left",
+                                        "center",
+                                        "right"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "text",
+                                    "color",
+                                    "font",
+                                    "label"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "memory"
+                                      ]
+                                    },
+                                    "source": {
+                                      "type": "string",
+                                      "enum": [
+                                        "post",
+                                        "story"
+                                      ]
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                    },
+                                    "frame": {
+                                      "type": "string",
+                                      "enum": [
+                                        "instant",
+                                        "tape",
+                                        "bare",
+                                        "ink",
+                                        "round"
+                                      ]
+                                    },
+                                    "crop": {
+                                      "type": "object",
+                                      "properties": {
+                                        "zoom": {
+                                          "type": "number",
+                                          "minimum": 1,
+                                          "maximum": 4
+                                        },
+                                        "x": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "zoom",
+                                        "x",
+                                        "y"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "source",
+                                    "id",
+                                    "frame"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "drawing"
+                                      ]
+                                    },
+                                    "color": {
+                                      "type": "string",
+                                      "pattern": "^#[0-9a-fA-F]{6}$"
+                                    },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 1,
+                                      "maximum": 32
+                                    },
+                                    "lines": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 1500
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 4000
+                                      },
+                                      "minItems": 1,
+                                      "maxItems": 512
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "color",
+                                    "thickness",
+                                    "lines"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "photo"
+                                      ]
+                                    },
+                                    "frame": {
+                                      "type": "string",
+                                      "enum": [
+                                        "instant",
+                                        "tape",
+                                        "bare",
+                                        "ink",
+                                        "round"
+                                      ]
+                                    },
+                                    "crop": {
+                                      "type": "object",
+                                      "properties": {
+                                        "zoom": {
+                                          "type": "number",
+                                          "minimum": 1,
+                                          "maximum": 4
+                                        },
+                                        "x": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "zoom",
+                                        "x",
+                                        "y"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "image": {
+                                      "type": "string",
+                                      "maxLength": 150000,
+                                      "pattern": "^data:image\\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "frame",
+                                    "image"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "stamp"
+                                      ]
+                                    },
+                                    "mark": {
+                                      "type": "string",
+                                      "enum": [
+                                        "post",
+                                        "pin",
+                                        "heart",
+                                        "plane",
+                                        "date",
+                                        "star"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "mark"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "maxItems": 14
+                          }
+                        },
+                        "required": [
+                          "version",
+                          "tone",
+                          "variation",
+                          "layout",
+                          "layers"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 7
+                    },
                     "revision": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -38778,6 +42063,11 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9999
+                        },
+                        "ratio": {
+                          "type": "integer",
+                          "minimum": 65,
+                          "maximum": 190
                         },
                         "layout": {
                           "type": "string",
@@ -39190,6 +42480,11 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9999
+                        },
+                        "ratio": {
+                          "type": "integer",
+                          "minimum": 65,
+                          "maximum": 190
                         },
                         "layout": {
                           "type": "string",
@@ -39698,6 +42993,17 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "book",
+            "in": "query"
           }
         ],
         "requestBody": {
@@ -39707,6 +43013,432 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "audience": {
+                    "type": "string",
+                    "enum": [
+                      "private",
+                      "friends",
+                      "public"
+                    ]
+                  },
+                  "pages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "number",
+                          "enum": [
+                            1
+                          ]
+                        },
+                        "tone": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4
+                        },
+                        "variation": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9999
+                        },
+                        "ratio": {
+                          "type": "integer",
+                          "minimum": 65,
+                          "maximum": 190
+                        },
+                        "layout": {
+                          "type": "string",
+                          "enum": [
+                            "print",
+                            "bleed",
+                            "paper",
+                            "travel",
+                            "letter",
+                            "plain"
+                          ]
+                        },
+                        "layers": {
+                          "type": "array",
+                          "items": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "text"
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 140
+                                  },
+                                  "color": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "font": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pen",
+                                      "book",
+                                      "bold",
+                                      "type",
+                                      "poster"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "boolean"
+                                  },
+                                  "align": {
+                                    "type": "string",
+                                    "enum": [
+                                      "left",
+                                      "center",
+                                      "right"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "text",
+                                  "color",
+                                  "font",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "memory"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "post",
+                                      "story"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
+                                  "frame": {
+                                    "type": "string",
+                                    "enum": [
+                                      "instant",
+                                      "tape",
+                                      "bare",
+                                      "ink",
+                                      "round"
+                                    ]
+                                  },
+                                  "crop": {
+                                    "type": "object",
+                                    "properties": {
+                                      "zoom": {
+                                        "type": "number",
+                                        "minimum": 1,
+                                        "maximum": 4
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": -1,
+                                        "maximum": 1
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                        "minimum": -1,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "zoom",
+                                      "x",
+                                      "y"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "source",
+                                  "id",
+                                  "frame"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "drawing"
+                                    ]
+                                  },
+                                  "color": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "thickness": {
+                                    "type": "number",
+                                    "minimum": 1,
+                                    "maximum": 32
+                                  },
+                                  "lines": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1500
+                                      },
+                                      "minItems": 2,
+                                      "maxItems": 4000
+                                    },
+                                    "minItems": 1,
+                                    "maxItems": 512
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "color",
+                                  "thickness",
+                                  "lines"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "photo"
+                                    ]
+                                  },
+                                  "frame": {
+                                    "type": "string",
+                                    "enum": [
+                                      "instant",
+                                      "tape",
+                                      "bare",
+                                      "ink",
+                                      "round"
+                                    ]
+                                  },
+                                  "crop": {
+                                    "type": "object",
+                                    "properties": {
+                                      "zoom": {
+                                        "type": "number",
+                                        "minimum": 1,
+                                        "maximum": 4
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": -1,
+                                        "maximum": 1
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                        "minimum": -1,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "zoom",
+                                      "x",
+                                      "y"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "image": {
+                                    "type": "string",
+                                    "maxLength": 150000,
+                                    "pattern": "^data:image\\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$"
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "frame",
+                                  "image"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "rotation": {
+                                    "type": "number",
+                                    "minimum": -180,
+                                    "maximum": 180
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 3
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "stamp"
+                                    ]
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "post",
+                                      "pin",
+                                      "heart",
+                                      "plane",
+                                      "date",
+                                      "star"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale",
+                                  "kind",
+                                  "mark"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "maxItems": 14
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "tone",
+                        "variation",
+                        "layout",
+                        "layers"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 7
+                  },
                   "operationId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9]{20}$"
@@ -39743,6 +43475,11 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 9999
+                      },
+                      "ratio": {
+                        "type": "integer",
+                        "minimum": 65,
+                        "maximum": 190
                       },
                       "layout": {
                         "type": "string",
@@ -40156,6 +43893,11 @@
                         "minimum": 0,
                         "maximum": 9999
                       },
+                      "ratio": {
+                        "type": "integer",
+                        "minimum": 65,
+                        "maximum": 190
+                      },
                       "layout": {
                         "type": "string",
                         "enum": [
@@ -40567,6 +44309,432 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "audience": {
+                      "type": "string",
+                      "enum": [
+                        "private",
+                        "friends",
+                        "public"
+                      ]
+                    },
+                    "pages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "version": {
+                            "type": "number",
+                            "enum": [
+                              1
+                            ]
+                          },
+                          "tone": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 4
+                          },
+                          "variation": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9999
+                          },
+                          "ratio": {
+                            "type": "integer",
+                            "minimum": 65,
+                            "maximum": 190
+                          },
+                          "layout": {
+                            "type": "string",
+                            "enum": [
+                              "print",
+                              "bleed",
+                              "paper",
+                              "travel",
+                              "letter",
+                              "plain"
+                            ]
+                          },
+                          "layers": {
+                            "type": "array",
+                            "items": {
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "text"
+                                      ]
+                                    },
+                                    "text": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 140
+                                    },
+                                    "color": {
+                                      "type": "string",
+                                      "pattern": "^#[0-9a-fA-F]{6}$"
+                                    },
+                                    "font": {
+                                      "type": "string",
+                                      "enum": [
+                                        "pen",
+                                        "book",
+                                        "bold",
+                                        "type",
+                                        "poster"
+                                      ]
+                                    },
+                                    "label": {
+                                      "type": "boolean"
+                                    },
+                                    "align": {
+                                      "type": "string",
+                                      "enum": [
+                                        "left",
+                                        "center",
+                                        "right"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "text",
+                                    "color",
+                                    "font",
+                                    "label"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "memory"
+                                      ]
+                                    },
+                                    "source": {
+                                      "type": "string",
+                                      "enum": [
+                                        "post",
+                                        "story"
+                                      ]
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                    },
+                                    "frame": {
+                                      "type": "string",
+                                      "enum": [
+                                        "instant",
+                                        "tape",
+                                        "bare",
+                                        "ink",
+                                        "round"
+                                      ]
+                                    },
+                                    "crop": {
+                                      "type": "object",
+                                      "properties": {
+                                        "zoom": {
+                                          "type": "number",
+                                          "minimum": 1,
+                                          "maximum": 4
+                                        },
+                                        "x": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "zoom",
+                                        "x",
+                                        "y"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "source",
+                                    "id",
+                                    "frame"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "drawing"
+                                      ]
+                                    },
+                                    "color": {
+                                      "type": "string",
+                                      "pattern": "^#[0-9a-fA-F]{6}$"
+                                    },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 1,
+                                      "maximum": 32
+                                    },
+                                    "lines": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 1500
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 4000
+                                      },
+                                      "minItems": 1,
+                                      "maxItems": 512
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "color",
+                                    "thickness",
+                                    "lines"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "photo"
+                                      ]
+                                    },
+                                    "frame": {
+                                      "type": "string",
+                                      "enum": [
+                                        "instant",
+                                        "tape",
+                                        "bare",
+                                        "ink",
+                                        "round"
+                                      ]
+                                    },
+                                    "crop": {
+                                      "type": "object",
+                                      "properties": {
+                                        "zoom": {
+                                          "type": "number",
+                                          "minimum": 1,
+                                          "maximum": 4
+                                        },
+                                        "x": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "zoom",
+                                        "x",
+                                        "y"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "image": {
+                                      "type": "string",
+                                      "maxLength": 150000,
+                                      "pattern": "^data:image\\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "frame",
+                                    "image"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "rotation": {
+                                      "type": "number",
+                                      "minimum": -180,
+                                      "maximum": 180
+                                    },
+                                    "scale": {
+                                      "type": "number",
+                                      "minimum": 0.3,
+                                      "maximum": 3
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "stamp"
+                                      ]
+                                    },
+                                    "mark": {
+                                      "type": "string",
+                                      "enum": [
+                                        "post",
+                                        "pin",
+                                        "heart",
+                                        "plane",
+                                        "date",
+                                        "star"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "rotation",
+                                    "scale",
+                                    "kind",
+                                    "mark"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "maxItems": 14
+                          }
+                        },
+                        "required": [
+                          "version",
+                          "tone",
+                          "variation",
+                          "layout",
+                          "layers"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 7
+                    },
                     "revision": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -40602,6 +44770,11 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9999
+                        },
+                        "ratio": {
+                          "type": "integer",
+                          "minimum": 65,
+                          "maximum": 190
                         },
                         "layout": {
                           "type": "string",
@@ -41014,6 +45187,11 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9999
+                        },
+                        "ratio": {
+                          "type": "integer",
+                          "minimum": 65,
+                          "maximum": 190
                         },
                         "layout": {
                           "type": "string",

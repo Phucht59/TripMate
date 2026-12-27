@@ -377,7 +377,9 @@ export function postLink(navigate: NavigateFunction, location: Location, id: str
     event.preventDefault();
     const albumOrder = photoId && location.pathname==='/community'
       ? Array.from(document.querySelectorAll<HTMLElement>('[data-feed-id]:has(.tm-photo-story)')).map(el=>el.dataset.feedId)
-      : undefined;
+      : photoId && /^\/(profile|u)\b/.test(location.pathname) && event.currentTarget.closest('[data-content=photos]')
+        ? Array.from(document.querySelectorAll<HTMLElement>('[data-content=photos] a[data-feed-id][data-slide-id]')).map(el=>el.dataset.feedId)
+        : undefined;
     navigate(to, { state: { ...state, ...(suggestPlace && {suggestFor:id}), albumOrder, opening: startPostOpen(id, operationKey(), { photoId, restricted, link: event.currentTarget }) } });
   } };
 }

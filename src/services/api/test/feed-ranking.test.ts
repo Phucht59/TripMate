@@ -33,3 +33,11 @@ describe('R01 page-local ordering',()=>{
     }
   });
 });
+it('includes only resolved international tags and authenticated follow signals',()=>{
+  const first=entry('first','first','da-lat');
+  const city=entry('city','city','world-g1880252');
+  city.placeHints=[{id:city.placeIds[0],name:'Singapore',region:'Quốc tế',destination:'Singapore'}];
+  expect(arrangePage([first,city],new Set(city.placeIds),now)[0].feedHint).toBe('saved');
+  expect(arrangePage([first,city],empty,now,new Set(['city']))[0].feedHint).toBe('following');
+  expect(arrangePage([first,city],empty,now)[0].id).toBe('first');
+});

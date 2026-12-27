@@ -34,9 +34,11 @@ export async function run({p,record,shot,wait}){
   await shot(p,'museum');
   const index=p.locator('.tm-place-index');
   const openChapter=async id=>{
+    const banner=await p.locator('#intro figure').first().elementHandle();
     await index.locator('button[data-chapter="'+id+'"]').click();
     await p.locator('#'+id).waitFor();
     assert.equal(new URL(p.url()).searchParams.get('chapter'),id);
+    assert.ok(await banner.evaluate(node=>node.isConnected && node.clientHeight>0),'Persistent place header on '+id);
     assert.deepEqual(await p.locator('.tm-place-sections>section').evaluateAll(rows=>rows.map(el=>el.id)),[id]);
     assert.equal(await index.locator('button[aria-current]').getAttribute('data-chapter'),id);
   };
@@ -134,12 +136,15 @@ export async function run({p,record,shot,wait}){
     assert.equal(await tip.getAttribute('id'),'note-'+new URL(p.url()).searchParams.get('note'));
     await p.goBack();await p.waitForURL('**?chapter=experiences');
     assert.equal(await tip.getAttribute('id'),first);
+    await hero.press('ArrowRight');
+    assert.equal(await angles.nth(1).getAttribute('aria-pressed'),'true');
     await openChapter('practical');
     await openChapter('questions');
     await openChapter('reviews');
     await openChapter('guide');
     await openChapter('stories');
     await openChapter('postcard');
+    assert.equal(await angles.nth(1).getAttribute('aria-pressed'),'true','Changing chapters keeps the selected photo');
     const art=p.locator('#postcard canvas');
     const save=p.locator('.tm-print-postcard:enabled');
     await save.waitFor();
@@ -159,7 +164,15 @@ export async function run({p,record,shot,wait}){
     const meta=await sharp(await file.path()).metadata();
     assert.deepEqual([meta.width,meta.height,meta.format],[1500,1000,'png']);
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-    await record({width,postcard:true,exported:true,angles:true});
+    await p.goto('/places/hoi-an?chapter=postcard');
+    await p.locator('#postcard').waitFor();await wait(450);
+    const direct=await p.evaluate(()=>{
+      const nav=document.querySelector('.tm-place-index').getBoundingClientRect();
+      return !!document.querySelector('#intro .tm-place-hero') && nav.top>=-1 && nav.bottom<innerHeight*.52 &&
+        document.querySelector('#postcard').getBoundingClientRect().top<innerHeight*.55;
+    });
+    assert.ok(direct,'Postcard and chapter controls visible on arrival at '+width);
+    await record({width,postcard:true,exported:true,angles:true,direct});
   }
  }catch(e){await shot(p,'failure');throw e}
 }

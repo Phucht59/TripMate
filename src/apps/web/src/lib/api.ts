@@ -416,7 +416,12 @@ export function useResource<T>(path: string | null, load?: (path: string, signal
       window.clearTimeout(deadline);
     };
   },[current,verify,generation,key,revision,recheckLoad]);
-  return { data: current?.data, receivedAt:current?.receivedAt, error: current?.error, loading: Boolean(path && !current), refreshing, refresh, discard };
+  // Only the exact authenticated snapshot that started a manual read may
+  // adopt it. An edit, revocation or route change wins over a late result.
+  const adopt = (data:T) => setResource(previous => current && previous===current &&
+    !refreshing && generation===useSession.getState().generation
+    ? {key, revision, data, receivedAt:Date.now()} : previous);
+  return { data: current?.data, receivedAt:current?.receivedAt, error: current?.error, loading: Boolean(path && !current), refreshing, refresh, discard, adopt };
 }
 
 export function useMutation<Input, Output>(action: (input: Input) => Promise<Output>, errorScope?: object) {

@@ -1,3 +1,4 @@
+import {knownPlace,knownPlaces} from './world.ts';
 import {createRoute} from '@hono/zod-openapi';
 import type {Firestore,DocumentData} from 'firebase-admin/firestore';
 import {bearer,pageQuery} from '@tripmate/api-contract';
@@ -70,7 +71,8 @@ async function project(db:Firestore,reader:PageReader,uid:string,id:string,row?:
   clocks.set(zone,clock);
   const day=active?.day??clock.format(row.visitedAt);
   const version=digest([source,access.grantVersion,access.trip.ownerEpoch,active?.version,day]);
-  const placeId=canonical(active?.placeId??row.placeId);
+  const key=active?.placeId??row.placeId;
+  const placeId=canonical(key)??(typeof key==='string' && key.startsWith('world-')?(await knownPlace(db,key))?.id??null:null);
   // Only suggest a unique exact match. Neither the stop title nor a guessed
   // location leaves the private projection. Confirmation is a versioned edit.
   const suggestedPlaceId=!placeId && typeof row.title==='string' ? uniqueNames.get(searchText(row.title).trim()) : null;
@@ -88,7 +90,7 @@ export async function postcardVisit(db:Firestore,reader:PageReader,uid:string,id
   if(prefs.data()?.hidden?.includes('visited'))return null;
   const result=await project(db,reader,uid,id,record.data());
   if(!result?.visit.placeId || result.visit.hidden)return null;
-  return {source:result.source,placeId:result.visit.placeId};
+  return {source:result.source,placeId:result.visit.placeId,day:result.visit.day};
 }
 
 export function registerFootprints({app,member,db}:ApiScope){
@@ -110,6 +112,7 @@ export function registerFootprints({app,member,db}:ApiScope){
       const reader=pageReader(tx);
       const query=store.collection('beta2Accounts/'+uid+'/memories').select('tripId','placeId','visitedAt','stopId','checkInId','title');
       const page=await readPage(query,cursor,20,tx);
+      await knownPlaces(store,page.rows.map(row=>row.data()?.placeId).filter(Boolean));
       const clocks=new Map<string,Intl.DateTimeFormat>();
       const records=await Promise.all(page.rows.map(row=>project(store,reader,uid,row.id,row.data(),clocks)));
       return {items:records.flatMap(row=>row?[row.visit]:[]),nextCursor:page.nextCursor};
@@ -123,7 +126,7 @@ export function registerFootprints({app,member,db}:ApiScope){
   }),async c=>{
     if(!profileMap())throw missing();
     const store=db(),uid=c.get('actor').uid,input=c.req.valid('json');
-    if('placeId' in input && !known.has(input.placeId))throw new ApiError(422,'place-unavailable');
+    if('placeId' in input && !known.has(input.placeId) && !(input.placeId.startsWith('world-') && await knownPlace(store,input.placeId)))throw new ApiError(422,'place-unavailable');
     await store.runTransaction(async tx=>{
       const reader=pageReader(tx);
       const receipt=store.doc('beta2Accounts/'+uid+'/receipts/footprint-'+input.operationId);

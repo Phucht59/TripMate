@@ -19,6 +19,8 @@ const smart=target==='prod' && process.env.TRIPMATE_DISC_RELEASE==='smart';
 if(smart)Object.assign(dependencies,{'onnxruntime-node':'1.31.1','@vercel/functions':'4.0.8'});
 const save = (file, value) => writeFile(join(dest, file), JSON.stringify(value, null, 2)+'\n');
 await mkdir(join(dest, 'api'), { recursive: true });
+await mkdir(join(dest,'data/world'),{recursive:true});
+await copyFile('data/world/cities.bin',join(dest,'data/world/cities.bin'));
 const build = await rolldown({
   input: 'services/api/index.ts', platform: 'node',
   // Cloud deployments never run the emulator pilot. Fold only those comparisons
@@ -65,9 +67,9 @@ if(smart){
 }
 await save('vercel.json',{framework:null, buildCommand:smart?'node check-engine.mjs':'',
   ...(smart?{functions:{'api/index.mjs':{maxDuration:60,
-    includeFiles:'{data/discovery-v2/edition.json,vision/**,node_modules/onnxruntime-*/package.json,node_modules/onnxruntime-*/dist/**,node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**,node_modules/@vercel/functions/**}',
+    includeFiles:'{data/world/cities.bin,data/discovery-v2/edition.json,vision/**,node_modules/onnxruntime-*/package.json,node_modules/onnxruntime-*/dist/**,node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**,node_modules/@vercel/functions/**}',
     excludeFiles:'node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32,linux/arm64}/**'}},
-    crons:[{path:'/api/discovery-maintenance',schedule:'30 19 * * *'}]}:{}),
+    crons:[{path:'/api/discovery-maintenance',schedule:'30 19 * * *'}]}:{functions:{'api/index.mjs':{includeFiles:'data/world/cities.bin'}}}),
   installCommand:smart?'ONNXRUNTIME_NODE_INSTALL=skip npm ci --omit=dev --no-audit --no-fund':'npm ci --omit=dev --no-audit --no-fund',
   rewrites:[{source:'/(.*)',destination:'/api'}]});
 await writeFile(join(dest,'.vercelignore'), '.env*\nnode_modules\n*.log\n');

@@ -501,7 +501,7 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
       {editing && user && item.canDelete && <EditPost names={item.placeIds.map(id=>tagged.find(place=>place.id===id)?.name)} item={item} labels={audiences} close={()=>setEditing(false)}/>}
       {explain && initial.feedHint && <Modal title={t('Vì sao có bài này?')} close={()=>setExplain(false)}>
         <div className="tm-stack">
-          <p>{t(initial.feedHint==='saved'?'Bài viết nhắc đến một địa điểm bạn đã lưu.':initial.feedHint==='variety'?'Thêm một nơi khác để bạn khám phá.':initial.feedHint==='experience'?'Bài viết có cẩm nang hoặc trải nghiệm gắn với địa điểm.':'Bài viết nằm trong nhóm nội dung gần đây bạn có thể xem.')}</p>
+          <p>{t(initial.feedHint==='saved'?'Bài viết nhắc đến một địa điểm bạn đã lưu.':initial.feedHint==='following'?'Bạn đang theo dõi tác giả này.':initial.feedHint==='variety'?'Thêm một nơi khác để bạn khám phá.':initial.feedHint==='experience'?'Bài viết có cẩm nang hoặc trải nghiệm gắn với địa điểm.':'Bài viết nằm trong nhóm nội dung gần đây bạn có thể xem.')}</p>
           <small>{t('TripMate cân nhắc độ mới và thay đổi tác giả, địa điểm để giảm lặp. Lịch và dấu ghé riêng không tham gia xếp hạng.')}</small>
           <button className="tm-button" onClick={()=>setExplain(false)}>{t('Đóng')}</button>
         </div>

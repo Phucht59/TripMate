@@ -55,6 +55,9 @@ export async function run({p,login,record,shot,wait}){
   await btn('Gửi đánh giá').click();const req=await posted;assert.equal(req.status(),200);
   const initial=await check([2,5]);
   await call(actor,path,req.request().postDataJSON(),'PUT');await check([2,5]);
+  await form.waitFor({state:'detached'});
+  await btn('Sửa đánh giá').click();
+  assert.ok(await rating(5).isChecked());
   await rating(4).check();await btn('Cập nhật đánh giá').click();
   await score.filter({hasText:'3/5'}).waitFor();
   const updated=await check([2,4]);assert.ok(updated.updatedAt>initial.updatedAt);

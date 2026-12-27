@@ -14,7 +14,8 @@ import { inProgress, routeIssue, inspectSlot, maxTripDays, tripSpan, fitsVisit, 
 import { memory, mutation, privateTrip, suggestion, tripCreate, tripListEntry, tripParams } from '@tripmate/api-contract/journey';
 import { created, pageOf, placeHint } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
-import { catalog, discoverable, verifyPlaces } from './catalog.ts';
+import {ensurePlaces,knownPlaces} from './world.ts';
+import { catalog, discoverable } from './catalog.ts';
 import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { pageReader } from './page-reader.ts';
@@ -135,9 +136,9 @@ export function checkReceipt(exists: FirebaseFirestore.DocumentData | undefined,
   if (exists.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
   return exists;
 }
-function savedCheck(store: Firestore, tx: Transaction, uid: string, ids: string[]) {
+async function savedCheck(store: Firestore, tx: Transaction, uid: string, ids: string[]) {
   if (!ids.length) return Promise.resolve();
-  verifyPlaces(ids);
+  await ensurePlaces(store,ids);
   return tx.getAll(...ids.map(id => store.doc(`beta2Accounts/${uid}/saved/${id}`))).then(rows => {
     if (rows.some(row => !row.exists)) throw new ApiError(403, 'saved-place-unavailable');
   });
@@ -152,7 +153,7 @@ async function checkRoute(store: Firestore, tx: Transaction, uid: string, places
         !Array.isArray(source.placeIds) || !places.every(place => source.placeIds.includes(place))) {
       throw new ApiError(404, 'unavailable');
     }
-    verifyPlaces(places);
+    await ensurePlaces(store,places);
   } else {
     await savedCheck(store, tx, uid, places);
   }
@@ -243,7 +244,7 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
         tx.update(target, { votes: [...votes] });
       } else {
         if (!!input.placeId === !!input.location) throw new ApiError(422, 'invalid-input');
-        if (input.placeId) verifyPlaces([input.placeId]);
+        if (input.placeId) await ensurePlaces(store,[input.placeId]);
         const title = input.placeId ? catalog.get(input.placeId)!.name : input.location!.normalize('NFC').replace(/\s+/gu, ' ');
         if(input.photo && input.placeOrigin && (input.placeOrigin.postId!==input.photo.postId ||
           input.placeOrigin.commentId!==input.photo.commentId)) throw new ApiError(422,'invalid-input');
@@ -493,7 +494,7 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
     if (input.action === 'save-stop') {
       const { actor, actorState, savePersonal } = eager ?? await loadPersonal();
       if(input.fields.coordinates && (input.fields.placeId || !input.fields.location))throw new ApiError(422,'invalid-input');
-      if (input.fields.placeId) verifyPlaces([input.fields.placeId]);
+      if (input.fields.placeId) await ensurePlaces(store,[input.fields.placeId]);
       if (input.fields.time && !input.fields.date && input.fields.dayIndex == null) throw new ApiError(422, 'activity-day-required');
       // A client can rebase its revision without updating the draft calendar.
       // An unscheduled idea remains valid in either mode.
@@ -796,10 +797,10 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       if (input.placeOrigin) await checkPlaceOrigin(store,pageReader(tx),uid,input.placeOrigin,input.firstPlaceId,input.firstLocation);
       if(input.agenda && process.env.TRIPMATE_MANUAL_AGENDA!=='on')throw new ApiError(422,'invalid-input');
       if(input.agenda){
+        await ensurePlaces(store,input.agenda.flatMap(slot=>slot.placeId?[slot.placeId]:[]));
         const ids=new Set([input.firstPlaceId]);
         for(const slot of input.agenda){
           if(!slot.placeId)continue;
-          verifyPlaces([slot.placeId]);
           const place=catalog.get(slot.placeId);
           if(!place || !discoverable(place) || place.name!==slot.title || place.destination!==input.destination || ids.has(slot.placeId))
             throw new ApiError(409,'conflict');
@@ -807,7 +808,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
         }
       }
       if(input.firstCoordinates && !teamIdeas())throw new ApiError(422,'invalid-input');
-      if (input.firstPlaceId) verifyPlaces([input.firstPlaceId]);
+      if (input.firstPlaceId) await ensurePlaces(store,[input.firstPlaceId]);
       const second=input.secondEditorial;
       if(second && resolveEditorial(second.source)?.title!==second.title)throw new ApiError(422,'invalid-input');
       if(input.firstEditorial && resolveEditorial(input.firstEditorial)?.title!==input.firstLocation)throw new ApiError(422,'invalid-input');
@@ -971,8 +972,9 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       const reader=pageReader(tx);
       const query=store.collection('beta2Accounts/'+uid+'/memories').select('tripId','placeId');
       const page=await readPage(query,cursor,undefined,tx);
+      const resolved=await knownPlaces(store,page.rows.map(row=>row.get('placeId')));
       const choices=await Promise.all(page.rows.map(async row=>{
-        const place=catalog.get(row.get('placeId'));
+        const place=resolved.get(row.get('placeId'));
         if(!place || !discoverable(place))return null;
         const access=await resolveTripAccess(store,reader,uid,row.get('tripId'));
         return access && tripPermissions.contribute(access.role) ? memoryPlace.parse(place) : null;

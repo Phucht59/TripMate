@@ -1,4 +1,4 @@
-export type CardPlace={name:string;destination:string;placeId:string;category:string;photo?:string;photoCredit?:{title:string;url:string;license:string;author:string};coordinates?:[number,number]|null;day?:string};
+export type CardPlace={country?:string;countryCode?:string;name:string;destination:string;placeId:string;category:string;photo?:string;photoCredit?:{title:string;url:string;license:string;author:string};coordinates?:[number,number]|null;day?:string};
 type Painter=CanvasRenderingContext2D;
 // All inks work with the same screen print. Draw at export size so
 // neither font substitution nor a different crop changes the saved picture.
@@ -57,7 +57,42 @@ export function landscape(c:Painter,place:CardPlace,tone:number,variation=0,capt
     rect(sunX-52+rand()*98,535+rand()*215,rand()*80,2+rand()*4,haze);
   }
   c.globalAlpha=1;
-  if(gallery || shrine || bridge){
+  const international=place.placeId.startsWith('world-');
+  const city=international&&!hills&&!coastal&&!/beach|park|lake|forest|mountain|island|garden|bãi |đảo |vườn |hồ /iu.test(place.name);
+  if(city&&!gallery&&!shrine&&!bridge){
+    // Layered city skyline, each block derived from this place and visit.
+    for(const row of [0,1]){
+      for(let x=-32;x<1500;){
+        const w=44+rand()*83,top=500-(row?35:90)-rand()*(row?136:231);
+        const main=row?ink:near;
+        rect(x,top,w,544-top,main);
+        rect(x+w*.78,top,w*.22,544-top,row?near:medium);
+        if(rand()<.5){rect(x+w*.23,top-12,w*.4,14,main);rect(x+w*.39,top-62,3,61,main)}
+        c.globalAlpha=.51;
+        for(let y=top+14;y<521;y+=19)for(let i=10;i<w*.7;i+=14)
+          if(rand()>.48)rect(x+i,y,6,8,row?haze:paper);
+        c.globalAlpha=1;
+        x+=w+rand()*16;
+      }
+    }
+    if(place.countryCode==='SG'||/singapore|marina bay/i.test(place.destination)){
+      const shift=rand()*116;
+      c.save();c.translate(shift,0);
+      for(const x of [716,873,1030]){
+        c.save();c.translate(x,0);
+        draw(ink,'M0 533L38 207H106L123 533Z');
+        draw(medium,'M29 533L48 212H71L86 533Z');
+        for(let j=0;j<25;j++)rect(42-j*.95,219+j*12,58,2,haze);
+        c.restore();
+      }
+      draw(ink,'M623 169Q932 135 1252 159L1215 195Q946 221 678 210Z');
+      draw(near,'M637 178Q937 155 1235 164L1223 178Q894 195 665 191Z');
+      c.restore();
+    }
+    rect(0,533,1500,13,ink);
+    for(let i=0;i<104;i++){c.globalAlpha=rand()*.42;rect(rand()*1500,555+rand()*92,5+rand()*28,4,haze)}
+    c.globalAlpha=1;
+  }else if(gallery || shrine || bridge){
     const center=530+rand()*380;
     // Build a silhouette from changing spans, roofs or glass facets.
     if(bridge){
@@ -182,6 +217,6 @@ export function landscape(c:Painter,place:CardPlace,tone:number,variation=0,capt
   c.font='bold 79px Newsreader, Georgia, serif';c.fillText(place.name,54,877,1135);
   c.save();c.translate(1333,880);c.rotate(-.14);
   for(const r of [76,84])line(near,'M-'+r+' 0a'+r+' '+r+' 0 1 0 '+(2*r)+' 0a'+r+' '+r+' 0 1 0 -'+(2*r)+' 0',3);
-  c.textAlign='center';c.fillStyle=near;c.font='bold 21px sans-serif';c.fillText('VIỆT NAM',0,-30);c.fillText('TripMate',0,45);
+  c.textAlign='center';c.fillStyle=near;c.font='bold 21px sans-serif';c.fillText((place.countryCode??(place.placeId.startsWith('world-')?'WORLD':'VIỆT NAM')).toUpperCase(),0,-30,130);c.fillText('TripMate',0,45);
   draw(near,'M-51 14L-22 -12L-9 0L8 -23L53 14Z');at(36,-10,7,near);c.restore();
 }

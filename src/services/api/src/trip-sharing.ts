@@ -1,3 +1,4 @@
+import {knownPlaces} from './world.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
@@ -28,6 +29,7 @@ async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId:
   const plan = (await tx.get(store.doc(`beta2Trips/${tripId}/plans/current`))).data();
   if (!plan || plan.revision !== trip.revision) throw new ApiError(503, 'authority-unavailable');
   const rows = plan.activities as PlanStop[];
+  await knownPlaces(store,rows.flatMap(r=>r.placeId?[r.placeId]:[]));
   const stops = rows.filter((_,i) => !selection || selection[i] === '1');
   const days = new Map<string, string[]>();
   for (const item of stops) {

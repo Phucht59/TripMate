@@ -1,16 +1,16 @@
 import {randomUUID} from 'node:crypto';
 import {createRoute,z} from '@hono/zod-openapi';
-import type {Firestore,Transaction} from 'firebase-admin/firestore';
+import type {DocumentData,DocumentReference,Firestore,Transaction} from 'firebase-admin/firestore';
 import {bearer,entityId,pageQuery} from '@tripmate/api-contract';
-import {cardCheckIn,cardMemory,cardSource,cardDesign,memoryKind,postcardView,postcardWrite,
+import {albumEntry,cardCheckIn,cardMemory,cardSource,cardDesign,memoryKind,postcardView,postcardWrite,
   type CardDesign,type PostcardView} from '@tripmate/api-contract/journey';
-import {pageOf} from '@tripmate/api-contract/social';
+import {handle,pageOf} from '@tripmate/api-contract/social';
 import {acknowledgement,digest,writeKey} from './accounts.ts';
-import {catalog} from './catalog.ts';
-import {readPost} from './community.ts';
+import {knownPlace} from './world.ts';
+import {readPost,readPage,enabledAuthor} from './community.ts';
 import {postcardVisit} from './footprints.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
-import {pageReader} from './page-reader.ts';
+import {pageReader,type PageReader} from './page-reader.ts';
 import {cleanWebp} from './media.ts';
 import {hydrateMemories,memoryPage} from './postcard-memories.ts';
 
@@ -26,12 +26,56 @@ const stampPair=(store:Firestore,uid:string,id:string)=>[
   stamps(store,uid).doc(id),artworkRef(store,uid,{kind:'stamp',id}),
 ];
 
+// A public link contains no trip or account identifiers. Resolve the active
+// profile and both follow edges again for every listing and every open.
+const album=(store:Firestore,uid:string)=>store.collection('beta2Accounts/'+uid+'/publishedCards');
+const publication=(store:Firestore,uid:string,source:Source)=>album(store,uid).doc(writeKey(uid,source.kind+'-'+source.id));
+const sheet=(ref:DocumentReference,n:number)=>ref.collection('pages').doc(String(n));
+
+async function mutual(store:Firestore,reader:PageReader,owner:string,viewer?:string){
+  if(!viewer)return false;
+  if(viewer===owner)return true;
+  const edges=await reader.getAll(store.doc('beta2Accounts/'+viewer+'/following/'+owner),
+    store.doc('beta2Accounts/'+owner+'/following/'+viewer));
+  return edges.every(row=>row.exists);
+}
+async function profileAccess(store:Firestore,reader:PageReader,name:string,viewer?:string){
+  const row=(await reader.get(store.doc('beta2Profiles/'+name))).data();
+  if(!row || row.groupId || row.moderationUntil>Date.now())throw missing();
+  const [profile,friends]=await Promise.all([
+    enabledAuthor(store,row.uid,viewer,reader),mutual(store,reader,row.uid,viewer),
+  ]);
+  if(profile?.handle!==name)throw missing();
+  return {uid:String(row.uid),friends};
+}
+function allowed(scope:unknown,friends:boolean){
+  return scope==='public'||(scope==='friends'&&friends);
+}
+async function publishedSource(store:Firestore,reader:PageReader,uid:string,friends:boolean,
+    entry:DocumentData|undefined,viewer?:string){
+  if(!entry||!allowed(entry.audience,friends))throw missing();
+  const source=cardSource.parse(entry);
+  if(source.kind==='post'){
+    const row=(await reader.get(store.doc('beta2Posts/'+source.id))).data();
+    const post=await readPost(store,source.id,row,viewer,reader,'reference');
+    if(!post || row?.uid!==uid || post.groupId || post.sharedVisit!==entry.placeId ||
+      digest([digest([source.id,uid,post.createdAt]),entry.placeId])!==entry.bound)throw missing();
+  }else if(source.kind==='visit'){
+    const visit=await postcardVisit(store,reader,uid,source.id);
+    if(!visit || visit.placeId!==entry.placeId || digest([visit.source,entry.placeId])!==entry.bound)throw missing();
+  }else{
+    const stamp=(await reader.get(stamps(store,uid).doc(source.id))).data();
+    if(!stamp||source.id!==entry.placeId||digest([stampKey(uid,stamp.token),source.id])!==entry.bound)throw missing();
+  }
+  return source;
+}
+
 // Resolve the original check-in again in the same snapshot as the artwork.
 // A public post never unlocks a trip record, even at the same place.
 async function current(store:Firestore,tx:Transaction,{kind,id}:Source,actor?:string,
   {reader=pageReader(tx),coverOnly=false}={}){
   let uid:string,placeId:string,source:string,canShare=false;
-  let createdAt:number|undefined;
+  let createdAt:number|undefined,day:string|undefined,postedAt:number|undefined;
   if(kind==='stamp'){
     if(!actor)throw missing();
     const [anchor]=await reader.getAll(...stampPair(store,actor,id));
@@ -42,12 +86,12 @@ async function current(store:Firestore,tx:Transaction,{kind,id}:Source,actor?:st
     if(!actor)throw missing();
     const visit=await postcardVisit(store,reader,actor,id);
     if(!visit)throw missing();
-    uid=actor;placeId=visit.placeId;source=visit.source;
+    uid=actor;placeId=visit.placeId;day=visit.day;source=visit.source;
   }else{
     const row=(await reader.get(store.doc('beta2Posts/'+id))).data();
     const post=await readPost(store,id,row,actor,reader,'reference');
     if(!row || !post?.sharedVisit || post.groupId)throw missing();
-    uid=row.uid;placeId=post.sharedVisit;source=digest([id,uid,post.createdAt]);
+    uid=row.uid;postedAt=post.createdAt;placeId=post.sharedVisit;source=digest([id,uid,post.createdAt]);
     canShare=post.visibility!=='private';
   }
   const editable=uid===actor;
@@ -55,17 +99,28 @@ async function current(store:Firestore,tx:Transaction,{kind,id}:Source,actor?:st
   const saved=(await reader.get(ref)).data();
   const bound=digest([source,placeId]);
   const record=saved?.bound===bound?saved:undefined;
-  const shared=!!(canShare && record?.shared);
+  const audience=record?.audience;
+  const friends=audience==='friends' && await mutual(store,reader,uid,actor);
+  const shared=!!(record?.shared && (audience ? allowed(audience,friends) : canShare));
   // A shelf preview never conveys a write revision. Opening the full card
   // rechecks access, source availability and the current pair of faces.
   const revision=coverOnly?'preview':editable ? record?.revision??bound : 'viewer';
   const view:PostcardView={editable,revision,placeId,shared,design:null};
+  if(editable&&audience)view.audience=audience;
   if(createdAt!==undefined)view.createdAt=createdAt;
   if((editable || shared) && record?.artwork){
     view.design=cardDesign.parse(JSON.parse(record.artwork.toString('utf8')));
     if(!coverOnly && record.inside)view.inside=cardDesign.parse(JSON.parse(record.inside.toString('utf8')));
   }
-  return {ref,bound,view,canShare,record,reader};
+  if(!coverOnly && view.design && record?.pageCount){
+    const refs=Array.from({length:record.pageCount},(_,i)=>sheet(ref,i));
+    view.pages=(await reader.getAll(...refs)).map(doc=>{
+      const row=doc.data();
+      if(!row||row.revision!==record.revision)throw conflict();
+      return cardDesign.parse(JSON.parse(row.artwork.toString('utf8')));
+    });
+  }
+  return {ref,bound,view,canShare,record,reader,uid,day,postedAt};
 }
 
 // Browsers without WebP encoding use JPEG. Strip all metadata before storage.
@@ -92,6 +147,50 @@ async function validateArtwork(design:CardDesign|null){
 }
 
 export function registerPostcards({app,db,member,browse}:ApiScope,storiesEnabled:boolean){
+  const profile=z.object({handle});
+  app.openapi(createRoute({
+    path:'/v1/profiles/{handle}/postcards',method:'get',middleware:[browse] as const,
+    request:{params:profile,query:pageQuery},responses:responses(pageOf(albumEntry),'Check-ins visible on this profile'),
+  }),async c=>{
+    const store=db(),viewer=c.get('actor')?.uid,{cursor}=c.req.valid('query');
+    c.header('Cache-Control','private, no-store');
+    const result=await store.runTransaction(async tx=>{
+      const reader=pageReader(tx);
+      const {uid,friends}=await profileAccess(store,reader,c.req.valid('param').handle,viewer);
+      // Separate audiences in the query so private or friends-only counts
+      // cannot be inferred by a guest from gaps in the page.
+      const q=album(store,uid);
+      const page=await readPage(friends?q:q.where('audience','==','public'),cursor,12,tx);
+      const entries=await Promise.all(page.rows.map(async doc=>{
+        const entry=doc.data();
+        try{
+          const src=await publishedSource(store,reader,uid,friends,entry,viewer);
+          return albumEntry.parse({id:doc.id,placeId:entry.placeId,postId:src.kind==='post'?src.id:undefined,
+            day:entry.day,createdAt:entry.createdAt});
+        }catch(e){if(e instanceof ApiError&&e.status===404)return null;throw e}
+      }));
+      return {items:entries.filter(item=>item!==null),nextCursor:page.nextCursor};
+    },{readOnly:true});
+    return c.json(result,200);
+  });
+  app.openapi(createRoute({
+    path:'/v1/profiles/{handle}/postcards/{id}',method:'get',middleware:[browse] as const,
+    request:{params:profile.extend({id:entityId}),query:z.object({side:z.literal('cover').optional()})},
+    responses:responses(postcardView,'Published card with only the links this reader may open'),
+  }),async c=>{
+    const store=db(),viewer=c.get('actor')?.uid,{handle:name,id}=c.req.valid('param');
+    c.header('Cache-Control','private, no-store');
+    const result=await store.runTransaction(async tx=>{
+      const reader=pageReader(tx);
+      const {uid,friends}=await profileAccess(store,reader,name,viewer);
+      const entry=(await reader.get(album(store,uid).doc(id))).data();
+      const source=await publishedSource(store,reader,uid,friends,entry,viewer);
+      const {view,bound}=await current(store,tx,source,uid,{reader,coverOnly:c.req.valid('query').side==='cover'});
+      if(!view.design || !view.shared || view.audience!==entry?.audience || bound!==entry?.bound)throw missing();
+      return hydrateMemories(store,reader,uid,storiesEnabled,{...view,editable:false,revision:'viewer'},viewer);
+    },{readOnly:true});
+    return c.json(result,200);
+  });
   const params=z.object({id:entityId});
   app.openapi(createRoute({
     path:'/v1/check-ins',method:'get',middleware:[member] as const,security:bearer,request:{query:pageQuery},
@@ -114,14 +213,14 @@ export function registerPostcards({app,db,member,browse}:ApiScope,storiesEnabled
     responses:responses(postcardView,'Create or reopen my private check-in for this place'),
   }),async c=>{
     const store=db(),uid=c.get('actor').uid,{id}=c.req.valid('param');
-    if(!catalog.has(id))throw missing();
+    if(!await knownPlace(store,id))throw missing();
     const ref=stamps(store,uid).doc(id);
     const result=await store.runTransaction(async tx=>{
       const reader=pageReader(tx);
       const [anchor]=await reader.getAll(...stampPair(store,uid,id));
       if(anchor.exists){
         const {view}=await current(store,tx,{kind:'stamp',id},uid,{reader});
-        return hydrateMemories(store,reader,uid,storiesEnabled,view);
+        return hydrateMemories(store,reader,uid,storiesEnabled,view,uid);
       }
       const createdAt=Date.now(),token=randomUUID();
       tx.create(ref,{token,createdAt});
@@ -138,8 +237,10 @@ export function registerPostcards({app,db,member,browse}:ApiScope,storiesEnabled
   }),async c=>{
     const store=db(),uid=c.get('actor').uid,{id}=c.req.valid('param'),{expected}=c.req.valid('query');
     await store.runTransaction(async tx=>{
-      const {view,ref}=await current(store,tx,{kind:'stamp',id},uid);
+      const {view,ref,record}=await current(store,tx,{kind:'stamp',id},uid);
       if(view.revision!==expected)throw conflict();
+      for(let i=0;i<(record?.pageCount??0);i++)tx.delete(sheet(ref,i));
+      tx.delete(publication(store,uid,{kind:'stamp',id}));
       tx.delete(ref);
       tx.delete(stamps(store,uid).doc(id));
     });
@@ -162,46 +263,58 @@ export function registerPostcards({app,db,member,browse}:ApiScope,storiesEnabled
     c.header('Cache-Control','private, no-store');
     const view=await store.runTransaction(async tx=>{
       const state=await current(store,tx,source,actor,{coverOnly:c.req.valid('query').side==='cover'});
-      return hydrateMemories(store,state.reader,actor,storiesEnabled,state.view);
+      return hydrateMemories(store,state.reader,state.uid,storiesEnabled,state.view,actor);
     },{readOnly:true});
     return c.json(view,200);
   });
   app.openapi(createRoute({
     path,method:'post',middleware:[member] as const,security:bearer,
-    request:{params:cardSource,body:jsonBody(postcardWrite)},
+    request:{params:cardSource,query:z.object({book:z.literal('1').optional()}),body:jsonBody(postcardWrite)},
     responses:responses(postcardView,'Save, unshare or reset one of my check-in postcards'),
   }),async c=>{
     const uid=c.get('actor').uid,store=db(),source=c.req.valid('param'),input=c.req.valid('json');
     const fingerprint=digest(input),revision=writeKey(uid,input.operationId);
     const verify=({view,canShare,record}:Awaited<ReturnType<typeof current>>)=>{
       if(!view.editable || view.placeId!==input.placeId)throw missing();
-      if(input.shared && !canShare)throw new ApiError(422,'role-denied');
+      if(input.shared && !input.audience && !canShare)throw new ApiError(422,'role-denied');
       if(record?.revision===revision && record.fingerprint===fingerprint)return true;
       // A v1 client cannot silently discard or publish an unseen inside.
-      if(view.inside && input.inside===undefined)throw conflict();
+      if((view.inside && input.inside===undefined)||(record?.pageCount && input.pages===undefined)||(record?.audience && input.audience===undefined))throw conflict();
       if(view.revision!==input.expected || view.revision===revision)throw conflict();
       return false;
     };
     c.header('Cache-Control','private, no-store');
     // Check ownership before image work. No external I/O in a retried write.
-    if([input.design,input.inside].some(face=>face?.layers.some(l=>l.kind==='photo'))){
+    if([input.design,input.inside,...input.pages??[]].some(face=>face?.layers.some(l=>l.kind==='photo'))){
       const replay=await store.runTransaction(async tx=>{
         const prior=await current(store,tx,source,uid);
-        if(verify(prior))return hydrateMemories(store,prior.reader,uid,storiesEnabled,prior.view);
+        if(verify(prior))return hydrateMemories(store,prior.reader,uid,storiesEnabled,prior.view,uid);
       },{readOnly:true});
       if(replay)return c.json(replay,200);
     }
     const artwork=await validateArtwork(input.design);
     const inside=await validateArtwork(input.inside??null);
     if((artwork?.length??0)+(inside?.length??0)>960*1024)throw new ApiError(413,'body-too-large');
+    const pages:Buffer[]=[];
+    for(const page of input.pages??[])pages.push((await validateArtwork(page))!);
+    if(pages.reduce((n,b)=>n+b.length,(artwork?.length??0)+(inside?.length??0))>3900*1024)throw new ApiError(413,'body-too-large');
     const result=await store.runTransaction(async tx=>{
       const state=await current(store,tx,source,uid);
-      if(verify(state))return hydrateMemories(store,state.reader,uid,storiesEnabled,state.view);
+      if(verify(state))return hydrateMemories(store,state.reader,uid,storiesEnabled,state.view,uid);
       const view=await hydrateMemories(store,state.reader,uid,storiesEnabled,{
         ...state.view,revision,design:input.design,inside:input.inside??undefined,shared:input.shared,
-      },true);
+        pages:input.pages?.length?input.pages:undefined,audience:input.audience,
+      },uid,true);
+      const index=publication(store,uid,source);
+      if(input.audience && input.shared){
+        tx.set(index,{...source,placeId:view.placeId,bound:state.bound,audience:input.audience,
+          ...(state.day && {day:state.day}),createdAt:view.createdAt??state.postedAt??state.record?.createdAt??Date.now()});
+      }else if(state.record?.audience)tx.delete(index);
+      pages.forEach((artwork,i)=>tx.set(sheet(state.ref,i),{artwork,revision}));
+      for(let i=pages.length;i<(state.record?.pageCount??0);i++)tx.delete(sheet(state.ref,i));
       // Replace the entire payload, so a removed photo cannot survive a reset.
-      tx.set(state.ref,{bound:state.bound,revision,fingerprint,artwork,inside,shared:input.shared,updatedAt:Date.now()});
+      tx.set(state.ref,{bound:state.bound,revision,fingerprint,artwork,inside,shared:input.shared,pageCount:pages.length,
+        ...(input.audience && {audience:input.audience}),createdAt:state.record?.createdAt??Date.now(),updatedAt:Date.now()});
       return view;
     });
     return c.json(result,200);

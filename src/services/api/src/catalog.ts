@@ -1,3 +1,4 @@
+import {cityPlace} from './world-cities.ts';
 import { z } from '@hono/zod-openapi';
 import { entityId } from '@tripmate/api-contract';
 import {localPlaces} from './landmarks.ts';
@@ -6,6 +7,7 @@ import { ApiError } from './http.ts';
 export const placeSchema = z.object({
   id: entityId,
   name: z.string(),
+  country:z.string().optional(),countryCode:z.string().optional(),timezone:z.string().optional(),
   aliases: z.array(z.string()).optional(),
   destination: z.string(),
   region: z.enum(['Miền Bắc', 'Miền Trung', 'Miền Nam', 'Quốc tế']),
@@ -121,7 +123,20 @@ const pilot: Place[] = [
 export const pilotAvailable = process.env.TRIPMATE_PILOT_PLACES === 'on' ||
   (process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation' && !!process.env.FIRESTORE_EMULATOR_HOST);
 const entries=[...places,...(pilotAvailable?pilot:[]),...localPlaces];
-export const catalog = new Map(entries.map(place => [place.id, place]));
+const external=new Map<string,Place>();
+export function rememberWorld(place:Place){
+  external.set(place.id,place);
+  if(external.size>1024)external.delete(external.keys().next().value!);
+}
+// Only curated entries participate in catalog iteration and editorial indexes.
+// Individual city references decode a small indexed block on demand.
+class Catalog extends Map<string,Place>{
+  override get(id:string):Place|undefined{
+    return super.get(id)??external.get(id)??(typeof id==='string' && id.startsWith('world-g')?cityPlace(id):undefined);
+  }
+  override has(id:string){return !!this.get(id)}
+}
+export const catalog = new Catalog(entries.map(place => [place.id, place]));
 if(catalog.size!==entries.length)throw Error('Duplicate TripMate place ID');
 export function discoverable(place: Place) {
   // Only the public pin ships by default. Keep old pilot references valid

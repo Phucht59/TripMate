@@ -43,7 +43,7 @@ function provider() {
   return { base, bucket, send };
 }
 
-type Representation = boolean|'portrait';
+type Representation = boolean|'portrait'|'tile';
 async function readValidatedObject(id: string, expected?: { bytes: number; sha256: string }, compact:Representation = false) {
   const response = await provider().send(id, 'GET');
   if (response.status === 404 || response.status === 400) throw new ApiError(404, 'media-missing');
@@ -139,18 +139,21 @@ async function validateImage(bytes: Buffer, compact:Representation = false) {
     }
     // A successful resize decodes the source under the same strict limits.
     // If resizing fails, still require the normal decode before accepting it.
-    const attempt = compact===true && bytes.length >= feedMinimum && encoding < 2 && needsResize(size);
+    const isTile = compact==='tile';
+    const attempt = isTile ? bytes.length>=tileMinimum && await reserveTile() :
+      compact===true && bytes.length >= feedMinimum && encoding < 2 && needsResize(size);
     if (attempt) {
-      encoding++;
+      if (!isTile) encoding++;
       try {
         // Release the validated original to concurrent full-size readers
         // before encoding. At most two 840 x 1200 RGBA buffers are in flight.
-        const { data, info } = await fitFeed(decoder).raw().toBuffer({ resolveWithObject: true });
+        const { data, info } = await (isTile?fitTile(decoder):fitFeed(decoder)).raw().toBuffer({ resolveWithObject: true });
         const {default: sharp} = await import('sharp');
         const image = sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } });
+        if (isTile) return {size,variant:undefined,tile:trackPreview(encodeTile(image,bytes.length))};
         return { size, variant: trackPreview(encodeFeed(image, bytes.length)) };
       } catch {
-        encoding--;
+        releaseEncoder();
       }
     }
     await (attempt ? await imageDecoder(bytes) : decoder).resize(1, 1).raw().toBuffer();
@@ -194,7 +197,7 @@ export async function attachedMediaMetadata(db: Firestore, mediaId: string, post
 type Transfer<T> = { ready: boolean; file: Promise<T> };
 type Variant = Transfer<Buffer<ArrayBuffer> | undefined>;
 type PublicFile = Transfer<{
-  bytes: Buffer<ArrayBuffer>; size?: { width: number; height: number }; variant?: Variant;
+  bytes: Buffer<ArrayBuffer>; size?: { width: number; height: number }; variant?: Variant; tile?: Variant;
 }> & {
   postId: string; digest: string; size: number; expires: number; preview?: Variant; tile?: Variant;
 };
@@ -212,6 +215,29 @@ function expirePublicFiles(files: Map<string, PublicFile>) {
 
 // Share a bounded encoding budget across the feed and story strip.
 let encoding = 0;
+
+// An opening grid usually requests two or three rows together. Keep two
+// encoders, queue at most the rest of those rows, and fall back to normal
+// validation for overflow. Waiting jobs have no decoded buffers.
+const tileMinimum = 32 * 1024;
+const waitingTiles: Array<(ok:boolean)=>void> = [];
+function reserveTile() {
+  if (encoding < 2) { encoding++; return true; }
+  if (waitingTiles.length >= 7) return false;
+  return new Promise<boolean>(resolve=>waitingTiles.push(resolve));
+}
+function releaseEncoder() {
+  const next = waitingTiles.shift();
+  if (next) next(true);
+  else encoding--;
+}
+function fitTile(image:Sharp) {
+  const width=process.env.TRIPMATE_DISC_RERANK==='on'?360:480;
+  return image.resize({width,height:width*4/3,fit:'inside',withoutEnlargement:true});
+}
+function encodeTile(image:Sharp, originalSize:number) {
+  return encodeFeed(image,originalSize,process.env.TRIPMATE_DISC_RERANK==='on'?74:82,2);
+}
 
 // Keep one encoder available for a leading post even during a burst of
 // portraits. Queue at most one visible strip, never cache members' images.
@@ -234,7 +260,7 @@ async function encodePortrait(image:Sharp, originalSize:number) {
     } catch {
       return;
     } finally {
-      encoding--;
+      releaseEncoder();
     }
   } finally {
     portraits--;
@@ -273,7 +299,7 @@ async function feedVersion(bytes: Buffer) {
 function trackPreview(work: Variant['file']): Variant {
   const variant = { ready: false, file: work.catch(() => undefined) };
   void variant.file.then(() => {
-    encoding--;
+    releaseEncoder();
     variant.ready = true;
   });
   return variant;
@@ -282,22 +308,20 @@ function trackPreview(work: Variant['file']): Variant {
 export async function readAttachedMedia(db: Firestore, mediaId: string, postId: string,
   reader?: import('./page-reader.ts').PageReader, allowReuse = false, compact: boolean|'tile' = false) {
   const row = await attachedMediaMetadata(db, mediaId, postId, reader);
-  const read = () => readValidatedObject(mediaId, row, allowReuse && compact===true);
+  const read = () => readValidatedObject(mediaId, row, allowReuse && compact);
   const fileStart = performance.now();
   if (!allowReuse) return { bytes: (await read()).bytes, waited: true, fileStart, preview: undefined };
   const entry = reusePublicFile(db, mediaId, postId, row, read);
   // Capture before awaiting. Every reader joining a pending download must
   // recheck its own access, even if another reader started the transfer.
   const waited = !entry.ready;
-  const { bytes, variant: prepared, size } = await entry.file;
+  const { bytes, variant: prepared, tile, size } = await entry.file;
   if (compact==='tile') {
     // Same digest, TTL, authorization and encoder semaphore as the larger feed preview.
-    if (!entry.tile && bytes.length>=32*1024 && encoding<2) {
+    if (tile) entry.tile=tile;
+    if (!entry.tile && bytes.length>=tileMinimum && encoding<2) {
       encoding++;
-      const compactGrid=process.env.TRIPMATE_DISC_RERANK==='on';
-      const width=compactGrid?360:480;
-      entry.tile=trackPreview(imageDecoder(bytes).then(image=>encodeFeed(
-        image.resize({width,height:width*4/3,fit:'inside',withoutEnlargement:true}),bytes.length,compactGrid?74:82,2)));
+      entry.tile=trackPreview(imageDecoder(bytes).then(image=>encodeTile(fitTile(image),bytes.length)));
     }
     const variant=entry.tile;
     const recheck=waited || Boolean(variant && !variant.ready);

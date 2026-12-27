@@ -1,3 +1,4 @@
+import {usePlaceDirectory,useWorldPlaces} from '@/lib/world';
 import {recordReturn,checkReturn} from '@/lib/returnSignals';
 import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import '../itinerary.css';
@@ -52,7 +53,7 @@ import type { expensesOverview, suggestion } from '@tripmate/api-contract/journe
 import { SaveButton } from '@/components/tripmate/SaveButton';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
-import { useCatalog, api, operationKey, TripMateError, useMutation, usePaged, useVisiblePages, useResource } from '@/lib/api';
+import { api, operationKey, TripMateError, useMutation, usePaged, useVisiblePages, useResource } from '@/lib/api';
 import { hasPlanChanges } from './plannerChanges';
 import { useWorkspace, type PlannerDraft, type PlannerFields } from '@/state/workspace';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
@@ -346,6 +347,7 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
   const deleteError = attempt === deleteId ? apply.error : undefined;
   const uncertainDelete = !!deleteError && (!(deleteError instanceof TripMateError) || deleteError.status >= 500);
   const checkingDelete = !removing && uncertainDelete && refreshing;
+  const selected = useWorldPlaces([draft.placeId]);
   function openRemoval() {
     if (deleteError) setAttempt('');
     setRemoving(true);
@@ -419,7 +421,7 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
       </div>
     </Modal>;
   }
-  const cover = places.find(place => place.id === draft.placeId);
+  const cover = places.find(place => place.id === draft.placeId) ?? selected[0];
   const previousDay = data.trip.startDate
     ? !draft.date && draft.dayIndex ? dayLabel('Ngày ' + draft.dayIndex) : ''
     : draft.date ? dayLabel(draft.date) : '';
@@ -482,7 +484,7 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
           <MapPin size={16}/><small>{draft.coordinates.join(', ')}</small>
           <button type="button" className="tm-inline-action" onClick={()=>change({coordinates:undefined})}>{t('Bỏ ghim')}</button>
         </div> : <>
-          <DestinationMatches query={address.label} pick={(location,coordinates)=>change({location,coordinates,placeId:'',title:draft.title || location})}/>
+          <DestinationMatches query={address.label} worldPick={place=>change({placeId:place.id,location:'',coordinates:undefined,title:draft.title||place.name})} pick={(location,coordinates)=>change({location,coordinates,placeId:'',title:draft.title || location})}/>
           {onlineMaps && address.label && <StopSearch key={address.label} address={address.label}
             pick={(location,coordinates)=>change({location,coordinates,placeId:'',title:draft.title || location.split(',')[0]})}/>}
         </>}
@@ -565,7 +567,7 @@ export function PlannerPage() {
   const { data, refresh, refreshing, readerTools, recheck } = useTrip();
   const { trip, role, activities } = data;
   useEffect(()=>{checkReturn('suggestion',activities.map(row=>trip.id+'/'+row.id));},[activities,trip.id]);
-  const places = useCatalog<MapPlace>();
+  const places = usePlaceDirectory<MapPlace>(activities.map(stop=>stop.placeId));
   const finance = useResource<z.infer<typeof expensesOverview>>(role !== 'VIEWER' ? `/v1/trips/${trip.id}/expenses/overview` : null);
   const canEdit = (role === 'OWNER' || role === 'EDITOR') && trip.state === 'OPEN';
   // A successful stop edit updates both the plan and this account's note.

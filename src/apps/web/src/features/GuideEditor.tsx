@@ -1,3 +1,4 @@
+import {usePlaceDirectory} from '@/lib/world';
 import {returnFromCreate} from '@/components/tripmate/composeMotion';
 import {discoveryEnabled} from './Distribution';
 import { assessGuide } from '@tripmate/api-contract/social';
@@ -11,7 +12,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { ConfirmRemoval, Message, Modal } from '@/components/tripmate/Controls';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
-import { api, TripMateError, useCatalog, useMutation } from '@/lib/api';
+import { api, TripMateError, useMutation } from '@/lib/api';
 import { blankDay, blankGuide, blankStop, guidePayload, suggestions, type DraftStop, type GuideDraft } from '@/lib/guideDraft';
 import { useWorkspace } from '@/state/workspace';
 
@@ -75,7 +76,7 @@ function DayEditor({ day, number, destination, places, change, remove }: {
           <label>{stop.time ? t("Giờ ghé") : t("Thêm giờ")}<input aria-label={t('Giờ ghé điểm')+' ' + (i + 1)} type="time" value={stop.time} onChange={e=>patch({time:e.target.value})}/></label>
 
         </div>
-        {active===stop.key && !stop.placeId && !choices.length && <DestinationMatches query={stop.title} pick={title=>patch({title,placeId:null})}/>}
+        {active===stop.key && !stop.placeId && !choices.length && <DestinationMatches query={stop.title} worldPick={place=>patch({title:place.name,placeId:place.id})} pick={title=>patch({title,placeId:null})}/>}
         {choices.length>0 && <div className="tm-stop-matches" role="group" aria-label={t("Gợi ý địa điểm")}>
           {choices.map(place=><button type="button" key={place.id} onClick={() => patch({title:place.name,placeId:place.id})}>
             <img src={place.photo} alt="" /><span>{place.name}<small>{place.destination}</small></span><MapPin size={16}/>
@@ -97,7 +98,6 @@ function DayEditor({ day, number, destination, places, change, remove }: {
 
 export function GuideEditorPage() {
   const t = useTranslate();
-  const places = useCatalog<CatalogPlace>();
   const navigate = useNavigate();
   const {state}=useLocation();
   const en=useLanguage(s=>s.language==='en');
@@ -113,6 +113,7 @@ export function GuideEditorPage() {
   const [initial] = useState(blankGuide);
   const [confirm, setConfirm] = useState<string>();
   const draft = stored ?? initial;
+  const places = usePlaceDirectory(draft.days.flatMap(day=>day.stops.map(stop=>stop.placeId)));
   const [preview, setPreview] = useState(false);
   const catalog = new Map(places.data?.items.map(place => [place.id, place]));
   const {days} = draft;

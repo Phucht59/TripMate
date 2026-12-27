@@ -3,6 +3,8 @@ import {entityId,operationId} from './schemas.ts';
 
 export const cardSource=z.object({kind:z.enum(['post','visit','stamp']),id:entityId});
 export const cardCheckIn=z.object({placeId:entityId,createdAt:z.number().int()});
+export const cardAudience=z.enum(['private','friends','public']);
+export const albumEntry=cardCheckIn.extend({id:entityId,postId:entityId.optional(),day:z.string().optional()});
 export const memoryKind=z.enum(['post','story']);
 // Authenticated media paths are projections, never accepted as artwork input.
 export const cardMemory=z.object({
@@ -32,18 +34,28 @@ const cardLayer=z.discriminatedUnion('kind',[
 ]);
 export const cardDesign=z.object({
   version:z.literal(1),tone:z.number().int().min(0).max(4), variation:z.number().int().min(0).max(9999),
+  ratio:z.number().int().min(65).max(190).optional(),
   layout:z.enum(['print','bleed','paper','travel','letter','plain']), layers:z.array(cardLayer).max(14),
 }).strict().refine(v=>v.layers.filter(layer=>layer.kind==='photo').length<=3)
   .refine(v=>v.layers.reduce((n,l)=>l.kind==='drawing'?l.lines.reduce((m,line)=>m+line.length,n):n,0)<=4000);
+const volume={
+  audience:cardAudience.optional(),
+  // inside remains the first sheet for two-sided designs created before books.
+  pages:z.array(cardDesign).max(7).optional(),
+};
 export const postcardView=z.object({
-  revision:entityId,editable:z.boolean(),placeId:entityId,shared:z.boolean(),design:cardDesign.nullable(),
+  ...volume,revision:entityId,editable:z.boolean(),placeId:entityId,shared:z.boolean(),design:cardDesign.nullable(),
   inside:cardDesign.nullable().optional(),memories:z.array(cardMemory).optional(),createdAt:z.number().int().optional(),
 });
 export const postcardWrite=z.object({
-  operationId,expected:entityId,placeId:entityId,shared:z.boolean(),design:cardDesign.nullable(),
+  ...volume,operationId,expected:entityId,placeId:entityId,shared:z.boolean(),design:cardDesign.nullable(),
   inside:cardDesign.nullable().optional(),
 }).strict().refine(v=>!!v.design || (!v.shared && !v.inside))
-  .refine(v=>!v.shared || ![v.design,v.inside].some(face=>face?.layers.some(l=>l.kind==='memory')));
+  .refine(v=>!v.pages?.length || !!v.inside)
+  .refine(v=>v.audience===undefined || v.shared===(v.audience!=='private'))
+  .refine(v=>v.audience!==undefined || !v.shared || ![v.design,v.inside,...v.pages??[]].some(face=>face?.layers.some(l=>l.kind==='memory')))
+  .refine(v=>[v.design,v.inside,...v.pages??[]].reduce((sum,face)=>sum+(face?.layers.filter(l=>l.kind==='memory').length??0),0)<=28);
+export type CardAudience=z.infer<typeof cardAudience>;
 export type CardMemory=z.infer<typeof cardMemory>;
 export type CardDesign=z.infer<typeof cardDesign>;
 export type CardLayer=z.infer<typeof cardLayer>;

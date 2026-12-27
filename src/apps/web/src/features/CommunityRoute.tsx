@@ -49,7 +49,7 @@ export const OpeningFeed = createContext<ReturnType<typeof createFeedEntry> | nu
 function openingContext():Context {
   const state=useWorkspace.getState();
   return {now:Date.now(),city:state.sampleInterest.city || state.explore.destination,
-    places:state.sampleInterest.places,seen:state.feedSort==='unread'?state.feedRead:[]};
+    places:state.sampleInterest.places,seen:state.feedRead,unread:state.feedSort==='unread'};
 }
 
 // Keep only identity and order across Back. Every render joins to the

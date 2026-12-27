@@ -1,3 +1,5 @@
+import {WorldSearch} from './WorldSearch';
+import type {CatalogPlace} from './PlacePicker';
 import { useTranslate } from '@/lib/language';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -6,18 +8,18 @@ import { endpoint } from '@/lib/api';
 import { useDestinationDirectory } from '@/lib/useDestinationDirectory';
 
 type Props = {
-  query: string; area?: string; fallback?: ReactNode; pick?: (name:string,point:[number,number])=>void;
+  worldPick?: (place:CatalogPlace)=>void; query: string; area?: string; fallback?: ReactNode; pick?: (name:string,point:[number,number])=>void;
 };
 
-export function DestinationMatches({query, area, fallback, pick}:Props) {
+export function DestinationMatches({query, area, fallback, pick, worldPick}:Props) {
   const t = useTranslate();
   const {directory,term,enabled}=useDestinationDirectory(query);
-  if(!enabled) return fallback;
-  if(!directory) return null;
+  const international=pick && <WorldSearch compact query={query} onPick={worldPick??(place=>pick(place.name,place.coordinates!))}/>;
+  if(!enabled || !directory) return international ?? fallback;
   const results=directory.findDestinations(term,area,pick?3:5);
   if(pick && results[0] && directory.destinationLabel(results[0])===query) return null;
-  if(!results.length) return fallback;
-  return <section className="tm-geo" aria-label={t("Địa danh Việt Nam")}>
+  if(!results.length) return international ?? fallback;
+  return <><section className="tm-geo" aria-label={t("Địa danh Việt Nam")}>
     {results.map(place=>{
       const label=directory.destinationLabel(place);
       const text=<><MapPin size={18}/><span>{place.name}<small>{place.area===place.name?t("Việt Nam"):place.area}</small></span></>;
@@ -30,7 +32,7 @@ export function DestinationMatches({query, area, fallback, pick}:Props) {
       </div>;
     })}
 
-  </section>;
+  </section>{international}</>;
 }
 
 // Meeting points stay editable. Only copy the area name, never a directory

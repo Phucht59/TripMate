@@ -55,7 +55,7 @@ export function pressPaper(c:Context,place:CardPlace,layout:'plain'|'letter'|'tr
     c.save();c.translate(1080,255);c.rotate(-.23);c.globalAlpha=.68;c.strokeStyle=ink;c.lineWidth=3;
     for(let i=0;i<4;i++)c.stroke(new Path2D('M-100 '+(i*23)+' q49 -24 98 0t98 0t98 0'));
     c.restore();
-    c.fillStyle=ink;c.font='bold 24px monospace';c.fillText('T R I P M A T E   /   V N',69,931);
+    c.fillStyle=ink;c.font='bold 24px monospace';c.fillText('T R I P M A T E   /   '+(place.countryCode??(place.placeId.startsWith('world-')?'WORLD':'VN')).toUpperCase().split('').join(' '),69,931,525);
     c.textAlign='right';c.fillText(place.name.toUpperCase(),1428,931,827);
   }
   // Ink flecks stay stable when the foreground, rotation or type changes.

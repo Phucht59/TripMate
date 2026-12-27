@@ -166,7 +166,7 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
     north:midY+centerY/pixels,south:midY-(usableHeight-100-centerY)/pixels,
   };
   const changed=!appliedArea || (Object.keys(bounds) as (keyof MapArea)[]).some(k=>Math.abs(bounds[k]-appliedArea[k])*pixels>1);
-  const streetLayer=onlineMaps && !localOnly && (!!zoom || (!!route && (!local || span<.24)));
+  const streetLayer=onlineMaps && !localOnly && (!!zoom || !local || (!!route && span<.24));
   const {tiles,preview,retry:retryTiles}=useStreetTiles(streetLayer && !!current && scale>0 && !loading,midLon-w/2/pixels,midY+centerY/pixels,pixels,w,h);
   const positions=pins.map(p=>p.coordinates.join(',')).join(';');
   const point=(n:number)=>({x:w/2+(lon[n]-midLon)*cos*scale,y:centerY+(midY-mercator(lat[n]))*pixels});

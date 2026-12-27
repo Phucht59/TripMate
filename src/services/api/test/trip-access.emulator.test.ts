@@ -1417,18 +1417,22 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
           } finally { clock.mockRestore(); }
         } finally { guestReads.mockRestore(); }
         expect((await guest.request(postPath+'/media/unrelated-media')).status).toBe(404);
+        expect(storageReads).toBe(initial + 1);
         await record.update({visibility:'private'});
         try {
           const denied = await guest.request(mediaPath);
           expect(denied.status).toBe(404);
           expect(denied.headers.get('server-timing')).toBeNull();
         } finally { await record.update({visibility:'public'}); }
+        // Observing the private scope evicts the public album. The denial
+        // reads no bytes. Republishing must fetch once, then share again.
+        expect(storageReads).toBe(initial + 1);
         for (const token of [reader.token, owner.token, reader.token]) {
           const file = await download(token);
+          expect(storageReads).toBe(initial + 2);
           expect(file.headers.get('cache-control')).toContain('no-store');
           expect(Buffer.from(await file.arrayBuffer()).equals(bytes)).toBe(true);
         }
-        expect(storageReads).toBe(initial + 1);
         const ban = db.doc('beta2Accounts/'+owner.uid+'/blocks/'+reader.uid);
         await ban.set({blocked:true});
         try { expect((await download()).status).toBe(404); }

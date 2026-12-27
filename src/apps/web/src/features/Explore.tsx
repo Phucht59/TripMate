@@ -1,5 +1,6 @@
+import {WorldSearch} from '@/components/tripmate/WorldSearch';
 import '../explore-polish.css';
-import { postAnchor, returnToResults } from './resultScroll';
+import { postAnchor, returnToResults, alignResult } from './resultScroll';
 import { SampleCard, SampleCollection, sampleFor } from './TripSamples';
 import { editionUI } from './DiscoveryGrid';
 import { discoveryEnabled,discoveryLab,discoveryCloud } from './Distribution';
@@ -76,6 +77,9 @@ export function ExplorePage() {
   const draft = useWorkspace(state => state.explore);
   const set = useWorkspace(state => state.update);
   const restore = useRef(draft.scrollTop);
+  const selectedResult=useRef(draft.scrollTop?useWorkspace.getState().resultAnchor:null);
+  const stopAlign=useRef<(()=>void)|undefined>(undefined);
+  useLayoutEffect(()=>()=>stopAlign.current?.(),[]);
   const anchor = useRef<ReturnType<typeof postAnchor>>(undefined);
   const [hidden, setHidden] = useState(() => globalThis.document?.hidden ?? false);
   const savedLeft = useRef(draft.placesLeft);
@@ -245,6 +249,7 @@ export function ExplorePage() {
     savedLeft.current = 0;
     setListTop(0);
     setZoom(0);setOffset(undefined);
+    set('resultAnchor',null);
     set('explore', { ...useWorkspace.getState().explore, placesLeft: 0, scrollTop: 0, ...value });
   };
   const wide=useSideMap();
@@ -321,6 +326,10 @@ export function ExplorePage() {
   useLayoutEffect(() => {
     if (!hidden && !choicesBlocked && !places.loading && !result.loading && !guides.loading && !posts.loading && !result.error && !guides.error && !posts.error && restore.current > 0) {
       returnToResults(restore.current, anchor.current);
+      if(selectedResult.current){
+        stopAlign.current=alignResult(selectedResult.current);
+        selectedResult.current=null;
+      }
       anchor.current = undefined;
       restore.current = 0;
     }
@@ -473,7 +482,10 @@ export function ExplorePage() {
     {pasted!==undefined && (allowPins ? <MapImport pin={pasted} close={()=>previewPin(undefined)}/> :
       <p role="alert">{t('Hãy tìm theo tên nơi hoặc dán liên kết bài viết, địa điểm TripMate.')}</p>)}
     {signedIn && !choicesBlocked && planningPin && <AddPlaceToTrip place={planningPin} close={()=>planPin(undefined)}/>}
-    <div className="tm-screen-body tm-discovery-content tm-stack">
+    <div className="tm-screen-body tm-discovery-content tm-stack" onClickCapture={event=>{
+      const row=(event.target as Element).closest<HTMLElement>('[data-result]');
+      if(row?.dataset.result)set('resultAnchor',{id:row.dataset.result,top:row.getBoundingClientRect().top});
+    }}>
       {mapped && mapOpen && !wide && <button type="button" className="tm-resize-map" aria-expanded={!compactMap}
         onPointerDown={event=>{
           if(!event.isPrimary)return;
@@ -547,6 +559,8 @@ export function ExplorePage() {
           {t('Xóa mọi bộ lọc')}
         </button>}
       </div>
+      {!hidden && !choicesBlocked && !mapOpen && !draft.destination && !interest && (filter==='Tất cả'||filter==='Địa điểm') &&
+        <WorldSearch query={draft.query} compact/>}
       {typing && !draft.query && filter==='Tất cả' && !interest && !mapOpen && !draft.destination && !choicesBlocked && !hidden &&
         <div className="tm-search-ideas" role="group" aria-label={t('Thử tìm')}
           onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setTyping(false)}}>

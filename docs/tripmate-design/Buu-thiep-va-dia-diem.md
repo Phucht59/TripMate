@@ -2,6 +2,8 @@
 
 ## Check-in và bưu thiếp
 
+Mở thiếp đã nhận để đọc. Chọn **Chỉnh sửa** để thêm nội dung, chọn người xem và lưu. Chủ thiếp có thể chọn **Riêng tư** (mặc định), **Bạn bè** (cùng theo dõi nhau) hoặc **Công khai** (kể cả khách). Khi chỉ chia sẻ với bạn bè, bỏ theo dõi ở một trong hai phía sẽ thu hồi quyền trong lần đọc tiếp theo. Người bị chặn không thể mở thiếp bằng tài khoản bị chặn. Thiếp công khai có thể được xem khi đăng xuất.
+
 Tấm đầu tiên bắt đầu từ **Hồ sơ → Check-in → Check-in nhận bưu thiếp** hoặc **Địa điểm → Check-in**. Người dùng tự xác nhận đã ghé. Ứng dụng không truy cập GPS, không xác thực sự có mặt và không tự đăng bài. Khách có thể tự thiết kế để tải về. Lưu vào hồ sơ cần đăng nhập.
 
 | Nguồn | Quy tắc lưu và xem |
@@ -9,17 +11,19 @@ Tấm đầu tiên bắt đầu từ **Hồ sơ → Check-in → Check-in nhận
 | Dấu trực tiếp | Một tấm riêng cho mỗi tài khoản và mã địa điểm. Hai lần xác nhận đồng thời trả cùng dấu. Lần sau mở lại tấm cũ. Gỡ dấu xóa thiết kế tương ứng. |
 | Điểm đã ghé trong chuyến đi | Giữ khóa lần ghé cũ, ràng buộc chủ sở hữu và phạm vi riêng tư của chuyến. Hai chuyến tới cùng địa điểm vẫn được giữ riêng. |
 | Bài đã chia sẻ check-in | Chỉ tác giả có thể bật chia sẻ cả hai mặt theo người được phép xem bài gốc. Mặc định thiết kế riêng. Người khác không được sửa. |
-| Nội dung lồng vào thiếp | Bài viết dùng trích đoạn và ảnh đầu nếu có. Khoảnh khắc dùng ảnh và chú thích. Chỉ chọn nội dung của chính mình, kể cả tin lưu trong kho riêng khi vẫn còn quyền. Máy chủ lưu mã tham chiếu, kiểm tra lại khi đọc và lưu. Nếu mất nguồn, tác giả gỡ lớp thiếu rồi lưu lại phần còn lại. Thiếp chứa tham chiếu luôn riêng tư. |
+| Nội dung lồng vào thiếp | Bài viết dùng trích đoạn và ảnh đầu nếu có. Khoảnh khắc dùng ảnh và chú thích. Chỉ chọn nội dung của chính mình, kể cả tin lưu trong kho riêng khi vẫn còn quyền. Máy chủ lưu mã tham chiếu, kiểm tra lại khi đọc và lưu. Nếu mất nguồn, tác giả gỡ lớp thiếu rồi lưu lại phần còn lại. Người xem chỉ thấy lớp có quyền đọc nguồn. Bấm vào bài đính kèm để mở bài gốc. |
 
-Hai mặt dùng cùng hệ tọa độ 1500 × 1000. Mỗi mặt tối đa 14 lớp, 3 ảnh tải lên và 2.000 điểm vẽ. Tệp PNG xuất theo mặt đang xem. Việc tải ảnh ra khỏi TripMate tạo bản độc lập trên thiết bị. Khi mở lại tấm cũ, thiết kế một mặt trở thành bìa và có thêm giấy viết bên trong. Mỗi lần ghi đối chiếu phiên bản. Nếu thiết bị khác đã sửa, có thể tải ảnh đang làm trước khi mở lại. Xóa thiết kế giữ lại dấu.
+Bìa mặc định 1500 × 1000. Thêm, nhân đôi, đổi thứ tự và xóa tối đa tám trang trong. Chọn tỉ lệ 4:5, 1:1, 3:2, 16:9 hoặc kéo thanh điều chỉnh cho từng trang. Mỗi mặt tối đa 14 lớp, 3 ảnh tải lên và 2.000 điểm vẽ. Tệp PNG xuất theo mặt đang xem. Việc tải ảnh ra khỏi TripMate tạo bản độc lập trên thiết bị. Khi mở lại tấm cũ, thiết kế một mặt trở thành bìa và có thêm giấy viết bên trong. Mỗi lần ghi đối chiếu phiên bản. Nếu thiết bị khác đã sửa, có thể tải ảnh đang làm trước khi mở lại. Xóa thiết kế giữ lại dấu.
 
 Bìa tự vẽ theo địa danh, nhóm cảnh quan, ngày và bảng màu. Tên mặc định là “Một ngày ở Hạ Long” hoặc “A day in Hạ Long”. Tác giả có thể sửa, dịch chuyển hoặc bỏ dòng này. Nội dung đã viết được giữ nguyên ngôn ngữ của tác giả. Khi giảm chuyển động, chuyển mặt tức thì.
 
 Hướng chữ và tương phản tham khảo [MOO](https://www.moo.com/blog/au/inspiration/postcards-fonts-we-love). Cách tách phần trang trí bên ngoài và nội dung cá nhân tham khảo [Paperless Post](https://www.paperlesspost.com/design/cards). Cơ chế chuyển mặt và dấu hiệu về mặt đang đọc tham khảo [Codrops](https://tympanus.net/codrops/2018/11/12/page-flip-layout/). Tranh, tem và bố cục được tạo trong TripMate.
 
+Tìm theo thành phố hoặc quốc gia bằng [danh mục GeoNames](../../src/data/world/README.md). Với một quán hoặc địa danh cụ thể, chọn tìm trên bản đồ để gửi từ khóa đến Photon. Chọn đúng kết quả trước khi xác nhận check-in. Địa danh mới chưa chắc có ảnh hay giờ mở cửa.
+
 ## Chi tiết địa điểm
 
-Trang tổng quan giới thiệu điểm đến và đặt hành động check-in ở đầu trang. Khi chọn một mục, chỉ mục đó xuất hiện dưới tiêu đề thu gọn. Đường dẫn giữ mục hoặc ghi chú đang đọc, có thể tải lại và dùng nút Quay lại. Album ảnh mở riêng. Không tải bảng tin, đánh giá hoặc cẩm nang ở mục bưu thiếp.
+Trang tổng quan giới thiệu điểm đến và đặt hành động check-in ở đầu trang. Khi đổi mục, chỉ phần nội dung phía dưới đổi. Ảnh đang chọn, tiêu đề và thao tác check-in vẫn nằm trong cùng trang. Màn hình rộng giữ ảnh ở cột trái. Đường dẫn giữ mục hoặc ghi chú đang đọc, có thể tải lại và dùng nút Quay lại. Album ảnh mở riêng. Không tải bảng tin, đánh giá hoặc cẩm nang ở mục bưu thiếp.
 
 | Mục | Người dùng cần gì | Nội dung và giới hạn |
 | --- | --- | --- |

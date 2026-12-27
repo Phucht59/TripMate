@@ -16,7 +16,8 @@ import { watchChange,watchState,watchedQuestion, ideaWrite, ideaEdit, personalId
   discoveryDisplay, bookmarkRepresentation, savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { resolveEditorial, detailSchema, placeDetail, discoverySchema, discoverPlaces } from './place-detail.ts';
-import { catalog, verifyPlaces } from './catalog.ts';
+import {knownPlace,knownPlaces,ensurePlaces} from './world.ts';
+import { catalog } from './catalog.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { placeOffers, questionPlaces, blocked, blockRefs, inDiscussion, resolveTripAccess } from './trip-access.ts';
 import { matchesAsset, attachedMediaMetadata, mediaForPost, rememberPublishedAlbum, readAttachedMedia, retireMedia, forgetPublicAlbum } from './media.ts';
@@ -292,7 +293,8 @@ async function resolveSave(store: Firestore, uid: string, kind: SaveKind, id: st
   const missing = { ...base, available: false as const };
   const available = { ...base, available: true as const };
   if (kind === 'place') {
-    const place=adminEnabled() && catalog.has(id)?currentPlace(await readAtlas(store,reader),id):catalog.get(id);
+    const place=id.startsWith('world-')?await knownPlace(store,id):
+      adminEnabled() && catalog.has(id)?currentPlace(await readAtlas(store,reader),id):catalog.get(id);
     return place ? { ...available, title: place.name } : missing;
   }
   if (kind === 'guide') {
@@ -437,6 +439,8 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   const eligible = rows.map(doc => ({id:doc.id,row:doc.data()})).filter(({row}) => {
     if (row.withdrawn === true || row.moderationUntil > Date.now()) return false;
     if (mode === 'discovery' && row.distribute === false) return false;
+    if (mode==='for-you' && !groupId && !albumTripId && !profileHandle && !placeId &&
+      row.distribute===false && row.visibility==='public' && row.uid!==uid)return false;
     if (albumTripId && row.uid !== uid) return false;
     if (row.groupId && groupId !== row.groupId && !profileHandle && !albumTripId) return false;
     if (row.visibility === 'private' && !row.groupId && row.uid !== uid) return false;
@@ -481,13 +485,14 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     })),
   ]);
   signal?.throwIfAborted();
+  const labels=await knownPlaces(store,visible.flatMap(item=>item.row.placeIds??[]));
   const posts = visible.map((doc, index) => {
     const snapshot = snapshots[index];
     if (!snapshot) return null;
     const visible = projectPost(store, doc.id, doc.row, snapshot, cards[index], uid);
     // Project only public labels for references on this authorized page.
     visible.placeHints = visible.placeIds.flatMap(id => {
-      const place = catalog.get(id);
+      const place = labels.get(id);
       return place ? [placeHint.parse(place)] : [];
     });
     return visible;
@@ -505,7 +510,8 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     // The first filter already removed some rows. Restore empty positions
     // so scrolling and multi-page Back rank identical sets per raw cursor.
     const byId=new Map(items.map(item=>[item.id,item]));
-    items=await rankFeed(store,relationships,uid,rows.map(row=>byId.get(row.id)??null),signal);
+    items=await rankFeed(store,relationships,uid,rows.map(row=>byId.get(row.id)??null),signal,
+      new Map(visible.map(({id,row})=>[id,String(row.uid)])));
   }
   return { items, nextCursor, ...(extra && { restoredPages: extra }) };
 }
@@ -541,6 +547,11 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     responses: responses(detailSchema, 'Place facts, sources and local suggestions'),
   }), async c => {
     const id=c.req.valid('param').placeId;
+    if(id.startsWith('world-')){
+      const place=catalog.get(id)??await knownPlace(db(),id);
+      if(!place)throw new ApiError(404,'unavailable');
+      return c.json({...placeDetail(place),evidence:publicEvidence(new Map(),id)},200);
+    }
     if (!catalog.has(id)) throw new ApiError(404, 'unavailable');
     const atlas=adminEnabled()?await readAtlas(db()):new Map();
     const place=currentPlace(atlas,id);
@@ -552,7 +563,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     responses: responses(restorablePageOf(placeReview).extend({ ownReview: ownReview.nullable().optional() }), 'Visible reviews for the canonical place'),
   }), async c => {
     const { placeId } = c.req.valid('param');
-    if (!catalog.has(placeId)) throw new ApiError(404, 'unavailable');
+    if (!await knownPlace(db(),placeId)) throw new ApiError(404, 'unavailable');
     const store = db();
     const uid = c.get('actor')?.uid;
     // The document ID is a Firebase UID. Do not expose it via the pagination cursor.
@@ -583,7 +594,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     responses: responses(acknowledgement, 'Actor review created or updated for this place'),
   }), async c => {
     const { placeId } = c.req.valid('param');
-    if (!catalog.has(placeId)) throw new ApiError(404, 'unavailable');
+    if (!await knownPlace(db(),placeId)) throw new ApiError(404, 'unavailable');
     const uid = c.get('actor').uid;
     const store = db();
     const ref = store.doc(`beta2PlaceReviews/${placeId}/entries/${uid}`);
@@ -618,7 +629,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
   }),async c=>{
     const {placeId}=c.req.valid('param');
     const version=Number(c.req.valid('query').baseUpdatedAt);
-    if(!catalog.has(placeId))throw new ApiError(404,'unavailable');
+    if(!await knownPlace(db(),placeId))throw new ApiError(404,'unavailable');
     const uid=c.get('actor').uid,store=db();
     const ref=store.doc('beta2PlaceReviews/'+placeId+'/entries/'+uid);
     await store.runTransaction(async tx=>{
@@ -640,7 +651,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const store = db();
     const uid = c.get('actor').uid;
     const input = c.req.valid('json');
-    verifyPlaces(input.placeIds);
+    await ensurePlaces(store,input.placeIds);
     const intent = store.doc(`beta2Accounts/${uid}/receipts/post-${input.operationId}`);
     const current = (await intent.get()).data();
     if (current) {
@@ -902,10 +913,11 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const reader = c.get('postReader') ?? pageReader(store);
     const result = await readPost(store, id, await requestedPost(store, id, reader, c.get('postSnapshot')), c.get('actor')?.uid, reader);
     const {placeId,photoId,reader:article}=c.req.valid('query');
-    if (!result || (placeId && (!catalog.has(placeId) || !result.placeIds.includes(placeId))) ||
+    const labels=await knownPlaces(store,result?.placeIds??[]);
+    if (!result || (placeId && (!labels.has(placeId) || !result.placeIds.includes(placeId))) ||
         (photoId && !result.mediaIds.includes(photoId))) throw new ApiError(404, 'unavailable');
     if(article)result.placeHints=result.placeIds.flatMap(id=>{
-      const place=catalog.get(id);
+      const place=labels.get(id);
       return place?[placeHint.parse(place)]:[];
     });
     return c.json(result, 200);
@@ -1037,7 +1049,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const postId = c.req.valid('param').postId;
     const uid = c.get('actor').uid;
     const input = c.req.valid('json');
-    verifyPlaces(input.placeIds);
+    await ensurePlaces(store,input.placeIds);
     const base = store.doc(`beta2Posts/${postId}`);
     const now = Date.now();
     const id = await store.runTransaction(async tx => {
@@ -1286,7 +1298,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     responses: responses(acknowledgement, 'Save state updated'),
   }), async c => {
     const id = c.req.valid('param').placeId;
-    verifyPlaces([id]);
+    await ensurePlaces(db(),[id]);
     await writeSave(db(), c.get('actor').uid, 'place', id, c.req.valid('json'));
     return c.json({ ok: true as const }, 200);
   });

@@ -1,7 +1,7 @@
 import type {Post} from './PostCard';
 
-type Entry = Pick<Post, 'id'|'author'|'canDelete'|'placeIds'|'placeHints'|'createdAt'|'location'|'purpose'|'feedHint'|'trip'|'experience'|'sequence'|'groupId'|'visibility'|'distribute'>;
-export type Context = { now:number; city:string; seen:readonly string[]; places:readonly string[] };
+type Entry = {hearted?:boolean} & Pick<Post, 'id'|'author'|'canDelete'|'placeIds'|'placeHints'|'createdAt'|'location'|'purpose'|'feedHint'|'trip'|'experience'|'sequence'|'groupId'|'visibility'|'distribute'>;
+export type Context = { now:number; city:string; seen:readonly string[];unread?:boolean; places:readonly string[] };
 const fold=(name:string)=>name.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
 
 // The server supplies the only candidates and the opaque cursor. Keep a
@@ -16,6 +16,8 @@ export function orderForYou<T extends Entry>(input:readonly T[], context:Context
   }
   const city=fold(context.city);
   const seen=new Set(context.seen), places=new Set(context.places);
+  // Only use reactions on accessible posts in this page; never infer from a private trip.
+  const liked=new Set(input.filter(p=>p.hearted && !p.canDelete && p.visibility==='public').flatMap(p=>p.placeIds));
   const entries=Array.from(pool.values(),(p,i)=>{
     const hours=Math.max(0,context.now-p.createdAt)/36e5;
     const local=city.length>=2 && (p.placeHints?.some(h=>fold(h.destination)===city) ||
@@ -23,9 +25,11 @@ export function orderForYou<T extends Entry>(input:readonly T[], context:Context
     const match=local || p.placeIds.some(id=>places.has(id));
     const freshQuestion=p.purpose==='question' && hours<72 && !p.canDelete;
     const useful=p.trip || p.experience || p.sequence || p.purpose==='review';
-    const score= 7/(1+hours/72) + (match?6:0) + (freshQuestion?5:0)
-      + (p.feedHint==='saved'?4:0) + (useful?2:0)
-      - (p.canDelete?5:0) - (seen.has(p.id)?32:0);
+    const relevance=p.feedHint==='saved'?5:p.feedHint==='following'?3:
+      !p.hearted && p.placeIds.some(id=>liked.has(id))?2:0;
+    const score=8/(1+hours/72) + (match?5:0) + (freshQuestion?3:0)
+      + (relevance + (useful?2:0))/(1+hours/720)
+      - (p.canDelete?5:0) - (seen.has(p.id)?context.unread===false?16:64:0);
     return {p,i,score};
   });
   for(let offset=0;offset<entries.length;offset+=24){
@@ -36,8 +40,14 @@ export function orderForYou<T extends Entry>(input:readonly T[], context:Context
       for(const [j,{p,i,score}] of window.entries()){
         const repeat=last?.author.handle===p.author.handle;
         const sameGuide=p.trip && last?.trip?.id===p.trip.id;
-        const value=score - (repeat?40:0) - (before?.author.handle===p.author.handle?4:0)
-          - (sameGuide?8:0) - (i-offset)*.32;
+        const recent=output.slice(-6);
+        const sameAuthor=recent.filter(a=>a.author.handle===p.author.handle).length;
+        const samePlace=recent.filter(a=>p.placeIds.some(id=>a.placeIds.includes(id))).length;
+        const sameCity=p.placeHints?.[0]?.destination;
+        const cityRepeat=sameCity && last?.placeHints?.some(h=>h.destination===sameCity);
+        const value=score - (repeat?29:0) - (before?.author.handle===p.author.handle?4:0)
+          - sameAuthor*2.1 - samePlace*2.6 - (cityRepeat?3:0)
+          - (sameGuide?10:0) - (i-offset)*.23;
         if(value>best){pick=j;best=value;}
       }
       output.push(window.splice(pick,1)[0].p);

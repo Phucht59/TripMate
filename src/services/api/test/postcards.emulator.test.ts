@@ -22,7 +22,8 @@ async function member(){
   const service=getAuth(client);
   connectAuthEmulator(service,'http://'+process.env.FIREBASE_AUTH_EMULATOR_HOST,{disableWarnings:true});
   const {user}=await signInWithEmailAndPassword(service,email,password);
-  return {uid,token:await user.getIdToken()};
+  await db.doc('beta2Profiles/'+name).set({handle:name,uid,displayName:'An'});
+  return {uid,name,token:await user.getIdToken()};
 }
 
 type Member=Awaited<ReturnType<typeof member>>;
@@ -127,6 +128,65 @@ describe.skipIf(!usesFirebaseEmulators())('Postcard authorization and artwork on
     expect(again.design).toBeNull();
     await denied(409,path,owner,write);
     await request(route+'?expected='+again.revision,owner,'DELETE');
+  },30_000);
+
+  it('publishes a global book for mutual friends or guests and strips restricted sources from every page',async()=>{
+    const {db}=getFirebaseAdmin(),id='world-g1880252';
+    const path='stamp/'+id,route='check-ins/'+id,shelf='profiles/'+owner.name+'/postcards';
+    const issue=await request(route,owner,'POST');
+    const post=db.collection('beta2Posts').doc(),secret=db.collection('beta2Posts').doc();
+    const row={uid:owner.uid,kind:'status',createdAt:Date.now(),withdrawn:false,mediaIds:[],placeIds:[]};
+    await post.set({...row,visibility:'public',body:'public lake'});
+    await secret.set({...row,visibility:'private',body:'private lake'});
+    const links:CardDesign={...design,ratio:80,layers:[post,secret].map(ref=>({
+      kind:'memory',source:'post',id:ref.id,frame:'tape',...pose,
+    }))};
+    const write=(expected:string,audience:'public'|'friends'|'private')=>({
+      ...save(expected,audience!=='private'),placeId:id,inside:links,pages:[links,{...design,ratio:172}],audience,
+    });
+    const saved=await view(path+'?book=1',owner,write(issue.revision,'friends'));
+    expect(saved.pages).toHaveLength(2);
+    expect((await view(path,owner)).memories).toHaveLength(2);
+    expect((await view(path+'?side=cover',owner)).pages).toBeUndefined();
+    expect((await request(shelf)).items).toEqual([]);
+    const inbound=db.doc('beta2Accounts/'+other.uid+'/following/'+owner.uid);
+    const outbound=db.doc('beta2Accounts/'+owner.uid+'/following/'+other.uid);
+    await inbound.set({since:Date.now()});
+    expect((await request(shelf,other)).items).toEqual([]);
+    await outbound.set({since:Date.now()});
+    const list=await request(shelf,other);
+    expect(list.items).toHaveLength(1);
+    const full=shelf+'/'+list.items[0].id;
+    const friend=await request(full,other);
+    expect(friend.editable).toBe(false);
+    expect(friend.memories).toHaveLength(1);
+    expect(friend.memories[0].id).toBe(post.id);
+    expect(JSON.stringify(friend)).not.toContain(secret.id);
+    expect(JSON.stringify(friend)).not.toContain('private lake');
+    expect(friend.pages[0].ratio).toBe(80);
+    await request(full,undefined,'GET',404);
+    await outbound.delete();
+    await request(full,other,'GET',404);
+    const published=await view(path,owner,write(saved.revision,'public'));
+    expect((await request(shelf)).items).toHaveLength(1);
+    expect((await request(full)).memories[0].id).toBe(post.id);
+    const block=db.doc('beta2Accounts/'+owner.uid+'/blocks/'+other.uid);
+    await block.set({since:Date.now()});
+    await request(full,other,'GET',404);
+    await request(shelf,other,'GET',404);
+    await block.delete();
+    await post.update({visibility:'private'});
+    expect((await request(full)).memories).toEqual([]);
+    expect((await request(full)).pages[0].layers).toEqual([]);
+    const hidden=await view(path,owner,write(published.revision,'private'));
+    await request(full,undefined,'GET',404);
+    expect((await request(shelf)).items).toEqual([]);
+    await denied(422,path,owner,{...write(hidden.revision,'public'),pages:Array(8).fill(design)});
+    await denied(422,path,owner,{...write(hidden.revision,'friends'),inside:{...design,ratio:9999}});
+    await denied(409,path,owner,{...save(hidden.revision),placeId:id,inside:design});
+    await request(route+'?expected='+hidden.revision,owner,'DELETE');
+    expect((await db.collection('beta2Accounts/'+owner.uid+'/postcards/stamp-'+id+'/pages').get()).size).toBe(0);
+    await inbound.delete();await post.delete();await secret.delete();
   },30_000);
 
   it('paginates only this owner’s lightweight stamps with a deterministic tie break',async()=>{

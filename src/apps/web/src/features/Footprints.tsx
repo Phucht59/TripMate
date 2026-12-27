@@ -1,3 +1,6 @@
+import {useWorldPlaces} from '@/lib/world';
+import type {CatalogPlace} from '@/components/tripmate/PlacePicker';
+import {WorldSearch} from '@/components/tripmate/WorldSearch';
 import {searchText} from '@tripmate/api-contract/search';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
@@ -18,14 +21,18 @@ type Intent<T>=T extends Write ? Omit<T,'operationId'> : never;
 const labels:Record<Group,string>={visited:'Đã ghé',want:'Muốn đến',upcoming:'Sắp đến',return:'Muốn quay lại',favorite:'Yêu thích'};
 const endpoint='/v1/footprints';
 const date=(day:string)=>day.split('-').reverse().join('/');
+const asPin=({id,name,category,region,destination,photo,coordinates,countryCode,country}:CatalogPlace):Settings['places'][number]=>({
+  id,name,category,region,destination,photo,coordinates:coordinates??undefined,province:destination,country:countryCode??country??'',
+});
 function MapPlaceField({places,initial,suggested}:{places:Settings['places'];initial?:string|null;suggested?:string}){
   const t=useTranslate();
   const [term,setTerm]=useState('');
   const [chosen,select]=useState(initial??'');
+  const extra=useWorldPlaces([chosen]);
   const normalized=searchText(term).trim();
   const hint=places.find(p=>p.id===suggested);
-  const options=useMemo(()=>places.filter(p=>!normalized ||
-    searchText([p.name,p.destination,p.province].join(' ')).includes(normalized)),[places,normalized]);
+  const options=useMemo(()=>[...places,...extra.filter(row=>!places.some(p=>p.id===row.id)).map(asPin)].filter(p=>!normalized ||
+    searchText([p.name,p.destination,p.province].join(' ')).includes(normalized)),[places,extra,normalized]);
   const value=options.some(p=>p.id===chosen)?chosen:'';
   return <div className="tm-map-place-field">
     {hint && !value && <button type="button" className="tm-place-suggestion" onClick={()=>{setTerm('');select(hint.id)}}>
@@ -33,11 +40,12 @@ function MapPlaceField({places,initial,suggested}:{places:Settings['places'];ini
     </button>}
     <input type="search" placeholder={t('Tìm tên địa điểm hoặc tỉnh thành')} aria-label={t('Tìm trên bản đồ riêng')}
       value={term} onChange={e=>{setTerm(e.target.value);select('')}} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault()}}/>
+    <WorldSearch compact query={term} onPick={place=>{setTerm('');select(place.id)}}/>
     <label>{t('Địa điểm')}<select required name="place" value={value} onChange={e=>select(e.target.value)}>
       <option disabled value="">{t('Chọn địa điểm')}</option>
       {options.map(p=><option value={p.id} key={p.id}>{p.name} · {p.destination}</option>)}
     </select></label>
-    {normalized && <small role="status">{options.length?options.length+' '+t('địa điểm',options.length):t('Không tìm thấy địa điểm phù hợp.')}</small>}
+    {normalized && options.length>0 && <small role="status">{options.length?options.length+' '+t('địa điểm',options.length):t('Không tìm thấy địa điểm phù hợp.')}</small>}
   </div>;
 }
 
@@ -69,6 +77,7 @@ function MapContent(){
   const map=me.data;
   const active=!me.error && group==='visited' && !!map && !map.hidden.includes('visited');
   const visits=usePaged<Visit>(active?endpoint+'/visits':null,'loaded-pages');
+  const internationalPlaces=useWorldPlaces([...Object.values(map?.lists??{}).flat(),...visits.items.map(row=>row.placeId)]);
   const attempts=useRef(new Map<string,string>());
   const refresh=visits.refresh;
   useEffect(()=>{
@@ -112,7 +121,8 @@ function MapContent(){
   const rows=visits.items.filter(row=>!row.hidden).sort((a,b)=>b.day.localeCompare(a.day));
   const missingCount=rows.filter(row=>!row.placeId).length;
   const list=group==='visited'?rows.map(v=>v.placeId):map.lists[group];
-  const catalog=new Map(map.places.map(p=>[p.id,p]));
+  const available=[...map.places,...internationalPlaces.map(asPin)];
+  const catalog=new Map(available.map(p=>[p.id,p]));
   const places=visible?[...new Set(list)].flatMap(id=>id?catalog.get(id)??[]:[]):[];
   const pins=places.filter(p=>p.coordinates);
   const current=pins.find(p=>p.id===selected)??pins[0];
@@ -172,12 +182,12 @@ function MapContent(){
       </div>}
       {group!=='visited' ? <>
         <small>{t('Bạn tự chọn các điểm trong nhóm này. Lịch chuyến và bộ sưu tập được giữ riêng.')}</small>
-        {places.length<map.places.length && <form className="tm-actions tm-form tm-atlas-add" onSubmit={e=>{
+        {<form className="tm-actions tm-form tm-atlas-add" onSubmit={e=>{
           e.preventDefault();
           const id=String(new FormData(e.currentTarget).get('place'));
           pick(id);void apply({action:'list',expected:map.version,list:group,placeId:id,enabled:true});
         }}>
-          <MapPlaceField key={group+map.version} places={map.places.filter(p=>!list.includes(p.id))}/>
+          <MapPlaceField key={group+map.version} places={available.filter(p=>!list.includes(p.id))}/>
           <button className="tm-button tm-primary" disabled={pending}>{t('Thêm vào bản đồ')}</button>
         </form>}
       </> : <>
@@ -217,7 +227,7 @@ function MapContent(){
         void apply({action:'edit',expected:visit.version,id:visit.id,placeId:String(fields.get('place')),day:String(fields.get('day')),abroad:fields.has('abroad')});
       }}>
         <label>{t('Ngày ghé')}<input name="day" type="date" required min="1900-01-01" defaultValue={visit.day}/></label>
-        <MapPlaceField key={visit.id} places={map.places} initial={visit.placeId} suggested={visit.suggestedPlaceId}/>
+        <MapPlaceField key={visit.id} places={available} initial={visit.placeId} suggested={visit.suggestedPlaceId}/>
         <small>{t('Chỉnh sửa ở đây chỉ đổi bản đồ hồ sơ. Album, lịch và tổng kết vẫn giữ nguyên.')}</small>
         <label className="tm-check-row"><input type="checkbox" name="abroad" defaultChecked={!!visit.abroad}/>{t('Tôi xác nhận đây là lần ghé ở nước ngoài.')}</label>
         {status}<button className="tm-button tm-primary" disabled={pending}>{t('Lưu dấu ghé')}</button>

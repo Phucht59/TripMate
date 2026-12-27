@@ -1,3 +1,4 @@
+import './decision.css';
 import { canMove, motion } from '@/lib/motion';
 import { expandGlass, foldGlass } from './glassMotion';
 import { useTranslate } from '@/lib/language';
@@ -123,7 +124,7 @@ export function Modal({ onKeyDown, dismissInPlace, title, emblem, headerAction, 
     if (event.target !== event.currentTarget || alert || busy || !(desktopPost || drawer || className === 'tm-dialog-composer' || className === 'tm-create-sheet' || className === 'tm-attachment-sheet')) return;
     const box = event.currentTarget.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismiss();
-  }} className={`tm-dialog ${wide ? 'tm-dialog-wide' : ''} ${sheet ? 'tm-dialog-sheet' : ''} ${drawer ? 'tm-dialog-drawer' : ''} ${className}`} aria-labelledby={id} role={alert ? 'alertdialog' : undefined}
+  }} className={`tm-dialog ${alert?'tm-decision':''} ${wide ? 'tm-dialog-wide' : ''} ${sheet ? 'tm-dialog-sheet' : ''} ${drawer ? 'tm-dialog-drawer' : ''} ${className}`} aria-labelledby={id} role={alert ? 'alertdialog' : undefined}
     aria-describedby={alert ? id + '-body' : undefined} aria-busy={busy || undefined}
     onCancel={event => {
       // A nested portal also dispatches its React cancel event to this dialog.

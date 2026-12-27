@@ -180,7 +180,7 @@ export const post = heartState.extend({
   experience:postExperience.optional(),
   estimate:postEstimate.optional(),
   sharedVisit:entityId.optional(),
-  feedHint:z.enum(['saved','variety','experience','recent']).optional(),
+  feedHint:z.enum(['saved','variety','experience','recent','following']).optional(),
   recommendations:z.literal(true).optional(),
   revision:z.number().int().positive().optional(),editedAt:z.number().int().optional(),
   purpose: postPurpose.optional(),

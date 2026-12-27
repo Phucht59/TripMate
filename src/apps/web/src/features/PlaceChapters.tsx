@@ -1,4 +1,5 @@
 import {Children,isValidElement,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
+import {canMove,motion} from '@/lib/motion';
 import {ActionMenu} from '@/components/tripmate/ActionMenu';
 import {LayoutGrid,Mail,Ellipsis, BookOpen, Camera, ChevronLeft, ChevronRight, ChevronDown, CircleHelp, Compass, List, MessageSquareText, NotebookText, Star, ZoomIn, ZoomOut, Check} from 'lucide-react';
 import catalogImages from './catalog-images.json';
@@ -29,10 +30,10 @@ export function PlaceShortcuts({name,thumb,album,experiences,jump}:{
 
 type IndexProps={
   name:string;experienceTitle:string;album?:()=>void;children:ReactNode;
-  active:Chapter;onSelect:(id:Chapter)=>void;focusId?:string;compact:boolean;
+  active:Chapter;onSelect:(id:Chapter)=>void;focusId?:string;
 };
 
-export function PlaceChapters({name,children,album,experienceTitle,active,onSelect,focusId,compact}:IndexProps){
+export function PlaceChapters({name,children,album,experienceTitle,active,onSelect,focusId}:IndexProps){
   const t=useTranslate();
   const [open,setOpen]=useState(false);
   const en=useLanguage(s=>s.language==='en');
@@ -46,6 +47,7 @@ export function PlaceChapters({name,children,album,experienceTitle,active,onSele
   const source=ids.join(' ');
   const shown=sections.find(child=>child.props.id===active);
   const prior=useRef<Chapter | undefined>(undefined);
+  const slide=useRef<Animation | undefined>(undefined);
   useLayoutEffect(()=>{
     const bar=ref.current;
     if(!bar)return;
@@ -65,13 +67,26 @@ export function PlaceChapters({name,children,album,experienceTitle,active,onSele
     edge();
     bar.addEventListener('scroll',edge,{passive:true});
     return ()=>{bar.removeEventListener('scroll',edge);observer.disconnect()};
-  },[active,source,en,compact]);
+  },[active,source,en]);
   useLayoutEffect(()=>{
     const bar=ref.current;
     const panel=bar?.nextElementSibling?.firstElementChild;
     if(!bar || !(panel instanceof HTMLElement))return;
     const last=prior.current;
     prior.current=active;
+    if(last && last!==active && canMove()){
+      const prev=bar.querySelector<HTMLElement>('[data-chapter="'+last+'"]');
+      const next=bar.querySelector<HTMLElement>('[data-chapter="'+active+'"]');
+      if(prev && next){
+        const dx=prev.offsetLeft-next.offsetLeft+(prev.offsetWidth-next.offsetWidth)/2;
+        slide.current?.cancel();
+        slide.current=next.querySelector('.tm-chapter-rule')?.animate([
+          {transform:'translateX('+dx+'px) scaleX(1.35)'},{transform:'none'}
+        ],{id:'tm-place-marker',duration:motion.sheetMs,easing:motion.settle});
+        panel.animate([{opacity:.28,transform:'translateX('+(dx>0?-13:13)+'px)'},{opacity:1,transform:'none'}],
+          {id:'tm-place-panel',duration:motion.sheetMs,easing:motion.easing});
+      }
+    }
     if(!focusId || (!last && document.querySelector('dialog[open]')))return;
     const note=document.getElementById(focusId);
     const target=note && panel.contains(note)?note:panel;
@@ -84,7 +99,7 @@ export function PlaceChapters({name,children,album,experienceTitle,active,onSele
   }
   return <><nav ref={ref} className="tm-place-index" aria-label={t('Nội dung địa điểm')}>
     <button type="button" aria-haspopup="dialog" title={t('Mục lục')} aria-label={t('Mục lục')} onClick={()=>setOpen(true)}><List size={19} aria-hidden="true"/><span>{t('Mục lục')}</span><ChevronDown size={15} aria-hidden="true"/></button>
-    {ids.map(id=><button key={id} type="button" id={'place-tab-'+id}
+    {ids.map(id=>{const Icon=chapters[id][1];return <button key={id} type="button" id={'place-tab-'+id}
       data-chapter={id} aria-controls={active===id?id:undefined} aria-current={active===id?'location':undefined}
       onKeyDown={event=>{
         if(event.altKey || event.ctrlKey || event.metaKey)return;
@@ -98,7 +113,7 @@ export function PlaceChapters({name,children,album,experienceTitle,active,onSele
         button.focus({preventScroll:true});
         button.scrollIntoView({block:'nearest',inline:'center',behavior:'instant'});
       }}
-      onClick={()=>choose(id)}>{chapterTitle(id)}</button>)}
+      onClick={()=>choose(id)}><Icon size={18} aria-hidden="true"/>{chapterTitle(id)}<i className="tm-chapter-rule" aria-hidden="true"/></button>})}
     {open && <Modal sheet title={name} className="tm-chapter-sheet" close={()=>setOpen(false)}>
       <div className="tm-chapter-links" onTouchStart={e=>{drag.current=e.touches[0].clientY}}
         onTouchEnd={e=>{if(e.changedTouches[0].clientY-drag.current>90 && !e.currentTarget.parentElement?.scrollTop)setOpen(false)}}>

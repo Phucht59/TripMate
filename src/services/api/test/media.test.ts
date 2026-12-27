@@ -74,3 +74,24 @@ it('decodes only bounded, single-frame WebP images without metadata', async () =
   const invalid = Buffer.from('RIFF\x0c\0\0\0WEBPVP8 \0\0\0\0','binary');
   expect(await cleanWebp(invalid)).toBe(false);
 });
+
+it('prepares a full grid of public tiles under a burst and rechecks each attachment', async()=>{
+  const {bytes,row,db,download}=await mediaFixture();
+  vi.stubEnv('TRIPMATE_DISC_RERANK','on');
+  const get=(i:number,shared=true)=>readAttachedMedia(db,'tile'+i,'post',undefined,shared,'tile');
+  const grid=await Promise.all(Array.from({length:9},(_,i)=>get(i)));
+  expect(download).toHaveBeenCalledTimes(9);
+  for(const file of grid) {
+    expect(file.waited).toBe(true);
+    expect(file.preview!.length).toBeLessThan(bytes.length*.75);
+    expect(await sharp(file.preview).metadata()).toMatchObject({width:360,height:240});
+  }
+  const full=await readAttachedMedia(db,'tile4','post',undefined,true,true);
+  expect(await sharp(full.preview).metadata()).toMatchObject({width:840,height:560});
+  expect((await get(4)).waited).toBe(false);
+  expect(download).toHaveBeenCalledTimes(9);
+  expect((await get(4,false)).preview).toBeUndefined();
+  expect(download).toHaveBeenCalledTimes(10);
+  row.removedAt=Date.now();
+  await expect(get(4)).rejects.toMatchObject({status:404});
+});

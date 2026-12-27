@@ -13,7 +13,7 @@ export function initialCard(place:CardPlace,choice?:number,message?:string,en=fa
   const tone=choice??([...place.placeId].reduce((s,ch)=>s*13%997+ch.charCodeAt(0),0)%5);
   const area=place.destination||place.name;
   const title=(en?'A day in ':'Một ngày ở ')+area;
-  const note=[place.name===area?'':place.name,place.day?dateOf(place):'Việt Nam'].filter(Boolean).join('   ·   ');
+  const note=[place.name===area?'':place.name,place.day?dateOf(place):(place.country|| (place.placeId.startsWith('world-')?'':en?'Vietnam':'Việt Nam'))].filter(Boolean).join('   ·   ');
   return {version:1,layout:'travel',variation:0,tone,layers:[
     {kind:'text',x:.346,y:.829,rotation:0,scale:1.17,font:'book',align:'left',text:title.slice(0,140),color:inks[tone][6],label:false},
     {kind:'text',x:.346,y:.925,rotation:0,scale:.73,font:'type',align:'left',text:message?.trim()||note.slice(0,140),color:inks[tone][5],label:false},
@@ -27,6 +27,15 @@ export function innerCard(place:CardPlace,tone:number):CardDesign{
     {kind:'stamp',mark:'plane',x:.865,y:.79,rotation:39,scale:.54}
   ]};
 }
+// All shapes except freehand ink scale isotropically. The stored center is
+// normalized so changing paper size keeps a layer anchored to the same point.
+export function paperSize(ratio=150){
+  const width=Math.min(1500,ratio*14),height=Math.round(width*100/ratio);
+  return {width,height,fit:Math.min(width/1500,height/1000)};
+}
+export function layerScale(layer:CardLayer,fit:number){
+  return layer.scale*(layer.kind==='drawing'?1:fit);
+}
 export function layerSize(layer:CardLayer){
   if(layer.kind==='drawing')return strokeBox(layer.lines);
   if(layer.kind==='stamp')return {w:276,h:276};
@@ -35,11 +44,12 @@ export function layerSize(layer:CardLayer){
   const w=layer.align && layer.align!=='center'?850:clamp(46*len+54,146,850);
   return {w,h:layer.text.split('\n').length*86+26};
 }
-export function containsLayer(layer:CardLayer,point:Point){
+export function containsLayer(layer:CardLayer,point:Point,ratio?:number){
+  const {width,height,fit}=paperSize(ratio);const zoom=layerScale(layer,fit);
   const {w,h}=layerSize(layer),angle=layer.rotation*Math.PI/180;
-  const x=point.x-layer.x*1500,y=point.y-layer.y*1000;
-  return Math.abs(x*Math.cos(angle)+y*Math.sin(angle))<=w*layer.scale/2+18 &&
-    Math.abs(y*Math.cos(angle)-x*Math.sin(angle))<=h*layer.scale/2+18;
+  const x=point.x-layer.x*width,y=point.y-layer.y*height;
+  return Math.abs(x*Math.cos(angle)+y*Math.sin(angle))<=w*zoom/2+18 &&
+    Math.abs(y*Math.cos(angle)-x*Math.sin(angle))<=h*zoom/2+18;
 }
 export function drawGround(place:CardPlace,layout:CardDesign['layout'],tone:number,variation:number,photo?:HTMLImageElement){
   const base=document.createElement('canvas');base.width=1500;base.height=1000;
@@ -102,11 +112,25 @@ function drawSticker(c:Context,mark:typeof marks[number],place:CardPlace,palette
   }
 }
 export function paintCard(c:Context,base:HTMLCanvasElement,place:CardPlace,art:CardDesign,images:Map<string,HTMLImageElement>,memories?:CardMemory[]){
-  c.save();c.scale(c.canvas.width/1500,c.canvas.height/1000);
-  c.drawImage(base,0,0);
+  const {width,height,fit}=paperSize(art.ratio);
+  c.save();c.scale(c.canvas.width/width,c.canvas.height/height);
+  c.fillStyle=inks[art.tone][7];c.fillRect(0,0,width,height);
+  if(!art.ratio || art.ratio===150)c.drawImage(base,0,0);
+  else if(art.layout==='letter'||art.layout==='paper'){
+    const scale=width/1500;
+    c.drawImage(base,0,0,width,1000*scale);
+    if(height>1000*scale){
+      c.drawImage(base,0,560,1500,80,0,810*scale,width,height-990*scale);
+      c.drawImage(base,0,820,1500,180,0,height-180*scale,width,180*scale);
+    }else c.drawImage(base,0,820,1500,180,0,height-180*scale,width,180*scale);
+  }else{
+    const factor=Math.max(width/1500,height/1000);
+    c.drawImage(base,(width-1500*factor)/2,(height-1000*factor)/2,1500*factor,1000*factor);
+  }
   for(const layer of art.layers){
     const {w,h}=layerSize(layer);
-    c.save();c.translate(layer.x*1500,layer.y*1000);c.rotate(layer.rotation*Math.PI/180);c.scale(layer.scale,layer.scale);
+    const scale=layerScale(layer,fit);
+    c.save();c.translate(layer.x*width,layer.y*height);c.rotate(layer.rotation*Math.PI/180);c.scale(scale,scale);
     if(layer.kind==='text'){
       if(layer.label){c.fillStyle=layer.color.toLowerCase()==='#ffffff'?'#192424e6':'#fff9eae8';c.beginPath();c.roundRect(-w/2,-h/2,w,h,19);c.fill()}
       c.textAlign=layer.align??'center';c.textBaseline='middle';c.fillStyle=layer.color;
@@ -125,10 +149,10 @@ export function paintCard(c:Context,base:HTMLCanvasElement,place:CardPlace,art:C
   if(art.layout==='bleed' && place.photoCredit){
     const {author,title,license}=place.photoCredit;
     c.fillStyle=inks[art.tone][7];
-    c.fillRect(0,970,1500,30);
+    c.fillRect(0,height-30,width,30);
     c.fillStyle=inks[art.tone][6];c.textAlign='center';c.textBaseline='middle';
     c.font='500 18px system-ui';
-    c.fillText([title,author,license,'Crop + tint','heytripmate.me/places/'+place.placeId].join('  ·  '),750,985,1450);
+    c.fillText([title,author,license,'Crop + tint','heytripmate.me/places/'+place.placeId].join('  ·  '),width/2,height-15,width-50);
   }
   c.restore();
 }
@@ -155,7 +179,7 @@ export async function readPhoto(file:File){
       ctx.drawImage(image,0,0,canvas.width,canvas.height);
       const encoded=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/webp',.79));
       if(encoded?.type==='image/webp'){
-        if(encoded.size>=108000)continue;
+        if(encoded.size>=93000)continue;
         const {plainFrame}=await import('@/lib/photoCodec');
         const frame=await plainFrame(encoded);
         return new Promise<string>((resolve,reject)=>{
@@ -166,7 +190,7 @@ export async function readPhoto(file:File){
         });
       }
       const data=canvas.toDataURL('image/jpeg',.75);
-      if(data.length<145000 && data.startsWith('data:image/jpeg;'))return data;
+      if(data.length<125000 && data.startsWith('data:image/jpeg;'))return data;
     }
     throw Error('too-large');
   }finally{URL.revokeObjectURL(url)}

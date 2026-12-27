@@ -1,9 +1,11 @@
+import {usePlaceDirectory} from '@/lib/world';
 import {recordReturn,checkReturn} from '@/lib/returnSignals';
 import { canMove, motion } from '@/lib/motion';
 import {MemoryPlacePicker} from './MemoryPlacePicker';
 import './community-reading.css';
 import './create-studio.css';
 import './community-opening.css';
+import {FeedRefresh} from './FeedRefresh';
 import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
 import {authorSamples} from './feedOrder';
 import {AlignLeft,Bookmark,ListFilter,Tags} from 'lucide-react';
@@ -433,7 +435,7 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
     ? captureStops.get(photo) : undefined;
   const stop = suggestion && album?.available && suggestion.tripId === albumId && suggestion.revision === album.trip.revision
     ? suggestion : undefined;
-  const directory = useCatalog<CatalogPlace>(locating || !!draft.placeIds.length || !!stop?.placeId);
+  const directory = usePlaceDirectory([...draft.placeIds,stop?.placeId],locating || !!draft.placeIds.length || !!stop?.placeId);
   const places = directory.data?.items ?? [];
   const { strip, labels } = useHeldPinLabels(directory.data?.items, !!draft.placeIds.length);
   const attached = draft.placeIds.map(id => labels.find(place => place.id === id));
@@ -872,7 +874,7 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
               onClick={() => {edit({placeIds:[...draft.placeIds,place.id],location:''}); setLocating(false);}}>
               <img src={place.photo} alt=""/>{placeLabel(place, places)}
             </button>)}
-          {locating && <DestinationMatches query={address.label} pick={location=>{edit({location});setLocating(false);}}/>}
+          {locating && <DestinationMatches query={address.label} worldPick={draft.placeIds.length >= (purpose==='review'?1:8)?undefined:place=>{edit({placeIds:[...new Set([...draft.placeIds,place.id])],location:'' }); setLocating(false);}} pick={location=>{edit({location});setLocating(false);}}/>}
         </div>
         </div>
       </fieldset>
@@ -962,10 +964,11 @@ function FeedSort({ids}:{ids:string}){
   const t=useTranslate();
   const sort=useWorkspace(state=>state.feedSort);
   const update=useWorkspace(state=>state.update);
-  // Unread is explicitly requested and scoped to this tab and account.
+  // Only remember IDs for this signed-in tab. Snapshot on a deliberate
+  // refresh so reading a post never moves it under the user's finger.
   // A quick flick or a hidden document is not a read.
   useEffect(()=>{
-    if(sort!=='unread' || !ids || typeof IntersectionObserver==='undefined')return;
+    if(sort==='recent' || !ids || typeof IntersectionObserver==='undefined')return;
     const timers=new Map<Element,number>();
     const clear=(node:Element)=>{window.clearTimeout(timers.get(node));timers.delete(node);};
     const observer=new IntersectionObserver(entries=>{
@@ -976,7 +979,7 @@ function FeedSort({ids}:{ids:string}){
         if(!id || entry.intersectionRatio<.35 || document.hidden)continue;
         timers.set(node,window.setTimeout(()=>{
           const state=useWorkspace.getState();
-          if(!node.isConnected || document.hidden || state.feedSort!=='unread' || document.querySelector('dialog[open]'))return;
+          if(!node.isConnected || document.hidden || state.feedSort==='recent' || document.querySelector('dialog[open]'))return;
           if(!state.feedRead.includes(id))update('feedRead',[id,...state.feedRead].slice(0,180));
           observer.unobserve(node);
           timers.delete(node);
@@ -990,7 +993,7 @@ function FeedSort({ids}:{ids:string}){
     <ListFilter size={18} aria-hidden="true"/>
     <select aria-label={t('Sắp xếp bảng tin')} value={sort} onChange={event=>{
       const value=event.target.value;
-      if(value!=='unread')update('feedRead',[]);
+      if(value==='recent')update('feedRead',[]);
       update('feedSort',value==='recent'||value==='unread'?value:'suggested');
     }}>
       <option value="suggested">{t('Gợi ý cho bạn')}</option>
@@ -1034,7 +1037,7 @@ export function CommunityPage() {
   // Suggestions only need the first page. Keep the complete directory
   // available for tagged posts, which may reference any place.
   const places = useResource<Page<CatalogPlace>>(rail || inspiration ? '/v1/places' : null);
-  const taggedPlaces = useCatalog<CatalogPlace>(feed.items.some(item => item.placeIds.length > 0));
+  const taggedPlaces = usePlaceDirectory(feed.items.flatMap(item=>item.placeIds),feed.items.some(item => item.placeIds.length > 0));
   const shelf = !wide && !groups && !groupId && mode === 'for-you';
   const guides = useResource(!hidden && (rail || shelf) ? '/v1/guides' : null, loadShelf);
   const account = useCommunityProfile(rail && !!user);
@@ -1256,6 +1259,8 @@ export function CommunityPage() {
             {feed.more.pending ? t("Đang tải…") : feed.more.error ? t("Thử lại") : t("Tải thêm")}
           </button>
         </div>}
+        {!hidden && !photoPost && !params.has('create') && !watch.open && !pages.denied &&
+          <FeedRefresh key={generation+':'+feedKey} exhausted={!feed.cursor && !!feed.data && !pages.searching && !pages.failure}/>}
       </CommunityFeed>
       {rail && <aside className="tm-community-rail" aria-busy={guides.loading || places.loading || account.loading}>
         {own?.handle && <Link className="tm-rail-profile" to="/profile">
@@ -1385,7 +1390,7 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
   }, [count, step]);
   const navigate = useNavigate();
   const location = useLocation();
-  const directory = useCatalog<CatalogPlace>(!!post.placeIds.length);
+  const directory = usePlaceDirectory(post.placeIds,!!post.placeIds.length);
   const places = directory.data?.items ?? [];
   const tagged = post.placeIds.map(id=>{
     const place=places.find(item=>item.id===id);
@@ -1401,7 +1406,8 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
   const position = order.indexOf(post.id);
   const neighbors = position<0 ? [] : [order[position-1],order[position+1]];
   const jump = (id:string) => {
-    const link = document.querySelector<HTMLElement>('[data-feed-id="'+CSS.escape(id)+'"] .tm-photo-story a');
+    const source = '[data-feed-id="'+CSS.escape(id)+'"]';
+    const link = document.querySelector<HTMLElement>(source+' .tm-photo-story a, [data-content=photos] a'+source+'[data-slide-id]');
     if (link?.dataset.slideId) navigate('/posts/'+id,{replace:true,state:{background:location.state.background,from:location.state.from,albumOrder:order,photoId:useWorkspace.getState().postPhotos[id] ?? link.dataset.slideId,fullPhoto:desktop && viewing}});
   };
   const drag = useRef<{id:number;x:number;y:number;axis?:'x'|'y'} | null>(null);
@@ -1623,7 +1629,7 @@ function PostDetail({ postId }: { postId: string }) {
     headerAction={photo && <>{!desktop && viewing && <span className="tm-adjacent-posts" ref={setStepSlot}/>}<button type="button" className="tm-inline-action tm-view-toggle" aria-label={toggleLabel} title={toggleLabel} onClick={() => setMode(viewing ? 'thread' : 'photo')}>
       {wideReader ? <Maximize2 size={19} aria-hidden/> : toggleLabel}
     </button></>}
-    className={'tm-dialog-post-detail' + (wideReader ? ' tm-split-reader' : '') + (keepSource ? ' tm-opening-tile' : '') + (viewing && (photo || openingPhoto) ? ' tm-viewing' : '')} close={() => {
+    className={'tm-dialog-post-detail' + (/^\/(profile|u)\b/.test(location.state?.background?.pathname??'') ? ' tm-profile-reader' : '') + (wideReader ? ' tm-split-reader' : '') + (keepSource ? ' tm-opening-tile' : '') + (viewing && (photo || openingPhoto) ? ' tm-viewing' : '')} close={() => {
     if ((location.state?.background || location.state?.fromNotices) && window.history.state?.idx > 0) navigate(-1);
     else navigate(location.state?.from ?? '/community', { replace: true });
   }}>
@@ -1932,7 +1938,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
   // immediately, including drafts reopened without touching the picker.
   const [pickerPost, setPickerPost] = useState<string>();
   const requestCatalog = useCallback(() => setPickerPost(postId), [postId]);
-  const places = useCatalog<CatalogPlace>(pickerPost === postId || placeIds.length > 0 ||
+  const places = usePlaceDirectory([...placeIds,...post.placeIds,...replies.items.flatMap(reply=>reply.placeIds)],pickerPost === postId || placeIds.length > 0 ||
     post.placeIds.length > 0 || replies.items.some(reply => reply.placeIds.length > 0));
   // Consume a suspended sheet only after the fresh reply and, for a linked
   // venue, the directory are available. Never substitute a same-name pin.

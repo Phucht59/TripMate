@@ -15,7 +15,7 @@ export function PickMemory({pick}:{pick:(memory:CardMemory)=>void}){
     <div className="tm-print-row tm-choices">{(['post','story'] as const).map((value,i)=>
       <button type="button" key={value} aria-pressed={kind===value} onClick={()=>set(value)}>
         {(en?['My posts','My moments']:['Bài đã đăng','Khoảnh khắc'])[i]}</button>)}</div>
-    <p>{en?'A card with a linked memory stays private. If you delete the original, the memory will disappear.':'Khi gắn kỷ niệm, chỉ bạn xem được bưu thiếp. Nếu bạn xóa bản gốc, nội dung này cũng biến mất.'}</p>
+    <p>{en?'Readers can open a post only if they can already see the original. Deleting it removes it from the card.':'Chỉ người có quyền xem bản gốc mới thấy nội dung này. Xóa bản gốc sẽ gỡ nội dung khỏi thiếp.'}</p>
     <Message loading={list.loading} error={list.error??list.more.error} retry={list.refresh}/>
     {!list.loading && !list.error && list.items.length===0 && <p>{en?'Nothing here yet. Try adding a photo instead.':'Chưa có nội dung ở đây. Bạn có thể chọn ảnh từ máy.'}</p>}
     <div className="tm-clippings">{list.items.map(m=><div key={memoryKey(m)}>

@@ -33,3 +33,20 @@ it('avoids starving an old author across bounded windows',()=>{
   expect(ordered[23].id).toBe('23');
   expect(ordered.length).toBe(140);
 });
+it('uses an explicit follow and a previously liked place without letting a single destination flood the opening',()=>{
+  const posts=[...Array.from({length:6},(_,i)=>({...row('a'+i),placeIds:['same']})),
+    {...row('seoul'),placeIds:['kr'],feedHint:'following' as const},
+    {...row('tokyo'),placeIds:['jp']},{...row('tokyo2'),placeIds:['jp'],hearted:true},
+    {...row('paris'),placeIds:['fr']}];
+  const result=orderForYou(posts,ctx);
+  expect(result[0].id).toBe('seoul');
+  expect(result.slice(0,4).some(p=>p.id==='tokyo')).toBe(true);
+  expect(new Set(result.slice(0,5).flatMap(p=>p.placeIds)).size).toBe(4);
+  expect(result).toHaveLength(posts.length);
+});
+it('leaves a read item in place while paging, then gives a fresh author the next opening',()=>{
+  const inputs=[row('1'),row('2'),row('3')];
+  const context={...ctx,unread:false,seen:['1','2']};
+  expect(orderForYou(inputs,context,['1','2']).map(p=>p.id)).toEqual(['1','2','3']);
+  expect(orderForYou(inputs,context)[0].id).toBe('3');
+});

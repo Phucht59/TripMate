@@ -5,12 +5,14 @@ import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import '../saved-polish.css';
 import './profileCover.css';
 import './profile-studio.css';
+import './profile-gallery.css';
+import {useWorldPlaces} from '@/lib/world';
 import {GridOrder,ProfileNetwork,ProfilePortrait,SharedVisits,type Display} from './ProfileStudio';
 import {lazy as loadPart,Suspense as WhileLoading} from 'react';
 const PostcardShelf=loadPart(()=>import('./PostcardShelf').then(m=>({default:m.PostcardShelf})));
 import {ProfileHighlights} from './ProfileHighlights';
 import {useSelectionMotion} from './useSelectionMotion';
-import {AlignLeft} from 'lucide-react';
+import {AlignLeft,Grid3X3,Heart,Maximize2} from 'lucide-react';
 import {Avatar} from '@/components/tripmate/Avatar';
 import {SavedPlan} from './SavedPlan';
 import {savedGroups} from '@/lib/savedRoute';
@@ -46,7 +48,7 @@ import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import { retryPhoto } from '@/lib/postReading';
 import { postLink } from '@/lib/postOpen';
 import { observeApproach, useNearTile } from '@/lib/useNearTile';
-import { elapsed, ReopenPost, audienceIcons, audiences, describePhoto, photoLabel, type Post } from './PostCard';
+import { elapsed, PostActions, ReopenPost, audienceIcons, audiences, describePhoto, photoLabel, type Post } from './PostCard';
 import { MemoryAlbum } from './TripMemories';
 
 type Profile = z.infer<typeof profile> & { following?: boolean; groupId?: string };
@@ -615,7 +617,7 @@ function ProfileStory({ post, places, pinned, cover=0, singlePhoto }: { post: Po
   // the same post. Ordinary healthy tiles stay mounted for instant Back.
   const missing = !!media && failedPhoto === media;
   const hidden = paused || (missing && overlay === post.id);
-  const { tile, visible } = useNearTile(!!media && !hidden);
+  const { tile, visible, initiallyVisible } = useNearTile(!!media && !hidden);
   function denyPhoto() {
     // A missing thumbnail may mean the whole post has become private.
     // Hide the caption, location and accessible name until a fresh read.
@@ -645,12 +647,35 @@ function ProfileStory({ post, places, pinned, cover=0, singlePhoto }: { post: Po
       <ChevronRight size={17} aria-hidden/>
     </Link>;
   }
-  return <Link ref={tile} data-feed-id={post.id} className="tm-profile-story" data-text-only={!media && !post.trip?.cover} data-group-post={!!post.groupId || undefined} {...postLink(navigate, location, post.id, media, post.visibility !== 'public' || !!post.groupId)}
+  if(!media && !post.trip?.cover && !post.groupId){
+    return <article className="tm-log-entry">
+      <div className="tm-log-portrait"><Avatar name={post.author.displayName} handle={post.author.handle}/></div>
+      <div className="tm-log-body">
+        <Link ref={tile} data-feed-id={post.id} className="tm-profile-story" data-text-only="true"
+          {...postLink(navigate,location,post.id,undefined,post.visibility!=='public')}>
+          <span className="tm-profile-byline">
+            <strong>{post.author.displayName}</strong>
+            <time dateTime={new Date(post.createdAt).toISOString()}>{elapsed(post.createdAt)}</time>
+            {post.visibility!=='public' && <Audience aria-label={t(audiences[post.visibility])} size={14}/>}
+          </span>
+          {post.body && <span className="tm-log-copy">{post.body}</span>}
+          {title && <span className="tm-log-place"><MapPin size={14}/>{title}</span>}
+        </Link>
+        <PostActions item={post} detail={false}/>
+      </div>
+    </article>;
+  }
+  return <Link ref={tile} data-feed-id={post.id} data-slide-id={media} className="tm-profile-story" data-text-only={!media && !post.trip?.cover} data-group-post={!!post.groupId || undefined} {...postLink(navigate, location, post.id, media, post.visibility !== 'public' || !!post.groupId)}
     >
     <span className="tm-story-a11y">{[singlePhoto && t('Ảnh')+' '+(index+1),post.photoDescriptions?.[index],!title && !post.body?label:'',post.groupId?'':t(audiences[post.visibility])].filter(Boolean).join(' · ')}</span>
-    {media ? visible && <PrivatePhoto onDenied={denyPhoto} onReady={() => setFailedPhoto(undefined)}
+    {media ? visible && <PrivatePhoto tile feedPriority={initiallyVisible?'high':'low'} onDenied={denyPhoto} onReady={() => setFailedPhoto(undefined)}
         publicPost={post.visibility === 'public' && !post.groupId} path={'/v1/posts/' + post.id + '/media/' + media} alt="" />
       : post.trip?.cover && <img loading="lazy" src={post.trip.cover} alt=""/>}
+    {media && <span className="tm-grid-peek" aria-hidden>
+      <span><Heart size={19} fill={post.hearted?'currentColor':'none'}/>{post.heartCount}</span>
+      {post.mediaIds.length>1 && !singlePhoto && <span><Images size={19}/>{post.mediaIds.length}</span>}
+      <Maximize2 size={19}/>
+    </span>}
     {!media && !post.trip?.cover && <span className="tm-profile-byline">
       {post.groupId && <><Avatar handle={post.author.handle} name={post.author.displayName}/><strong>{post.author.displayName}</strong></>}
       <time dateTime={new Date(post.createdAt).toISOString()}>{elapsed(post.createdAt)}</time>
@@ -692,7 +717,7 @@ async function readProfilePosts(path: string, signal: AbortSignal, restore?: num
 
 const sections = { 'Bài viết': '', 'Cẩm nang': 'guides', 'Kỷ niệm': 'memories', 'Bản đồ dấu chân': 'map', 'Riêng tư':'private' } as const;
 const formats = [
-  {key:'photos',name:'Ảnh',Icon:Camera},
+  {key:'photos',name:'Ảnh',Icon:Grid3X3},
   {key:'text',name:'Bài chữ',Icon:AlignLeft},
   {key:'visits',name:'Check-in đã chia sẻ',Icon:MapPin},
 ] as const;
@@ -829,8 +854,10 @@ export function ProfilePage() {
       default: return true;
     }
   }).sort((left,right)=>rank(left)-rank(right));
+  const world=useWorldPlaces([...available,...personalPosts].flatMap(post=>post.placeIds));
+  const shownPlaces=[...places.data?.items??[],...world];
   const renderPost=(post:Post,photo?:number)=><ProfileStory key={photo===undefined?post.id:post.id+':'+photo} post={post}
-    places={places.data?.items??[]} cover={photo??display.data?.covers?.find(c=>c.postId===post.id)?.index}
+    places={shownPlaces} cover={photo??display.data?.covers?.find(c=>c.postId===post.id)?.index}
     pinned={photo===undefined && grid.includes(post.id)} singlePhoto={photo!==undefined}/>;
   const selected = tab === 'Riêng tư' ? personal : posts;
   const visible = tab === 'Riêng tư' ? personalPosts : arranged;
@@ -946,16 +973,16 @@ export function ProfilePage() {
         {openingPending && <Message loading />}
         {tab === 'Bài viết' && !openingPending && !guideSection && <>
           <Message error={posts.error} loading={posts.loading || pages.searching} retry={posts.refresh} />
-          {format==='visits' && (!hidden || ownVisits) && places.data && (isSelf||(!posts.error&&!pages.denied&&arranged.length>0)) &&
+          {format==='visits' && (!hidden || ownVisits) &&
             <WhileLoading fallback={<Message loading/>}>
-              <PostcardShelf key={current.handle} owner={isSelf} preview={publicOnly} privateMap={isSelf && !!self.data?.profileMap} posts={arranged} places={places.data.items}/>
+              <PostcardShelf handle={current.handle} key={current.handle} owner={isSelf} preview={publicOnly} privateMap={isSelf && !!self.data?.profileMap} posts={arranged} places={shownPlaces}/>
             </WhileLoading>}
           {format==='visits' && !places.data && <Message error={places.error} loading={places.loading} retry={places.refresh}/>}
           {firstVisit && posts.data && !posts.error && !posts.loading && !pages.denied && !posts.cursor && !arranged.length && <div className="tm-profile-start tm-first-visit">
             <Link className="tm-text-button" to="/community?create=post&pick=place">{t('Viết bài check-in')}</Link>
             <button type="button" className="tm-text-button" onClick={()=>setSelected('Bản đồ dấu chân')}>{t('Bản đồ riêng')}</button>
           </div>}
-          {!firstVisit && posts.data && !posts.cursor && !stories.length && !requested && (isSelf
+          {format!=='visits' && !firstVisit && posts.data && !posts.cursor && !stories.length && !requested && (isSelf
             ? <div className="tm-profile-start">
               <PenLine size={24} aria-hidden="true" />
               <h3>{t("Nơi nào khiến bạn muốn quay lại?")}</h3>
@@ -964,13 +991,13 @@ export function ProfilePage() {
             </div> : <div className="tm-profile-start"><p>{t("Chưa có bài viết để xem.")}</p>
               {guides.items.length>0 && <button className="tm-text-button" onClick={()=>setSelected('Cẩm nang')}>{t("Đọc cẩm nang")}</button>}
             </div>)}
-          {!firstVisit && posts.data && !posts.error && !pages.denied && !posts.cursor && !arranged.length && (stories.length>0 || requested) && <div className="tm-profile-start">
-            <p>{t(format==='visits'?'Chưa có check-in được chia sẻ.':format==='photos'?'Chưa có bài ảnh.':'Chưa có bài chữ.')}</p>
+          {format!=='visits' && !firstVisit && posts.data && !posts.error && !pages.denied && !posts.cursor && !arranged.length && (stories.length>0 || requested) && <div className="tm-profile-start">
+            <p>{t(format==='photos'?'Chưa có bài ảnh.':'Chưa có bài chữ.')}</p>
             {isSelf && <Link to="/community?create=post" className="tm-inline-action"><PenLine size={16}/>{t(format==='text'?'Viết bài chữ':'Viết bài')}</Link>}
           </div>}
           {!pages.denied && arranged.length>0 && (format==='visits' ?
             <><Message error={places.error} retry={places.refresh}/>
-              <SharedVisits posts={arranged} places={places.data?.items??[]} render={renderPost} more={!!posts.cursor}
+              <SharedVisits posts={arranged} places={shownPlaces} render={renderPost} more={!!posts.cursor}
                 openPrivate={isSelf?()=>setSelected('Bản đồ dấu chân'):undefined}/></> :
             <div className="tm-profile-grid" data-content={format}>{arranged.map(post=>renderPost(post))}</div>)}
           <Message error={posts.more.error} retry={pages.retry} />
@@ -1012,7 +1039,7 @@ export function ProfilePage() {
           <Message error={personal.error} loading={personal.loading || pages.searching} retry={personal.refresh}/>
           {personal.data && !personal.cursor && !personalPosts.length && <Empty>{t("Chưa có bài riêng tư. Khi viết bài, chọn “Chỉ mình tôi” để lưu ở đây.")}</Empty>}
           {!pages.denied && personalPosts.length>0 && <div className="tm-profile-grid">
-            {personalPosts.map(post=><ProfileStory key={post.id} post={post} places={places.data?.items ?? []}/>)}
+            {personalPosts.map(post=><ProfileStory key={post.id} post={post} places={shownPlaces}/>)}
           </div>}
           <Message error={personal.more.error} retry={pages.retry}/>
           <More cursor={pages.searching || pages.denied ? null : personal.cursor} pending={personal.more.pending} onMore={()=>void personal.more.run(undefined)}/>

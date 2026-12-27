@@ -4,7 +4,7 @@ import {api} from '@/lib/api';
 import {memoryKey} from './postcardPress';
 import type {CardDesign,CardMemory} from '@tripmate/api-contract/journey';
 import {type CardPlace} from './postcardArt';
-import {drawGround,paintCard} from './postcardScene';
+import {drawGround,paintCard,paperSize} from './postcardScene';
 
 function loadPhoto(src:string){
   const photo=new Image();photo.src=src;
@@ -83,7 +83,8 @@ export function CardSurface({place,art,canvas,ready,small=false,memories}:{
     frame.current=requestAnimationFrame(()=>{void apply().catch(()=>{if(alive)ready?.(false)})});
     return ()=>{alive=false;cancelAnimationFrame(frame.current)};
   },[place,art,element,ready,small,memories,attempt]);
-  return <><canvas ref={element} width={small?660:1500} height={small?440:1000} aria-label={[place.name,...art.layers.flatMap(l=>l.kind==='text'?[l.text]:[])].join(' · ')} role="img"/>
+  const {width,height}=paperSize(art.ratio);
+  return <><canvas ref={element} width={small?660:width} height={small?Math.round(660*height/width):height} aria-label={[place.name,...art.layers.flatMap(l=>l.kind==='text'?[l.text]:[])].join(' · ')} role="img"/>
     {failed && !small && <button type="button" className="tm-paper-retry" onPointerDown={e=>e.stopPropagation()} onClick={()=>{
       pending.current.clear();retry(n=>n+1);
     }}>{en?'Photo unavailable · Retry':'Ảnh chưa tải được · Thử lại'}</button>}

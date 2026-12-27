@@ -1,0 +1,17 @@
+dialog.tm-dialog.tm-decision:not(.tm-dialog-sheet){width:min(394px,calc(100vw - 32px));max-width:100%;height:fit-content;min-height:0;max-height:88dvh;inset:0;margin:auto;padding:0;border:0;border-radius:25px;box-shadow:0 25px 90px #0004,0 3px 12px #0002;overflow:hidden;color:var(--tm-ink-primary);background:var(--tm-bg-canvas)}
+dialog.tm-dialog.tm-decision::backdrop{background:#07191c70;backdrop-filter:blur(5px)}
+dialog.tm-dialog.tm-decision:not(.tm-dialog-sheet)>.tm-dialog-panel{display:flex;flex-direction:column;height:fit-content;min-height:0;max-height:88dvh;padding:0;gap:0;border-radius:inherit}
+dialog.tm-decision:not(.tm-dialog-sheet)>.tm-dialog-panel>.tm-dialog-header{border:0;text-align:left;margin:0;padding:23px 23px 9px}
+dialog.tm-decision:not(.tm-dialog-sheet)>.tm-dialog-panel>.tm-dialog-header h2{position:static;transform:none;font:660 20px/1.26 system-ui;letter-spacing:-.035em;margin:0;white-space:normal;overflow-wrap:anywhere}
+dialog.tm-decision:not(.tm-dialog-sheet)>.tm-dialog-panel>.tm-dialog-body{display:block;overflow:auto;min-height:0;padding:2px 23px 21px;text-align:left;font-size:15px;color:var(--tm-ink-secondary);line-height:1.55}
+dialog.tm-decision:not(.tm-dialog-sheet)>.tm-dialog-panel>.tm-dialog-body>p{margin:0;text-wrap:pretty}
+dialog.tm-decision>.tm-dialog-panel>.tm-dialog-footer{display:flex;flex-wrap:wrap;margin:0;padding:4px 17px 17px;border:0;gap:8px}
+dialog.tm-decision>.tm-dialog-panel>.tm-dialog-footer>button.tm-button{flex:1 1 120px;min-height:46px;padding:10px 12px;white-space:normal;border:0;border-radius:15px;font:630 14px/1.25 system-ui;letter-spacing:-.015em;cursor:pointer}
+dialog.tm-decision>.tm-dialog-panel>.tm-dialog-footer>button.tm-button:not(.tm-destructive,.tm-primary){background:color-mix(in srgb,var(--tm-ink-primary) 7%,transparent);color:var(--tm-ink-primary)}
+dialog.tm-decision>.tm-dialog-panel>.tm-dialog-footer>button.tm-button.tm-destructive{color:white;background:#b32631}
+dialog.tm-decision>.tm-dialog-panel>.tm-dialog-footer>button.tm-button:disabled{opacity:.56;cursor:default}
+dialog.tm-decision>.tm-dialog-panel>.tm-dialog-footer>button.tm-button:enabled:hover{filter:brightness(.94)}
+dialog.tm-decision .tm-decision-print{display:flex;align-items:center;gap:15px;margin:5px 0 13px;padding:10px 0 14px;border-bottom:1px solid var(--tm-fine-line)}
+dialog.tm-decision .tm-decision-print>canvas{flex:0 0 95px;min-width:0;width:95px;max-width:95px;height:auto;max-height:130px;object-fit:contain;transform:rotate(-4deg);box-shadow:0 4px 9px #402b1226}
+.tm-decision-print strong{font-weight:620;color:var(--tm-ink-primary);overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){dialog.tm-decision[open]:not(.tm-dialog-sheet)>.tm-dialog-panel{animation:tm-decision-in .23s cubic-bezier(.21,.73,.21,1)}@keyframes tm-decision-in{from{transform:translateY(7px) scale(.985);opacity:.45}}}
