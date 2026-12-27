@@ -27,7 +27,7 @@ async function fixture(p,login){
   return {reader,writer,comments,portrait,landscape,status};
 }
 
-export async function run({p,login,record,shot,wait}){
+export async function run({p,f,login,record,shot,wait}){
   const before=process.env.TRIPMATE_TM94_BEFORE==='on',prefix=before?'before-':'';
   const errors=[];
   p.on('pageerror',e=>errors.push(e.name));
@@ -207,6 +207,19 @@ export async function run({p,login,record,shot,wait}){
       assert.ok(Math.abs(delta)<=4 && await links.first().evaluate(el=>el===document.activeElement));
       await record({type:'album',width:1536,feedButtons:true,feedKeyboard:true,
         readerButtons:true,readerKeyboard:true,editorArrows:true,backdrop:true,delta});
+    }
+    if(!before){
+      const guide=await call(reader,'/v1/community',{operationId:key(),kind:'trip',visibility:'public',
+        body:'Lịch trình cuối tuần của mình ở Hạ Long.',guideId:f.guideId,guideVersion:1,mediaIds:[],placeIds:[]});
+      for(const width of [390,1440]){
+        await p.setViewportSize({width,height:844});
+        await p.emulateMedia({colorScheme:width===390?'dark':'light'});
+        await p.goto('/community?feed=for-you');await card(guide).waitFor();await go(card(guide));
+        const box=card(guide).locator('.tm-post-guide');
+        await box.waitFor();
+        assert.ok(await box.locator('a').count()>0 || await box.getAttribute('href'));
+        assert.ok(await overflow()<=1);await capture('guide-'+width);
+      }
     }
     assert.deepEqual(errors,[]);await record({errors,complete:true});
   }catch(e){await capture('failure').catch(()=>{});throw e}

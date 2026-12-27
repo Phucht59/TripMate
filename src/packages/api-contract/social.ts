@@ -17,6 +17,16 @@ export const profile = z.object({
   coverId: entityId.nullable().optional(),
 });
 export const profileView = profile.extend({ following: z.boolean(), groupId: entityId.optional() });
+// Keep the small, re-encoded profile portrait out of feed and account reads.
+// Grid entries are public post IDs, never file paths or private media IDs.
+const portrait = z.string().min(24).max(20480).regex(/^[A-Za-z0-9+/]+={0,2}$/).nullable();
+const photoGrid = z.array(entityId).max(9).refine(ids => new Set(ids).size === ids.length);
+export const profileDisplay = z.object({
+  version: z.number().int().nonnegative(), avatar: portrait, grid: photoGrid,
+});
+export const profileDisplayWrite = profileDisplay.partial({avatar:true,grid:true}).strict()
+  .refine(data=>data.avatar!==undefined || data.grid!==undefined);
+export const profileContact = profile.pick({handle:true,displayName:true});
 export const onboarding = profile.strict().refine(({ tastes }) => (
   new Set(tastes).size === tastes.length
 ), { path: ['tastes'], message: 'Choose up to 5 distinct interests.' });

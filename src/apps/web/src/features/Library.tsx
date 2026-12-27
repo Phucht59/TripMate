@@ -1,5 +1,9 @@
 import '../saved-polish.css';
 import './profileCover.css';
+import './profile-studio.css';
+import {GridOrder,ProfileNetwork,ProfilePortrait,SharedVisits,type Display} from './ProfileStudio';
+import {ProfileHighlights} from './ProfileHighlights';
+import {Route as RouteIcon,Grid3X3,AlignLeft} from 'lucide-react';
 import {SavedPlan} from './SavedPlan';
 import {savedGroups} from '@/lib/savedRoute';
 import {discoveryEnabled} from './Distribution';
@@ -23,7 +27,6 @@ import { handle as profileHandle, travelTastes, type account, type guideDetail, 
 import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { ChooseInviteTrip } from './TripInvitations';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
-import { Avatar } from '@/components/tripmate/Avatar';
 
 import { TripMateError, useCatalog, api, endpoint, operationKey, readFeedPage, useVisiblePages, useMutation, usePaged, useResource } from '@/lib/api';
 import { ProfilePostOverlay } from '@/lib/openingProfile';
@@ -544,7 +547,7 @@ function TravelTastes({ tastes }: { tastes: (typeof travelTastes)[number][] }) {
   </ul>;
 }
 
-function ProfileStory({ post, places }: { post: Post; places: CatalogPlace[] }) {
+function ProfileStory({ post, places, pinned }: { post: Post; places: CatalogPlace[]; pinned?:boolean }) {
   const t = useTranslate();
   const location = useLocation();
   const navigate = useNavigate();
@@ -579,6 +582,7 @@ function ProfileStory({ post, places }: { post: Post; places: CatalogPlace[] }) 
         publicPost={post.visibility === 'public' && !post.groupId} path={'/v1/posts/' + post.id + '/media/' + media} alt="" />
       : post.trip?.cover && <img loading="lazy" src={post.trip.cover} alt=""/>}
     <span className="tm-story-flags">
+      {pinned && <Pin aria-label={t('Đã ghim')} size={16}/>}
       {post.groupId ? <><LockKeyhole size={15}/> {t("Nhóm kín")}</> : post.visibility !== 'public' && <Audience size={15}/>}
       {post.mediaIds.length > 1 && <Images size={17}/>}
       {post.trip && <BookOpen size={16}/>}
@@ -610,6 +614,12 @@ async function readProfilePosts(path: string, signal: AbortSignal, restore?: num
 }
 
 const sections = { 'Bài viết': '', 'Cẩm nang': 'guides', 'Kỷ niệm': 'memories', 'Bản đồ dấu chân': 'map', 'Riêng tư':'private' } as const;
+const formats = [
+  {key:'all',name:'Tất cả',Icon:Grid3X3},
+  {key:'photos',name:'Ảnh',Icon:Camera},
+  {key:'text',name:'Bài chữ',Icon:AlignLeft},
+  {key:'visits',name:'Đã ghé',Icon:MapPin},
+] as const;
 
 export function ProfilePage() {
   const t = useTranslate();
@@ -640,6 +650,7 @@ export function ProfilePage() {
   if (!other.data?.groupId) tabs.push('Cẩm nang');
   if (isSelf) tabs.push('Kỷ niệm', 'Bản đồ dấu chân', 'Riêng tư');
   const tab = tabs.find(name => sections[name] === params.get('tab')) ?? tabs[0];
+  const format = !other.data?.groupId && tab==='Bài viết' ? formats.find(style=>style.key===params.get('view'))?.key??'all':'all';
   // Bind a reading position to a history entry, never to the author's handle alone.
   const viewKey = location.key + ':' + location.pathname + ':' + tab;
   const view = useWorkspace(state => state.profileViews.find(item => item.key === viewKey));
@@ -675,11 +686,23 @@ export function ProfilePage() {
   const guides = usePaged<Guide>(!hidden && current && !other.data?.groupId ? endpoint('/v1/guides', { handle: current.handle }) : null);
   const places = useCatalog<CatalogPlace>();
   const featured = useResource<{guide:Guide|null}>(!hidden && current && !other.data?.groupId ? `/v1/profiles/${current.handle}/featured-guide` : null);
+  const displayPath=!hidden && current && !other.data?.groupId ? '/v1/profiles/'+current.handle+'/display' : null;
+  const display=useResource<Display>(displayPath,undefined,false,0,()=>displayPath!);
   const pin = useMutation(async (guideId:string|null) => api('/v1/account/featured-guide',{method:'PUT',body:{guideId}}));
   const chosen = featured.data?.guide;
   const stories = posts.items.filter(item => !withdrawn.includes(item.id));
+  const paused=useWorkspace(state=>state.pausedPosts);
+  const checking=useWorkspace(state=>state.checkingPosts);
+  const available=stories.filter(p=>!paused.includes(p.id) && !checking.includes(p.id));
+  const grid=display.data?.grid??[];
+  const rank=(p:Post)=>grid.includes(p.id)?grid.indexOf(p.id):grid.length;
+  const arranged=(format==='visits'?available:stories).filter(p=>format==='visits' ?
+    !p.groupId && p.visibility!=='private' && p.sharedVisit && p.placeIds.length===1 && p.placeIds[0]===p.sharedVisit :
+    format==='photos'?p.mediaIds.length>0:format==='text'?!p.mediaIds.length && !p.trip: true)
+    .sort((left,right)=>rank(left)-rank(right));
+  const renderPost=(post:Post)=><ProfileStory key={post.id} post={post} places={places.data?.items??[]} pinned={grid.includes(post.id)}/>;
   const selected = tab === 'Riêng tư' ? personal : posts;
-  const visible = tab === 'Riêng tư' ? personalPosts : stories;
+  const visible = tab === 'Riêng tư' ? personalPosts : arranged;
   const gridTab = tab === 'Bài viết' || tab === 'Riêng tư';
   const pages = useVisiblePages(selected, gridTab && !visible.length);
   const follow = useFollow(current?.handle, following);
@@ -688,14 +711,16 @@ export function ProfilePage() {
   const [blockTarget, setBlockTarget] = useState('');
   const block = useMutation(async () => api(`/v1/profiles/${current!.handle}/block`, { method: 'PUT', body: { enabled: true } }));
   const root = useLibraryFocus(false, Boolean(other.error || posts.error || (current && posts.data && !pages.searching)));
-  return <section ref={root} className="tm-screen">
+  return <section ref={root} className="tm-screen tm-studio">
     <header className="tm-page-header tm-actions tm-page-with-actions tm-passport-nav">
       {handle && <button className="tm-icon-button" type="button" aria-label={t("Quay lại")} onClick={() => {
         if (location.key !== 'default' && window.history.state?.idx > 0) navigate(-1);
         else navigate('/community', { replace: true });
       }}><ArrowLeft size={20}/></button>}
       <h1>{t("Hồ sơ")}</h1>
-      {handle && current && !isSelf && <ProfileShare handle={current.handle}/>}
+      {isSelf && <Link className="tm-icon-button tm-studio-mobile" to="/today" aria-label={t("Hôm nay")}><RouteIcon size={20}/></Link>}
+      {isSelf && <Link className="tm-icon-button tm-studio-mobile" to="/saved" aria-label={t("Đã lưu")}><Bookmark size={20}/></Link>}
+      {current && <ProfileShare handle={current.handle}/>}
       {isSelf && <button type="button" aria-label={t("Chỉnh sửa hồ sơ")} className="tm-icon-button" onClick={() => setEditing(true)}><Pencil size={19} /></button>}
       {(!handle || isSelf) && <Link className="tm-icon-button" to="/settings" aria-label={t("Cài đặt")}><Settings size={21}/></Link>}
     </header>
@@ -713,10 +738,11 @@ export function ProfilePage() {
         {current.coverId && places.data?.items.some(place => place.id === current.coverId) &&
           <img className="tm-profile-landscape" key={current.coverId} onError={event=>{event.currentTarget.hidden=true}} src={places.data.items.find(place => place.id === current.coverId)?.photo} alt=""/>}
         <header className="tm-profile-heading">
-          <Avatar handle={current.handle} name={current.displayName} className="tm-profile-avatar" />
+          <ProfilePortrait key={current.handle} handle={current.handle} name={current.displayName} isSelf={isSelf} display={display.data} refresh={display.refresh}/>
           <div className="tm-profile-identity">
             <h2>{current.displayName}</h2>
             <p className="tm-muted">@{current.handle}</p>
+            {isSelf && !hidden && <ProfileNetwork/>}
           </div>
           {current.bio && <p className="tm-bio">{current.bio}</p>}
           {current.tastes.length > 0 && <TravelTastes tastes={current.tastes} />}
@@ -746,7 +772,9 @@ export function ProfilePage() {
           </div>}
         </header>
         <Message error={follow.error ?? block.error ?? direct.error} />
-        {tab==='Bài viết' && chosen && <Link className="tm-profile-feature" state={{fromProfile:true}} to={`/guides/${chosen.id}?version=${chosen.version}`}>
+        {isSelf && display.error && <Message error={display.error} retry={display.refresh}/>}
+        {!hidden && user && !other.data?.groupId && tab==='Bài viết' && <ProfileHighlights key={current.handle} handle={current.handle} isSelf={isSelf}/>}
+        {tab==='Bài viết' && format==='all' && chosen && <Link className="tm-profile-feature" state={{fromProfile:true}} to={`/guides/${chosen.id}?version=${chosen.version}`}>
           {chosen.cover && <img className="tm-pinned-cover" src={chosen.cover} alt=""/>}
           <span>
             <small><Pin size={14}/>{t("Đã ghim")}</small>
@@ -766,6 +794,13 @@ export function ProfilePage() {
           </button>)}
         </div>
         {tab === 'Bài viết' && <>
+          {!other.data?.groupId && (stories.length>0 || format!=='all') && <div className="tm-studio-formats" role="group" aria-label={t('Lọc bài viết')}>
+            {formats.map(({key,Icon,name})=><button type="button" key={key} aria-pressed={format===key} title={t(name)} aria-label={t(name)} onClick={()=>{
+              if(format!==key)setParams(key==='all'?{}:{view:key},{replace:true,preventScrollReset:true});
+            }}><Icon size={18} aria-hidden/><span>{t(name)}</span></button>)}
+            {isSelf && display.data && (format==='all'||format==='photos') &&
+              <GridOrder display={display.data} posts={available} refresh={display.refresh}/>}
+          </div>}
           <Message error={posts.error} loading={posts.loading || pages.searching} retry={posts.refresh} />
           {posts.data && !posts.cursor && !stories.length && (isSelf
             ? <div className="tm-profile-start">
@@ -774,9 +809,12 @@ export function ProfilePage() {
               <p className="tm-muted">{t("Bạn có thể viết vài dòng mà không cần thêm ảnh.")}</p>
               <Link className="tm-button tm-primary" to="/community?create=post">{t("Viết bài đầu tiên")}</Link>
             </div> : <Empty>{t("Chưa có bài viết để xem.")} {guides.items.length>0 && <button className="tm-text-button" onClick={()=>setSelected('Cẩm nang')}>{t("Đọc cẩm nang")}</button>}</Empty>)}
-          {!pages.denied && stories.length > 0 && <div className="tm-profile-grid">
-            {stories.map(post => <ProfileStory key={post.id} post={post} places={places.data?.items ?? []} />)}
-          </div>}
+          {!pages.denied && !posts.cursor && !arranged.length && stories.length>0 && <Empty>
+            {t(format==='visits'?'Chưa có bài viết chia sẻ dấu ghé.':format==='photos'?'Chưa có bài ảnh.':'Chưa có bài chữ.')}
+          </Empty>}
+          {!pages.denied && arranged.length>0 && (format==='visits' ?
+            <SharedVisits posts={arranged} places={places.data?.items??[]} render={renderPost}/> :
+            <div className="tm-profile-grid">{arranged.map(renderPost)}</div>)}
           <Message error={posts.more.error} retry={pages.retry} />
           <More cursor={pages.searching || pages.denied ? null : posts.cursor} pending={posts.more.pending} onMore={() => void posts.more.run(undefined)} />
         </>}

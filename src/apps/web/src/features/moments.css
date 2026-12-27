@@ -1,0 +1,29 @@
+.tm-profile-moments {width:100%;min-width:0}
+.tm-moment-list {display:flex;gap:clamp(10px,2vw,26px);overflow-x:auto;scrollbar-width:none;align-items:start;padding:6px 2px 10px}
+.tm-moment-chip {
+  width:78px;flex:none;display:grid;justify-items:center;gap:6px;
+  font:550 .81rem/1.35 system-ui;color:inherit;text-align:center;
+  border:0;background:none;padding:0;white-space:nowrap
+}
+.tm-moment-chip > span {
+  display:grid;place-items:center;width:68px;height:68px;overflow:hidden;
+  border-radius:50%;border:1px solid var(--tm-border-subtle);background:var(--tm-mist)
+}
+.tm-moment-chip[data-recent] > span {outline:2px solid var(--tm-accent-ink);outline-offset:2px}
+.tm-moment-chip > strong {max-width:78px;text-overflow:ellipsis;overflow:hidden;font-weight:550}
+.tm-moment-chip img,.tm-moment-thumb img {width:100%;height:100%;object-fit:cover;min-height:0}
+.tm-moment-library .tm-dialog-body > p {font-size:.91rem;line-height:1.5;color:var(--tm-ink-secondary);margin-bottom:18px}
+.tm-moment-tiles {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 6px}
+.tm-moment-thumb {display:block;padding:0;border:0;background:var(--tm-mist);width:100%;aspect-ratio:3/4;border-radius:12px;overflow:hidden;position:relative}
+.tm-moment-thumb > span {position:absolute;inset:auto 6px 8px;padding:4px 6px;color:white;background:#080b10b8;border-radius:8px;font-size:.78rem}
+.tm-moment-star {display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;width:100%;border:0;background:none;color:var(--tm-accent-ink);font-size:.82rem}
+.tm-moment-star svg {flex:none}
+.tm-moment-star span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+  .tm-moment-chip > span,.tm-moment-thumb {transition:transform .2s ease}
+  .tm-moment-chip:active > span,.tm-moment-thumb:active {transform:scale(.94)}
+}
+.tm-dialog.tm-story-viewer .tm-story-frame {aspect-ratio:9/16}
+.tm-moment-chip:focus-visible {outline:none}
+.tm-moment-chip:focus-visible > span {outline:2px solid var(--tm-accent-ink);outline-offset:3px}
+.tm-moment-chip:focus-visible > :last-child {text-decoration:underline;text-underline-offset:.17em}

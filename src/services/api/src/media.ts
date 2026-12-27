@@ -318,7 +318,7 @@ export async function retireMedia(store: Firestore, mediaId: string, uid: string
     if (!row || row.uid !== uid || (postId && row.postId !== postId)) throw new ApiError(404, 'unavailable');
     if (row.storyId) {
       const story = (await tx.get(store.doc(`beta2Stories/${row.storyId}`))).data();
-      if (!story || story.uid !== uid || story.photoId !== mediaId || (!story.withdrawn && !(story.expiresAt <= Date.now()))) throw new ApiError(409, 'media-slot-in-use');
+      if (!story || story.uid !== uid || story.photoId !== mediaId || (!story.withdrawn && (story.archive===true || !(story.expiresAt <= Date.now())))) throw new ApiError(409, 'media-slot-in-use');
     }
     if (row.memoryId || row.bookingId) throw new ApiError(409, 'media-slot-in-use');
     if (row.postId) {

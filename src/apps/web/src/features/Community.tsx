@@ -1,4 +1,5 @@
 import {MemoryPlacePicker} from './MemoryPlacePicker';
+import './community-reading.css';
 import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
 import {CommunityTrips} from './CommunityTrips';
 import {Distribution,discoveryEnabled} from './Distribution';
@@ -1338,8 +1339,8 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
     </div>
     {!viewing && <ThreadGrip activate={showPhoto} place={name ?? undefined} position={(current+1)+' / '+count}/>}
     {viewing && <div className="tm-photo-context">
-      <div className="tm-view-author"><Avatar name={post.author.displayName} handle={post.author.handle}/>
-        <strong>{post.author.displayName}</strong></div>
+      <Link to={'/u/'+post.author.handle} className="tm-view-author"><Avatar name={post.author.displayName} handle={post.author.handle}/>
+        <strong>{post.author.displayName}</strong></Link>
       <small>{t(post.groupId ? 'Nhóm kín' : audiences[post.visibility])}
       </small>
       {name && (!user ? <Link className="tm-photo-pin" to="/auth"
@@ -1348,12 +1349,17 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
       </Link> : post.visibility==='public' && !post.groupId
         ? <InvitePlace placeOrigin={{postId:post.id}} key={post.id+':'+activeId} photo choices={choices} image={{postId:post.id,mediaId:activeId}} name={name} id={place?.id} source={t('Bài viết')+' · '+post.author.displayName+' · '+(current+1)+'/'+count}/>
         : <strong>{name}</strong>)}
-      <ThreadGrip up activate={discuss}/>
+      {desktop ? <ThreadGrip up activate={discuss}/> : <>
+        <PostActions detail item={post} discussion={<ThreadGrip up activate={discuss}/>}/>
+        {photoCaption(post).text&&<button className="tm-view-caption" type="button" onClick={discuss}>
+          {photoCaption(post).text}
+        </button>}
+      </>}
       {gallery}
     </div>}
     {(desktop || viewing) && <div className="tm-post-step">{neighbors.map((id,i)=>id && <button type="button" key={id}
       data-neighbor={i?'next':'previous'} aria-label={t(i?'Bài tiếp theo':'Bài trước')} title={t(i?'Bài tiếp theo':'Bài trước')}
-      onClick={()=>jump(id)}>{desktop && !viewing ? (i ? <ChevronRight aria-hidden/> : <ChevronLeft aria-hidden/>) : (i?'↓':'↑')}</button>)}</div>}
+      onClick={()=>jump(id)}>{desktop && !viewing ? (i ? <ChevronRight aria-hidden/> : <ChevronLeft aria-hidden/>) : (i?<ChevronRight style={{rotate:'90deg'}} aria-hidden/>:<ChevronLeft style={{rotate:'90deg'}} aria-hidden/>)}</button>)}</div>}
     {!viewing && gallery}
   </section>;
 }

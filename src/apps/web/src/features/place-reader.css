@@ -192,10 +192,10 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
 @container(max-width:620px){.tm-main .tm-moments[data-single=true][data-count="2"]{grid-template-columns:1fr}}
 
 .tm-story-frames {display:grid;gap:6px;grid-template-columns:repeat(5,minmax(0,1fr));margin-block:8px}
-.tm-story-frame {position:relative;min-width:0;aspect-ratio:1;display:block;border-radius:12px;overflow:hidden;background:var(--tm-mist)}
+.tm-story-frames .tm-story-frame {position:relative;min-width:0;aspect-ratio:1;display:block;border-radius:12px;overflow:hidden;background:var(--tm-mist)}
 .tm-story-frames[data-lead=true] {grid-template-columns:1fr}
 .tm-story-frames[data-lead=true] .tm-story-frame {aspect-ratio:2;max-height:340px}
-.tm-story-frame img {width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.tm-story-frames .tm-story-frame img {width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
 .tm-story-place img {width:60px;height:52px;object-fit:cover;border-radius:9px}
 .tm-ratings label {display:flex;align-items:center;gap:10px}
 .tm-ratings meter {width:min(242px,60vw)}

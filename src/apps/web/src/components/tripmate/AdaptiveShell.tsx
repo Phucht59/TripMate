@@ -5,13 +5,12 @@ import {useComposeLink} from './composeMotion';
 import {useDock} from './useDock';
 import {useSelectionSlide} from './useSelectionSlide';
 import { SavedNotice } from './SavedNotice';
-import { ActionMenu } from './ActionMenu';
 import { usePageVisibility } from '@/lib/pageVisibility';
 import { useDesktop } from '@/lib/useDesktop';
 import { InboxHint } from '@/lib/inboxHint';
 import { useTranslate } from '@/lib/language';
 import { memo, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { Bell, Bookmark, ChevronDown, Compass, Ellipsis, House, Luggage, PanelLeftClose, PanelLeftOpen, Plus, Send, MessageCircle, NotebookPen, MapPin, Route, SquarePen, UserRound } from 'lucide-react';
+import { Bell, Bookmark, Compass, Ellipsis, House, Luggage, PanelLeftClose, PanelLeftOpen, Plus, Send, MessageCircle, NotebookPen, MapPin, Route, SquarePen, UserRound } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import type { z } from 'zod';
 import type { chatThread, inboxShortcut } from '@tripmate/api-contract/connection';
@@ -168,8 +167,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const planner = /^\/trips\/[^/]+\/planner(?:\/|$)/.test(pathname);
   const community = /^\/community\/?$/.test(pathname);
   const tripWorkspace = /^\/trips\/[^/]+\/(planner|expenses|memories|members)(\/|$)/.test(pathname);
-  const [compactChoice,setCompact]=useState(initialCompact);
-  const compact=compactChoice || overlay==='notifications';
+  const [compact,setCompact]=useState(initialCompact);
   const toggleLabel=t(compact ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên');
   const ToggleIcon=compact ? PanelLeftOpen : PanelLeftClose;
   function toggleSidebar(){
@@ -372,14 +370,13 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   // The trip workspace retains its dedicated header and bottom controls.
   const mobileNav=<div ref={dock} data-top={!tripWorkspace || undefined} data-planner={planner || undefined}
     data-glass-host="" className="tm-glass tm-glass-fallback tm-glass--floating-dock tm-mobile-bottom">
-    {!tripWorkspace && <ActionMenu key={locationKey} className="tm-more-mobile" label={t("Truy cập nhanh")}
-      trigger={<><Brand compact/><ChevronDown aria-hidden size={14}/></>}>
-      {[1,4,6,5,9].map(i=><NavItem key={i} item={navigation[i]}/>)}
-    </ActionMenu>}
     <nav aria-label={t("Điều hướng chính")}>
       {[0,2,3,8].map(i=><NavItem key={i} item={navigation[i]}/>)}
     </nav>
     {!planner && <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>}
+    {!tripWorkspace && <div className="tm-mobile-links">
+      {[1,4,6,5].map(i=><NavItem key={i} item={navigation[i]}/>)}
+    </div>}
   </div>;
   return (
     <div className="tm-shell" data-overlay={overlay} data-community={community || undefined} data-trip-workspace={tripWorkspace}

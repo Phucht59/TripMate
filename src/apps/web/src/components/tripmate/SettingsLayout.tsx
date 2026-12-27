@@ -2,7 +2,7 @@ import { noticeLink } from '@/lib/noticeReturn';
 import { useTaskNotices } from '@/lib/useTaskNotices';
 import { useTranslate } from '@/lib/language';
 import type { ReactNode } from 'react';
-import { ArrowLeft, Bell, BellRing, Flag, Palette, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Bell, BellRing, Check, Flag, Palette, ShieldCheck } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSession } from '@/lib/session';
 import { usePreferences } from '@/state/workspace';
@@ -14,7 +14,11 @@ export function ThemePicker() {
   const theme = usePreferences(state => state.theme);
   const setTheme = usePreferences(state => state.setTheme);
   return <div className="tm-segments tm-theme-options tm-appearance" role="group" aria-label={t("Chế độ giao diện")}>
-    {themes.map(([choice, label]) => <button type="button" key={choice} aria-pressed={theme === choice} onClick={() => setTheme(choice)}>{t(label)}</button>)}
+    {themes.map(([choice, label]) => <button type="button" key={choice} aria-pressed={theme === choice} onClick={() => setTheme(choice)}>
+      <span className="tm-theme-example" data-palette={choice} aria-hidden="true"><i/><i/><i/></span>
+      <span>{t(label)}</span>
+      <span className="tm-theme-check" aria-hidden="true">{theme===choice && <Check size={14} strokeWidth={3}/>}</span>
+    </button>)}
   </div>;
 }
 

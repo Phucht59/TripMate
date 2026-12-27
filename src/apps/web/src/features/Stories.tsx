@@ -37,7 +37,7 @@ const firstStories = (path:string,signal:AbortSignal) => readStories(path,{signa
 type Capabilities = z.infer<typeof capabilities>;
 
 type Draft = { text: string; replyId: string; messageId: string };
-function StoryView({ item, index, count, mine, move, draft, update, denied, deleted, paused, pause }: {
+export function StoryView({ item, index, count, mine, move, draft, update, denied, deleted, paused, pause }: {
   paused: boolean; pause: Dispatch<SetStateAction<boolean>>;
   item: Story; index: number; count: number; mine?: boolean;
   move: (step: number) => void; draft?: Draft; update: (draft: Draft) => void; denied: () => void; deleted: (pendingCleanup: boolean) => void;
@@ -175,7 +175,7 @@ function StoryView({ item, index, count, mine, move, draft, update, denied, dele
   </>;
 }
 
-type Recovery = { retryFailed?: Ref<() => void>; feedUnavailable?: boolean };
+type Recovery = { retryFailed?: Ref<() => void>; feedUnavailable?: boolean; profileEntry?:()=>void };
 
 export function StoryStrip(props: Recovery) {
   const generation = useSession(state => state.generation);
@@ -216,7 +216,7 @@ function StoryChip({ item, open, denied }: {
   </button>;
 }
 
-function StorySession({ retryFailed, feedUnavailable }: Recovery) {
+function StorySession({ retryFailed, feedUnavailable, profileEntry }: Recovery) {
   const t = useTranslate();
   const session = useSession();
   const capability = useResource<Capabilities>(session.verified ? '/v1/capabilities' : null);
@@ -229,7 +229,7 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
   // and reply draft while dropping every portrait behind it. Re-read the
   // list before showing any chip, including when the viewer expires.
   const [resumeDepth, setResumeDepth] = useState(0);
-  const stories = usePaged<Story>(capability.data?.stories && (open || strip !== 'hidden') ? '/v1/stories' : null,
+  const stories = usePaged<Story>(!profileEntry && capability.data?.stories && (open || strip !== 'hidden') ? '/v1/stories' : null,
     false, resumeDepth, firstStories, undefined, undefined, readStories);
   if (strip === 'viewer' && !open) {
     setStrip('visible');
@@ -292,7 +292,7 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
     if (generation !== useSession.getState().generation) return;
     slots.confirm(photoId);
     setUploaded({ operationId: publicationId, photoId });
-    await api('/v1/stories', { method: 'POST', generation, body: { operationId: publicationId, photoId, caption } });
+    await api('/v1/stories', { method: 'POST', generation, body: { operationId: publicationId, photoId, caption, archive:true } });
     return photoId;
   }, attempt);
   const uncertain = !!pendingPhoto && !!publish.error &&
@@ -386,10 +386,10 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
     : capability.data.media ? 'create' : 'hidden';
   useEffect(() => {
     // Keep only the footprint on Back. Never use it to grant access or recover content.
-    if (!waiting && session.verified && !capability.error && !stories.error && layout !== lastLayout) {
+    if (!profileEntry && !waiting && session.verified && !capability.error && !stories.error && layout !== lastLayout) {
       useWorkspace.getState().update('storyLayout', layout);
     }
-  }, [waiting, session.verified, capability.error, stories.error, layout, lastLayout]);
+  }, [waiting, session.verified, capability.error, stories.error, layout, lastLayout, profileEntry]);
   const combined = feedUnavailable && retryable(stories.error);
   const planned: NonNullable<typeof lastLayout> = combined && !live.length ? (capability.data?.media ? 'create' : 'hidden')
     : waiting ? lastLayout ?? 'create' : layout;
@@ -425,7 +425,9 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
   if (footprint === 'hidden') return null;
   const compact = footprint === 'create';
   const canCreate = !press && capability.data?.stories && capability.data.media;
-  return <section aria-label={t("Story 24 giờ")} className="tm-stack tm-story-row"
+  return <>{profileEntry ? canCreate && <button type="button" className="tm-moment-chip" onClick={()=>setCompose(true)}>
+    <span><Plus size={23}/></span>{t("Tạo tin")}</button> :
+    <section aria-label={t("Story 24 giờ")} className="tm-stack tm-story-row"
     data-compact={compact} aria-busy={waiting || !!press}>
     <div className="tm-story-strip" ref={watchRail} onFocus={event => revealStory(event.currentTarget)}>
       {canCreate && <button className="tm-new-story" aria-label={t("Tạo Story")} type="button" onClick={() => setCompose(true)}>
@@ -433,7 +435,7 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
           {account.data?.profile && <Avatar handle={account.data.profile.handle} name={account.data.profile.displayName}/>}
           <Plus size={17} />
         </span>
-        {compact ? "Story" : t("Tạo Story")}</button>}
+        {t("Tạo tin")}</button>}
       {compact && !canCreate && <button type="button" disabled className="tm-story-reserve" aria-hidden="true"><Plus size={17}/>Story</button>}
       {(waiting || press) && !compact && <div className="tm-story-wait" aria-hidden="true">
         {Array.from({length: 10}, (_, i) => <span key={i} />)}
@@ -469,10 +471,11 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
           const target = live[index+step];
           setOpen(target && target.deadline > performance.now() ? target : null); }} />
     </Modal>}
-    {compose && <Modal title={t("Tạo Story")} className="tm-story-compose" sheet busy={publish.pending} close={() => closeComposer()}
+    </section>}
+    {compose && <Modal title={t("Tạo khoảnh khắc")} className="tm-story-compose" sheet busy={publish.pending} close={() => closeComposer()}
       footer={<>
         {!uncertain && <p className="tm-story-audience" id={formId+'-audience'}>
-          <Users size={18} aria-hidden="true"/><span>{t("Tất cả thành viên TripMate")}<br/>{t('Trong 24 giờ')}</span>
+          <Users size={18} aria-hidden="true"/><span>{t("Tất cả thành viên TripMate")}<br/>{t("24 giờ, sau đó lưu vào kho riêng")}</span>
         </p>}
         {uncertain && <p role="alert">{t("Chưa xác nhận được Story. Thử lại với cùng ảnh và chú thích để tránh đăng trùng.")}</p>}
         <button form={formId} type="submit" className="tm-button tm-primary" aria-describedby={uncertain?undefined:formId+'-audience'} disabled={publish.pending || !file}>
@@ -482,7 +485,7 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
       <form id={formId} className="tm-form" onSubmit={async event => {
         event.preventDefault();
         const confirmed = await publish.run(undefined);
-        if (confirmed) closeComposer(confirmed);
+        if (confirmed) { closeComposer(confirmed); profileEntry?.(); }
       }}>
         {fileState && <small role={fileState==='invalid'?'alert':'status'}>
           {t(fileState==='invalid'?'Không đọc được ảnh. Hãy chọn ảnh khác từ thiết bị.':'Đang kiểm tra ảnh…')}
@@ -496,5 +499,5 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
         {!uncertain && <Message error={publish.error} />}
       </form>
     </Modal>}
-  </section>;
+  </>;
 }

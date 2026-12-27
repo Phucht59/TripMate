@@ -27,7 +27,7 @@ import { useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, us
 import { useDesktop } from '@/lib/useDesktop';
 import { useViewportSpace } from '@/lib/useViewportSpace';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, MailOpen, ChevronDown, ChevronRight, Ellipsis, LockKeyhole, MapPin, NotebookPen, PanelRightClose, PanelRightOpen, Paperclip, Pencil, Plus, Route, Search, Send, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ChevronLeft, Info, MailOpen, MessageCircle, ChevronDown, ChevronRight, Ellipsis, LockKeyhole, MapPin, NotebookPen, PanelRightClose, Paperclip, Pencil, Plus, Route, Search, SquarePen, Users, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { messageHead, attachment, chatMessage, chatThread, invite, tripMember } from '@tripmate/api-contract/connection';
 import type { guideDetail } from '@tripmate/api-contract/social';
@@ -42,6 +42,7 @@ import { useWorkspace, type ChatDraft } from '@/state/workspace';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 import { useTrip } from './Trips';
 import type { TripEntry } from './journey';
+import './messages.css';
 
 type Member = z.infer<typeof tripMember>;
 type Invite = z.infer<typeof invite>;
@@ -442,15 +443,24 @@ function ChatComposer({ threadId, trip, recheck, pinRef }: {
       <div className="tm-chat-tools">
       <button type="button" className="tm-icon-button" aria-label={t("Gắn địa điểm")} onClick={() => setPicker('place')}><MapPin size={22} /></button>
       <button type="button" className="tm-icon-button" aria-label={t("Gắn chuyến đi")} onClick={() => setPicker('trip')}><Route size={22} /></button>
-      <ActionMenu label={t("Đính kèm vào tin nhắn")} trigger={<><Paperclip size={19} /><span className="tm-attach-label">{t("Đính kèm")}</span></>} className="tm-chat-picker">
+      <ActionMenu label={t("Đính kèm vào tin nhắn")} trigger={<Plus size={22} aria-hidden/>} className="tm-chat-picker">
         {Object.entries(attachmentOptions).filter(([key])=>key!=='post').map(([type, { label, Icon }]) => <button key={type} type="button"
           onClick={() => setPicker(type as Attachment['type'])}><Icon size={17} />{t(label, 1)}</button>)}
       </ActionMenu>
       </div>
       <label><span className="sr-only">{t("Tin nhắn")}</span><textarea rows={1} placeholder={t("Nhắn tin…")} value={draft.text}
+        onKeyDown={event => {
+          // Return stays a line break on touch devices and while accepting IME suggestions.
+          if(event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey ||
+            event.nativeEvent.isComposing || event.keyCode === 229 ||
+            !matchMedia('(min-width:1024px) and (pointer:fine)').matches)return;
+          event.preventDefault();
+          const send = event.currentTarget.form?.querySelector<HTMLButtonElement>('.tm-attachment-trigger');
+          if (!event.repeat && !pending && send && !send.disabled) send.click();
+        }}
         onChange={event => change({ text: event.target.value })} maxLength={4000} /></label>
       <button className="tm-button tm-primary tm-attachment-trigger" aria-label={delivery?.error && !separate ? t("Gửi lại") : t("Gửi")}
-        disabled={offline || unknownVenue || !!trip || separate || delivery?.recheck || (!draft.text.trim() && !draft.attachment && !draft.placeName)}><Send size={18} /></button>
+        disabled={offline || unknownVenue || !!trip || separate || delivery?.recheck || (!draft.text.trim() && !draft.attachment && !draft.placeName)}><ArrowUp size={20} strokeWidth={2.8} aria-hidden /></button>
     </div>
     {picker && <ChatAttachmentPicker type={picker} resumeQuery={resumeQuery}
       remember={query => { pinRef.current = { threadId, query }; }} initialPlace={picker === 'place' ? draft.placeName || venue?.name : undefined} close={() => setPicker(null)} select={(id, placeName, venue, version) => {
@@ -523,6 +533,25 @@ function ChatAttachmentPicker({ type, initialPlace, resumeQuery, remember, close
 
 function searchText(value: string) {
   return value.trim().toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd').replace(/\s+/g, ' ');
+}
+
+function RoomPortrait({thread}: {thread: Thread}) {
+  if(thread.kind === 'direct') return <Avatar handle={thread.participant.handle} name={thread.participant.displayName} />;
+  return <span className="tm-group-portrait" aria-hidden="true">
+    {thread.members.slice(0,3).map(member => <Avatar key={member.handle} handle={member.handle} name={member.displayName} />)}
+    {!thread.members.length && <Users size={20} />}
+  </span>;
+}
+
+function sameDay(a:number,b:number) {
+  return new Date(a).toDateString()===new Date(b).toDateString();
+}
+
+function chatDate(time:number, today:string, yesterday:string) {
+  const now=new Date();
+  if(sameDay(time,now.getTime())) return today;
+  if(sameDay(time,now.setDate(now.getDate()-1))) return yesterday;
+  return new Date(time).toLocaleDateString(document.documentElement.lang,{day:'numeric',month:'short',year:'numeric'});
 }
 
 function useInboxControls() {
@@ -896,7 +925,8 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
       window.removeEventListener('focus',schedule);window.removeEventListener('blur',schedule)};
   },[opened,routeThreadId,source?.pending,incoming,receiptVersion]);
   const recipient = useMemo(() => ({ to, newChat }), [to, newChat]);
-  const create = useMutation(async () => api<{ id: string }>('/v1/inbox', { method: 'POST', body: { handle: to } }), recipient);
+  const handle=to.trim().replace(/^@/,'');
+  const create = useMutation(async () => api<{ id: string }>('/v1/inbox', { method: 'POST', body: { handle } }), recipient);
   const accept = useMutation(async () => api(`/v1/inbox/${threadId}/accept`, { method: 'POST' }), source);
   const decide = useMutation((declined: boolean) => api(`/v1/inbox/${threadId}/request`, {
     method: 'PUT', body: { declined },
@@ -1045,23 +1075,32 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         navigate('/inbox', { replace: true });
       }}
       refresh={() => { current.refresh(); threads.refresh(); messages.refresh(); }} /> :
-      <><Link className="tm-inbox-member" to={`/u/${current.data.participant.handle}`}>
+      <Link className="tm-inbox-member tm-contact-profile" to={`/u/${current.data.participant.handle}`}>
         <Avatar handle={current.data.participant.handle} name={current.data.participant.displayName} />
         <span><strong>{current.data.participant.displayName}</strong><small>@{current.data.participant.handle}</small></span>
-      </Link>
-      <DirectSafety key={current.data.id + current.data.participant.handle} handle={current.data.participant.handle} blocked={() => { setMobileInfo(false); setInfo(false); threads.refresh(); }}/></>}
+      </Link>}
+    {threadId && <MuteConversation key={'mute-' + threadId} threadId={threadId} />}
     {(shared.length > 0 || meetings.length > 0) && <section className="tm-stack tm-shared-attachments">
       <h3>{t("Đã chia sẻ")}</h3>
       {meetings.map(name => <MeetingPointLink key={name} name={name}/>)}
       {shared.map(item => <ChatAttachment key={item.type + item.id + ':' + (item.version ?? '')} item={item} thread={current.data} />)}
     </section>}
-    {threadId && <MuteConversation key={'mute-' + threadId} threadId={threadId} />}
+    {current.data.kind === 'direct' && <DirectSafety key={current.data.id + current.data.participant.handle}
+      handle={current.data.participant.handle} blocked={() => { setMobileInfo(false); setInfo(false); threads.refresh(); }}/>}
   </>;
-  return <section className="tm-screen">
+  // Use only active, authorized conversations already in this directory.
+  // No account lookup or extra fetch when the user types.
+  const suggestions = newChat && box==='main' && !threads.error ? threads.items.flatMap(thread=>{
+    if(thread.kind!=='direct' || thread.pending || (denied && thread.id===threadId))return [];
+    const person=thread.participant;
+    return searchText(person.displayName+' '+person.handle).includes(searchText(handle)) &&
+      person.handle!==handle ? [person] : [];
+  }).slice(0,4) : [];
+  return <section className="tm-screen tm-messages-screen">
     <div className="tm-inbox" data-conversation={Boolean(threadId)} data-info={info}>
       <section ref={list} className="tm-inbox-list tm-stack">
         <div className="tm-actions tm-page-with-actions"><h1>{selecting ? t("Chọn người nhận") : t("Tin nhắn")}</h1>
-          <button type="button" className="tm-icon-button" aria-label={t("Tin nhắn mới")} onClick={() => setNewChat(true)}><Plus size={21} /></button>
+          <button type="button" className="tm-icon-button" aria-label={t("Tin nhắn mới")} title={t("Tin nhắn mới")} onClick={() => {setTo('');setNewChat(true)}}><SquarePen size={21} strokeWidth={1.85} aria-hidden /></button>
         </div>
         <label className="tm-search-field"><Search size={18} /><input type="search" placeholder={t("Tìm hội thoại…")} aria-label={t("Tìm hội thoại")}
           value={search} onChange={event => setSearch(event.target.value)} /></label>
@@ -1078,23 +1117,24 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
           const latest = current.data && thread.id === threadId ? messages.items[0] : undefined;
           return <Link className="tm-thread-link" key={thread.id} aria-current={threadId === thread.id ? 'page' : undefined}
           data-unread={Boolean(receiptFor(current.data?.id === thread.id ? current.data : thread))} replace={selecting} to={endpoint(`/inbox/${thread.id}`, { trip: selecting ? trip : undefined })}>
-          {thread.kind === 'trip' ? <span className="tm-group-portrait" aria-hidden="true">
-            {thread.members.slice(0,3).map(member => <Avatar key={member.handle} handle={member.handle} name={member.displayName} />)}
-            {!thread.members.length && <Users size={20} />}
-          </span>
-            : <Avatar handle={thread.participant.handle} name={thread.participant.displayName} />}
+          <RoomPortrait thread={thread}/>
           {receiptFor(current.data?.id === thread.id ? current.data : thread) && <span className="sr-only">{t("Chưa đọc")}</span>}
           <div className="tm-inbox-name"><div className="tm-thread-title">
             <strong>{thread.kind === 'trip' ? thread.title : thread.participant.displayName}</strong>
-            {thread.kind === 'trip' && <span>{thread.members.length} {t("người trong chat")}</span>}
+            {latest && <time dateTime={new Date(latest.createdAt).toISOString()} title={new Date(latest.createdAt).toLocaleString(document.documentElement.lang)}>
+              {chatDate(latest.createdAt,new Date(latest.createdAt).toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' }),t("Hôm qua"))}
+            </time>}
           </div>
-            <small>{thread.requestState === 'declined' ? t("Đã từ chối") : latest?.text || (thread.kind === 'trip' ? t("Trò chuyện nhóm") : '@' + thread.participant.handle)}</small>
+            <small>{thread.requestState === 'declined' ? t("Đã từ chối") : latest?.text || latest?.placeName ||
+              (latest?.attachment?.available ? t(attachmentOptions[latest.attachment.type].label,1) :
+                thread.kind === 'trip' ? thread.members.length + ' ' + t("người trong chat") : '@' + thread.participant.handle)}</small>
           </div>
-          {latest && <time dateTime={new Date(latest.createdAt).toISOString()}>{new Date(latest.createdAt).toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' })}</time>}
+          <ChevronRight className="tm-room-chevron" size={16} aria-hidden />
         </Link>; })}
         {scan && <span className="tm-muted" role="status">{t("Đang tìm hội thoại…")}</span>}
         <Message error={threads.more.error} retry={() => void threads.more.run(undefined)} />
         {!threads.cursor && !threads.loading && threads.data && !matching.length && !denied && <div className="tm-chat-empty">
+          <MessageCircle aria-hidden size={35} strokeWidth={1.5}/>
           {search.trim() ? <><p>{t("Không tìm thấy hội thoại.")}</p><button type="button" onClick={() => setSearch('')}>{t("Xóa tìm kiếm")}</button></>
             : box === 'waiting' ? <p>{t("Không có tin nhắn chờ.")}</p>
             : <><p>{t("Chưa có cuộc trò chuyện.")}</p><button type="button" onClick={() => setNewChat(true)}>{t("Bắt đầu trò chuyện")}</button></>}
@@ -1103,23 +1143,30 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
       </section>
       <section ref={threadPane} className="tm-inbox-thread tm-stack">
         {threadId && (state?.fromNotices ? <button type="button" className="tm-icon-button tm-inbox-back"
-          aria-label={t("Thông báo")} onClick={() => navigate(-1)}><ArrowLeft size={22}/></button>
-          : <Link className="tm-icon-button tm-inbox-back" aria-label={t("Về hộp thư")} to={endpoint('/inbox', { trip })}><ArrowLeft size={22}/></Link>)}
+          aria-label={t("Thông báo")} onClick={() => navigate(-1)}><ChevronLeft size={26}/></button>
+          : <Link className="tm-icon-button tm-inbox-back" aria-label={t("Về hộp thư")} to={endpoint('/inbox', { trip })}><ChevronLeft size={26}/></Link>)}
         {threadId && <Message error={accessError ?? current.error ?? messages.error} loading={!denied && (current.loading || messages.loading)} retry={() => { setRevoked(undefined); current.refresh(); messages.refresh(); }} />}
-        {!threadId && threads.items.length > 0 && <Empty>{selecting ? t("Người nhận chỉ mở được chuyến đi khi có quyền truy cập.") : t("Chọn cuộc trò chuyện để xem tin nhắn.")}</Empty>}
+        {!threadId && !threads.loading && !threads.error && <div className="tm-room-welcome">
+          <MessageCircle size={42} strokeWidth={1.45} aria-hidden/>
+          <Empty>{selecting ? t("Người nhận chỉ mở được chuyến đi khi có quyền truy cập.") : t("Chọn cuộc trò chuyện để xem tin nhắn.")}</Empty>
+        </div>}
         {!denied && current.data && <>
-          <div className="tm-actions tm-page-with-actions tm-inbox-conversation-heading">
-            <div>
-              <RoomHeading>{current.data.kind === 'trip' ? current.data.title : current.data.participant.displayName}</RoomHeading>
+          <div className="tm-actions tm-page-with-actions tm-inbox-conversation-heading" data-room={current.data.kind}>
+            <div className="tm-room-contact">
+              <RoomPortrait thread={current.data} />
+              <RoomHeading>{current.data.kind === 'trip' ? current.data.title :
+                <Link to={'/u/'+current.data.participant.handle}>{current.data.participant.displayName}</Link>}</RoomHeading>
+              {current.data.kind === 'direct' && <small>@{current.data.participant.handle}</small>}
               {current.data.kind === 'trip' && <p className="tm-muted"><span className="tm-room-count">{current.data.members.length} {t("người trong chat")}</span> <Link className="tm-group-posts-link" to={'/community?groupId=' + current.data.id}>{t("Bài viết nhóm")}</Link>{current.data.tripId && <GroupIdeas key={current.data.id} tripId={current.data.tripId}/>}</p>}
             </div>
             {activeReceipt && newest && <button type="button" className="tm-icon-button tm-thread-read"
               title={t("Đánh dấu đã đọc")} aria-label={t("Đánh dấu đã đọc")} disabled={mark.pending}
               onClick={()=>void acknowledge()}><MailOpen size={20}/></button>}
             <button className="tm-icon-button tm-inbox-info-toggle" type="button" aria-label={info ? t("Ẩn thông tin") : t("Mở thông tin")}
-              aria-pressed={info} onClick={() => setInfo(!info)}>{info ? <PanelRightClose size={20} /> : <PanelRightOpen size={20} />}</button>
+              title={info ? t("Ẩn thông tin") : t("Mở thông tin")}
+              aria-pressed={info} onClick={() => setInfo(!info)}>{info ? <PanelRightClose size={20} /> : <Info size={22} />}</button>
             <button className="tm-icon-button tm-inbox-info-popup" type="button" aria-label={t("Thông tin hội thoại")}
-              onClick={() => setMobileInfo(true)}><PanelRightOpen size={20} /></button>
+              onClick={() => setMobileInfo(true)}><Info size={22} /></button>
           </div>
           {updated === threadId && activeReceipt && <small role="status">{t("Có cập nhật mới nên thông báo này vẫn chưa đọc.")}</small>}
           <Message error={mark.error} retry={()=>void acknowledge()} />
@@ -1153,10 +1200,12 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
             </div>}
             {[...messages.items].reverse().map((message, i, ordered) => {
               const previous = ordered[i - 1];
-              const grouped = previous && message.mine === previous.mine &&
+              const nextDay=!previous || !sameDay(previous.createdAt,message.createdAt);
+              const grouped = !nextDay && message.mine === previous.mine &&
                 (message.mine || Boolean(message.sender && message.sender.handle === previous.sender?.handle)) &&
                 Math.abs(message.createdAt - previous.createdAt) < 300000;
-              return <ChatEntry key={message.id} message={message} thread={current.data!} grouped={Boolean(grouped)} />;
+              return <ChatEntry key={message.id} message={message} thread={current.data!} grouped={Boolean(grouped)}
+                day={nextDay ? chatDate(message.createdAt,t('Hôm nay'),t('Hôm qua')) : undefined}/>;
             })}
           </div>
           {threadId && ((pending?.thread === threadId && pending.since === newest) || resumedEarlier) && <button type="button" className="tm-button tm-chat-catchup" onClick={() => {
@@ -1177,10 +1226,10 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         {!mobileInfo && threadInfo}
       </aside>}
     </div>
-    {mobileInfo && !denied && current.data && <Modal title={t("Thông tin hội thoại")} close={() => setMobileInfo(false)} sheet>
+    {mobileInfo && !denied && current.data && <Modal title={t("Thông tin hội thoại")} close={() => setMobileInfo(false)} sheet className="tm-room-sheet">
       <div className="tm-stack">{threadInfo}</div>
     </Modal>}
-    {newChat && <Modal title={t("Tin nhắn mới")} close={() => setNewChat(false)}>
+    {newChat && <Modal title={t("Tin nhắn mới")} close={() => setNewChat(false)} className="tm-start-chat">
       <form className="tm-form" onSubmit={async event => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -1194,9 +1243,19 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         navigate(endpoint('/inbox/' + result.id, { trip }));
         threads.refresh();
       }}>
-        <label>{t("Tên người nhận")}<input name="recipient" value={to} onChange={event => setTo(event.target.value)} required autoCapitalize="off" /></label>
+        <label>{t("Tên người nhận")}<input name="recipient" data-initial-focus value={to} placeholder="@"
+          onChange={event => setTo(event.target.value)} required autoCapitalize="off" autoComplete="off" spellCheck={false} /></label>
+        {suggestions.length>0 && <div className="tm-room-suggestions">
+          {suggestions.map(person=><button key={person.handle} type="button" onClick={event=>{
+            setTo(person.handle);
+            event.currentTarget.form?.querySelector<HTMLInputElement>('[name=recipient]')?.focus();
+          }}>
+            <Avatar handle={person.handle} name={person.displayName}/>
+            <span><strong>{person.displayName}</strong><small>@{person.handle}</small></span>
+          </button>)}
+        </div>}
         <Message error={create.error} />
-        <button className="tm-button tm-primary" disabled={create.pending}>{t("Mở cuộc trò chuyện")}</button>
+        <button className="tm-button tm-primary" disabled={create.pending || !handle}>{t("Mở cuộc trò chuyện")}</button>
       </form>
     </Modal>}
   </section>;
@@ -1235,14 +1294,16 @@ function DirectSafety({ handle, blocked }: {handle: string; blocked: () => void}
   </div>;
 }
 
-function ChatEntry({ message, grouped, thread }: { message: ChatMessage; grouped: boolean; thread: Thread }) {
+function ChatEntry({ message, grouped, thread, day }: { message: ChatMessage; grouped: boolean; thread: Thread; day?: string }) {
   const t = useTranslate();
   const { mine, createdAt, attachment: item } = message;
   const sender = mine ? undefined : message.sender ?? (thread.kind === 'direct' ? thread.participant : undefined);
   const ambiguous = sender && thread.kind === 'trip' && thread.members.some(member =>
     member.displayName === sender.displayName && member.handle !== sender.handle);
   const date = new Date(createdAt);
-  return <article className="tm-chat-bubble" data-message-id={message.id} data-mine={mine} data-grouped={grouped}>
+  return <>
+  {day && <time className="tm-chat-day" dateTime={date.toISOString()}>{day}</time>}
+  <article className="tm-chat-bubble" data-message-id={message.id} data-mine={mine} data-grouped={grouped} data-room={thread.kind}>
     <header className={grouped ? 'sr-only' : 'tm-chat-author'}>
       {sender && thread.kind === 'trip' && (grouped
         ? <span>{sender.displayName}{ambiguous && ' @' + sender.handle}</span>
@@ -1253,7 +1314,6 @@ function ChatEntry({ message, grouped, thread }: { message: ChatMessage; grouped
       <time title={date.toLocaleString(document.documentElement.lang)} dateTime={date.toISOString()}>{date.toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' })}</time>
     </header>
     <div className="tm-chat-content">
-      {!grouped && sender && thread.kind === 'direct' && <Avatar handle={sender.handle} name={sender.displayName} />}
       {message.text && <p>{message.text}</p>}
       {message.placeName && <>
         <MeetingPointLink name={message.placeName}/>
@@ -1262,7 +1322,7 @@ function ChatEntry({ message, grouped, thread }: { message: ChatMessage; grouped
       {item && (item.available ? <ChatAttachment thread={thread} item={item} rich /> :
         <span className="tm-muted"><LockKeyhole size={15} /> {t("Nội dung này hiện không khả dụng.")} {t('Nhờ người gửi kiểm tra quyền chia sẻ.')}</span>)}
     </div>
-  </article>;
+  </article></>;
 }
 
 function ChatAttachment({ item, thread, rich = false }: { thread?: Thread | null; item: Extract<NonNullable<ChatMessage['attachment']>, { available: true }>; rich?: boolean }) {

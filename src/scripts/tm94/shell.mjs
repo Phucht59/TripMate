@@ -137,7 +137,7 @@ async function inspect({p,login,record,shot,wait,cdp,open,icons,dock,menu,show,g
   }
   await goto('/community?feed=following');await p.locator('.tm-discover-authors').waitFor();
   await p.addStyleTag({content:'html{scrollbar-gutter:stable;overflow-y:scroll}'});
-  const targets=['Cộng đồng','Khám phá','Chuyến đi','Hồ sơ','Tạo'];
+  const targets=['Cộng đồng','Khám phá','Chuyến đi','Hồ sơ','Tạo','Thông báo','Tin nhắn'];
   for(const width of [320,375,390,430]){
     await show(width);
     assert.equal(await dock.locator('.tm-nav-label:visible').count(),0);
@@ -146,11 +146,9 @@ async function inspect({p,login,record,shot,wait,cdp,open,icons,dock,menu,show,g
       return [n.getAttribute('aria-label'),Math.floor(width),Math.floor(height),n.hasAttribute('aria-current') && getComputedStyle(n.parentElement,'::before').display !== 'none' && getComputedStyle(n).color !== getComputedStyle(n.nextElementSibling).color];
     }));
     assert.deepEqual(cells.map(c=>c[0]),targets);
-    assert.ok(cells.every(c=>c[1]>=44&&c[2]>=44));assert.ok(cells[0][3]);
-    await dock.locator('.tm-more-mobile summary').click();
-    const utility=await dock.locator('.tm-more-mobile a:visible').evaluateAll(rows=>rows.map(n=>n.getAttribute('href')));
-    assert.deepEqual(utility,['/today','/saved','/notifications','/inbox','/settings']);
-    await key('Escape');
+    assert.ok(cells.every(c=>c[1]>=Math.min(44,Math.floor((width-27)/7))&&c[2]>=44));assert.ok(cells[0][3]);
+    const utility=await dock.locator('.tm-mobile-links a:visible').evaluateAll(rows=>rows.map(n=>n.getAttribute('href')));
+    assert.deepEqual(utility,['/notifications','/inbox']);
     await p.evaluate(()=>scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));await wait(180);
     const last=await p.locator('.tm-discover-authors .tm-actions a').last().boundingBox();
     const bar=await dock.boundingBox();

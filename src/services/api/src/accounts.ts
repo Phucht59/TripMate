@@ -173,8 +173,16 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
         if (action==='block' && enabled && placeOffers()){
           tx.set(offerEpoch(store,uid,target.uid),{version:randomBytes(16).toString('hex')});
         }
+        const since = Date.now();
         if (!enabled) tx.delete(relation);
-        else tx.set(relation, { since: Date.now(), ...(action === 'block' && { handle: c.req.valid('param').handle }) });
+        else tx.set(relation, { since, ...(action === 'block' && { handle: c.req.valid('param').handle }) });
+        // A reverse edge makes the account's own incoming list a bounded
+        // query. It is never used to authorize access to follower posts.
+        if (action === 'follow') {
+          const incoming=store.doc(`beta2Accounts/${target.uid}/followers/${uid}`);
+          if (enabled) tx.set(incoming,{since});
+          else tx.delete(incoming);
+        }
       });
       return c.json({ ok: true as const }, 200);
     });

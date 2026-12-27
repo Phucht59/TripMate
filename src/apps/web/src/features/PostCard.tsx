@@ -160,13 +160,13 @@ function PostByline({ item, place, postcard }: { item: Post; postcard?:boolean; 
   </>;
 }
 
-export function PostActions({ item, detail, tools }: { item: Post; detail: boolean; tools?:(node:HTMLElement|null)=>void }) {
+export function PostActions({ item, detail, tools, discussion }: { item: Post; detail: boolean; tools?:(node:HTMLElement|null)=>void;discussion?:ReactNode }) {
   const t = useTranslate();
   const [shareResult, setShareResult] = useState<'copied' | 'failed'>();
   const location = useLocation();
   const postUrl = `/posts/${item.id}`;
   const signedIn=useSession(state=>Boolean(state.user));
-  const groupShare=signedIn && !detail;
+  const groupShare=signedIn && (!detail || !!discussion);
   const share=<>
       {item.visibility === 'public' && <button className={groupShare?"tm-button":"tm-icon-button tm-post-action-icon"} type="button" aria-label={t("Chia sẻ bài viết")} title={t("Chia sẻ bài viết")} onClick={async () => {
         const url = new URL('/posts/' + item.id, window.location.origin).href;
@@ -194,7 +194,8 @@ export function PostActions({ item, detail, tools }: { item: Post; detail: boole
       {!detail && <Link className="tm-icon-button tm-post-action-icon" {...postLink(navigate, location, item.id)} aria-label={t("Thảo luận")} title={t("Thảo luận")}>
         <MessageCircle size={20} /><span>{t("Thảo luận")}</span>
       </Link>}
-      {detail && <button type="button" className="tm-icon-button tm-post-action-icon" aria-label={t("Viết bình luận")}
+      {discussion}
+      {detail && !discussion && <button type="button" className="tm-icon-button tm-post-action-icon" aria-label={t("Viết bình luận")}
         onClick={event => event.currentTarget.closest('.tm-detail-discussion')?.querySelector<HTMLElement>('.tm-discussion-compose textarea, a[href="/auth"]')?.focus()}>
         <MessageCircle size={20} />
       </button>}
@@ -503,7 +504,8 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
   return <article
     inert={!detail && checking} aria-busy={!detail && checking || undefined}
     data-checking={!detail && checking ? t("Đang kiểm tra…") : undefined}
-    className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-feed-id={detail ? undefined : item.id} data-component="social-post" data-kind={item.kind}>
+    className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-feed-id={detail ? undefined : item.id} data-component="social-post" data-kind={item.kind}
+    data-note={!trip && !postcard && !item.mediaIds.length && !item.sequence && caption.text ? (caption.text.length<=105?'short':'long') : undefined}>
     {headingTarget ? createPortal(heading,headingTarget) : heading}
     <Message error={follow.error} />
     <ExperienceNote value={item.experience}/>

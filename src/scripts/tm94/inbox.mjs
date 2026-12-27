@@ -3,9 +3,12 @@ import {call} from '../m6-pilot.mjs';
 import {ownerOf,newPlan,key,joinPlan} from './trip-fixture.mjs';
 
 export async function run({p,login,record,dir}){
+ assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
+ assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
  const owner=await ownerOf(p),plan=await newPlan(owner),sender=await joinPlan(owner,login,plan.trip,3,'COMPANION');
  const btn=name=>p.getByRole('button',{name,exact:true}).first();
  const screenshot=async name=>p.screenshot({path:dir+'/'+name+'.png',animations:'disabled',mask:[p.locator('.tm-chat-content p,.tm-chat-composer textarea,.tm-send-failure p')]});
+ const incoming='Mai ngắm bình minh ở hồ Xuân Hương nhé?',outgoing='Ừ, hẹn nhau lúc 6 giờ. Mình gửi lịch trình luôn nha.';
  const packet=(text='',attachment=null)=>({text,attachment,operationId:key(),messageId:key()});
  p.setDefaultTimeout(9800);
  try{
@@ -21,7 +24,7 @@ export async function run({p,login,record,dir}){
   const waiting=await call(owner,'/v1/inbox?box=waiting&unread=1');
   assert.equal(waiting.items.filter(x=>x.id===id).length,1);
   assert.equal(waiting.items.find(x=>x.id===id).unreadNotice,undefined);
-  const first=packet('QA-A');await call(sender,messages,first);await call(sender,messages,packet('QA-B'),'POST',403);
+  const first=packet(incoming);await call(sender,messages,first);await call(sender,messages,packet(outgoing),'POST',403);
   await p.reload();await btn('Tin nhắn chờ').click();
   const link=p.locator('.tm-thread-link[href="'+room+'"]');await link.waitFor();
   assert.equal(await link.getAttribute('data-unread'),'true');
@@ -37,9 +40,9 @@ export async function run({p,login,record,dir}){
    if(deliveries.length===1)return r.abort('internetdisconnected');
    await r.continue();
   });
-  await composer.fill('QA-B');await btn('Gửi').click();
+  await composer.fill(outgoing);await btn('Gửi').click();
   const retry=p.locator('.tm-send-failure button').first();await retry.waitFor();
-  await retry.click();await p.locator('.tm-chat-content p').filter({hasText:'QA-B'}).waitFor();
+  await retry.click();await p.locator('.tm-chat-content p').filter({hasText:outgoing}).waitFor();
   assert.equal(deliveries.length,2);assert.equal(deliveries[0],deliveries[1]);
   const place=packet('',{type:'place',id:'da-lat'}),trip=packet('',{type:'trip',id:plan.id});
   await call(sender,messages,place);await call(owner,messages,trip);await call(owner,messages,trip);
@@ -51,10 +54,21 @@ export async function run({p,login,record,dir}){
   const saved=(await call(sender,messages)).items;
   assert.equal(saved.length,4);
   assert.deepEqual(saved.map(x=>x.attachment?.type??'text'),['trip','place','text','text']);
-  assert.ok(saved[2].text==='QA-B' && saved[3].text==='QA-A');
+  assert.ok(saved[2].text===outgoing && saved[3].text===incoming);
   assert.deepEqual(await p.locator('.tm-chat-list [data-message-id]').evaluateAll(rows=>rows.map(x=>x.dataset.messageId)),saved.map(x=>x.id).reverse());
   await mark.click();await mark.waitFor({state:'hidden'});assert.equal((await notice(owner)).unreadNotice,undefined);
   await screenshot('connected');
+  // Capture only this new thread, after verifying its synthetic messages.
+  for(const width of [390,1440]){
+    await p.setViewportSize({width,height:844});
+    await p.locator('.tm-chat-list [data-kind=trip]').first().waitFor();
+    const lines=await p.locator('.tm-chat-content p').allTextContents();
+    assert.deepEqual(lines,[incoming,outgoing]);
+    assert.equal(await composer.inputValue(),'');
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await p.screenshot({path:dir+'/conversation-'+width+'.png',animations:'disabled'});
+  }
+  await p.setViewportSize({width:390,height:844});
   await call(owner,plan.trip+'/members/beta2-demo-ux4',{role:null,grantVersion:(await plan.read(sender)).grantVersion},'PUT');
   assert.deepEqual((await call(sender,messages)).items[0].attachment,{available:false});
   await sender.tab.bringToFront();await sender.tab.setViewportSize({width:390,height:844});await sender.tab.goto(room);

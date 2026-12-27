@@ -68,11 +68,13 @@ export const notification = z.object({
   schedule:z.object({tripId:entityId,title:z.string(),zone:z.string(),date:z.iso.date().optional(),time:z.string().optional()}).optional(),
 });
 export const storyInput = z.object({
-  operationId, photoId: entityId, caption: z.string().trim().max(200),
+  operationId, photoId: entityId, caption: z.string().trim().max(200), archive: z.boolean().optional(),
 }).strict();
 export const storyPortraitRepresentation = 'image/webp;variant=story-portrait';
 export const story = z.object({
   id: entityId, author, caption: z.string(), expiresAt: z.number().int(),
 });
+export const storyHighlight = z.object({ title:z.string().trim().min(1).max(32).nullable() }).strict();
+export const profileMoment = story.extend({ createdAt:z.number().int(), highlight:storyHighlight.shape.title });
 export const storyReply = z.object({ messageId: entityId, operationId, text: z.string().trim().min(1).max(4000) }).strict();
 export const capabilities = z.object({ stories: z.boolean(), media: z.boolean(), publicBrowsing: z.boolean() });

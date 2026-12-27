@@ -1,8 +1,8 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery } from '@tripmate/api-contract';
-import { story, storyInput, storyReply, storyPortraitRepresentation } from '@tripmate/api-contract/connection';
-import { created, pageOf } from '@tripmate/api-contract/social';
+import { story, storyInput, storyReply, storyPortraitRepresentation, profileMoment, storyHighlight } from '@tripmate/api-contract/connection';
+import { created, pageOf, handle } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { pageReader } from './page-reader.ts';
 import { checkMediaAudience, enabledAuthor, enabledAuthors, readPage } from './community.ts';
@@ -13,9 +13,16 @@ import { retireMedia, mediaForPost, readObject, matchesAsset, storyPortrait } fr
 const params = z.object({ storyId: entityId });
 const ttl = 24 * 60 * 60 * 1000;
 
+// Feed expiry is independent of the private archive. Never revive an old
+// post for which the author did not choose retention.
+function readable(row:FirebaseFirestore.DocumentData | undefined, viewer:string) {
+  return !!row && !row.withdrawn && (row.expiresAt>Date.now() ||
+    (row.archive===true && (row.uid===viewer || (row.highlightOwner===row.uid && !!row.highlight))));
+}
+
 async function readStory(store: Firestore, uid: string, id: string, withPhoto = false) {
   const row = (await store.doc(`beta2Stories/${id}`).get()).data();
-  if (!row || row.withdrawn || row.expiresAt <= Date.now()) return null;
+  if (!row || !readable(row,uid)) return null;
   // Only batch metadata. Do not read storage before the block and
   // attachment checks, or carry these decisions across a download.
   const reader = pageReader(store);
@@ -23,7 +30,7 @@ async function readStory(store: Firestore, uid: string, id: string, withPhoto = 
     enabledAuthor(store, row.uid, uid, reader),
     withPhoto ? reader.get(store.doc('beta2Media/' + row.photoId)) : undefined,
   ]);
-  if (!person || !(row.expiresAt > Date.now())) return null;
+  if (!person || !readable(row,uid)) return null;
   return { file: slot?.data(), owner: row.uid as string, photo: row.photoId as string, story: story.parse({ ...row, id, author: person }) };
 }
 
@@ -33,6 +40,46 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
     await next();
   };
   const middleware: [typeof member, typeof gate] = [member, gate];
+  app.openapi(createRoute({
+    method:'get',path:'/v1/profiles/{handle}/moments',middleware,security:bearer,
+    request:{params:z.object({handle}),query:pageQuery.extend({view:z.enum(['archive','highlights','live'])})},
+    responses:responses(pageOf(profileMoment).extend({serverNow:z.number().int()}),'Active moments, pinned stories or the author’s own archive'),
+  }),async c=>{
+    const viewer=c.get('actor').uid, store=db();
+    const {view,cursor}=c.req.valid('query');
+    const profile=(await store.doc('beta2Profiles/'+c.req.valid('param').handle).get()).data();
+    if(!profile || profile.groupId || profile.moderationUntil>Date.now() || (view==='archive' && viewer!==profile.uid))
+      throw new ApiError(404,'unavailable');
+    const owner=String(profile.uid);
+    const field=view==='highlights'?'highlightOwner':'uid';
+    const author=await enabledAuthor(store,owner,viewer);
+    if(!author || author.handle!==c.req.valid('param').handle)throw new ApiError(404,'unavailable');
+    const page=await readPage(store.collection('beta2Stories').where(field,'==',owner),cursor,24);
+    const serverNow=Date.now();
+    const items=page.rows.flatMap(doc=>{
+      const row=doc.data();
+      if(row.uid!==owner || !readable(row,viewer) || (view==='live' && !(row.expiresAt>serverNow)) ||
+        (view==='highlights' && (!row.highlight || row.highlightOwner!==owner)))return [];
+      return [profileMoment.parse({...row,id:doc.id,author,highlight:row.highlight??null})];
+    });
+    const expired=view==='live' && page.rows.at(-1)?.get('expiresAt')<=serverNow;
+    return c.json({items,serverNow,nextCursor:expired?null:page.nextCursor},200);
+  });
+  app.openapi(createRoute({
+    method:'put',path:'/v1/stories/{storyId}/highlight',middleware,security:bearer,
+    request:{params,body:jsonBody(storyHighlight)},responses:responses(acknowledgement,'Add to a named highlight or remove from profile'),
+  }),async c=>{
+    const uid=c.get('actor').uid, store=db(), {title}=c.req.valid('json');
+    const ref=store.doc('beta2Stories/'+c.req.valid('param').storyId);
+    await store.runTransaction(async tx=>{
+      const row=(await tx.get(ref)).data();
+      if(!row || row.uid!==uid || !readable(row,uid))throw new ApiError(404,'unavailable');
+      const slot=(await tx.get(store.doc('beta2Media/'+row.photoId))).data();
+      if(!slot || slot.uid!==uid || slot.storyId!==ref.id || slot.removedAt || slot.retiring)throw new ApiError(404,'unavailable');
+      tx.update(ref,{archive:true,highlight:title,highlightOwner:title?uid:null});
+    });
+    return c.json({ok:true as const},200);
+  });
   app.openapi(createRoute({
     method: 'get', path: '/v1/stories', middleware, security: bearer,
     request: { query: pageQuery },
@@ -89,7 +136,7 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
       const row = (await tx.get(asset.ref)).data();
       if (!row || row.retiring || row.postId || row.storyId) throw new ApiError(409, 'media-slot-in-use');
       tx.create(store.doc(`beta2Stories/${key}`), {
-        uid, photoId: input.photoId, caption: input.caption, expiresAt: now + ttl, createdAt: now,
+        uid, photoId: input.photoId, caption: input.caption, expiresAt: now + ttl, createdAt: now, archive:input.archive===true,
       });
       tx.update(asset.ref, { storyId: key });
       tx.create(intent, { id: key, signature });
@@ -125,7 +172,7 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
     const current = parent.data();
     const asset = slot.data();
     if (!current || current.withdrawn || current.uid !== result.owner || current.photoId !== result.photo ||
-      !(current.expiresAt > Date.now()) || !asset || asset.uid !== result.owner || asset.storyId !== storyId ||
+      !readable(current,c.get('actor').uid) || !asset || asset.uid !== result.owner || asset.storyId !== storyId ||
       asset.retiring || asset.removedAt || asset.bytes !== file.bytes || asset.sha256 !== file.sha256) {
       throw new ApiError(404, 'unavailable');
     }
@@ -144,7 +191,7 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
       const ref = store.doc(`beta2Stories/${storyId}`);
       const row = (await tx.get(ref)).data();
       if (!row || row.uid !== uid) throw new ApiError(404, 'unavailable');
-      if (!row.withdrawn) tx.update(ref, { withdrawn: true, withdrawnAt: Date.now() });
+      if (!row.withdrawn) tx.update(ref, { withdrawn: true, withdrawnAt: Date.now(),highlightOwner:null,highlight:null,archive:false });
       return String(row.photoId);
     });
     await retireMedia(store, photo, uid);
@@ -161,7 +208,8 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
     const result = await readStory(store, uid, storyId);
     if (!result || result.owner === uid) throw new ApiError(404, 'unavailable');
     const id = await startChat(store, uid, result.owner);
-    if (result.story.expiresAt <= Date.now()) throw new ApiError(410, 'story-expired');
+    if (result.story.expiresAt <= Date.now() && !readable((await store.doc('beta2Stories/'+storyId).get()).data(),uid))
+      throw new ApiError(410, 'story-expired');
     await sendMessage(store, uid, id, { ...c.req.valid('json'), attachment: null });
     return c.json({ id }, 200);
   });

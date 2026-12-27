@@ -23,6 +23,7 @@ import './iphone.css';
 import './interface.css';
 import './app-navigation.css';
 import './community-desktop.css';
+import './preferences.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing TripMate root');

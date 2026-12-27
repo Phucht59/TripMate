@@ -42,7 +42,6 @@ export async function run({p,baseURL,wait,shot,record}) {
   p.on('pageerror',error=>issues.push({error:error.message}));
   const rail=p.locator('.tm-shell[data-side] > header.tm-topbar');
   const dock=p.locator('.tm-mobile-bottom[data-top]');
-  const more=dock.locator('.tm-more-mobile summary');
   const toggle=rail.locator('.tm-side-toggle');
   const expanded=async()=>await toggle.getAttribute('aria-expanded')==='true';
   const visibleInViewport=async node=>node.evaluate(el=>{
@@ -88,20 +87,15 @@ export async function run({p,baseURL,wait,shot,record}) {
       } else {
         const links=dock.locator('nav > a:visible');
         assert.equal(await links.count(),4);
-        for (const action of [more,...await links.all(),dock.locator('[data-create-trigger]')]) {
+        for (const action of [...await links.all(),dock.locator('[data-create-trigger]')]) {
           assert.ok(await visibleInViewport(action),'Top action outside '+width);
         }
-        await more.click();
-        const panel=dock.locator('.tm-more-mobile[open] .tm-action-menu-panel');
-        await panel.waitFor(); await wait(180);
-        assert.ok(await visibleInViewport(panel));
-        assert.ok(await panel.locator('a').evaluateAll(links=>links.every(a=>{
-          const label=a.querySelector('.tm-nav-label');
-          return parseFloat(getComputedStyle(label).fontSize)>=15 && label.getBoundingClientRect().left>a.querySelector('svg').getBoundingClientRect().right;
-        })));
-        for (const route of extra) assert.ok(await panel.locator('a[href^="/'+route+'"]').isVisible());
-        await shot(p,'more-'+width);
-        await more.press('Escape'); await panel.waitFor({state:'hidden'});
+        assert.equal(await dock.locator('.tm-more-mobile').count(),0);
+        assert.equal(await dock.locator('.tm-mobile-links a:visible').count(),2);
+        const centers=await dock.locator('svg:visible').evaluateAll(icons=>icons.map(icon=>{
+          const {y,height}=icon.getBoundingClientRect();return y+height/2;
+        }));
+        assert.ok(Math.max(...centers)-Math.min(...centers)<2,'top buttons aligned '+centers);
       }
       await inspect(bar,width,'community');
       const create=bar.locator('[data-create-trigger]');
@@ -118,15 +112,15 @@ export async function run({p,baseURL,wait,shot,record}) {
       await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
       const routes=width===320 ? ['explore','settings'] : [...primary.slice(1),...extra];
       for (const route of routes) {
-        if (!desktop && extra.includes(route)) await more.click();
-        await bar.locator('a.tm-nav-link[href^="/'+route+'"]').click();
+        if (!desktop && ['today','saved','settings'].includes(route)) await p.goto('/'+route);
+        else await bar.locator('a.tm-nav-link[href^="/'+route+'"]').click();
         await p.waitForURL(url=>url.pathname==='/'+route);
         if(desktop && route==='notifications'){
           const drawer=p.locator('dialog.tm-dialog-drawer[open]');
           await drawer.locator('.tm-notice-mode').waitFor();await wait(360);
           await shot(p,route+'-'+width);
           const panel=await drawer.boundingBox(),side=await rail.boundingBox();
-          assert.ok(Math.abs(panel.x-side.width)<=1 && side.width<=80 && panel.x+panel.width<=width);
+          assert.ok(Math.abs(panel.x-side.width)<=1 && side.width>150 && panel.x+panel.width<=width);
           await record({route,width,drawer:panel.x});
           await p.keyboard.press('Escape');await drawer.waitFor({state:'hidden'});await wait(350);
           assert.ok(await expanded());
