@@ -259,3 +259,7 @@
 .tm-grid-start>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;background:var(--tm-mist);border-radius:14px}
 .tm-grid-start button {min-width:0;min-height:44px;padding:0 6px;color:var(--tm-ink-secondary);background:none;font-size:.9rem;font-weight:570;border-radius:11px;border:0}
 .tm-grid-start button[aria-pressed=true] {color:var(--tm-ink-primary);background:var(--tm-panel);box-shadow:0 1px 5px #0001}
+.tm-studio .tm-first-visit {gap:10px;padding-block:clamp(22px,4vh,36px)}
+.tm-first-visit p {max-width:42ch;text-wrap:pretty;line-height:1.5;font-size:.93rem}
+.tm-first-visit .tm-button {margin-top:6px}
+.tm-first-visit .tm-text-button {min-height:44px}

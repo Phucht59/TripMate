@@ -729,6 +729,7 @@ export function ProfilePage() {
   const visible = tab === 'Riêng tư' ? personalPosts : arranged;
   const gridTab = tab === 'Bài viết' || tab === 'Riêng tư';
   const pages = useVisiblePages(selected, gridTab && !visible.length);
+  const firstVisit = isSelf && format==='visits' && import.meta.env.VITE_TRIPMATE_SHARED_VISIT!=='off';
   const follow = useFollow(current?.handle, following);
   const navigate = useNavigate();
   const direct = useMutation(async (handle: string) => api<{ id: string }>('/v1/inbox', { method: 'POST', body: { handle } }));
@@ -833,14 +834,20 @@ export function ProfilePage() {
         {tab!=='Bài viết' && tab!=='Cẩm nang' && <div className="tm-private-title"><LockKeyhole size={16}/>{t(tab==='Bản đồ dấu chân'?'Bản đồ riêng':tab)}</div>}
         {tab === 'Bài viết' && <>
           <Message error={posts.error} loading={posts.loading || pages.searching} retry={posts.refresh} />
-          {posts.data && !posts.cursor && !stories.length && (isSelf
+          {firstVisit && posts.data && !posts.error && !posts.loading && !pages.denied && !posts.cursor && !arranged.length && <div className="tm-profile-start tm-first-visit">
+            <h3>{t('Chia sẻ nơi bạn từng ghé')}</h3>
+            <p className="tm-muted">{t('Chọn một địa điểm trong danh mục khi viết bài, rồi bật chia sẻ đã ghé. Bản đồ riêng vẫn chỉ mình bạn xem được.')}</p>
+            <Link className="tm-button tm-primary" to="/community?create=post&pick=place">{t('Viết bài check-in')}</Link>
+            <button type="button" className="tm-text-button" onClick={()=>setSelected('Bản đồ dấu chân')}>{t('Bản đồ riêng')}</button>
+          </div>}
+          {!firstVisit && posts.data && !posts.cursor && !stories.length && (isSelf
             ? <div className="tm-profile-start">
               <PenLine size={24} aria-hidden="true" />
               <h3>{t("Nơi nào khiến bạn muốn quay lại?")}</h3>
               <p className="tm-muted">{t("Bạn có thể viết vài dòng mà không cần thêm ảnh.")}</p>
               <Link className="tm-button tm-primary" to="/community?create=post">{t("Viết bài đầu tiên")}</Link>
             </div> : <Empty>{t("Chưa có bài viết để xem.")} {guides.items.length>0 && <button className="tm-text-button" onClick={()=>setSelected('Cẩm nang')}>{t("Đọc cẩm nang")}</button>}</Empty>)}
-          {!pages.denied && !posts.cursor && !arranged.length && stories.length>0 && <Empty>
+          {!firstVisit && !pages.denied && !posts.cursor && !arranged.length && stories.length>0 && <Empty>
             {t(format==='visits'?'Chưa có bài viết chia sẻ dấu ghé.':format==='photos'?'Chưa có bài ảnh.':'Chưa có bài chữ.')}
           </Empty>}
           {!pages.denied && arranged.length>0 && (format==='visits' ?

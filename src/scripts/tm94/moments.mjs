@@ -26,6 +26,23 @@ export async function run({p,login,record,shot,wait,dir}){
     await record({grid:sorted.grid.length,contacts:contacts.items.length});
     await p.setViewportSize({width:390,height:844});await p.goto('/profile');
     await p.locator('.tm-profile-moments').waitFor();
+    for(const [width,action] of [[390,'Tạo bộ nổi bật'],[1440,'Kho riêng']]){
+      await p.setViewportSize({width,height:width===390?844:900});
+      if(action==='Kho riêng')await p.locator('.tm-passport-nav summary').click();
+      await button(action).click();
+      const empty=p.locator('.tm-moment-library[open]');
+      const create=empty.getByRole('button',{name:'Tạo tin',exact:true});
+      await create.waitFor();
+      assert.equal(await empty.locator('input').count(),0);
+      await shot(p,'first-story-'+width);
+      await create.click();
+      await p.locator('.tm-story-compose[open] input[type=file]').waitFor({state:'attached'});
+      await empty.waitFor({state:'detached'});
+      await p.keyboard.press('Escape');
+      await p.locator('dialog[open]').waitFor({state:'hidden'});
+      assert.equal(new URL(p.url()).pathname,'/profile');
+    }
+    await p.setViewportSize({width:390,height:844});
     await button('Sắp xếp lưới ảnh').click();
     await p.locator('.tm-grid-start').getByRole('button',{name:'Ảnh',exact:true}).click();
     await button('Ảnh 2').click();

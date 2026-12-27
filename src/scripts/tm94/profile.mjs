@@ -19,6 +19,18 @@ export async function run({p,login,record,shot,wait}){
  try{
   await p.bringToFront();await p.setViewportSize({width:390,height:844});
   const edit=async()=>{await btn('Chỉnh sửa hồ sơ').click();await p.locator('.tm-cover-picker button').first().waitFor()};
+  await p.goto('/profile?view=visits');
+  const firstVisit=p.getByRole('link',{name:'Viết bài check-in',exact:true});
+  await firstVisit.waitFor();
+  await shot(p,'first-visit-390');
+  await firstVisit.click();
+  await p.locator('dialog.tm-dialog-composer[open] .tm-location-field input').waitFor();
+  assert.equal(await p.locator('.tm-visit-consent input:checked').count(),0);
+  await p.goto('/profile?view=visits');await p.setViewportSize({width:1440,height:900});await firstVisit.waitFor();
+  await shot(p,'first-visit-1440');
+  await p.locator('.tm-first-visit button').click();
+  await p.locator('.tm-private-title').waitFor();
+  await p.setViewportSize({width:390,height:844});
   await p.goto('/profile?tab=private');await p.locator('.tm-profile-tabs').waitFor();
   await p.route('**/assets/catalog/da-lat.webp',r=>r.abort('failed'),{times:1});
   await edit();

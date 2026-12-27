@@ -8,8 +8,8 @@ import {PrivatePhoto} from '@/components/tripmate/PrivatePhoto';
 import {Message,Modal,More} from '@/components/tripmate/Controls';
 
 type Moment=z.infer<typeof profileMoment>;
-export function HighlightEditor({path,original='',initial,close,done}:{
-  path:string;original?:string;initial:Moment[];close:()=>void;done:()=>void;
+export function HighlightEditor({path,original='',initial,createStory,close,done}:{
+  path:string;original?:string;initial:Moment[];createStory:()=>void;close:()=>void;done:()=>void;
 }){
   const t=useTranslate();
   const archive=usePaged<Moment>(path);
@@ -35,7 +35,13 @@ export function HighlightEditor({path,original='',initial,close,done}:{
   }
   const image=(row:Moment)=><PrivatePhoto path={'/v1/stories/'+row.id+'/photo'} storyPortrait alt="" feedPriority="low"/>;
   return <Modal sheet className="tm-moment-library" title={t(original?'Sửa bộ nổi bật':'Tạo bộ nổi bật')} close={close} busy={save.pending}>
-    <form className="tm-form tm-highlight-editor" onSubmit={async event=>{
+    {!original && !all.length && !archive.cursor ? <>
+      <Message loading={archive.loading} error={archive.error} retry={archive.refresh}/>
+      {archive.data && !archive.error && !archive.loading && <>
+        <p>{t('Tạo tin đầu tiên để chọn ảnh cho bộ nổi bật.')}</p>
+        <button type="button" className="tm-button tm-primary" onClick={createStory}>{t('Tạo tin')}</button>
+      </>}
+    </> : <form className="tm-form tm-highlight-editor" onSubmit={async event=>{
       event.preventDefault();
       if(!picked.length && !confirm){ask(true);return}
       if(await save.run(undefined))done();
@@ -63,13 +69,12 @@ export function HighlightEditor({path,original='',initial,close,done}:{
             select(selected?picked.filter(p=>p.id!==row.id):[...picked,row]);
           }}>{image(row)}{selected?<Check size={20}/>:taken?<span>{row.highlight}</span>:null}</button>;
       })}</div>
-      {archive.data&&!all.length&&!archive.cursor && <p>{t('Tạo tin đầu tiên để chọn ảnh cho bộ nổi bật.')}</p>}
       <More cursor={archive.cursor} pending={archive.more.pending} onMore={()=>void archive.more.run(undefined)}/>
       <Message loading={archive.loading} error={archive.error??archive.more.error} retry={archive.refresh}/>
       <Message error={save.error}/>
       <button type="submit" className="tm-button tm-primary" disabled={save.pending || !title.trim() || (!picked.length&&!removed.length) || picked.length+removed.length>48}>
         {t(!picked.length&&removed.length?(confirm?'Xác nhận gỡ bộ tin':'Gỡ bộ tin'):original?'Lưu thay đổi':'Ghim lên hồ sơ')}
       </button>
-    </form>
+    </form>}
   </Modal>;
 }

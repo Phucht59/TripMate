@@ -34,6 +34,8 @@ export function ProfileHighlights({handle,isSelf,library,show}:Props){
 function Moments({handle,isSelf,library,show}:Props){
   const t=useTranslate();
   const [setTitle,editSet]=useState<string>();
+  const [creating,setCreating]=useState(false);
+  const createStory=()=>{editSet(undefined);show(false);setCreating(true)};
   const [choice,select]=useState<Choice>();
   const [paused,pause]=useState(true);
   const [edit,rename]=useState<Moment>();
@@ -82,7 +84,7 @@ function Moments({handle,isSelf,library,show}:Props){
   if(!isSelf&&!active.length&&!groups.size&&!highlights.cursor)return null;
   return <section className="tm-profile-moments" aria-label={t('Khoảnh khắc')}>
     <div className="tm-moment-list">
-      {isSelf&&<StoryStrip profileEntry={refresh}/>}
+      {isSelf&&<StoryStrip profileEntry={refresh} quickClose={creating?()=>setCreating(false):undefined}/>}
       {active[0]&&<button className="tm-moment-chip" data-recent="" onClick={()=>open(active[0],'live')}>
         <span>{thumbnail(active[0])}</span>{t('Khoảnh khắc')}</button>}
       {[...groups].map(([label,items])=><button className="tm-moment-chip" key={label} title={label}
@@ -91,7 +93,7 @@ function Moments({handle,isSelf,library,show}:Props){
       <More cursor={highlights.cursor} pending={highlights.more.pending} onMore={()=>void highlights.more.run(undefined)}/>
     </div>
     <Message error={highlights.error??highlights.more.error??live.error} retry={refresh}/>
-    {isSelf && setTitle!==undefined && <HighlightEditor path={path+'archive'} original={setTitle}
+    {isSelf && setTitle!==undefined && <HighlightEditor createStory={createStory} path={path+'archive'} original={setTitle}
       initial={groups.get(setTitle)??[]} close={()=>editSet(undefined)} done={()=>{editSet(undefined);refresh()}}/>}
     {library&&isSelf&&<Modal title={t('Kho khoảnh khắc')} className="tm-moment-library" sheet close={()=>show(false)}>
       <p>{t('Sau 24 giờ, chỉ bạn xem được các tin chưa ghim. Chọn ngôi sao để ghim tin lên hồ sơ.')}</p>
@@ -104,7 +106,7 @@ function Moments({handle,isSelf,library,show}:Props){
           <Star size={17} fill={item.highlight?'currentColor':'none'}/><span>{item.highlight||t('Ghim')}</span>
         </button>
       </article>)}</div>
-      {!archive.items.length && archive.data && !archive.cursor&&<p>{t('Các khoảnh khắc mới của bạn sẽ xuất hiện ở đây.')}</p>}
+      {!archive.items.length && archive.data && !archive.cursor && !archive.error && !archive.loading && <button type="button" className="tm-button tm-primary" onClick={createStory}>{t('Tạo tin')}</button>}
       <Message loading={archive.loading} error={archive.error??archive.more.error} retry={archive.refresh}/>
       <More cursor={archive.cursor} pending={archive.more.pending} onMore={()=>void archive.more.run(undefined)}/>
     </Modal>}

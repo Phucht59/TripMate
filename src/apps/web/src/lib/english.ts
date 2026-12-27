@@ -3347,6 +3347,8 @@ export const english: Readonly<Record<string, string>> = {
   "Xem trước ngày": "Preview for",
   "“Đã đến” chỉ hiện hôm nay. “Hoàn tất” lưu kỷ niệm riêng.": "“Arrived” lasts today. “Complete” adds a private memory.",
   "“Đã đến” chỉ hiện hôm nay, riêng bạn.": "Only you see “Arrived” until the end of the day.",
+  "Chia sẻ nơi bạn từng ghé": "Share a place you visited",
+  "Chọn một địa điểm trong danh mục khi viết bài, rồi bật chia sẻ đã ghé. Bản đồ riêng vẫn chỉ mình bạn xem được.": "Pick one place from the catalog when writing a post, then turn on visit sharing. Only you can see your private map.",
   "Viết bài check-in": "Share a check-in",
   "Chọn một địa điểm và bật “Tôi đã ghé” trong bài viết để chia sẻ. Bản đồ riêng vẫn chỉ mình bạn xem.": "Select a place and turn on “I’ve been here” in your post to share it. Your map stays private.",
   "Khi mở hồ sơ": "When opening this profile",
