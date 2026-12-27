@@ -109,5 +109,5 @@
   }
 }
 @media(max-width:1023px) and (max-height:550px){
-  .tm-shell[data-side]:has(.tm-discover-page[data-atlas=true] .tm-explore-search input:focus) > .tm-mobile-bottom[data-top]{display:none}
+  .tm-shell[data-side]:has(.tm-discover-page[data-atlas=true] .tm-explore-search input:focus) > :is(.tm-mobile-utility,.tm-mobile-bottom){display:none}
 }

@@ -1,6 +1,6 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { bearer, entityId, pageQuery, pageSize } from '@tripmate/api-contract';
-import { FieldPath, type Query } from 'firebase-admin/firestore';
+import { FieldPath, type Transaction, type Query } from 'firebase-admin/firestore';
 import {taskMember} from './team-tasks.ts';
 import {offsetDate} from './trip-write.ts';
 import { notification, noticeVersion } from '@tripmate/api-contract/connection';
@@ -16,9 +16,9 @@ import { recipientInvite } from './invites.ts';
 
 import { noticeVersionOf } from './notice-version.ts';
 
-async function noticePage(query: Query, cursor?: string) {
+async function noticePage(transaction: Transaction, query: Query, cursor?: string) {
   // Continue an already-open list in its original document ID order until refresh.
-  if (cursor && !cursor.startsWith('nt1_')) return readPage(query, cursor);
+  if (cursor && !cursor.startsWith('nt1_')) return readPage(query, cursor, pageSize, transaction);
 
   // A message or guide can reuse its document ID. Retain the time seen by the
   // reader so moving or deleting that document cannot move the page boundary.
@@ -28,7 +28,7 @@ async function noticePage(query: Query, cursor?: string) {
     if (!parts || !Number.isSafeInteger(Number(parts[1]))) throw new ApiError(422, 'invalid-input');
     page = page.startAfter(Number(parts[1]), parts[2]);
   }
-  const { docs } = await page.get();
+  const { docs } = await transaction.get(page);
   const last = docs.at(-1);
   const nextCursor = last && docs.length === pageSize ? `nt1_${last.get('createdAt')}_${last.id}` : null;
   return { rows: docs, nextCursor };
@@ -44,9 +44,11 @@ export function registerNotifications({ app, db, member }: ApiScope) {
     const { cursor, mode } = c.req.valid('query');
     const store = db();
     const base = store.collection(`beta2Accounts/${uid}/notifications`);
-    const page = await noticePage(mode === 'unread' ? base.where('read', '==', false) : base, cursor);
-    // Share permission reads within this page only. Each cursor gets a fresh snapshot.
-    const items = page.rows.length ? await store.runTransaction(transaction => {
+    c.header('Cache-Control','private, no-store');
+    // Read the list and its deep-link permissions in the same snapshot. A
+    // replaced message cannot mix one notice version with another target.
+    const {items, nextCursor} = await store.runTransaction(async transaction => {
+      const page = await noticePage(transaction, mode === 'unread' ? base.where('read', '==', false) : base, cursor);
       const tx = pageReader(transaction);
       // Several stops can point at the same large plan. Decode it once in
       // this snapshot, after each notice has passed its own actor checks.
@@ -58,7 +60,7 @@ export function registerNotifications({ app, db, member }: ApiScope) {
         plans.set(tripId, plan);
         return plan;
       }
-      return Promise.all(page.rows.map(async doc => {
+      const items = await Promise.all(page.rows.map(async doc => {
         const row = doc.data();
         const root = { id: doc.id, version: noticeVersionOf(doc.updateTime), type: row.type, read: row.read, createdAt: row.createdAt };
         let href: string | null = null;
@@ -150,8 +152,9 @@ export function registerNotifications({ app, db, member }: ApiScope) {
         if(mode==='unread' && row.type==='message' && !href)return null;
         return notification.parse({ ...root, label, href, ...(taskId && {taskId}), ...(schedule && {schedule}) });
       }));
-    }, { readOnly: true }) : [];
-    return c.json({ items: items.filter(row=>row!==null).sort((a, b) => b.createdAt - a.createdAt), nextCursor: page.nextCursor }, 200);
+      return {items, nextCursor:page.nextCursor};
+    }, { readOnly: true });
+    return c.json({ items: items.filter(row=>row!==null).sort((a, b) => b.createdAt - a.createdAt), nextCursor }, 200);
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/notifications/{id}/read', middleware: [member] as const, security: bearer,

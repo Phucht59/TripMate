@@ -102,64 +102,12 @@
 }
 
 @media(max-width:1023px) {
-  .tm-shell[data-side] {
-    --tm-mobile-nav-height:calc(60px + env(safe-area-inset-top,0px));
-    --tm-topbar-height:var(--tm-mobile-nav-height);
-    --tm-dock-clearance:calc(16px + env(safe-area-inset-bottom,0px));
-  }
   html:has(.tm-shell[data-side]) {
-    scroll-padding-top:calc(66px + env(safe-area-inset-top,0px));
-    scroll-padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));
+    scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));
+    scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));
   }
-  .tm-shell[data-side] > .tm-main {padding-top:0;padding-bottom:var(--tm-dock-clearance)}
-  /* Keep the primary destinations, alerts, inbox and quick create within
-     one reachable row even on a 320px display. */
-  .tm-shell[data-side] > .tm-mobile-bottom.tm-glass[data-top] {
-    position:sticky;inset:0 0 auto;z-index:32;margin:0;
-    width:100%;max-width:none;height:var(--tm-mobile-nav-height);
-    padding:env(safe-area-inset-top,0px) max(6px,env(safe-area-inset-right,0px)) 0 max(6px,env(safe-area-inset-left,0px));
-    grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,3fr);
-    justify-content:center;align-items:center;gap:0;
-    border:0;border-bottom:1px solid var(--tm-fine-line);border-radius:0;
-    pointer-events:auto;background:var(--tm-panel);
-  }
-  .tm-shell[data-side]:not(:has(.tm-inbox[data-conversation=true],.tm-writing-header,.tm-selection-bar)) > .tm-mobile-bottom[data-top] {
-    display:grid;
-  }
-  .tm-shell[data-side] > .tm-mobile-bottom.tm-glass[data-top] nav {
-    margin:0;padding:0;width:100%;min-height:44px;height:44px;background:none;
-    border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
-  }
-  .tm-shell[data-side] > .tm-mobile-bottom.tm-glass[data-top] nav:has([aria-current])::before {
-    inset:1px auto 1px 0;width:25%;border-radius:24px;
-    background:var(--tm-mist);box-shadow:none;
-  }
-  .tm-shell[data-side] > .tm-mobile-bottom.tm-glass[data-top] nav a[aria-current]::after {display:none}
-  .tm-mobile-links {display:flex;align-items:center}
-  .tm-shell .tm-mobile-links .tm-nav-link {display:grid;place-items:center;align-content:center;grid-template-rows:1fr;flex:1;min-width:0;min-height:44px;padding:0;height:44px}
-  .tm-mobile-links .tm-nav-label {display:none}
-  @media(max-width:559px) {
-    .tm-shell[data-side] > .tm-mobile-bottom.tm-glass[data-top] nav {grid-template-columns:repeat(3,minmax(0,1fr))}
-    .tm-shell[data-side] > .tm-mobile-bottom.tm-glass[data-top] nav:has([aria-current])::before {width:33.3333%}
-  }
-  .tm-shell[data-side] .tm-mobile-bottom .tm-mobile-links .tm-nav-link[aria-current] {background:var(--tm-mist);color:var(--tm-accent-ink)}
-  .tm-shell[data-side] .tm-mobile-bottom[data-top] .tm-nav-link svg {width:22px;height:22px}
-  .tm-shell[data-side] > .tm-mobile-bottom.tm-glass[data-top] > .tm-nav-link {
-    position:static;translate:none;justify-self:center;align-content:center;grid-template-rows:1fr;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;
-    width:100%;min-width:0;min-height:44px;height:44px;background:transparent;color:var(--tm-panel);
-    box-shadow:none;
-  }
-  .tm-shell[data-side] .tm-mobile-bottom[data-top] > .tm-nav-link svg {
-    background:var(--tm-ink-primary);width:36px;height:36px;border-radius:50%;padding:6px;
-  }
-  @media(min-width:560px) {
-    .tm-shell[data-side] > .tm-mobile-bottom.tm-glass[data-top] {grid-template-columns:minmax(0,308px) 60px minmax(0,308px)}
-
-  }
-  @media(prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
-    .tm-shell[data-side] > .tm-mobile-bottom.tm-glass[data-top] {
-      background:color-mix(in srgb,var(--tm-panel) 86%,transparent);
-      -webkit-backdrop-filter:saturate(1.4) blur(19px);backdrop-filter:saturate(1.4) blur(19px);
-    }
-  }
+  .tm-shell[data-side]:has(>.tm-mobile-utility) {--tm-mobile-nav-height:calc(min(3.5rem,68px) + env(safe-area-inset-top,0px))}
+  .tm-shell[data-side]>.tm-mobile-utility {flex-wrap:nowrap}
+  .tm-shell[data-side]>.tm-mobile-utility nav {align-items:center}
+  .tm-shell[data-side]>.tm-mobile-utility nav .tm-nav-link {min-height:44px}
 }

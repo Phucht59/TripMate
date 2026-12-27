@@ -13,24 +13,25 @@ const screens = {
 function inspectBar(bar) {
   const rect=bar.getBoundingClientRect();
   const desktop=bar.matches('header');
+  const topEdge=document.querySelector('.tm-mobile-utility')?.getBoundingClientRect().bottom??0;
   const covered=[];
   for (const node of document.querySelectorAll('.tm-main :is(h1,h2,a[href],button,summary,input,textarea,select,[role=tab])')) {
     const box=node.getBoundingClientRect();
     if (box.width<5 || box.height<5 || box.bottom<=0 || box.top>=innerHeight || box.right<=0 ||
         node.closest('[inert],[hidden],[aria-hidden=true]') || !node.checkVisibility({opacityProperty:true,visibilityProperty:true})) continue;
     let left=box.left, top=box.top;
-    if (desktop ? left>=rect.right-1 : top>=rect.bottom-1) continue;
+    if (desktop ? left>=rect.right-1 : top>=topEdge-1) continue;
     for (let parent=node.parentElement; parent && parent!==document.body; parent=parent.parentElement) {
       const css=getComputedStyle(parent);
       if (css.overflowX!=='visible') left=Math.max(left,parent.getBoundingClientRect().left);
       if (css.overflowY!=='visible') top=Math.max(top,parent.getBoundingClientRect().top);
     }
     if (left>=box.right || top>=box.bottom) continue;
-    if (desktop ? left<rect.right-1 : (scrollY<2 && top<rect.bottom-1)) {
+    if (desktop ? left<rect.right-1 : (scrollY<2 && top<topEdge-1)) {
       covered.push({node:node.className||node.tagName,left:Math.round(left),top:Math.round(top)});
     }
   }
-  return {position:getComputedStyle(bar).position,left:rect.left,top:rect.top,barWidth:rect.width,
+  return {position:getComputedStyle(bar).position,left:rect.left,top:rect.top,barWidth:rect.width,bottomGap:innerHeight-rect.bottom,
     right:rect.right,overflow:document.documentElement.scrollWidth-innerWidth,covered:covered.slice(0,6)};
 }
 
@@ -41,7 +42,7 @@ export async function run({p,baseURL,wait,shot,record}) {
   const issues=[];
   p.on('pageerror',error=>issues.push({error:error.message}));
   const rail=p.locator('.tm-shell[data-side] > header.tm-topbar');
-  const dock=p.locator('.tm-mobile-bottom[data-top]');
+  const dock=p.locator('.tm-mobile-bottom');
   const toggle=rail.locator('.tm-side-toggle');
   const expanded=async()=>await toggle.getAttribute('aria-expanded')==='true';
   const visibleInViewport=async node=>node.evaluate(el=>{
@@ -55,7 +56,7 @@ export async function run({p,baseURL,wait,shot,record}) {
     const data=await bar.evaluate(inspectBar);
     await record({width,route,view,...data});
     const anchored=width>=1024 ? data.position==='fixed' && Math.abs(data.left)<2 :
-      ['sticky','fixed'].includes(data.position) && Math.abs(data.top)<18 && data.right<=width+1;
+      data.position==='fixed' && data.bottomGap>=-1 && data.bottomGap<36 && data.right<=width+1;
     if (!anchored || data.overflow>1 || data.covered.length) issues.push({width,route,view,...data});
   };
   try {
@@ -86,18 +87,21 @@ export async function run({p,baseURL,wait,shot,record}) {
         assert.ok(Math.abs((await rail.boundingBox()).width-full)<2);
       } else {
         const links=dock.locator('nav > a:visible');
-        assert.equal(await links.count(),3);
-        for (const action of [...await links.all(),dock.locator('[data-create-trigger]')]) {
-          assert.ok(await visibleInViewport(action),'Top action outside '+width);
+        assert.deepEqual(await links.evaluateAll(links=>links.map(a=>a.pathname)),primary.map(n=>'/'+n));
+        const utility=p.locator('.tm-mobile-utility nav a:visible');
+        assert.deepEqual(await utility.evaluateAll(links=>links.map(a=>a.pathname)),['/today','/saved','/notifications','/inbox']);
+        assert.ok(await p.locator('.tm-mobile-utility .tm-brand').isVisible());
+        for (const action of [...await links.all(),...await utility.all(),dock.locator('[data-create-trigger]')]) {
+          assert.ok(await visibleInViewport(action),'Navigation action outside '+width);
         }
         assert.equal(await dock.locator('.tm-more-mobile').count(),0);
-        assert.equal(await dock.locator('.tm-mobile-links a:visible').count(),3);
+        assert.equal(await dock.locator('.tm-mobile-links a:visible').count(),0);
         const center=await dock.locator('[data-create-trigger]').boundingBox();
-        assert.ok(Math.abs(center.x+center.width/2-width/2)<2);
+        assert.ok(center.x>width*.7 && center.width>=44 && center.height>=44);
         const centers=await dock.locator('svg:visible').evaluateAll(icons=>icons.map(icon=>{
           const {y,height}=icon.getBoundingClientRect();return y+height/2;
         }));
-        assert.ok(Math.max(...centers)-Math.min(...centers)<2,'top buttons aligned '+centers);
+        assert.ok(Math.max(...centers)-Math.min(...centers)<2,'bottom buttons aligned '+centers);
       }
       await inspect(bar,width,'community');
       const create=bar.locator('[data-create-trigger]');
@@ -111,10 +115,15 @@ export async function run({p,baseURL,wait,shot,record}) {
       const initial=(await bar.boundingBox()).y;
       await p.evaluate(()=>window.scrollTo({top:350,behavior:'instant'})); await wait(150);
       assert.ok(Math.abs((await bar.boundingBox()).y-initial)<2);
+      if(!desktop){
+        const links=await dock.locator('nav a').evaluateAll(items=>items.map(a=>a.getBoundingClientRect().width));
+        assert.ok(links.length===4&&links.every(size=>size>=44),'all four destinations stay tappable on scroll');
+      }
       await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
       const routes=width===320 ? ['explore','settings'] : [...primary.slice(1),...extra];
       for (const route of routes) {
-        if (!desktop && ['today','saved','settings'].includes(route)) await p.goto('/'+route);
+        if (!desktop && route==='settings') await p.goto('/settings');
+        else if (!desktop && extra.includes(route)) await p.locator('.tm-mobile-utility nav a[href^="/'+route+'"]').click();
         else await bar.locator('a.tm-nav-link[href^="/'+route+'"]').click();
         await p.waitForURL(url=>url.pathname==='/'+route);
         if(desktop && route==='notifications'){

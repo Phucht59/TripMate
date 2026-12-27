@@ -1,3 +1,4 @@
+import { clearPin } from './inbox-pins.ts';
 import {checkExport} from './admin/privacy.ts';
 import {publishedGuide,postSequence,postEstimate,postExperience} from '@tripmate/api-contract/social';
 import {adminEnabled} from './admin/access.ts';
@@ -170,6 +171,12 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
         if (!target || target.uid === uid || (target.groupId && !await inDiscussion(store, tx, target.groupId, uid))) throw new ApiError(404, 'unavailable');
         if (action === 'follow' && await blocked(store, tx, uid, target.uid)) throw new ApiError(404, 'unavailable');
         const relation = store.doc(`beta2Accounts/${uid}/${action === 'follow' ? 'following' : 'blocks'}/${target.uid}`);
+        if (action === 'block' && enabled) {
+          const [first, second] = [uid, target.uid].sort();
+          const thread = writeKey(first, second);
+          const accounts = await tx.getAll(store.doc('beta2Accounts/' + uid), store.doc('beta2Accounts/' + target.uid));
+          for (const account of accounts) clearPin(tx, account, thread);
+        }
         if (action==='block' && enabled && placeOffers()){
           tx.set(offerEpoch(store,uid,target.uid),{version:randomBytes(16).toString('hex')});
         }

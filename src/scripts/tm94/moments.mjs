@@ -10,7 +10,7 @@ export async function run({p,login,record,shot,wait,dir}){
   const base='/v1/profiles/'+handle,display=base+'/display';
   const first=await call(owner,display);
   const photo=await makePhotoPost(owner,{body:'Trên vịnh',files:[['m6-boat','Cửa Vạn · David Stanley · CC BY 4.0'],['m6-rock','Đảo · Radek Kucharski · CC BY 2.0']],placeIds:['ha-long'],sharedVisit:'ha-long'});
-  const second=await makePhotoPost(owner,{body:'Nắng trên vịnh',files:[['ha-long','Vịnh · lumoplank · CC0']],placeIds:['ha-long']});
+  const second=await makePhotoPost(owner,{body:'Nắng trên vịnh',files:[['ha-long','Vịnh · lumoplank · CC0']],placeIds:['vn-bao-tang-quang-ninh'],sharedVisit:'vn-bao-tang-quang-ninh'});
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(9600);
   const button=name=>p.getByRole('button',{name,exact:true}).last();
@@ -57,7 +57,20 @@ export async function run({p,login,record,shot,wait,dir}){
     assert.equal(allPhotos.covers.find(item=>item.postId===photo.id).index,1);
     await button('Check-in đã chia sẻ').click();
     await p.locator('.tm-studio-place').waitFor();
-    await shot(p,'checkin');
+    const places=p.locator('.tm-studio-places button'),tiles=p.locator('.tm-visit-gallery .tm-profile-story');
+    await places.filter({hasText:'Bảo tàng Quảng Ninh'}).click();assert.equal(await tiles.count(),1);
+    await places.filter({hasText:'Hạ Long'}).click();assert.equal(await tiles.count(),2);
+    for(const width of [1440,390]){
+      await p.setViewportSize({width,height:width===390?844:900});
+      await p.locator('.tm-visit-summary').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await wait(480);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await shot(p,'checkin-'+width);
+    }
+    await shot(p,'checkin');await tiles.nth(1).click();
+    await p.waitForURL(url=>url.pathname==='/posts/'+photo.id);
+    assert.equal(await p.evaluate(()=>history.state.usr.photoId),photo.mediaIds[1]);
+    await p.goBack();await p.locator('.tm-studio-place').waitFor();
+    await record({checkinPlaces:2,albumCovers:2,secondPhoto:true});
     await button('Tất cả').click();
     await p.locator('.tm-passport-nav summary').click();
     await button('Xem như khách').click();

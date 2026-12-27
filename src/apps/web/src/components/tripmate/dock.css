@@ -85,31 +85,4 @@
   .tm-shell .tm-mobile-bottom.tm-glass nav:not([data-tracking])::before {
     transition:transform .34s var(--tm-glass-bend),scale .2s ease;
   }
-  .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock nav{
-    transition:width .36s cubic-bezier(.22,.8,.2,1),grid-template-columns .36s cubic-bezier(.22,.8,.2,1);
-  }
-  .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock nav .tm-nav-link{
-    transition:opacity .14s ease;
-  }
-  .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock[data-folded] nav{
-    width:56px;
-  }
-  .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock[data-folded] nav::before,
-  .tm-shell .tm-mobile-bottom.tm-glass[data-folded] nav a:not([aria-current]) svg,
-  .tm-shell .tm-mobile-bottom.tm-glass[data-folded] nav .tm-nav-link:not([aria-current]){
-    opacity:0;pointer-events:none;
-  }
-  .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock[data-folded] nav{
-    --collapsed:minmax(0,0fr);--current:minmax(0,1fr);
-    grid-template-columns:var(--current) var(--collapsed) var(--collapsed) var(--collapsed);
-  }
-  .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock[data-folded] nav:has(:nth-child(2)[aria-current]){
-    grid-template-columns:var(--collapsed) var(--current) var(--collapsed) var(--collapsed);
-  }
-  .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock[data-folded] nav:has(:nth-child(3)[aria-current]){
-    grid-template-columns:var(--collapsed) var(--collapsed) var(--current) var(--collapsed);
-  }
-  .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock[data-folded] nav:has(:nth-child(4)[aria-current]){
-    grid-template-columns:var(--collapsed) var(--collapsed) var(--collapsed) var(--current);
-  }
 }

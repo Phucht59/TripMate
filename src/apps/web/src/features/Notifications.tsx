@@ -1,6 +1,6 @@
-import { AtSign, Bell, BookOpen, CalendarDays, ChevronLeft, MessageCircle, Send, UserPlus } from 'lucide-react';
+import { AtSign, Bell, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ListFilter, MessageCircle, Send, UserPlus } from 'lucide-react';
 import { useLanguage, useTranslate } from '@/lib/language';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
 import type { notification } from '@tripmate/api-contract/connection';
@@ -69,7 +69,20 @@ function noticeLabel(item: Notice, english: boolean) {
   }
   return label;
 }
-const timestamp = () => new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'short', timeStyle: 'short' });
+function noticeTime(english:boolean,today:string) {
+  const locale=english?'en':'vi-VN';
+  const time=new Intl.DateTimeFormat(locale,{timeStyle:'short'});
+  const date=new Intl.DateTimeFormat(locale,{dateStyle:'short',timeStyle:'short'});
+  const day=new Date();
+  day.setDate(day.getDate()-1);
+  const yesterday=day.toDateString();
+  return (at:number)=>{
+    const when=new Date(at).toDateString();
+    if(when===today) return time.format(at);
+    if(when===yesterday) return (english?'Yesterday':'Hôm qua')+' '+time.format(at);
+    return date.format(at);
+  };
+}
 
 export function NotificationsPage() {
   const t = useTranslate();
@@ -119,6 +132,9 @@ export function NotificationsPage() {
     return true;
   });
   const clock=useTripClock();
+  const english=useLanguage(store=>store.language==='en');
+  const localDay=new Date().toDateString();
+  const stamp=useMemo(()=>noticeTime(english,localDay),[english,localDay]);
   const ordered=orderNotices(visible.filter(item => filter === 'all' || filter === item.type),clock,tasks.time);
   const rows=ordered.map(row=>row.item);
   const { cursor, more, depth } = notices;
@@ -174,22 +190,25 @@ export function NotificationsPage() {
     if (resume.focus) (row.querySelector<HTMLElement>('a') ?? row).focus({preventScroll:true});
     restored.current=resume;
   },[resume, rows, notices.data, cursor]);
+  const picker=<label className="tm-notice-picker" data-active={filter!=='all'}>
+    {desktop ? <span>{t('Nhóm thông báo')}</span> : <span aria-hidden="true">
+      <ListFilter size={17}/><span>{filter==='all'?t('Mọi loại'):t(categories[filter as Notice['type']])}</span><ChevronDown size={14}/>
+    </span>}
+    <select ref={filters} className="tm-notice-filters" aria-label={t('Nhóm thông báo')} value={filter} onChange={e=>change('type',e.target.value)}>
+      <option value="all">{t('Mọi loại')}</option>
+      {Object.entries(categories).map(([value,label])=><option key={value} value={value}>{t(label)}</option>)}
+    </select>
+  </label>;
   const content = <div className="tm-notice-list tm-stack">
     <div className="tm-actions tm-page-with-actions">
       <div className="tm-segments tm-theme-options tm-notice-mode" role="group" aria-label={t("Trạng thái thông báo")}>
         <button type="button" aria-pressed={mode === 'unread'} onClick={() => change('mode','unread')}>{t("Chưa đọc")}
-          {mode === 'unread' && notices.data && visible.length > 0 && <span> ({visible.length}{notices.cursor ? '+' : ''})</span>}
+          {mode === 'unread' && notices.data && rows.length > 0 && <span> ({rows.length}{notices.cursor ? '+' : ''})</span>}
         </button>
         <button type="button" aria-pressed={mode === 'all'} onClick={() => change('mode','all')}>{t("Tất cả")}</button>
       </div>
     </div>
-    <label className="tm-notice-picker" hidden={mode==='unread' && filter==='all' && !!notices.data && !notices.items.length && !notices.cursor}>
-      <span>{t('Nhóm thông báo')}</span>
-      <select ref={filters} className="tm-notice-filters" value={filter} onChange={e=>change('type',e.target.value)}>
-        <option value="all">{t('Mọi loại')}</option>
-        {Object.entries(categories).map(([value,label])=><option key={value} value={value}>{t(label)}</option>)}
-      </select>
-    </label>
+    {desktop && picker}
     {(filter==='schedule' || (filter==='all' && muteTasks)) &&
       <label className="tm-check tm-task-notices">
         <input type="checkbox" checked={!muteTasks} onChange={event=>{
@@ -206,12 +225,13 @@ export function NotificationsPage() {
       notices.items.some(item=>filter==='all'||item.type===filter) ? 'Chỉ còn thông báo đã tắt trên thiết bị này.' :
       filter !== 'all' ? "Chưa có thông báo trong nhóm này." :
       mode === 'unread' ? 'Bạn đã đọc hết thông báo.' : 'Bạn chưa có thông báo.')}</span>
-      {mode==='unread' && <button type="button" className="tm-text-button" onClick={()=>change('mode','all')}>{t('Xem lịch sử thông báo')}</button>}
+      {filter!=='all' ? <button type="button" className="tm-text-button" onClick={()=>change('type','all')}>{t('Xem mọi loại thông báo')}</button> :
+        mode==='unread' && <button type="button" className="tm-text-button" onClick={()=>change('mode','all')}>{t('Xem lịch sử thông báo')}</button>}
     </Empty>}
     {rows.length > 0 && <div ref={list} className="tm-notice-items">
       {rows.map((item,index) => {
         const key = JSON.stringify([generation,item.id,item.version]);
-        return <NotificationRow group={ordered[index].title} priority={ordered[index].priority} position={index+1} remember={row=>remember(index,row)} key={key}
+        return <NotificationRow stamp={stamp} group={ordered[index].title} priority={ordered[index].priority} position={index+1} remember={row=>remember(index,row)} key={key}
           item={retired.includes(key) ? {...item, href:null} : item}
           retire={() => setRetired(ids => ids.includes(key) ? ids : [...ids,key])}
           changed={changed===item.id} refresh={refresh} />;
@@ -223,10 +243,10 @@ export function NotificationsPage() {
   if (desktop) return <Modal title={t("Thông báo")} className="tm-notice-drawer" preset="inspector-panel" drawer close={() => closeNotices(navigate,state)}>{content}</Modal>;
   return <section className="tm-screen tm-notice-page"><header className="tm-page-header tm-notifications-heading">
     <button type="button" className="tm-icon-button" aria-label={t('Đóng thông báo')} onClick={()=>closeNotices(navigate,state)}><ChevronLeft size={21}/></button>
-    <h1>{t("Thông báo")}</h1></header><div className="tm-screen-body">{content}</div></section>;
+    <h1>{t("Thông báo")}</h1>{picker}</header><div className="tm-screen-body">{content}</div></section>;
 }
 
-function NotificationRow({ item, changed, refresh, remember, retire, position, group, priority }: { group?:string; priority?:'schedule'|'task'; position:number; item: Notice; retire:()=>void; changed:boolean; refresh: (changedId?:string, read?:boolean) => void; remember:(row:HTMLElement)=>void }) {
+function NotificationRow({ stamp, item, changed, refresh, remember, retire, position, group, priority }: { stamp:(at:number)=>string; group?:string; priority?:'schedule'|'task'; position:number; item: Notice; retire:()=>void; changed:boolean; refresh: (changedId?:string, read?:boolean) => void; remember:(row:HTMLElement)=>void }) {
   const t = useTranslate();
   const english = useLanguage(store => store.language === 'en');
   const navigate = useNavigate();
@@ -277,7 +297,7 @@ function NotificationRow({ item, changed, refresh, remember, retire, position, g
           <div className="tm-notice-meta tm-muted">
             {!item.read && <span className="sr-only">{t("Chưa đọc")}</span>}
             {item.href && <span>{t(categories[item.type])} · </span>}
-            <time dateTime={new Date(item.createdAt).toISOString()}>{timestamp().format(item.createdAt)}</time>
+            <time dateTime={new Date(item.createdAt).toISOString()}>{stamp(item.createdAt)}</time>
           </div>
           {item.href?.startsWith('/invites/') && !acceptInvite.error && <div className="tm-actions">
             <button className="tm-button tm-primary" type="button" disabled={acceptInvite.pending}

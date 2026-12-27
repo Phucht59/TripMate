@@ -137,17 +137,33 @@
   font-size:1rem;color:var(--tm-ink-primary);
 }
 .tm-studio .tm-profile-story[data-text-only=true] .tm-story-caption:has(small)>span {font-weight:630}
-.tm-studio-map {display:grid;gap:13px;min-width:0}
-.tm-studio-map p {font-size:.9rem;margin:0}
-.tm-studio-map .tm-atlas {position:relative;min-height:248px;height:clamp(248px,40vh,440px);border-radius:18px}
-.tm-studio-map .tm-studio-places {display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+.tm-studio-map {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.tm-visit-summary,.tm-studio-place,.tm-unplaced-note {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tm-studio-map .tm-visit-summary {font-size:.9rem;min-height:36px;flex-wrap:wrap;color:var(--tm-ink-secondary)}
+.tm-visit-summary button {display:inline-flex;align-items:center;gap:5px;min-height:44px}
+.tm-visit-stage,.tm-visit-gallery {display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-width:0;gap:10px}
+.tm-visit-stage>.tm-atlas {position:relative;min-height:255px;height:clamp(255px,38svh,395px);border-radius:18px}
+.tm-studio-map .tm-studio-places {display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x proximity}
 .tm-studio-places button {
-  border:0;white-space:nowrap;font-size:.94rem;min-height:44px;
-  background:var(--studio-soft);padding:8px 13px;border-radius:15px;color:inherit;
+  border:none;border-radius:30px;padding:6px 15px;white-space:nowrap;font-size:.9rem;min-height:44px;
+  background:var(--tm-mist);color:var(--tm-ink-primary);scroll-snap-align:start
 }
 .tm-studio-places button[aria-pressed=true] {background:var(--tm-ink-primary);color:var(--tm-panel)}
-.tm-studio .tm-studio-place {display:flex;align-items:center;gap:7px;font-weight:630;color:inherit;min-height:44px}
-.tm-studio-place>svg:last-child {margin-left:auto}
+.tm-studio-map .tm-studio-place {min-height:34px;flex-wrap:wrap;gap:6px 12px}
+.tm-studio-place strong {font-size:1rem;letter-spacing:-.025em;overflow-wrap:anywhere}
+.tm-studio-place small {color:var(--tm-ink-secondary)}
+.tm-studio .tm-visit-gallery .tm-profile-grid {margin-top:0}
+.tm-unplaced-note {padding:7px 12px;background:var(--tm-mist);border-radius:14px;font-size:.9rem}
+.tm-unplaced-note span {flex:1}
+.tm-unplaced-note button {min-height:44px}
+.tm-map-place-field {display:grid;gap:10px;min-width:0;flex:1 1 250px}
+.tm-map-place-field :is(label,select,input){max-width:100%;width:100%;min-width:0}
+.tm-map-place-field .tm-place-suggestion {display:flex;align-items:center;gap:10px;text-align:left;border-radius:14px;padding:12px;background:var(--tm-mist);color:var(--tm-ink-secondary);font-size:.86rem}
+.tm-place-suggestion strong {display:block;color:var(--tm-ink-primary);font-size:.97rem;margin-top:3px}
+@media(min-width:850px){
+  .tm-visit-stage:has(>.tm-atlas) {grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:20px}
+  .tm-visit-stage>.tm-atlas {height:clamp(340px,50svh,500px);position:sticky;top:calc(var(--tm-mobile-nav-height,0px) + 20px)}
+}
 .tm-studio-contacts > a {display:flex;gap:12px;align-items:center;color:inherit;padding:12px 0;border-bottom:1px solid var(--tm-fine-line)}
 .tm-studio-contacts > a>span:not(.tm-avatar) {display:grid;overflow-wrap:anywhere;gap:2px}
 .tm-studio-contacts > a>svg {margin-left:auto}
@@ -263,3 +279,18 @@
 .tm-first-visit p {max-width:42ch;text-wrap:pretty;line-height:1.5;font-size:.93rem}
 .tm-first-visit .tm-button {margin-top:6px}
 .tm-first-visit .tm-text-button {min-height:44px}
+.tm-studio .tm-profile-tabs {scroll-margin-top:calc(8px + var(--tm-mobile-nav-height,0px))}
+.tm-studio .tm-atlas-profile {
+  min-width:0;grid-template-columns:minmax(0,1fr);
+  & .tm-private-title {color:var(--tm-ink-primary);font-weight:620;font-size:1rem}
+  & .tm-atlas-lists {
+    flex-wrap:nowrap;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;
+    padding:2px;gap:6px;justify-content:flex-start;
+  }
+  & .tm-atlas-lists .tm-chip {flex:none;scroll-snap-align:start}
+  & .tm-atlas-places {scrollbar-width:thin;overscroll-behavior:contain}
+  & .tm-atlas-stats {flex-wrap:wrap;row-gap:4px}
+  & .tm-atlas-entry {padding-block:12px;border-top:1px solid var(--tm-edge)}
+  & .tm-atlas-entry .tm-actions {flex-wrap:wrap}
+  & .tm-map-place-field {min-width:0;flex:1 1 240px}
+}

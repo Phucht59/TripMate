@@ -6,18 +6,14 @@ export function useDock(visit:string,menu:boolean){
     const host=ref.current;
     const bar=host?.querySelector('nav');
     if(!host || !bar || menu)return;
-    const dock=host,nav=bar;
+    const nav=bar;
     const links=Array.from(nav.querySelectorAll('a'));
     const active=nav.querySelector('a[aria-current]');
     const motion=matchMedia('(prefers-reduced-motion:no-preference)');
     const mobile=matchMedia('(max-width:1023px)');
-    let start=0, last=window.scrollY, travel=0, pointer=-1, index=-1, timer=0;
+    let start=0, pointer=-1, index=-1, timer=0;
     let first:DOMRect | undefined, frame=0, pendingX=0;
     let dismissClick:(()=>void)|undefined;
-    const expand=()=>{
-      delete dock.dataset.folded;
-      travel=0;
-    };
     const reset=()=>{
       clearTimeout(timer);
       cancelAnimationFrame(frame);
@@ -28,17 +24,6 @@ export function useDock(visit:string,menu:boolean){
       nav.style.removeProperty('--lens');
       for(const link of links)delete link.dataset.lens;
     };
-    function scroll(){
-      const y=Math.max(0,window.scrollY),delta=y-last;
-      last=y;
-      if(!active || !mobile.matches || !motion.matches || pointer>=0)return;
-      if(Math.sign(delta)!==Math.sign(travel))travel=0;
-      travel+=delta;
-      if(y<90 || travel < -15 || y+innerHeight>=document.documentElement.scrollHeight-8)expand();
-      else if(y>145 && travel>66 && !nav.matches(':focus-visible,:has(:focus-visible)')){
-        dock.dataset.folded='true';
-      }
-    }
     function drag(x:number){
       // Read geometry once per gesture. Resize cancels the gesture below.
       first??=links[0].getBoundingClientRect();
@@ -54,12 +39,6 @@ export function useDock(visit:string,menu:boolean){
     function down(e:PointerEvent){
       if(!mobile.matches || !e.isPrimary || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)return;
       dismissClick?.();
-      if(dock.dataset.folded){
-        e.preventDefault();
-        expand();
-        swallow();
-        return;
-      }
       if(!active || !motion.matches)return;
       start=e.clientX;
       pointer=e.pointerId;
@@ -104,24 +83,20 @@ export function useDock(visit:string,menu:boolean){
       swallow();
       if(e.clientY>=bounds.top-28 && e.clientY<=bounds.bottom+28 && link!==active)link.click();
     }
-    function cancel(){reset();expand()}
     const events={pointerdown:down,pointermove:move,pointerup:up,pointercancel:reset,lostpointercapture:(e:PointerEvent)=>{if(e.target===nav)reset()}};
     for(const [name,handler] of Object.entries(events))nav.addEventListener(name,handler as EventListener);
-    if(!dock.hasAttribute('data-top'))window.addEventListener('scroll',scroll,{passive:true});
-    window.addEventListener('resize',cancel);
+    window.addEventListener('resize',reset);
     window.addEventListener('pointerup',reset);
-    window.addEventListener('blur',cancel);
-    motion.addEventListener('change',cancel);
-    dock.addEventListener('focusin',expand);
+    window.addEventListener('blur',reset);
+    motion.addEventListener('change',reset);
     return ()=>{
-      cancel();
+      reset();
+      dismissClick?.();
       for(const [name,handler] of Object.entries(events))nav.removeEventListener(name,handler as EventListener);
-      window.removeEventListener('scroll',scroll);
-      window.removeEventListener('resize',cancel);
+      window.removeEventListener('resize',reset);
       window.removeEventListener('pointerup',reset);
-      window.removeEventListener('blur',cancel);
-      motion.removeEventListener('change',cancel);
-      dock.removeEventListener('focusin',expand);
+      window.removeEventListener('blur',reset);
+      motion.removeEventListener('change',reset);
     };
   },[visit,menu]);
   return ref;

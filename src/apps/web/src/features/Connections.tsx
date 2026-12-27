@@ -21,7 +21,7 @@ import { readNotice, useReadSignal } from '@/lib/noticeRead';
 import { InboxHint } from '@/lib/inboxHint';
 import { useTranslate } from '@/lib/language';
 import { TripInvitations, InviteCover, permissions } from './TripInvitations';
-import { useChatSignal, useGroupSignal } from '@/lib/chatSignal';
+import { useChatSignal, useGroupSignal, useInboxPinSignal } from '@/lib/chatSignal';
 import { muteKey, isMuted, setMute } from '@/lib/muteKey';
 import { useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useDesktop } from '@/lib/useDesktop';
@@ -624,7 +624,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   const loadThreads = useCallback(async (path: string, signal: AbortSignal) => {
     const started = performance.now();
     const room = requestedRoom.current;
-    const source = room && path === '/v1/inbox?box=main' ? path + '&openThread=' + encodeURIComponent(room) : path;
+    const source = room && path === '/v1/inbox?box=main&pinOrder=1' ? path + '&openThread=' + encodeURIComponent(room) : path;
     const { opening, placeOffers, ...page } = await api<Page<Thread> & {
       placeOffers?:true;
       opening?: { threadId: string; messages: Page<ChatMessage> };
@@ -652,7 +652,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     return recordPreviewChecks(await api<Page<ChatMessage> & { restoredPages?: number }>(source, { signal }), started);
   }, []);
   const combine = !selecting && !views.some(entry => entry.depth) && coldDesktop && desktop && !routeThreadId && box === 'main' && !newChat;
-  const threads = usePaged<Thread>(endpoint('/v1/inbox', { box, openFirst: combine ? 1 : undefined }), false, directory.depth, loadThreads);
+  const threads = usePaged<Thread>(endpoint('/v1/inbox', { box, pinOrder: box==='main' ? 1 : undefined, openFirst: combine ? 1 : undefined }), false, directory.depth, loadThreads);
   const loadedList = useRef(0);
   useLayoutEffect(() => {
     if (threads.data) loadedList.current = threads.depth;
@@ -688,9 +688,8 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   const selection = useWorkspace(state => state.inboxSelection);
   const preferred = selection.key === inboxKey && box === 'main' ? selection.thread : undefined;
   const [showDeclined, setShowDeclined] = useState(false);
-  const pinnedRooms=useWorkspace(state=>state.pinnedRooms);
+  const revision = (threads.data as (Page<Thread> & {pinRevision?:number}) | undefined)?.pinRevision;
   const waitingRows = threads.items.filter(item => item.requestState !== 'declined' || showDeclined);
-  if(box==='main')waitingRows.sort((a,b)=>Number(pinnedRooms.includes(b.id))-Number(pinnedRooms.includes(a.id)));
   const automatic = !selecting && !routeThreadId && desktop && !(box === 'waiting' && search.trim())
     ? (preferred && threads.items.find(row => row.id === preferred)) || waitingRows[0] : undefined;
   const threadId = routeThreadId ?? automatic?.id;
@@ -705,7 +704,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   // A missing row can be displaced by a newer conversation. Fall back to
   // the direct endpoint on pagination or directory failure, never another row.
   const direct = useResource<Thread>(routeThreadId && !listed && !(joining && threads.loading)
-    ? `/v1/inbox/${routeThreadId}?unread=1` : null);
+    ? `/v1/inbox/${routeThreadId}?unread=1${box==='main'?'&pinOrder=1':''}` : null);
   const selected = automatic ?? listed;
   const current = selected ? { ...direct, data: selected, refresh: threads.refresh }
     : joining && threads.loading ? { ...direct, loading: true } : direct;
@@ -963,6 +962,27 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   const revalidateMessages = messages.refresh;
   const verifying = useRef<AbortController | null>(null);
   const uid = useSession(state => state.user?.uid);
+  const pinned = !!(threads.items.find(room => room.id===threadId) ?? current.data)?.pinned;
+  const pinKey = JSON.stringify([threadId,box]);
+  const pinScope = useMemo(() => ({pinKey}), [pinKey]);
+  const changePin = useMutation(async (desired:boolean) => {
+    const result = await api<{revision:number; pinned:boolean}>(`/v1/inbox/${threadId}/pin`, {
+      method: 'PUT', body: { pinned:desired, revision },
+    });
+    return result.revision;
+  }, pinScope);
+  const refreshPins = () => {
+    threads.refresh();
+    if (routeThreadId && !listed) direct.refresh();
+  };
+  useInboxPinSignal(box==='main'?uid:undefined, revision, refreshPins);
+  const togglePin = async () => {
+    if (revision === undefined || !threadId || changePin.pending) return;
+    const next = await changePin.run(!pinned);
+    // An interrupted response may already have committed. Read back the
+    // canonical directory before allowing another change.
+    if (useSession.getState().user?.uid===uid && next!==revision) refreshPins();
+  };
   const headRetry = useRef({ failures: 0, after: 0 });
   useLayoutEffect(() => () => {
     headRetry.current = { failures: 0, after: 0 };
@@ -1081,9 +1101,15 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         <Avatar handle={current.data.participant.handle} name={current.data.participant.displayName} />
         <span><strong>{current.data.participant.displayName}</strong><small>@{current.data.participant.handle}</small></span>
       </Link>}
-    {threadId && box==='main' && <button type="button" className="tm-button tm-pin-chat" aria-pressed={pinnedRooms.includes(threadId)}
-      onClick={()=>useWorkspace.getState().update('pinnedRooms',pinnedRooms.includes(threadId)?pinnedRooms.filter(id=>id!==threadId):[threadId,...pinnedRooms])}>
-      <Pin size={17}/>{t(pinnedRooms.includes(threadId)?'Bỏ ghim hội thoại':'Ghim trong phiên này')}</button>}
+    {threadId && box==='main' && !current.data.pending && <>
+      <button type="button" className="tm-button tm-pin-chat" aria-pressed={pinned} disabled={revision===undefined || changePin.pending}
+        onClick={()=>void togglePin()}>
+        <Pin size={17} fill={pinned?'currentColor':'none'}/>{t(changePin.pending?'Đang lưu…':pinned?'Bỏ ghim hội thoại':'Ghim hội thoại')}
+      </button>
+      {changePin.error instanceof TripMateError && changePin.error.code==='inbox-pins-changed' ?
+        <p role="status">{t('Danh sách ghim vừa thay đổi trên thiết bị khác. Vui lòng kiểm tra lại.')}</p> :
+        <Message error={changePin.error}/>}
+    </>}
     {threadId && <MuteConversation key={'mute-' + threadId} threadId={threadId} />}
     {(shared.length > 0 || meetings.length > 0) && <section className="tm-stack tm-shared-attachments">
       <h3>{t("Đã chia sẻ")}</h3>
@@ -1134,7 +1160,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
               (latest?.attachment?.available ? t(attachmentOptions[latest.attachment.type].label,1) :
                 thread.kind === 'trip' ? thread.members.length + ' ' + t("người trong chat") : '@' + thread.participant.handle)}</small>
           </div>
-          {box==='main' && pinnedRooms.includes(thread.id)?<Pin size={15} aria-label={t('Đã ghim')}/>:<ChevronRight className="tm-room-chevron" size={16} aria-hidden />}
+          {box==='main' && thread.pinned?<Pin size={15} aria-label={t('Đã ghim')}/>:<ChevronRight className="tm-room-chevron" size={16} aria-hidden />}
         </Link>; })}
         {scan && <span className="tm-muted" role="status">{t("Đang tìm hội thoại…")}</span>}
         <Message error={threads.more.error} retry={() => void threads.more.run(undefined)} />

@@ -19,3 +19,41 @@
   font-size:1rem;font-weight:550;background:var(--tm-mist);cursor:pointer;
 }
 .tm-notice-list .tm-empty .tm-text-button {display:block;margin:6px auto 0;min-height:44px;color:var(--tm-accent-ink)}
+.tm-main .tm-page-header.tm-notifications-heading {flex-wrap:wrap;row-gap:0}
+.tm-main .tm-notifications-heading h1 {flex:1 1 auto;min-width:0;letter-spacing:-.035em}
+.tm-notifications-heading .tm-notice-picker {
+  display:flex;align-items:center;position:relative;margin-left:auto;max-width:100%;min-width:44px;min-height:44px;
+  color:var(--tm-ink-secondary);font-size:.875rem;line-height:1.35;font-weight:540;border-radius:14px;
+}
+.tm-notifications-heading .tm-notice-picker>span {
+  display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:14px;background:var(--tm-mist)
+}
+.tm-notifications-heading .tm-notice-picker>span span {overflow-wrap:anywhere}
+.tm-notifications-heading .tm-notice-picker[data-active=true]>span {background:color-mix(in srgb,currentColor 8%,transparent);color:var(--tm-accent-ink)}
+.tm-notifications-heading .tm-notice-picker select.tm-notice-filters {
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:1rem;margin:0;min-width:0
+}
+.tm-notifications-heading .tm-notice-picker:focus-within {outline:2px solid var(--tm-accent-ink);outline-offset:2px}
+:is(.tm-notice-page,.tm-notice-drawer) .tm-notice-list .tm-notice-items article.tm-notice-row {
+  position:relative;isolation:isolate;column-gap:10px;padding-block:14px;
+  & .tm-notice-meta {margin-top:4px;font-variant-numeric:tabular-nums}
+  & .tm-notice-meta time {margin-top:0}
+  & .tm-notice-symbol {position:relative;pointer-events:none}
+  &::after {display:none}
+  &[data-unread=true] .tm-notice-symbol::after {
+    content:'';position:absolute;top:0;right:1px;width:8px;height:8px;border-radius:50%;background:var(--tm-accent-ink);outline:2px solid var(--tm-paper)
+  }
+  & a.tm-inline-action {position:static;display:block;min-height:0;margin:0;padding:0;line-height:1.46}
+  & a.tm-inline-action::after {content:'';position:absolute;inset:0;z-index:1;border-radius:10px}
+  & button {position:relative;z-index:2}
+  & button.tm-mark-read {width:44px;height:44px}
+  & a.tm-inline-action:active::after {background:var(--tm-hover-fill)}
+}
+@media(hover:hover) {
+  .tm-notice-items .tm-notice-row a.tm-inline-action:hover::after {background:var(--tm-hover-fill)}
+}
+@media(max-width:359px) {
+  .tm-notifications-heading .tm-notice-picker svg:first-child {display:none}
+  .tm-main .tm-page-header.tm-notifications-heading {column-gap:2px}
+  .tm-main .tm-page-header.tm-notifications-heading h1 {font-size:1.25rem}
+}

@@ -93,11 +93,3 @@
     border-color: var(--tm-ink-secondary);
   }
 }
-.tm-shell > #tm-create-actions[data-sheet=true] {
-  border-radius:26px;padding:6px 16px 10px;
-  box-shadow:0 9px 46px #0002,0 0 0 100vmax #0004;
-}
-.tm-shell > #tm-create-actions[data-sheet=true]::before {content:"";display:block;margin:4px auto 6px;width:36px;height:4px;border-radius:4px;background:var(--tm-border-subtle)}
-.tm-shell > #tm-create-actions[data-sheet=true] a {min-height:54px;justify-content:center;text-align:center}
-.tm-shell > #tm-create-actions[data-sheet=true] a+a {border-top:1px solid var(--tm-fine-line)}
-.tm-shell > #tm-create-actions[data-sheet=true] strong {font-size:1.05rem;letter-spacing:-.02em;font-weight:570}

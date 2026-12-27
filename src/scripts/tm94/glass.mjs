@@ -9,7 +9,7 @@ export async function run({p,cdp,wait,record,shot}) {
   p.setDefaultTimeout(9500);
   const open=p.locator('[data-create-trigger]:visible');
   const menu=p.locator('#tm-create-actions');
-  const bar=p.locator('.tm-mobile-bottom[data-top]');
+  const bar=p.locator('.tm-mobile-bottom nav');
   const days=p.locator('.tm-plan-day-list button');
   const pressed=p.locator('.tm-community-header button[aria-pressed=true]');
   const overflow=()=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);

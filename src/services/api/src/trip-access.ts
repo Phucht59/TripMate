@@ -144,7 +144,9 @@ export function questionPlaces(){
 }
 
 export function profileMap(){
-  return process.env.TRIPMATE_PROFILE_MAP==='on' && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation' &&
+  if (process.env.TRIPMATE_PROFILE_MAP !== 'on') return false;
+  if (process.env.TRIPMATE_ENV === 'production') return true;
+  return process.env.GCLOUD_PROJECT==='demo-tripmate-foundation' &&
     !!process.env.FIRESTORE_EMULATOR_HOST && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
 }
 

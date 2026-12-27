@@ -548,7 +548,7 @@ function TravelTastes({ tastes }: { tastes: (typeof travelTastes)[number][] }) {
   </ul>;
 }
 
-function ProfileStory({ post, places, pinned, cover=0 }: { post: Post; places: CatalogPlace[]; pinned?:boolean; cover?:number }) {
+function ProfileStory({ post, places, pinned, cover=0, singlePhoto }: { post: Post; places: CatalogPlace[]; pinned?:boolean; cover?:number; singlePhoto?:boolean }) {
   const t = useTranslate();
   const location = useLocation();
   const navigate = useNavigate();
@@ -579,7 +579,7 @@ function ProfileStory({ post, places, pinned, cover=0 }: { post: Post; places: C
   const Audience = audienceIcons[post.visibility];
   return <Link ref={tile} data-feed-id={post.id} className="tm-profile-story" data-text-only={!media && !post.trip?.cover} data-group-post={!!post.groupId || undefined} {...postLink(navigate, location, post.id, media, post.visibility !== 'public' || !!post.groupId)}
     >
-    <span className="tm-story-a11y">{[post.photoDescriptions?.[index],!title && !post.body?label:'',post.groupId?'':t(audiences[post.visibility])].filter(Boolean).join(' · ')}</span>
+    <span className="tm-story-a11y">{[singlePhoto && t('Ảnh')+' '+(index+1),post.photoDescriptions?.[index],!title && !post.body?label:'',post.groupId?'':t(audiences[post.visibility])].filter(Boolean).join(' · ')}</span>
     {media ? visible && <PrivatePhoto onDenied={denyPhoto} onReady={() => setFailedPhoto(undefined)}
         publicPost={post.visibility === 'public' && !post.groupId} path={'/v1/posts/' + post.id + '/media/' + media} alt="" />
       : post.trip?.cover && <img loading="lazy" src={post.trip.cover} alt=""/>}
@@ -590,7 +590,7 @@ function ProfileStory({ post, places, pinned, cover=0 }: { post: Post; places: C
     <span className="tm-story-flags">
       {pinned && <Pin aria-label={t('Đã ghim')} size={16}/>}
       {post.groupId ? <><LockKeyhole size={15}/> {t("Nhóm kín")}</> : post.visibility !== 'public' && <Audience size={15}/>}
-      {post.mediaIds.length > 1 && <Images size={17}/>}
+      {!singlePhoto && post.mediaIds.length > 1 && <Images size={17}/>}
       {post.trip && <BookOpen size={16}/>}
     </span>
     {(title || post.body) && <span className="tm-story-caption">
@@ -659,7 +659,10 @@ export function ProfilePage() {
     const value = params.get('tab');
     if (!handle) useWorkspace.getState().update('profileTab', value && Object.values(sections).some(section => section === value) ? value : '');
   }, [params, handle]);
+  const focusMap=useRef(false);
+  const profileFilters=useRef<HTMLDivElement>(null);
   function setSelected(name: keyof typeof sections) {
+    focusMap.current=name==='Bản đồ dấu chân';
     setParams(sections[name] ? { tab: sections[name] } : {}, { replace: true, preventScrollReset: true });
   }
   const following = other.data?.following ?? false;
@@ -667,6 +670,11 @@ export function ProfilePage() {
   if (!other.data?.groupId) tabs.push('Cẩm nang');
   if (isSelf) tabs.push('Kỷ niệm', 'Bản đồ dấu chân', 'Riêng tư');
   const tab = tabs.find(name => sections[name] === params.get('tab')) ?? tabs[0];
+  useLayoutEffect(()=>{
+    if (tab!=='Bản đồ dấu chân' || !focusMap.current) return;
+    focusMap.current=false;
+    profileFilters.current?.scrollIntoView({block:'start',behavior:'instant'});
+  },[tab]);
   // Bind a reading position to a history entry, never to the author's handle alone.
   const viewKey = location.key + ':' + location.pathname + ':' + tab;
   const view = useWorkspace(state => state.profileViews.find(item => item.key === viewKey));
@@ -724,7 +732,9 @@ export function ProfilePage() {
     !p.groupId && p.visibility!=='private' && p.sharedVisit && p.placeIds.length===1 && p.placeIds[0]===p.sharedVisit :
     format==='photos'?p.mediaIds.length>0:format==='text'?!p.mediaIds.length && !p.trip: true)
     .sort((left,right)=>rank(left)-rank(right));
-  const renderPost=(post:Post)=><ProfileStory key={post.id} post={post} places={places.data?.items??[]} cover={display.data?.covers?.find(c=>c.postId===post.id)?.index} pinned={grid.includes(post.id)}/>;
+  const renderPost=(post:Post,photo?:number)=><ProfileStory key={photo===undefined?post.id:post.id+':'+photo} post={post}
+    places={places.data?.items??[]} cover={photo??display.data?.covers?.find(c=>c.postId===post.id)?.index}
+    pinned={photo===undefined && grid.includes(post.id)} singlePhoto={photo!==undefined}/>;
   const selected = tab === 'Riêng tư' ? personal : posts;
   const visible = tab === 'Riêng tư' ? personalPosts : arranged;
   const gridTab = tab === 'Bài viết' || tab === 'Riêng tư';
@@ -822,7 +832,7 @@ export function ProfilePage() {
           <ChevronRight size={19}/>
         </Link>}
         {tab==='Bài viết' && <Message error={featured.error} retry={featured.refresh}/>}
-        <div className="tm-page-tabs tm-profile-tabs" role="group" aria-label={t("Nội dung hồ sơ")}>
+        <div ref={profileFilters} className="tm-page-tabs tm-profile-tabs" role="group" aria-label={t("Nội dung hồ sơ")}>
           {(other.data?.groupId?formats.slice(0,1):formats).map(({key,name,Icon})=>
             <button key={key} type="button" aria-pressed={tab==='Bài viết' && format===key} title={t(name)} aria-label={t(name)}
               onClick={()=>setParams(key==='all' && (!display.data?.defaultView || display.data.defaultView==='all')?{}:{view:key},{replace:true,preventScrollReset:true})}>
@@ -831,7 +841,7 @@ export function ProfilePage() {
           {!other.data?.groupId && <button type="button" aria-pressed={tab==='Cẩm nang'} aria-label={t('Cẩm nang')} title={t('Cẩm nang')} onClick={()=>setSelected('Cẩm nang')}>
             <BookOpen size={20} aria-hidden/><span>{t('Cẩm nang')}</span></button>}
         </div>
-        {tab!=='Bài viết' && tab!=='Cẩm nang' && <div className="tm-private-title"><LockKeyhole size={16}/>{t(tab==='Bản đồ dấu chân'?'Bản đồ riêng':tab)}</div>}
+        {tab!=='Bài viết' && tab!=='Cẩm nang' && !(tab==='Bản đồ dấu chân' && isSelf && self.data?.profileMap) && <div className="tm-private-title"><LockKeyhole size={16}/>{t(tab==='Bản đồ dấu chân'?'Bản đồ riêng':tab)}</div>}
         {tab === 'Bài viết' && <>
           <Message error={posts.error} loading={posts.loading || pages.searching} retry={posts.refresh} />
           {firstVisit && posts.data && !posts.error && !posts.loading && !pages.denied && !posts.cursor && !arranged.length && <div className="tm-profile-start tm-first-visit">
@@ -851,8 +861,10 @@ export function ProfilePage() {
             {t(format==='visits'?'Chưa có bài viết chia sẻ dấu ghé.':format==='photos'?'Chưa có bài ảnh.':'Chưa có bài chữ.')}
           </Empty>}
           {!pages.denied && arranged.length>0 && (format==='visits' ?
-            <SharedVisits posts={arranged} places={places.data?.items??[]} render={renderPost}/> :
-            <div className="tm-profile-grid">{arranged.map(renderPost)}</div>)}
+            <><Message error={places.error} retry={places.refresh}/>
+              <SharedVisits posts={arranged} places={places.data?.items??[]} render={renderPost} more={!!posts.cursor}
+                openPrivate={isSelf?()=>setSelected('Bản đồ dấu chân'):undefined}/></> :
+            <div className="tm-profile-grid">{arranged.map(post=>renderPost(post))}</div>)}
           <Message error={posts.more.error} retry={pages.retry} />
           <More cursor={pages.searching || pages.denied ? null : posts.cursor} pending={posts.more.pending} onMore={() => void posts.more.run(undefined)} />
         </>}

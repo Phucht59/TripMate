@@ -77,6 +77,25 @@ export async function run({p,login,record,shot,wait,f}){
   assert.equal(await list.first().locator('a').getAttribute('href'),scheduleHref);
   assert.equal(await p.locator('.tm-notice-trip').filter({hasText:'Bình minh Đà Lạt'}).count(),1);
   await shot(p,'priority');
+  for(const width of [320,1440]){
+    await p.setViewportSize({width,height:width===320?700:900});await pause();
+    const pick=p.locator('select.tm-notice-filters');
+    await pick.selectOption('mention');await p.locator('.tm-notice-row[data-kind=mention]').first().waitFor();
+    const rect=await pick.boundingBox();assert.ok(rect.width>=44&&rect.height>=44&&rect.x>=0&&rect.x+rect.width<=width);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    const count=await list.count();
+    assert.match(await p.locator('.tm-notice-mode button').first().innerText(),new RegExp('\\('+count+'[+)]'));
+    await shot(p,'filter-'+width);
+    await pick.selectOption('all');await priority.first().waitFor();
+    if(width===1440)await shot(p,'priority-1440');
+  }
+  await p.setViewportSize(phone);await pause();await priority.first().waitFor();
+  assert.ok(await list.first().evaluate(row=>{
+    const r=row.getBoundingClientRect(),check=row.querySelector('.tm-mark-read').getBoundingClientRect();
+    return !!document.elementFromPoint(r.left+17,r.top+25)?.closest('a') &&
+      !!document.elementFromPoint(check.left+22,check.top+22)?.closest('.tm-mark-read');
+  }));
+  await record({compactFilter:[320,390,1440],independentReadAction:true});
   await button('Tải thêm').click();await list.nth(20).waitFor();
   const total=await list.count();assert.equal(total,events.length+21);
   const unread=page=>page.locator('.tm-notice-mode button').first().innerText();
@@ -125,6 +144,7 @@ export async function run({p,login,record,shot,wait,f}){
    await tab.locator('.tm-notice-mode button[aria-pressed=true]').filter({hasText:'Tất cả'}).waitFor();
    await tab.locator('select.tm-notice-filters').selectOption('schedule');
    await tab.getByText('Chưa có thông báo trong nhóm này.',{exact:true}).waitFor();assert.equal(await done.count(),0);await shot(tab,'filter-empty');
+   await button('Xem mọi loại thông báo',tab).click();await tab.waitForURL(url=>url.searchParams.get('type')==='all');
    assert.equal((await call(empty,all)).items.length,0);
    const privateChat='/v1/inbox/'+(await call(host,'/v1/inbox',{handle:'demo-ux8'})).id;
    const ping=()=>call(host,privateChat+'/messages',{text:'QA',operationId:key(),messageId:key(),attachment:null});

@@ -37321,6 +37321,10 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "suggestedPlaceId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
                           "abroad": {
                             "type": "boolean",
                             "enum": [
@@ -39568,6 +39572,17 @@
           {
             "schema": {
               "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "pinOrder",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "pattern": "^[A-Za-z0-9_-]{1,128}$"
             },
             "required": false,
@@ -39621,6 +39636,12 @@
                           {
                             "type": "object",
                             "properties": {
+                              "pinned": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              },
                               "requestState": {
                                 "type": "string",
                                 "enum": [
@@ -39691,6 +39712,12 @@
                           {
                             "type": "object",
                             "properties": {
+                              "pinned": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              },
                               "requestState": {
                                 "type": "string",
                                 "enum": [
@@ -39795,6 +39822,10 @@
                       "enum": [
                         true
                       ]
+                    },
+                    "pinRevision": {
+                      "type": "integer",
+                      "minimum": 0
                     },
                     "opening": {
                       "type": "object",
@@ -40137,6 +40168,114 @@
         }
       }
     },
+    "/v1/inbox/{threadId}/pin": {
+      "put": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "threadId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pinned": {
+                    "type": "boolean"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "pinned",
+                  "revision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Set the caller’s pin for an accepted conversation. Repeating the same state is safe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pinned": {
+                      "type": "boolean"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "pinned",
+                    "revision"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/inbox/{threadId}/leave": {
       "post": {
         "security": [
@@ -40383,6 +40522,17 @@
             "required": false,
             "name": "unread",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "pinOrder",
+            "in": "query"
           }
         ],
         "responses": {
@@ -40395,6 +40545,12 @@
                     {
                       "type": "object",
                       "properties": {
+                        "pinned": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
                         "requestState": {
                           "type": "string",
                           "enum": [
@@ -40465,6 +40621,12 @@
                     {
                       "type": "object",
                       "properties": {
+                        "pinned": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
                         "requestState": {
                           "type": "string",
                           "enum": [
@@ -42334,6 +42496,12 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "profileMap": {
+                      "type": "boolean"
+                    },
+                    "inboxPins": {
+                      "type": "boolean"
+                    },
                     "stories": {
                       "type": "boolean"
                     },

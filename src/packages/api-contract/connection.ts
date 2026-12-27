@@ -54,7 +54,10 @@ export const chatMessage = z.object({
   sender: author.optional(),
 });
 export const noticeVersion = z.string().regex(/^\d{1,12}_\d{1,9}$/);
+export const pinRevision = z.number().int().nonnegative();
+export const conversationPin = z.object({ pinned: z.boolean(), revision: pinRevision }).strict();
 const chatState = z.object({
+  pinned: z.literal(true).optional(),
   requestState: z.enum(['waiting', 'declined']).optional(),
   unreadNotice: z.object({ id: entityId, version: noticeVersion }).optional(), id: entityId, pending: z.boolean(), canAccept: z.boolean() });
 export const chatThread = z.discriminatedUnion('kind', [
@@ -83,4 +86,4 @@ export const highlightSet=z.object({
   (!data.cover || data.items.some(item=>item.id===data.cover && !item.remove)));
 export const profileMoment = story.extend({ highlightOrder:z.number().int().optional(), highlightCover:z.boolean().optional(), createdAt:z.number().int(), highlight:storyHighlight.shape.title });
 export const storyReply = z.object({ messageId: entityId, operationId, text: z.string().trim().min(1).max(4000) }).strict();
-export const capabilities = z.object({ stories: z.boolean(), media: z.boolean(), publicBrowsing: z.boolean() });
+export const capabilities = z.object({ profileMap:z.boolean().optional(), inboxPins:z.boolean().optional(), stories: z.boolean(), media: z.boolean(), publicBrowsing: z.boolean() });

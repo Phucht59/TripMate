@@ -37,6 +37,7 @@ const build = await rolldown({
 try {
   await build.write({file:join(dest, 'api/index.mjs'),format:'esm',codeSplitting:false,
     banner:'process.env.TRIPMATE_RELEASE = '+JSON.stringify(release)+';'+
+      (target==='prod'?'process.env.TRIPMATE_PROFILE_MAP ??= "on";':'')+
       (smart?'process.env.TRIPMATE_DISC_READ ??= "on"; process.env.TRIPMATE_DISC ??= "on"; process.env.TRIPMATE_DISC_PARTITIONS = "off"; process.env.TRIPMATE_DISC_EDITION = "on"; process.env.TRIPMATE_DISC_RERANK = "on"; process.env.TRIPMATE_MANUAL_AGENDA = "on"; process.env.TRIPMATE_PLANNING = "on";':target==='prod' && process.env.TRIPMATE_DISC_RELEASE==='on'?
         'process.env.TRIPMATE_DISC_READ ??= "on";':'')});
 } finally { await build.close(); }

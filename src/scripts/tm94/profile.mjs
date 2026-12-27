@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {call,makePhotoPost} from '../m6-pilot.mjs';
-import {ownerOf} from './trip-fixture.mjs';
+import {getFirebaseAdmin,usesFirebaseEmulators} from '../../services/api/lib/firebase-admin.mjs';
+import {ownerOf,key} from './trip-fixture.mjs';
 
 export async function run({p,login,record,shot,wait}){
  const owner=await ownerOf(p),guest=await login(7),other=guest.tab;
@@ -120,5 +121,35 @@ export async function run({p,login,record,shot,wait}){
   }
   assert.equal(privateReads,0);await shot(other,'visitor');
   await record({id:'TM-089',visitorTabs:2,privateReads,privateMedia:404,privatePost:404,countMatches:true});
+  if(hasMap){
+   assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');assert.ok(usesFirebaseEmulators());
+   const {db}=getFirebaseAdmin(),base=db.collection('beta2Accounts/beta2-demo-owner/memories');
+   const seed=(await base.limit(1).get()).docs[0].data(),id='000-private-stop',target='vn-bao-tang-quang-ninh';
+   const test={...seed,stopId:'000-unlinked',checkInId:'demo-checkin',placeId:null,title:'Bảo tàng Quảng Ninh'};
+   await base.doc(id).create(test);
+   const map=await call(owner,'/v1/footprints');
+   assert.ok(map.places.length>=140);assert.ok(map.places.some(x=>x.id===target));
+   const projection=async actor=>(await call(actor,'/v1/footprints/visits')).items.find(x=>x.id===id);
+   const pending=await projection(owner);assert.equal(pending.suggestedPlaceId,target);
+   assert.equal(pending.placeId,null);assert.ok(!('title' in pending));
+   await p.bringToFront();await p.setViewportSize({width:390,height:844});
+   await p.goto('/profile?tab=map');await p.locator('.tm-unplaced-note button').click();
+   const choice=p.locator('.tm-map-place-field select'),search=p.locator('.tm-map-place-field input');
+   await search.fill('bao tang quang ninh');assert.equal(await choice.locator('option').count(),2);
+   await shot(p,'place-search-390');await search.clear();
+   await p.locator('.tm-place-suggestion').click();assert.equal(await choice.inputValue(),target);
+   await btn('Lưu dấu ghé').click();await choice.waitFor({state:'detached'});
+   assert.equal((await projection(owner)).placeId,target);assert.equal(await projection(guest),undefined);
+   assert.deepEqual((await base.doc(id).get()).data(),test);
+   await call(owner,'/v1/footprints',{operationId:key(),action:'edit',expected:pending.version,id,placeId:target,day:pending.day,abroad:false},'POST',409);
+   await p.reload();await p.locator('.tm-atlas-entry').first().waitFor();
+   await p.locator('.tm-profile-tabs').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+   await wait(440);await shot(p,'private-map-390');
+   await p.setViewportSize({width:320,height:700});await wait(300);
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await shot(p,'private-map-320');
+   await p.setViewportSize({width:1440,height:900});await wait(550);await shot(p,'private-map-1440');
+   await record({privateMap:true,places:map.places.length,suggested:true,confirmed:true,stale:409,crossActor:false,unchangedSource:true});
+  }
  }catch(e){await shot(p,'failure');await shot(other,'other-failure');throw e}finally{await other.context().close()}
 }

@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowDown,ArrowUp,Camera,Check,ChevronRight,ImagePlus,MapPin,PanelTop,X} from 'lucide-react';
+import {ArrowDown,ArrowUp,Camera,Check,ChevronRight,ImagePlus,LockKeyhole,PanelTop,X} from 'lucide-react';
 import type {z} from 'zod';
 import type {profileContact,profileDisplay} from '@tripmate/api-contract/social';
 import {api,TripMateError,useMutation,usePaged,useVisiblePages} from '@/lib/api';
@@ -212,20 +212,61 @@ export function GridOrder({display,posts,refresh}:Omit<EditorProps,'close'> & {p
   </>;
 }
 
-export function SharedVisits({posts,places,render}:{posts:Post[];places:CatalogPlace[];render:(post:Post)=>ReactNode}){
+// Public and follower visits are derived only from posts that passed the
+// reader's audience checks. Never merge in the owner's private footprint list.
+export function SharedVisits({posts,places,render,more,openPrivate}:{
+  posts:Post[];places:CatalogPlace[];render:(post:Post,photo?:number)=>ReactNode;more:boolean;openPrivate?:()=>void;
+}){
   const t=useTranslate();
   const [chosen,choose]=useState('');
-  const ids=Array.from(new Set(posts.map(p=>p.sharedVisit)));
-  const pins=ids.flatMap(id=>places.filter(place=>place.id===id));
-  const place=pins.find(p=>p.id===chosen)??pins[0];
-  const hits=place?posts.filter(p=>p.sharedVisit===place.id):posts;
-  return <section className="tm-studio-map">
-    <p className="tm-muted">{t('Check-in đã chia sẻ')} · {t('Chỉ hiện địa điểm tác giả đánh dấu đã ghé trong bài viết bạn được xem.')}</p>
-    {pins.some(p=>p.coordinates) && <TravelMap places={pins} selected={place?.id} choose={choose} localOnly/>}
-    {place && <div className="tm-studio-places">
-      {pins.map(p=><button type="button" key={p.id} aria-pressed={p.id===place.id} onClick={()=>choose(p.id)}>{p.name} · {posts.filter(post=>post.sharedVisit===p.id).reduce((n,post)=>n+post.mediaIds.length,0)} {t('ảnh')}</button>)}
-    </div>}
-    {place && <Link className="tm-studio-place" to={'/places/'+place.id}><MapPin size={17}/>{place.name}<ChevronRight size={17}/></Link>}
-    <div className="tm-profile-grid">{hits.map(render)}</div>
+  const rail=useRef<HTMLDivElement>(null);
+  const byId=new Map(places.map(place=>[place.id,place]));
+  const groups=new Map<string,{posts:Post[];photos:number}>();
+  let total=0;
+  for(const post of posts){
+    if(!post.sharedVisit)continue;
+    const row=groups.get(post.sharedVisit)??{posts:[],photos:0};
+    row.posts.push(post);
+    row.photos+=post.mediaIds.length;
+    total+=post.mediaIds.length;
+    groups.set(post.sharedVisit,row);
+  }
+  const ids=[...groups.keys()];
+  const selected=groups.has(chosen)?chosen:ids[0];
+  const pins=ids.flatMap(id=>byId.get(id)??[]);
+  const place=byId.get(selected);
+  const current=groups.get(selected);
+  useEffect(()=>{
+    const strip=rail.current;
+    const active=strip?.querySelector<HTMLElement>('[aria-pressed=true]');
+    if(!strip || !active)return;
+    const box=strip.getBoundingClientRect(),button=active.getBoundingClientRect();
+    if(button.left<box.left || button.right>box.right)
+      strip.scrollBy({left:button.left-box.left+(button.width-box.width)/2,behavior:'instant'});
+  },[selected]);
+  if(!current)return null;
+  return <section className="tm-studio-map" aria-label={t('Check-in đã chia sẻ')}>
+    <header className="tm-visit-summary">
+      <span>{groups.size} {t('địa điểm',groups.size)} · {total} {t('ảnh',total)}{more?' +':''}</span>
+      {openPrivate && <button type="button" className="tm-text-button" onClick={openPrivate}><LockKeyhole size={15}/>{t('Bản đồ riêng')}</button>}
+    </header>
+    {more && <small className="tm-muted">{t('Thống kê chỉ tính những lần ghé đã tải.')}</small>}
+    <div className="tm-visit-stage">
+      {place?.coordinates && <TravelMap places={pins} selected={selected} choose={choose} localOnly/>}
+      <div className="tm-visit-gallery">
+        {ids.length>1 && <div ref={rail} role="group" aria-label={t('Chọn địa điểm')} className="tm-studio-places">
+          {ids.map((id,index)=><button type="button" key={id} aria-pressed={id===selected} onClick={()=>choose(id)}>
+            {byId.get(id)?.name??(t('Địa điểm')+' '+(index+1))}
+          </button>)}
+        </div>}
+        <div className="tm-studio-place" aria-live="polite" aria-atomic="true">
+          <strong>{place?.name??t('Check-in đã chia sẻ')}</strong>
+          <small>{current.posts.length} {t('bài viết',current.posts.length)} · {current.photos} {t('ảnh',current.photos)}</small>
+        </div>
+        <div className="tm-profile-grid" key={selected}>
+          {current.posts.map(post=>post.mediaIds.length ? post.mediaIds.map((_,i)=>render(post,i)) : render(post))}
+        </div>
+      </div>
+    </div>
   </section>;
 }

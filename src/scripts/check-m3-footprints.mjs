@@ -50,7 +50,7 @@ export async function verifyFootprints({p,f,c,out,login,wait,go,data}){
     page.on('request',req=>{if(req.url().includes(url))leaks++});
     await page.goto(external);
     await page.locator('.tm-profile-tabs').waitFor();
-    assert.equal(await btn('Bản đồ dấu chân',page).count(),0);
+    assert.equal(await btn('Bản đồ riêng',page).count(),0);
     assert.equal(await page.locator('.tm-atlas-profile').count(),0);assert.equal(leaks,0);
   }
   assert.equal((await guest.request.get(visits)).status(),401);
@@ -80,7 +80,7 @@ export async function verifyFootprints({p,f,c,out,login,wait,go,data}){
   assert.equal(await p.getByRole('checkbox',{name:'Sắp đến'}).isChecked(),false);
   await p.screenshot({path:out+'visibility.png'});
   await p.keyboard.press('Escape');assert.equal(await btn('Sắp đến',region).count(),0);
-  await switchTo('Đã đến');await region.locator('.tm-atlas-places button').filter({hasText:'Hồ Xuân Hương'}).click();
+  await switchTo('Đã ghé');await region.locator('.tm-atlas-places button').filter({hasText:'Hồ Xuân Hương'}).click();
   await btn('Sửa dấu ghé',region).click();
   await p.locator('dialog select[name=place]').selectOption('ha-long');
   await p.locator('dialog input[name=day]').fill('2025-12-20');

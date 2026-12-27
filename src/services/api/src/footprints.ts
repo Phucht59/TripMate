@@ -4,35 +4,59 @@ import {bearer,pageQuery} from '@tripmate/api-contract';
 import {mapSettings,mapChange,footprintVisit} from '@tripmate/api-contract/journey';
 import {pageOf} from '@tripmate/api-contract/social';
 import {digest,writeKey,acknowledgement} from './accounts.ts';
-import {catalog} from './catalog.ts';
+import {catalog,discoverable} from './catalog.ts';
+import {searchText} from '@tripmate/api-contract/search';
 import {readPage} from './community.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
 import {pageReader,type PageReader} from './page-reader.ts';
 import {profileMap,resolveTripAccess,tripPermissions} from './trip-access.ts';
 
-// Vietnam, Resolution 202/2025/QH15. Future catalog additions require an
-// explicit country & province before appearing in geographic counts.
-const provinces=new Map(Object.entries({
-  'hai-cafe':'Đà Nẵng','cau-dat':'Lâm Đồng',
-  'ga-da-lat':'Lâm Đồng','dalat-palace':'Lâm Đồng','hoi-an-chua-cau':'Đà Nẵng','hoi-an-cho':'Đà Nẵng',
-  'hoi-an':'Đà Nẵng','son-tra':'Đà Nẵng','da-lat':'Lâm Đồng','ha-long':'Quảng Ninh',
-  'dai-noi':'Huế','thien-mu':'Huế','hoa-lo':'Hà Nội','dinh-doc-lap':'TP. Hồ Chí Minh','bai-sao':'An Giang',
+// Current province labels for TripMate's Vietnamese destinations.
+// https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/6/202qh.signed.pdf
+const byDestination = new Map(Object.entries({
+  'Hội An':'Đà Nẵng', 'Đà Nẵng':'Đà Nẵng', 'Đà Lạt':'Lâm Đồng', 'Mũi Né':'Lâm Đồng',
+  'Hạ Long':'Quảng Ninh', 'Huế':'Huế', 'Hà Nội':'Hà Nội', 'TP. Hồ Chí Minh':'TP. Hồ Chí Minh',
+  'Vũng Tàu':'TP. Hồ Chí Minh', 'Phú Quốc':'An Giang', 'Sa Pa':'Lào Cai', 'Hà Giang':'Tuyên Quang',
+  'Nha Trang':'Khánh Hòa', 'Ninh Bình':'Ninh Bình', 'Quy Nhơn':'Gia Lai', 'Cần Thơ':'Cần Thơ',
 }));
-const places=[...catalog.values()].flatMap(p=>provinces.has(p.id)?[{
-  ...p,coordinates:p.coordinates??undefined,province:provinces.get(p.id),country:'VN',
-}]:[]);
+// Validate the public catalog projection once, not once per user or write.
+const places = mapSettings.shape.places.parse([...catalog.values()].flatMap(place => {
+  const province = byDestination.get(place.destination);
+  return province && discoverable(place) && place.coordinates
+    ? [{...place, province, country:'VN'}] : [];
+}));
+const known = new Set(places.map(place=>place.id));
+const uniqueNames = new Map<string,string|null>();
+for (const place of places) {
+  for (const label of [place.name,...(catalog.get(place.id)?.aliases??[])]) {
+    const key = searchText(label).trim();
+    if (key) uniqueNames.set(key, uniqueNames.has(key) && uniqueNames.get(key)!==place.id ? null : place.id);
+  }
+}
+function canonical(value:unknown) {
+  if (value==='vn-ga-da-lat' && !known.has(value) && known.has('ga-da-lat')) return 'ga-da-lat';
+  if (value==='ga-da-lat' && !known.has(value) && known.has('vn-ga-da-lat')) return 'vn-ga-da-lat';
+  return typeof value==='string' && known.has(value) ? value : null;
+}
+const personalSettings = mapSettings.omit({places:true});
 const missing=()=>new ApiError(404,'unavailable');
 const conflict=()=>new ApiError(409,'conflict');
 const profile=(db:Firestore,uid:string)=>db.doc('beta2Accounts/'+uid+'/mapSettings/current');
 const mark=(db:Firestore,uid:string,id:string)=>db.doc('beta2Accounts/'+uid+'/mapVisits/'+id);
 function settings(data?:DocumentData){
-  return mapSettings.parse({version:data?.version??'initial',hidden:data?.hidden??[],
-    lists:data?.lists??{want:[],upcoming:[],return:[],favorite:[]},places});
+  const personal=personalSettings.parse({version:data?.version??'initial',hidden:data?.hidden??[],
+    lists:data?.lists??{want:[],upcoming:[],return:[],favorite:[]}});
+  for (const group of Object.keys(personal.lists) as Array<keyof typeof personal.lists>){
+    // Preserve temporarily unavailable entries when another list is edited.
+    personal.lists[group]=[...new Set(personal.lists[group].map(id=>canonical(id)??id))];
+  }
+  return {...personal,places};
 }
 function change<T>(items:T[],key:T,enabled:boolean){
   return enabled?[...new Set([...items,key])]:items.filter(item=>item!==key);
 }
-async function project(db:Firestore,reader:PageReader,uid:string,id:string,row?:DocumentData){
+async function project(db:Firestore,reader:PageReader,uid:string,id:string,row?:DocumentData,
+    clocks=new Map<string,Intl.DateTimeFormat>()){
   if(!row)return null;
   const access=await resolveTripAccess(db,reader,uid,row.tripId);
   if(!access || !tripPermissions.contribute(access.role))return null;
@@ -41,13 +65,18 @@ async function project(db:Firestore,reader:PageReader,uid:string,id:string,row?:
   const source=digest([row.tripId,row.stopId,row.checkInId,row.visitedAt,row.placeId]);
   const active=override?.source===source?override:undefined;
   if(active?.removed)return null;
-  const clock=new Intl.DateTimeFormat('sv-SE',{timeZone:access.trip.timezone});
+  const zone=access.trip.timezone;
+  const clock=clocks.get(zone)??new Intl.DateTimeFormat('sv-SE',{timeZone:zone});
+  clocks.set(zone,clock);
   const day=active?.day??clock.format(row.visitedAt);
   const version=digest([source,access.grantVersion,access.trip.ownerEpoch,active?.version,day]);
-  const placeId=active?.placeId??row.placeId;
+  const placeId=canonical(active?.placeId??row.placeId);
+  // Only suggest a unique exact match. Neither the stop title nor a guessed
+  // location leaves the private projection. Confirmation is a versioned edit.
+  const suggestedPlaceId=!placeId && typeof row.title==='string' ? uniqueNames.get(searchText(row.title).trim()) : null;
   return {source,today:clock.format(Date.now()),visit:footprintVisit.parse({
     ...(active?.abroad===true && {abroad:true}),
-    id,day,version,tripKey:writeKey(uid,row.tripId),hidden:!!active?.hidden,placeId:provinces.has(placeId)?placeId:null,
+    id,day,version,tripKey:writeKey(uid,row.tripId),hidden:!!active?.hidden,placeId, ...(suggestedPlaceId && {suggestedPlaceId}),
   })};
 }
 export function registerFootprints({app,member,db}:ApiScope){
@@ -67,9 +96,10 @@ export function registerFootprints({app,member,db}:ApiScope){
     const store=db(),uid=c.get('actor').uid,{cursor}=c.req.valid('query');
     const result=await store.runTransaction(async tx=>{
       const reader=pageReader(tx);
-      const query=store.collection('beta2Accounts/'+uid+'/memories').select('tripId','placeId','visitedAt','stopId','checkInId');
+      const query=store.collection('beta2Accounts/'+uid+'/memories').select('tripId','placeId','visitedAt','stopId','checkInId','title');
       const page=await readPage(query,cursor,20,tx);
-      const records=await Promise.all(page.rows.map(row=>project(store,reader,uid,row.id,row.data())));
+      const clocks=new Map<string,Intl.DateTimeFormat>();
+      const records=await Promise.all(page.rows.map(row=>project(store,reader,uid,row.id,row.data(),clocks)));
       return {items:records.flatMap(row=>row?[row.visit]:[]),nextCursor:page.nextCursor};
     },{readOnly:true});
     c.header('Cache-Control','private, no-store');
@@ -81,7 +111,7 @@ export function registerFootprints({app,member,db}:ApiScope){
   }),async c=>{
     if(!profileMap())throw missing();
     const store=db(),uid=c.get('actor').uid,input=c.req.valid('json');
-    if('placeId' in input && !provinces.has(input.placeId))throw new ApiError(422,'place-unavailable');
+    if('placeId' in input && !known.has(input.placeId))throw new ApiError(422,'place-unavailable');
     await store.runTransaction(async tx=>{
       const reader=pageReader(tx);
       const receipt=store.doc('beta2Accounts/'+uid+'/receipts/footprint-'+input.operationId);

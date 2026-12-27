@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {call} from '../m6-pilot.mjs';
+import {getFirebaseAdmin,usesFirebaseEmulators} from '../../services/api/lib/firebase-admin.mjs';
 import {ownerOf,newPlan,key,joinPlan} from './trip-fixture.mjs';
 
 export async function run({p,login,record,dir}){
@@ -24,6 +25,9 @@ export async function run({p,login,record,dir}){
   const waiting=await call(owner,'/v1/inbox?box=waiting&unread=1');
   assert.equal(waiting.items.filter(x=>x.id===id).length,1);
   assert.equal(waiting.items.find(x=>x.id===id).unreadNotice,undefined);
+  const pin=(actor,pinned,revision,status=200)=>call(actor,api+'/pin',{pinned,revision},'PUT',status);
+  const directory='/v1/inbox?box=main&pinOrder=1';
+  await pin(owner,true,0,404);await pin(sender,true,0,404);
   const first=packet(incoming);await call(sender,messages,first);await call(sender,messages,packet(outgoing),'POST',403);
   await p.reload();await btn('Tin nhắn chờ').click();
   const link=p.locator('.tm-thread-link[href="'+room+'"]');await link.waitFor();
@@ -75,11 +79,35 @@ export async function run({p,login,record,dir}){
   }
   await p.setViewportSize({width:390,height:844});
   await btn('Thông tin hội thoại').click();
-  await btn('Ghim trong phiên này').click();await btn('Bỏ ghim hội thoại').waitFor();
+  const another=await login(0),desktop=another.tab;
+  try {
+    await desktop.setViewportSize({width:1440,height:900});
+    await desktop.goto('/inbox');
+    const deskLink=desktop.locator('.tm-thread-link[href="'+room+'"]');
+    const pinBadge=deskLink.locator('[aria-label="Đã ghim"]');
+    await deskLink.waitFor();assert.equal(await pinBadge.count(),0);
+    await p.bringToFront();
+    const revision=(await call(owner,directory)).pinRevision;
+    await btn('Ghim hội thoại').click();await btn('Bỏ ghim hội thoại').waitFor();
+    await desktop.bringToFront();await pinBadge.waitFor({timeout:12500});
+    assert.equal(await desktop.locator('.tm-thread-link').first().getAttribute('href'),room);
+    assert.ok(!(await call(sender,directory)).items.find(item=>item.id===id).pinned);
+    assert.equal((await pin(owner,true,revision)).revision,revision+1);
+    await pin(owner,false,revision,409);
+    await desktop.reload();await pinBadge.waitFor();
+    await deskLink.click();
+    await desktop.getByRole('button',{name:'Mở thông tin',exact:true}).click();
+    await desktop.getByRole('button',{name:'Bỏ ghim hội thoại',exact:true}).click();
+    await desktop.getByRole('button',{name:'Ghim hội thoại',exact:true}).waitFor();
+    await p.bringToFront();await btn('Ghim hội thoại').waitFor({timeout:12500});
+    await btn('Ghim hội thoại').click();await btn('Bỏ ghim hội thoại').waitFor();
+    assert.equal((await call(owner,directory)).pinRevision,revision+3);
+    await record({id:'pin-sync',independentSessions:2,phoneToDesktop:true,desktopToPhone:true,reload:true,conflict:409});
+  }finally{await desktop.context().close()}
   await screenshot('info-390');
   await p.keyboard.press('Escape');await p.getByRole('link',{name:'Về hộp thư',exact:true}).click();
-  await p.locator('.tm-mobile-bottom[data-top] a[href^="/community"]').click();
-  await p.locator('.tm-mobile-bottom[data-top] a[href="/inbox"]').click();
+  await p.locator('.tm-mobile-bottom a[href^="/community"]').click();
+  await p.locator('.tm-mobile-utility a[href="/inbox"]').click();
   await p.waitForURL(url=>url.pathname==='/inbox');
   await link.waitFor();assert.ok(await link.isVisible());
   assert.equal(await p.locator('.tm-inbox-thread:visible').count(),0);
@@ -98,11 +126,47 @@ export async function run({p,login,record,dir}){
   await record({id:'TM-083',pending:1,repeatBeforeAccept:403,declineProtected:409,markedRead:true,retries:2,uniqueSend:1,ordered:4,delivered:['text','text','place','trip'],noDuplicateNotice:true,tripRedacted:true});
   const group='/v1/inbox/'+(await call(owner,'/v1/inbox',{tripId:plan.id})).id;
   await call(owner,group+'/members/demo-ux4',{enabled:true,grantVersion:(await call(owner,group)).grantVersion},'PUT');
+  await call(sender,group+'/pin',{pinned:true,revision:(await call(sender,directory)).pinRevision},'PUT');
+  assert.ok((await call(sender,directory)).items[0].pinned);
   await call(sender,group+'/leave',{operationId:key(),grantVersion:(await call(sender,group)).grantVersion});
+  assert.ok(!(await call(sender,directory)).items.some(t=>t.pinned));
   await call(sender,group,undefined,'GET',404);await call(sender,group+'/messages',packet('QA-C'),'POST',404);
   await call(owner,'/v1/profiles/demo-ux4/block',{enabled:true},'PUT');
+  await pin(owner,true,0,404);
+  assert.ok(!(await call(owner,directory)).items.some(t=>t.id===id));
   await call(sender,'/v1/inbox',{handle:'demo-owner'},'POST',404);
   await call(owner,'/v1/inbox',{handle:'demo-ux4'},'POST',404);await call(sender,messages,undefined,'GET',404);
   await record({id:'TM-084',createdAtOpen:0,parallelOpen:2,threads:1,self:404,unknown:404,blockedBothWays:404,afterLeavingGroup:[404,404]});
+  // Synthetic rooms exist only in this disposable demo project. Exercise
+  // a pin outside the first two pages, concurrent updates, and a full page of pins.
+  assert.ok(usesFirebaseEmulators());
+  const {db}=getFirebaseAdmin(),uid='beta2-demo-owner',fixture=db.batch();
+  const ids=Array.from({length:43},(_,i)=>'ffff'+String(i).padStart(28,'0'));
+  for(const rid of ids){
+    fixture.create(db.doc('beta2Accounts/'+uid+'/threads/'+rid),{box:'main'});
+    fixture.create(db.doc('beta2Threads/'+rid),{people:[uid,'beta2-demo-companion'],startedBy:uid,pendingRecipient:null});
+  }
+  await fixture.commit();
+  const initial=await call(owner,directory);
+  assert.ok(!initial.items.some(t=>ids.slice(-2).includes(t.id)));
+  const race=await Promise.all(ids.slice(-2).map(rid=>owner.tab.request.put('/v1/inbox/'+rid+'/pin',{
+    headers:owner.headers,data:{pinned:true,revision:initial.pinRevision}
+  })));
+  assert.deepEqual(race.map(r=>r.status()).sort(),[200,409]);
+  const firstPinned=await call(owner,directory),winner=ids.slice(-2)[race.findIndex(r=>r.status()===200)];
+  assert.equal(firstPinned.items[0].id,winner);assert.ok(firstPinned.items[0].pinned);
+  const expected=[...ids.slice(0,21).reverse(),winner];
+  await db.doc('beta2Accounts/'+uid).update({inboxPins:{ids:expected,revision:firstPinned.pinRevision+1}});
+  await call(owner,directory+'&cursor='+firstPinned.nextCursor,undefined,'GET',409);
+  const allRooms=[];let cursor=null,rounds=0;
+  do{
+    const page=await call(owner,directory+(cursor?'&cursor='+cursor:''));
+    assert.ok(page.items.length<=20&&page.items.length>0);
+    allRooms.push(...page.items);cursor=page.nextCursor;assert.ok(++rounds<6);
+  }while(cursor);
+  assert.deepEqual(allRooms.filter(t=>t.pinned).map(t=>t.id),expected);
+  assert.equal(new Set(allRooms.map(t=>t.id)).size,allRooms.length);
+  assert.deepEqual(allRooms.filter(t=>ids.includes(t.id)).map(t=>t.id).sort(),ids);
+  await record({case:'pin-pages',deepPin:true,simultaneous:[200,409],stalePage:409,rooms:ids.length,pins:expected.length,pages:rounds,duplicates:0});
  }finally{await sender.tab.context().close()}
 }

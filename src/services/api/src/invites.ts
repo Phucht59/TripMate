@@ -1,3 +1,4 @@
+import { clearPin } from './inbox-pins.ts';
 import {pointerForMember,refreshPointers,todayIndex,writePointer} from './today-index.ts';
 import {retireRoundOnTransfer} from './rounds.ts';
 import {twoParty} from './finance.ts';
@@ -308,6 +309,7 @@ export function registerInvites({ app, db, member }: ApiScope) {
         if (changedMembership(chatVersion, grantSnapshot(room.updateTime))) throw new ApiError(409, 'membership-changed');
         const chat = room.data();
         if (chat?.startedBy === actor && chat.tripId === tripId && chat.people.includes(uid)) {
+          clearPin(tx, await tx.get(store.doc('beta2Accounts/' + uid)), id);
           tx.update(thread, { people: chat.people.filter((person: string) => person !== uid) });
           tx.delete(store.doc(`beta2Accounts/${uid}/threads/${id}`));
           tx.delete(store.doc(`beta2Accounts/${uid}/notifications/${writeKey(id, 'message')}`));

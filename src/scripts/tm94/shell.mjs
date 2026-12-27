@@ -138,7 +138,7 @@ async function inspect({p,login,record,shot,wait,cdp,open,icons,dock,menu,show,g
   }
   await goto('/community?feed=following');await p.locator('.tm-discover-authors').waitFor();
   await p.addStyleTag({content:'html{scrollbar-gutter:stable;overflow-y:scroll}'});
-  const targets=['Cộng đồng','Khám phá','Chuyến đi','Tạo','Thông báo','Tin nhắn','Hồ sơ'];
+  const targets=['Cộng đồng','Khám phá','Chuyến đi','Hồ sơ','Tạo'];
   for(const width of [320,375,390,430]){
     await show(width);
     assert.equal(await dock.locator('.tm-nav-label:visible').count(),0);
@@ -147,13 +147,13 @@ async function inspect({p,login,record,shot,wait,cdp,open,icons,dock,menu,show,g
       return [n.getAttribute('aria-label'),Math.floor(width),Math.floor(height),n.hasAttribute('aria-current') && getComputedStyle(n.parentElement,'::before').display !== 'none' && getComputedStyle(n).color !== getComputedStyle(n.nextElementSibling).color];
     }));
     assert.deepEqual(cells.map(c=>c[0]),targets);
-    assert.ok(cells.every(c=>c[1]>=Math.min(44,Math.floor((width-27)/7))&&c[2]>=44));assert.ok(cells[0][3]);
-    const utility=await dock.locator('.tm-mobile-links a:visible').evaluateAll(rows=>rows.map(n=>n.getAttribute('href')));
-    assert.deepEqual(utility,['/notifications','/inbox','/profile']);
+    assert.ok(cells.every(c=>c[1]>=44&&c[2]>=44));assert.ok(cells[0][3]);
+    const utility=await p.locator('.tm-mobile-utility nav a:visible').evaluateAll(rows=>rows.map(n=>n.getAttribute('href')));
+    assert.deepEqual(utility,['/today','/saved','/notifications','/inbox']);
     await p.evaluate(()=>scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));await wait(180);
     const last=await p.locator('.tm-discover-authors .tm-actions a').last().boundingBox();
     const bar=await dock.boundingBox();
-    assert.ok(Math.abs(bar.y)<1 && bar.height>=44 && last.y>=bar.y+bar.height);
+    assert.ok(bar.y>p.viewportSize().height-100 && bar.height>=44 && last.y+last.height<=bar.y+1);
     const clearance=Math.floor(p.viewportSize().height-last.y-last.height);
     await record({id:'TM-006',width,cells,clearance,utility});
     assert.ok(clearance>=0);
@@ -224,7 +224,7 @@ async function appearance({p,login,record,shot,wait,cdp,show,goto}){
   });
   const choice=p.locator('.tm-theme-options');
   const palette=async name=>{await p.waitForFunction(v=>document.documentElement.dataset.theme===v,name,{timeout:2000})};
-  for(const [name,mode,system] of [['Sáng','light','dark'],['Tối','dark','light'],['Theo hệ thống','light','light']]){
+  for(const [name,mode,system] of [['Sáng','light','dark'],['Tối','dark','light'],['Hệ thống','light','light']]){
     const item=choice.getByRole('button',{name,exact:true});
     await item.click();await p.emulateMedia({colorScheme:system});await palette(mode);
     assert.equal(await item.getAttribute('aria-pressed'),'true');

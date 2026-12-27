@@ -253,3 +253,55 @@ export function useFinanceSignal(id: string | undefined, version: string | undef
     return ()=>{disposed=true;stop?.();};
   }, [id]);
 }
+
+// A watcher on the current account costs one initial read while the main
+// inbox is open. Only compare the version here. The API must still authorize
+// every visible row, including pinned rooms outside the first page.
+export function useInboxPinSignal(uid: string | undefined, version: number | undefined, refresh: () => void) {
+  const newest = useRef(0);
+  const compare = useEffectEvent(() => {
+    if (!document.hidden && version !== undefined && newest.current > version) refresh();
+  });
+  const ensure = useEffectEvent(() => { if (!document.hidden && version !== undefined) refresh(); });
+  useEffect(() => {
+    newest.current = 0;
+    if (!uid || !firebaseAuth) return;
+    let disposed = false;
+    let stop: (() => void) | undefined;
+    let timer: number | undefined;
+    // If the signal cannot be connected, recheck on return or reconnect.
+    // Never read an old browser cache as an authorization decision.
+    let fallback = false;
+    const resume = () => { if (fallback) ensure(); else compare(); };
+    let recovery: number|undefined;
+    const failed = () => {
+      if (disposed || fallback) return;
+      fallback=true;
+      // Visible-only recovery for networks where the live channel is unavailable.
+      recovery=window.setInterval(ensure,60_000);
+    };
+    void signalStore().then(({db, onSnapshot, doc}) => {
+      if (disposed) return;
+      stop = onSnapshot(doc(db, 'beta2Accounts', uid), {includeMetadataChanges:true}, snapshot => {
+        if (disposed || snapshot.metadata.fromCache) return;
+        const incoming = snapshot.get('inboxPins.revision');
+        if (!Number.isSafeInteger(incoming) || incoming <= newest.current) return;
+        newest.current = incoming;
+        // Allow the response to this device's own PUT to win the race.
+        window.clearTimeout(timer);
+        timer = window.setTimeout(compare, 180);
+      }, failed);
+    }).catch(failed);
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('online', resume);
+    return () => {
+      disposed = true;
+      stop?.();
+      window.clearTimeout(timer);
+      window.clearInterval(recovery);
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('online', resume);
+    };
+  }, [uid]);
+  useEffect(() => { compare(); }, [version]);
+}

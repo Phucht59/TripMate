@@ -22,7 +22,3 @@ export function useDesktop() {
 export function useCommunityRail() {
   return useSyncExternalStore(rail.subscribe, rail.matches, () => false);
 }
-const phone=mediaStore('(max-width:559px)');
-export function usePhone(){
-  return useSyncExternalStore(phone.subscribe,phone.matches,()=>false);
-}

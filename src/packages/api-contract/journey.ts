@@ -252,6 +252,7 @@ export const mapSettings=z.object({
   places:z.array(recapPlace.extend({province:z.string(),country:z.string()})),
 });
 export const footprintVisit=z.object({
+  suggestedPlaceId:entityId.optional(),
   abroad:z.literal(true).optional(),
   id:entityId,version:entityId,placeId:entityId.nullable(),day:z.iso.date(),hidden:z.boolean(),tripKey:entityId,
 });

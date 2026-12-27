@@ -35,7 +35,7 @@ import {postBatch, registerCommunity} from './src/community.ts';
 import {registerGuides} from './src/guides.ts';
 import {registerMedia} from './src/media.ts';
 import {receiptRef, registerTrips} from './src/trips.ts';
-import {resolveTripAccess} from './src/trip-access.ts';
+import {profileMap,resolveTripAccess} from './src/trip-access.ts';
 import {registerTasks} from './src/team-tasks.ts';
 import {registerPreparation} from './src/preparation.ts';
 import {registerDiscussion} from './src/idea-discussion.ts';
@@ -368,7 +368,7 @@ export function createAuthority({
     method: 'get', path: '/v1/capabilities',
     responses: { 200: statusResponse(capabilities, 'Enabled platform features') },
   }), c => c.json({
-    stories: storiesEnabled,
+    stories: storiesEnabled, profileMap: profileMap(), inboxPins: true,
     media: Boolean(process.env.TRIPMATE_MEDIA_SUPABASE_URL && (process.env.TRIPMATE_MEDIA_SIGNING_KEY || process.env.TRIPMATE_MEDIA_SUPABASE_KEY)),
     publicBrowsing,
   }, 200));

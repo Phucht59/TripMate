@@ -6,7 +6,7 @@ import {useDock} from './useDock';
 import {useSelectionSlide} from './useSelectionSlide';
 import { SavedNotice } from './SavedNotice';
 import { usePageVisibility } from '@/lib/pageVisibility';
-import { useDesktop, usePhone } from '@/lib/useDesktop';
+import { useDesktop } from '@/lib/useDesktop';
 import { InboxHint } from '@/lib/inboxHint';
 import { useTranslate } from '@/lib/language';
 import { memo, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
@@ -266,19 +266,6 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       const cap = Math.max(0,end-start);
       const rem = parseFloat(getComputedStyle(root).fontSize);
       const width = Math.min(cap,rem*14.25);
-      const sheet=trigger.closest('.tm-mobile-bottom[data-top]') && innerWidth<560 && available>240;
-      panel.dataset.sheet=String(!!sheet);
-      if(sheet){
-        panel.dataset.compact='false';
-        panel.style.left=start+'px';
-        panel.style.width=cap+'px';
-        panel.style.maxHeight=(available-gap*2)+'px';
-        panel.style.top='auto';
-        panel.style.bottom=(innerHeight-bottom+12)+'px';
-        panel.style.transformOrigin='center bottom';
-        panel.style.setProperty('--origin-shift','24px');
-        return;
-      }
       // In the desktop feed the opener is halfway down a fixed sidebar.
       // Let the menu grow beside it, including in short landscape windows.
       const side = trigger.closest('.tm-shell[data-side] > .tm-topbar');
@@ -380,19 +367,6 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       document.removeEventListener('keydown', escape);
     };
   }, [createOpen,trigger]);
-  // Use the same links, glass surface and swipe targets in both layouts.
-  // The trip workspace retains its dedicated header and bottom controls.
-  const phone=usePhone();
-  const mobileNav=<div ref={dock} data-top={!tripWorkspace || undefined} data-planner={planner || undefined}
-    data-glass-host="" className="tm-glass tm-glass-fallback tm-glass--floating-dock tm-mobile-bottom">
-    <nav aria-label={t("Điều hướng chính")}>
-      {(tripWorkspace?[0,2,3,8]:phone?[0,2,3]:[0,2,3,1]).map(i=><NavItem key={i} item={navigation[i]}/>)}
-    </nav>
-    {!planner && <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>}
-    {!tripWorkspace && <div className="tm-mobile-links">
-      {(phone?[6,5,8]:[4,6,5,8]).map(i=><NavItem key={i} item={navigation[i]}/>)}
-    </div>}
-  </div>;
   return (
     <div className="tm-shell" data-overlay={overlay} data-community={community || undefined} data-trip-workspace={tripWorkspace}
       data-side={tripWorkspace ? undefined : compact ? 'compact' : 'full'}>
@@ -413,7 +387,13 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
           {[5,6,8,9].map(i=><NavItem tooltip key={i} item={navigation[i]}/>)}
         </div>
       </header>
-      {!tripWorkspace && mobileNav}
+      {!tripWorkspace && !/^\/(places|guides|u)\/[^/]+$/.test(pathname) && <header className="tm-mobile-utility">
+        <Link to="/community" aria-label="TripMate"><Brand /></Link>
+        <nav aria-label={t("Truy cập nhanh")}>
+          {user && <NavLink to="/today" className="tm-nav-link tm-today-shortcut">{t("Hôm nay")}</NavLink>}
+          {([4, 6, 5] as const).map(index => <NavItem key={index} item={navigation[index]} />)}
+        </nav>
+      </header>}
       {sameVisit && <div ref={panelRef} id="tm-create-actions" className="tm-create-popover tm-static-panel" role="region" aria-label={t("Tạo nội dung")}
         inert={!createOpen} onTransitionEnd={event => {
           if (!createOpen && event.target === event.currentTarget && event.propertyName === 'opacity') setMenu(null);
@@ -427,7 +407,12 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       </main>
       {desktop && user && !visit.hidden && tripWorkspace && !overlay &&
         <InboxShortcut chat={chat} generation={generation} epoch={visit.epoch} publish={setShortcut} />}
-      {tripWorkspace && mobileNav}
+      <div ref={dock} data-planner={planner || undefined} data-glass-host="" className="tm-glass tm-glass-fallback tm-glass--floating-dock tm-mobile-bottom">
+        <nav aria-label={t("Điều hướng chính")}>
+          {([0,2,3,8] as const).map(index => <NavItem key={index} item={navigation[index]} />)}
+        </nav>
+        {!planner && <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>}
+      </div>
     </div>
   );
 }
