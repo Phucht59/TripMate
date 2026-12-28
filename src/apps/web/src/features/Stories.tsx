@@ -1,4 +1,3 @@
-import {usedModule} from '@/lib/betaEvents';
 import './create-studio.css';
 import './story-player.css';
 import { StoryEditor } from './StoryEditor';
@@ -69,7 +68,6 @@ export function StoryView({ item, manage, index, count, mine, move, draft, updat
   }, [pause]);
   const [held, hold] = useState(false);
   const [ready, setReady] = useState(false);
-  useEffect(()=>{if(ready)usedModule('stories')},[ready]);
   const [hidden, setHidden] = useState(document.hidden);
   const [visit, setVisit] = useState(0);
   const [typing, setTyping] = useState(false);

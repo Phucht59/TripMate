@@ -1,4 +1,3 @@
-import {usedModule} from '@/lib/betaEvents';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {z} from 'zod';
 import type {mapSettings,footprintVisit,PostcardView} from '@tripmate/api-contract/journey';
@@ -76,7 +75,6 @@ export function PostcardShelf({posts,places,privateMap,preview,owner,handle,post
   const visits=usePaged<z.infer<typeof footprintVisit>>(personal.data&&!personal.data.hidden.includes('visited')?'/v1/footprints/visits':null,'loaded-pages');
   const personalPosts=usePaged<CheckIn>(owner?'/v1/community?mode=private':null,'loaded-pages');
   const [count,limit]=useState(6);
-  useEffect(()=>{const id=setTimeout(()=>usedModule('passport'),1800);return ()=>clearTimeout(id)},[]);
   const plan=owner && !preview && privateMap && !personal.error && !personal.data?.hidden.includes('want') ? personal.data : undefined;
   const world=useWorldPlaces([...album.items,...stamps.items].map(row=>row.placeId)
     .concat([...posts,...personalPosts.items].map(p=>p.sharedVisit??''),visits.items.map(v=>v.placeId??''),plan?.lists.want??[]).filter(id=>id.startsWith('world-')));

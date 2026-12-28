@@ -6,7 +6,6 @@ import {queueReport} from './admin/moderation.ts';
 import {live} from './disc/outbox.ts';
 import {requiresPersonalization} from './disc/edition.ts';
 import {feedbackKey} from './disc/exchange.ts';
-import {readBeta} from './beta.ts';
 import {exportCommunity} from './recommendation/feedback.ts';
 import {digest} from './digest.ts';
 import {activeTopics,activeInterests,cleanupAt} from './disc/learning.ts';
@@ -326,7 +325,9 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     // Recheck membership on each page. Disabling access must stop an ongoing
     // export even before token revocation. Receipt lookup remains independent.
     method: 'get', path: '/v1/account/export', middleware: [member] as const, security: bearer,
-    request: { query: pageQuery.extend({ group: z.enum(exportGroups) }), headers:z.object({'x-tripmate-export':entityId.optional()}) },
+    // A cached client may still request the retired group while exporting.
+    // Accept that key only here, without advertising it to new clients.
+    request: { query: pageQuery.extend({ group: z.enum([...exportGroups,'beta']).openapi({enum:[...exportGroups]}) }), headers:z.object({'x-tripmate-export':entityId.optional()}) },
     responses: responses(pageOf(z.record(z.string(), z.unknown())), 'Actor-authored data, one group per page'),
   }), async c => {
     const uid = c.get('actor').uid;
@@ -436,7 +437,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
       const page=await readPage(account.collection(group),cursor);
       return c.json({items:page.rows.map(row=>({id:row.id,since:row.get('since')})),nextCursor:page.nextCursor},200);
     }
-    if(group==='beta')return c.json({items:[await readBeta(store,uid)],nextCursor:null},200);
+    if(group==='beta')return c.json({items:[],nextCursor:null},200);
     if(group==='community')return c.json({items:await exportCommunity(store,uid),nextCursor:null},200);
     if(group==='discovery'){
       const doc=await account.collection('settings').doc('discovery').get();

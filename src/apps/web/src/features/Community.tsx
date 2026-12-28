@@ -1,6 +1,4 @@
 import {ServiceDelay} from '@/components/tripmate/ServiceDelay';
-import {useBeta} from '@/lib/useBeta';
-import {viewedPlaces} from '@/lib/betaEvents';
 import {observeFeedReads} from './feedReads';
 import {useCommunityLearning} from './CommunityLearning';
 import {usePlaceDirectory} from '@/lib/world';
@@ -1012,8 +1010,6 @@ function canAsk(draft:ReturnType<typeof blankPost>){
 
 function FeedSort({items}:{items:Post[]}){
   const ids=items.map(item=>item.id).join(',');
-  const places=useRef(new Map<string,string[]>());
-  useEffect(()=>{places.current=new Map(items.filter(item=>item.visibility==='public' && !item.groupId && !item.canDelete).map(item=>[item.id,item.placeIds]));},[items]);
   const t=useTranslate();
   const sort=useWorkspace(state=>state.feedSort);
   const update=useWorkspace(state=>state.update);
@@ -1025,7 +1021,6 @@ function FeedSort({items}:{items:Post[]}){
     return observeFeedReads(id=>{
       const state=useWorkspace.getState();
       if(state.feedSort==='recent')return;
-      viewedPlaces(places.current.get(id)??[]);
       if(!state.feedRead.includes(id))update('feedRead',[id,...state.feedRead].slice(0,180));
     });
   },[ids,sort,update]);
@@ -1041,16 +1036,6 @@ function FeedSort({items}:{items:Post[]}){
       <option value="unread">{t('Ưu tiên bài chưa xem trong phiên này')}</option>
     </select>
   </label>;
-}
-function BetaLink(){
-  const generation=useSession(s=>s.generation);
-  const state=useBeta(s=>s.generation===generation?s.data:undefined);
-  const en=useLanguage(s=>s.language==='en');
-  if(!state || state.ineligible)return null;
-  return <div className="tm-result-next"><Link to="/settings/privacy#beta" className="tm-inline-action">
-    {state.joined?(en?'Rate your experience':'Chấm điểm trải nghiệm của bạn'):(en?'About the TripMate beta':'Tìm hiểu chương trình dùng thử TripMate')}
-    <ChevronRight aria-hidden="true" size={16}/>
-  </Link></div>;
 }
 function SortStatus(){
   const {refreshOrder}=useCommunityFeed();
@@ -1314,7 +1299,6 @@ export function CommunityPage() {
         </div>}
         {!hidden && !photoPost && !params.has('create') && !watch.open && !pages.denied &&
           <FeedRefresh key={generation+':'+feedKey} exhausted={!feed.cursor && !!feed.data && !pages.searching && !pages.failure}/>}
-        {user && !hidden && !photoPost && mode==='for-you' && !!feed.data && !pages.denied && <BetaLink/>}
       </CommunityFeed>
       {rail && <aside className="tm-community-rail" aria-busy={guides.loading || places.loading || account.loading}>
         {own?.handle && <Link className="tm-rail-profile" to="/profile">

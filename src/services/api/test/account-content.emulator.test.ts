@@ -56,6 +56,16 @@ describe.skipIf(!usesFirebaseEmulators())('Account content and privacy boundarie
   const download=(actor:Member,group:string,cursor?:string)=>
     request(actor,'account/export?group='+group+(cursor?'&cursor='+cursor:''));
 
+  it('retires survey reads and writes without breaking an older export client',async()=>{
+    const ref=getFirebaseAdmin().db.collection('beta2Volunteers').doc(author.uid);
+    expect((await ref.get()).exists).toBe(false);
+    await request(author,'account/beta',undefined,404);
+    await request(author,'account/beta',{action:'join',version:'initial'},404);
+    await request(author,'beta/summary',undefined,404);
+    expect(await download(author,'beta')).toEqual({items:[],nextCursor:null});
+    expect((await ref.get()).exists).toBe(false);
+  });
+
   it('exports only retained stories and own highlight settings, checks visibility before a report',async()=>{
     const {db}=getFirebaseAdmin(),now=Date.now();
     const ids=[key(),key(),key(),key(),key(),key()];

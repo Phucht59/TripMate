@@ -45,15 +45,11 @@ Từ thư mục `src`, dùng `npm run quota:check -- --live-firestore` trước 
 
 Khi gần hết hạn mức, ưu tiên kiểm thử trên bộ giả lập. Khi dịch vụ trả mã 8, API tạm ngừng đọc lại danh sách tương ứng trong tối đa 30 giây trên từng tiến trình. Mốc này là khoảng chờ giữa các lần thử. Nếu hạn mức ngày đã cạn, cần đợi kỳ tiếp theo và kiểm tra lại bằng một lượt mở bảng tin. Trong lúc gián đoạn, web có lịch mẫu từ bộ địa điểm đi kèm. Không dùng bản sao dữ liệu cá nhân hay tự phát lại thao tác ghi.
 
-## Thử nghiệm công khai
+## Trải nghiệm người dùng
 
-Người dùng đăng nhập có thể tham gia ở [Cài đặt → Trải nghiệm thử TripMate](https://heytripmate.me/settings/privacy#beta). Học sở thích trong Cộng đồng là một lựa chọn riêng, mặc định tắt. Người xét duyệt và tài khoản biên tập không tham gia chấm điểm. Kết quả chỉ xuất hiện ở [trang xét duyệt](https://heytripmate.me/settings/discovery-review) dưới dạng tổng hợp. Người tham gia có thể xuất dữ liệu của chính mình hoặc rời chương trình để xóa kết quả.
+Trong thư mục `src`, chạy `./scripts/tm94/check.ps1 -Suite release` để kiểm tra Cộng đồng và Cài đặt với khách và thành viên trên bộ giả lập. TripMate không mời người dùng chấm điểm ứng dụng. Học sở thích trong Cộng đồng vẫn là tùy chọn riêng, mặc định tắt.
 
-- Mỗi đợt tham gia kéo dài 30 ngày. Máy chủ đếm ngày theo từng khoảng 24 giờ từ khi tham gia. D7 tính người quay lại trong khoảng từ 168 đến dưới 192 giờ, chia cho số người đã đủ 192 giờ. Kết quả chỉ phản ánh những người còn tham gia. Nếu bảng có cảnh báo giới hạn 500 người, không suy rộng sang cả nhóm.
-- Khi người dùng đọc bài công khai của người khác có gắn địa điểm ở chế độ gợi ý, trình duyệt đối chiếu địa điểm trong cùng thẻ tối đa 30 phút. Việc lưu và đưa vào lịch được tính sau khi máy chủ xác nhận. Ý tưởng chưa xếp ngày không tính là lịch trình. Số liệu tính theo người, mỗi người tối đa một lần cho từng bước. Máy chủ khảo sát chỉ nhận tên bước, không nhận tên hoặc mã địa điểm.
-- Mỗi người có một điểm hiện hành cho từng mục đã sử dụng. Chỉ hiện điểm trung bình hoặc tỷ lệ khi mẫu tương ứng có ít nhất 5 người. Ngưỡng này giúp bảo vệ nhóm nhỏ. Khi đánh giá nghiệm thu cần ghi số người, thời gian, phiên bản và đối chiếu từng mục với phản hồi độc lập. Không gộp các mục thành một điểm chung.
-
-Trong thư mục `src`, chạy `./scripts/tm94/check.ps1 -Suite beta` để kiểm tra tham gia, phân quyền, xuất và rút lại trên dữ liệu giả lập. Dùng `-Suite opening` để đo 5 lượt mở bảng tin và lịch trình ở mỗi chiều rộng 390 và 1440 px với bộ nhớ đệm trình duyệt bình thường. Các phép đo cục bộ này được báo riêng với lượt mở trực tiếp tên miền chính.
+Dùng `-Suite opening` để đo 5 lượt mở bảng tin và lịch trình ở mỗi chiều rộng 390 và 1440 px với bộ nhớ đệm trình duyệt bình thường. Báo riêng kết quả giả lập và thời gian mở tên miền chính.
 
 ## Kiểm tra và quay lại
 

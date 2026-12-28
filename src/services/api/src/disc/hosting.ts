@@ -12,7 +12,6 @@ import {edition} from './edition.ts';
 import {hostedPlanning,preparationEnabled} from '../trip-access.ts';
 import {reviewer} from './admin.ts';
 import {compact,sweep} from './feedback.ts';
-import {sweepBeta} from '../beta.ts';
 import {sweepCommunity} from '../recommendation/expiry.ts';
 import {backfill,drain} from './worker.ts';
 import {retire} from './reconcile.ts';
@@ -62,7 +61,6 @@ async function maintenance(db:Firestore,daily=false,automatic=false){
   if(daily){
     await sweep(db,now,4);
     await sweepCommunity(db,now);
-    await sweepBeta(db,now);
     for(const pool of ['items','jobs'] as const){
       const prior=await db.doc('discCheckpoints/retire-'+pool).get();
       const epoch=(prior.get('epoch')??0)+(prior.get('done')?1:0);

@@ -90,7 +90,7 @@ export const communityFeedback=z.object({
 export const exportGroups = [
   'profile', 'posts', 'comments', 'reviews', 'saved', 'ideas', 'collections', 'guides', 'trips', 'privateTrips',
   'expenses', 'memories', 'following', 'blocks', 'messages', 'hiddenPosts', 'discovery', 'watchedQuestions',
-  'stories', 'checkIns', 'postcards', 'community', 'beta',
+  'stories', 'checkIns', 'postcards', 'community',
 ] as const;
 export const author = profile.pick({ handle: true, displayName: true });
 export const ownReview = placeReviewInput.extend({ updatedAt: z.number().int() });
@@ -409,26 +409,3 @@ export const photoCheck = z.object({
 
 export const openingRepresentation = 'application/vnd.tripmate.photo-opening+json';
 export const photoOpening = z.object({ post, mediaId: entityId, photo: photoCheck });
-
-// The voluntary beta is independent of recommendation consent. Payloads
-// deliberately have no free text, URL, post, trip, place or device fields.
-export const betaModules=['community','explore','place','guides','planner','today','trips','expenses','inbox','notifications','saved','profile','passport','stories','settings'] as const;
-export const betaModule=z.enum(betaModules);
-export const betaSteps=z.enum(['view','save','plan','savePlan']);
-const betaScore=z.number().int().min(1).max(10);
-const betaVersion=z.string().regex(/^(initial|[0-9a-f]{32})$/);
-export const betaState=z.object({
-  version:betaVersion, ineligible:z.literal(true).optional(), joined:z.number().int().optional(),expires:z.number().int().optional(),
-  days:z.array(z.number().int().min(0).max(29)), used:z.array(betaModule),
-  steps:z.array(betaSteps), ratings:z.array(z.object({module:betaModule,score:betaScore})),
-});
-export type BetaState=z.infer<typeof betaState>;
-export const betaAction=z.discriminatedUnion('action',[
-  z.object({action:z.enum(['join','leave']),version:betaVersion}).strict(),
-  z.object({action:z.literal('visit'),version:betaVersion,module:betaModule,step:betaSteps.optional()}).strict(),
-  z.object({action:z.literal('rate'),version:betaVersion,module:betaModule,score:betaScore}).strict(),
-]);
-const count=z.number().int().nonnegative();
-export const betaReport=z.object({participants:count,partial:z.boolean(),mature:count,d7:count.nullable(),
-  viewed:count,saved:count.nullable(),planned:count.nullable(),savedThenPlanned:count.nullable(),
-  ratings:z.array(z.object({module:betaModule,count,average:z.number().nullable()}))});

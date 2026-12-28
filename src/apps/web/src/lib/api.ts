@@ -1,4 +1,3 @@
-import {pendingPlan} from './betaEvents';
 // The API can move into a shared chunk evaluated before the app entry.
 import './schema-runtime';
 import { takeDiscoveryStart } from './discoveryStart';
@@ -160,7 +159,6 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
 async function request<T>(path: string, options: ApiOptions): Promise<T> {
   const { user, verified, generation } = useSession.getState();
   if (options.generation !== undefined && options.generation !== generation) throw new DOMException('Account changed', 'AbortError');
-  const confirmedPlan=options.method==='POST' && path==='/v1/trips'?pendingPlan(path,options.body):undefined;
   const actor = options.auth === 'never' || (!verified && options.auth !== 'always') ? null : user;
   const timeout = AbortSignal.timeout(12_000);
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
@@ -264,7 +262,6 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
   }
   if (useSession.getState().generation !== generation) throw new DOMException('Account changed', 'AbortError');
   if(roadTrip)invalidateRoad(result?.offlineGrant);
-  confirmedPlan?.();
   return result as T;
 }
 

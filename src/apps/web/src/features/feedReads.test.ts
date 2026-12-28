@@ -1,5 +1,4 @@
 import {afterEach,expect,it,vi} from 'vitest';
-import {betaWindow,viewedPlaces} from '@/lib/betaEvents';
 import {observeFeedReads} from './feedReads';
 
 afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals()});
@@ -19,34 +18,27 @@ function watch(){
     unobserve(){}
     disconnect(){}
   });
-  const stop=observeFeedReads(id=>viewedPlaces(id==='public'?['hue']:[]));
-  return {stop,observers,hide:(hidden:boolean)=>{
+  const read=vi.fn();
+  const stop=observeFeedReads(read);
+  return {stop,observers,read,hide:(hidden:boolean)=>{
     page.hidden=hidden;
     page.dispatchEvent(new Event('visibilitychange'));
   }};
 }
 
-it('rechecks a stationary first post only after the full dwell with consent',()=>{
-  const {stop,observers}=watch();
-  observers[0](.8);
-  vi.advanceTimersByTime(1800);
-  const signal=vi.fn();
-  const trial=betaWindow(signal);
+it('marks only the local post ID as read after the full dwell',()=>{
+  const {stop,observers,read}=watch();
   try{
-    expect(observers).toHaveLength(2);
-    observers[1](.8);
+    observers[0](.8);
     vi.advanceTimersByTime(1199);
-    expect(signal).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
-    trial.save('hue');
-    expect(signal.mock.calls).toEqual([['community','view'],['community','save']]);
-  }finally{stop();trial.close()}
+    expect(read.mock.calls).toEqual([['public']]);
+  }finally{stop()}
 });
 
 it('discards hidden and stale entries and restarts visible reading after tab restore',()=>{
-  const signal=vi.fn();
-  const trial=betaWindow(signal);
-  const {stop,observers,hide}=watch();
+  const {stop,observers,hide,read}=watch();
   try{
     observers[0](.8);
     vi.advanceTimersByTime(1150);
@@ -56,13 +48,13 @@ it('discards hidden and stale entries and restarts visible reading after tab res
     observers[0](.8);
     observers[1](.2);
     vi.advanceTimersByTime(1200);
-    expect(signal).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
     observers[1](.8);
     vi.advanceTimersByTime(1200);
-    expect(signal.mock.calls).toEqual([['community','view']]);
+    expect(read.mock.calls).toEqual([['public']]);
     stop();
     observers[1](.8);
     vi.advanceTimersByTime(1200);
-    expect(signal).toHaveBeenCalledTimes(1);
-  }finally{stop();trial.close()}
+    expect(read).toHaveBeenCalledTimes(1);
+  }finally{stop()}
 });

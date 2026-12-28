@@ -1,7 +1,5 @@
-import {onBetaStart} from '@/lib/betaEvents';
-
 // IntersectionObserver does not emit another entry for an unmoving post.
-// Restart its dwell time when the tab returns or consent finishes loading.
+// Restart its dwell time when the tab returns.
 export function observeFeedReads(read:(id:string)=>void){
   const timers=new Map<Element,number>();
   let active:IntersectionObserver|undefined;
@@ -33,8 +31,7 @@ export function observeFeedReads(read:(id:string)=>void){
     active=observer;
     document.querySelectorAll('.tm-feed .tm-post[data-feed-id]').forEach(row=>observer.observe(row));
   }
-  const off=onBetaStart(restart);
   document.addEventListener('visibilitychange',restart);
   restart();
-  return ()=>{off();document.removeEventListener('visibilitychange',restart);stop()};
+  return ()=>{document.removeEventListener('visibilitychange',restart);stop()};
 }

@@ -1,4 +1,3 @@
-import {PublicBeta} from './PublicBeta';
 import {CommunityLearning} from './CommunityLearning';
 import {ReturnStats} from './ReturnStats';
 import {AccountSupport} from './AccountSupport';
@@ -64,18 +63,6 @@ function BlockList({ expanded }: { expanded: boolean }) {
 }
 
 export function PrivacyPage() {
-  const {hash}=useLocation();
-  const en=useLanguage(s=>s.language==='en');
-  // A beta invitation has a stable destination before and after sign-in.
-  // Don't load deletion, block list or report data for this visit.
-  if(hash==='#beta')return <SettingsLayout title={en?'TripMate public beta':'Trải nghiệm thử TripMate'}>
-    <PublicBeta dedicated/>
-    <Link className="tm-inline-action" to="/settings/privacy">{en?'Privacy and data':'Quyền riêng tư và dữ liệu'}</Link>
-  </SettingsLayout>;
-  return <PrivacySettings/>;
-}
-
-function PrivacySettings() {
   const t = useTranslate();
   const user = useSession(state => state.verified ? state.user : null);
   const ready = user !== null;
@@ -163,7 +150,6 @@ function PrivacySettings() {
         </div>
       </section>
       {user && <CommunityLearning/>}
-      {user && <PublicBeta/>}
       {user && <h2>{t('Quản lý bài ẩn và tài khoản đã chặn')}</h2>}
       {user && <ReturnStats key={'stats:'+user.uid}/>}
       {user && <HiddenPosts key={'hidden:'+user.uid+hash} expanded={hash==='#hidden-posts'}/>}

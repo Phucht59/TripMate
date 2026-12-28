@@ -1,4 +1,3 @@
-import {BetaSummary} from './PublicBeta';
 import {useState} from 'react';
 import {ClipboardCheck} from 'lucide-react';
 import {Message} from '@/components/tripmate/Controls';
@@ -198,7 +197,6 @@ export function DiscoveryReview(){
   return <section className="tm-screen">
     <header className="tm-page-header"><h1>Duyệt Khám phá</h1></header>
     <div className="tm-screen-body tm-form tm-stack tm-disc-review">
-      {board && <BetaSummary/>}
       <form className="tm-actions" onSubmit={e=>{
         e.preventDefault();const params=new URLSearchParams();
         for(const [name,value] of new FormData(e.currentTarget))if(value)params.set(name,String(value));

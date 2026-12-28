@@ -24,6 +24,7 @@ export async function eraseDiscovery(db:Firestore,uid:string){
     if(receipt.exists)tx.delete(personal);
     tx.delete(db.doc('discCheckpoints/interest_'+feedbackKey(uid)));
     tx.delete(account.collection('settings').doc('community'));
+    // Retain erasure of historical survey data on account deletion.
     tx.delete(db.collection('beta2Volunteers').doc(uid));
     tx.delete(db.collection(expiryQueue).doc(uid));
     if(pref.exists && (pref.get('learning') || pref.get('discExpiry')!=null))

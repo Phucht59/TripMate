@@ -26,7 +26,6 @@ import {registerAdminFirestore} from './workers/firestore-port.mjs';
 import {readTrip} from './src/trip-read.ts';
 import {ApiError, canRetry, validationField, jsonBody, problem, response as statusResponse, type ApiEnv as Env} from './src/http.ts';
 import {registerAccounts} from './src/accounts.ts';
-import {registerBeta} from './src/beta.ts';
 import {registerProfileDisplay} from './src/profile-display.ts';
 import {openingRepresentation, photoCheckRepresentation, postRepresentation} from '@tripmate/api-contract/social';
 import {twoParty} from './src/finance.ts';
@@ -368,7 +367,6 @@ export function createAuthority({
   registerPermissions(scope);
   registerAccounts(scope,storiesEnabled);
   registerProfileDisplay(scope);
-  registerBeta(scope);
   const postReader = verifyIdToken(admin, 'postReader');
   registerCommunity({ ...scope, browsePost: (c, next) =>
     publicBrowsing && !c.req.header('authorization') ? next() : postReader(c, next) });

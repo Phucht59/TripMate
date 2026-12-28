@@ -3,7 +3,6 @@ import type { operationReceipt, tripReadResult } from '@tripmate/api-contract';
 import type { mutation, privateTrip, tripListEntry } from '@tripmate/api-contract/journey';
 import { useSession } from '@/lib/session';
 import { api, TripMateError } from '@/lib/api';
-import {pendingPlan} from '@/lib/betaEvents';
 
 export type TripResult = z.infer<typeof tripReadResult>;
 export type TripSummary = TripResult['trip'];
@@ -42,11 +41,9 @@ export function mapEmbed([lat, lon]: [number, number]) {
   return `https://www.openstreetmap.org/export/embed.html?${query}`;
 }
 
-export async function applyTrip(tripId: string, input: TripMutation, retry = false, previous?:Stop) {
+export async function applyTrip(tripId: string, input: TripMutation, retry = false) {
   // Bind the receipt and any resulting write to the same actor.
   const generation = useSession.getState().generation;
-  const path = `/v1/trips/${tripId}/apply`;
-  const confirmedPlan = pendingPlan(path,input,previous);
   if (retry) {
     try {
       const receipt = await api<Receipt>(`/v1/operations/${input.operationId}`, { generation });
@@ -57,7 +54,5 @@ export async function applyTrip(tripId: string, input: TripMutation, retry = fal
       if (!(error instanceof TripMateError) || error.status !== 404) throw error;
     }
   }
-  const receipt = await api<Receipt>(path, { method: 'POST', body: input, generation });
-  if (receipt.operationId===input.operationId && receipt.status==='confirmed') confirmedPlan?.();
-  return receipt;
+  return api<Receipt>(`/v1/trips/${tripId}/apply`, { method: 'POST', body: input, generation });
 }
