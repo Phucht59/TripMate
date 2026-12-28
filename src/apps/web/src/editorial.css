@@ -455,7 +455,9 @@
   .tm-main .tm-discover-page[data-atlas=true] .tm-explore-search input {min-width:0}
   .tm-main .tm-discover-page[data-atlas=true] .tm-explore-search select {min-width:min(100%,9.35rem)}
   .tm-explore-header {container:search / inline-size}
-  .tm-plan-timeline {container:timeline / inline-size}
+  /* On older mobile Chrome, inline-size containment also traps fixed
+     descendants. Only the stop rows need a query, never the dock action. */
+  .tm-plan-timeline .tm-plan-line {container:timeline / inline-size}
   @container search (max-width:18rem){
     .tm-main .tm-discover-page[data-atlas=true] .tm-explore-search {display:grid;grid-template-columns:minmax(0,1fr);min-width:0;width:100%}
     .tm-main .tm-discover-page[data-atlas=true] .tm-explore-search select {padding-inline:10px 34px;background-position:right 10px center}

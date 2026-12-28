@@ -30,6 +30,13 @@ export async function checkAndroid({f,p:desktop,baseURL,dir,record}){
   assert(device);
   let ctx,stage='launch',reader=false;
   const shell=async cmd=>(await device.shell(cmd)).toString().trim();
+  const tree=async()=>{
+    const xml='/sdcard/tripmate-scope.xml';
+    await shell('uiautomator dump '+xml);
+    const contents=await shell('cat '+xml);
+    assert(contents.includes('<hierarchy'),'Android accessibility tree unavailable');
+    return contents;
+  };
   const shot=async name=>writeFile(resolve(dir,'dalat-pixel-'+name+'.png'),await device.shell('screencap -p'));
   try{
     adb('reverse','tcp:4173','tcp:4173');
@@ -67,7 +74,7 @@ export async function checkAndroid({f,p:desktop,baseURL,dir,record}){
     // Fresh installs of Chrome may open a native notification opt-in above
     // the page. Decline only that prompt on the throwaway device.
     await wait(900);
-    const systemUi=await shell('uiautomator dump /dev/tty');
+    const systemUi=await tree();
     if(systemUi.includes('Chrome notifications')){
       const cancel=systemUi.match(/text="No thanks"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
       assert.ok(cancel,'Chrome notification dialog could not be dismissed');
@@ -83,7 +90,13 @@ export async function checkAndroid({f,p:desktop,baseURL,dir,record}){
     await wait(2400);
     const screen=await p.evaluate(()=>({width:innerWidth,height:innerHeight,overflow:document.documentElement.scrollWidth-innerWidth}));
     assert.ok(screen.overflow<=1);
+    const dock=await p.evaluate(()=>{
+      const n=document.querySelector('.tm-mobile-bottom nav').getBoundingClientRect();
+      const a=document.querySelector('.tm-add-day-stop').getBoundingClientRect();
+      return {gap:a.left-n.right,alignment:Math.abs(a.bottom-n.bottom),width:n.width,add:a.width};
+    });
     await shot('postcard');
+    await record({id:'pixel-dock',...dock});
     await touch(backup);
     stage='notes';
     const notes=p.locator('.tm-activity-note .tm-plan-notes');
@@ -112,7 +125,7 @@ export async function checkAndroid({f,p:desktop,baseURL,dir,record}){
     reader=true;
     await shell('settings put secure enabled_accessibility_services com.google.android.marvin.talkback/.TalkBackService');
     await shell('settings put secure accessibility_enabled 1');
-    await wait(4600);
+    await wait(7600);
     const active=(await shell('dumpsys accessibility')).includes('TalkBackService');
     assert(active,'Android reader inactive');
     await shot('reader-start');
@@ -125,12 +138,18 @@ export async function checkAndroid({f,p:desktop,baseURL,dir,record}){
     }
     await p.bringToFront();
     await wait(700);
+    let ui=await tree();
+    if(ui.includes('Android Accessibility Suite') && ui.includes('send you notifications') && ui.includes('permissioncontroller')){
+      await shell('input keyevent KEYCODE_BACK');
+      await wait(1500);
+      ui=await tree();
+    }
     await shot('reader');
     const chrome=(await shell('dumpsys window | grep mCurrentFocus')).includes('com.android.chrome');
-    const ui=await shell('uiautomator dump /dev/tty');
     const labels=['Thêm vào lịch','Chỉ mình tôi','Cả nhóm'].map(name=>ui.includes(name));
     await record({id:'C14-android',width:screen.width,active,chrome,labels,speechVerified:false});
     assert(chrome && labels.every(Boolean),'Check Android accessibility labels');
+    assert.ok(dock.gap>=6 && dock.alignment<=2,'Planner dock overlap');
   }catch(error){
     if(!['launch','login'].includes(stage))await shot('error-'+stage).catch(()=>{});
     await record({id:'android',stage,status:'FAIL',error:error.name});
