@@ -40,6 +40,7 @@ import { AddPlaceToTrip, type StopDraft } from './AddPlaceToTrip';
 import { MeetingPointLink } from '@/components/tripmate/MeetingPointLink';
 import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
 import { useCommunityProfile } from '@/lib/openingProfile';
+import { catalogPreview } from './catalogPreview';
 import { useNearTile } from '@/lib/useNearTile';
 import { useCommunityRail, useDesktop } from '@/lib/useDesktop';
 import { ReadingPosition } from './ReadingPosition';
@@ -91,32 +92,16 @@ async function loadShelf(path: string, signal: AbortSignal): Promise<Shelf> {
     : item) };
 }
 
-// Only these catalog covers ship paired files. Keep the original on
-// high-density displays and for any unfamiliar URL.
-const catalogWidths: Record<string, number> = {
-  'hoi-an':640, 'hoi-an-evening':640, 'da-lat':640, 'son-tra':640, 'ha-long':640,
-  'dai-noi':300, 'thien-mu':300,
-};
-
-function catalogPreview(cover: string, slot: 'pocket' | 'rail') {
-  const slug = cover.match(/^\/assets\/catalog\/([a-z-]+)\.webp$/)?.[1];
-  if (!slug || !Object.hasOwn(catalogWidths, slug)) return cover;
-  // Rail icons are square (2.125rem). Even the shortest thumbnail side
-  // is 225px. Allow 64 CSS pixels to accommodate enlarged text.
-  const fits = slot === 'rail' ? window.devicePixelRatio * 64 <= 225
-    : window.devicePixelRatio * 272 <= catalogWidths[slug];
-  return fits ? '/assets/catalog/' + slug + '-thumb.webp' : cover;
-}
-
-function GuideTeaser({ guide, pocket = false }: { guide: Shelf['items'][number]; pocket?: boolean }) {
+function GuideTeaser({ guide, pocket = false, featured = false }: { guide: Shelf['items'][number]; pocket?: boolean; featured?: boolean }) {
   const t = useTranslate();
   // Native lazy loading can fetch the whole carousel several screens early.
   const defer = pocket && !!guide.cover && typeof IntersectionObserver !== 'undefined';
   const { tile, visible } = useNearTile(defer);
   const cover = !defer || visible ? guide.cover : null;
-  const preview = pocket && cover ? catalogPreview(cover, 'pocket') : cover;
+  // The first desktop guide spans the whole rail. Never use a square for it.
+  const preview = cover && !featured ? catalogPreview(cover, pocket ? 'pocket' : 'rail') : cover;
   return <Link ref={tile} to={`/guides/${guide.id}`} className="tm-guide-teaser">
-    {guide.cover && <img alt="" src={preview ?? undefined} loading={pocket ? 'eager' : 'lazy'} />}
+    {guide.cover && <img alt="" src={preview ?? undefined} loading={pocket ? 'eager' : 'lazy'} fetchPriority={pocket?'auto':'low'} />}
     <div><strong>{guide.title}</strong>
       <small>{guide.days} {t("ngày", guide.days)} · @{guide.handle}</small>
     </div>
@@ -1316,19 +1301,19 @@ export function CommunityPage() {
         {!guides.data?.items.length && !places.data?.items.length && !(own?.tastes.length && people.length) &&
           <section className="tm-discovery-invite">
             <Link to="/explore">
-              <img src="/assets/catalog/ha-long.webp" alt=""/>
+              <img src="/assets/catalog/ha-long.webp" alt="" fetchPriority="low"/>
               <strong>{t('Khám phá điểm đến')} <ChevronRight size={20}/></strong>
             </Link>
             {user && <Link to="/trips/new">{t('Tạo chuyến đi')} <ChevronRight size={18}/></Link>}
           </section>}
         {guides.data?.items.length ? <section>
           <h2>{t("Cẩm nang truyền cảm hứng")}</h2>
-          {guides.data.items.slice(0, 3).map(guide => <GuideTeaser key={guide.id} guide={guide} />)}
+          {guides.data.items.slice(0, 3).map((guide,index) => <GuideTeaser key={guide.id} guide={guide} featured={index===0} />)}
           <Link className="tm-guide-more" to="/explore">{t("Khám phá thêm")} <ChevronRight size={16} /></Link>
         </section> : null}
         {own?.tastes.length && people.length ? <SharedTastes handles={people} tastes={own.tastes}/> : places.data?.items.length ? <section><h2>{t("Khám phá điểm đến")}</h2>
           {railPlaces.map(place => <Link to={`/places/${place.id}`} key={place.id}>
-            <img className="tm-rail-thumb" src={catalogPreview(place.photo, 'rail')} alt="" /><div><strong>{place.name}</strong><small>{place.destination} · {t(place.category)}</small></div>
+            <img className="tm-rail-thumb" src={catalogPreview(place.photo, 'rail')} loading="lazy" fetchPriority="low" alt="" /><div><strong>{place.name}</strong><small>{place.destination} · {t(place.category)}</small></div>
           </Link>)}
           <Link className="tm-guide-more" to="/explore">{t("Khám phá thêm")} <ChevronRight size={16}/></Link>
         </section> : null}
