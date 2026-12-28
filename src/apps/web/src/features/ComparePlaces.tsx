@@ -7,6 +7,7 @@ import {hasCoordinates} from '@/lib/placeCoordinates';
 import {useLanguage,useTranslate} from '@/lib/language';
 import {companionEnabled} from '@/lib/companion';
 import {distance} from './driving';
+import {placeArea} from './nearby/neighbourhood';
 import {CompareEvidence} from './VisitEvidence';
 
 type Pin=CatalogPlace & {coordinates:[number,number]};
@@ -35,35 +36,41 @@ export function ComparePlaces({places,focus,add}:{
   // Keep only IDs in state. A visibility change must remove a pin from the sheet immediately.
   const a=pins.find(p=>p.id===chosen[0])??pins[0];
   const b=pins.find(p=>p.id!==a.id && p.id===chosen[1])??pins.find(p=>p.id!==a.id)!;
+  const cafes=companionEnabled && a.category==='Cà phê' && b.category==='Cà phê';
+  const location=(place:Pin)=>{
+    const area=cafes && a.destination===b.destination && placeArea(place);
+    return area?t(area):place.destination+' · '+t(place.category);
+  };
   return <div className="tm-pin-count">
     <span>{pins.length} {t('điểm có ghim')}</span>
     <button type="button" aria-haspopup="dialog" aria-label={t('So sánh')} title={t('So sánh')} onClick={()=>show(true)}><Scale size={18} aria-hidden/><span>{t('So sánh')}</span></button>
     {mapNotice}
     {open && <Modal sheet title={t('So sánh địa điểm')} close={()=>show(false)} className="tm-compare-sheet">
-      <div className="tm-compare-distance">
-        <Route size={21} aria-hidden="true"/>
-        <strong role="status">{distance(metres(a.coordinates,b.coordinates),document.documentElement.lang)} {t('theo đường thẳng')}</strong>
-        {companionEnabled && <small>{en?'Travel time is unknown.':'Chưa có thời gian di chuyển'}</small>}
-      </div>
-      {companionEnabled && <>
-        <div className="tm-compare-criteria">
-          <label>{en?'Arrival (local time)':'Giờ ghé (giờ địa phương)'}
-            <input type="time" value={arrival} onChange={event=>setArrival(event.currentTarget.value)}/>
+      <div className="tm-compare-intro" data-cafes={cafes || undefined}>
+        <div className="tm-compare-distance">
+          <Route size={21} aria-hidden="true"/>
+          <strong role="status">{cafes && (en?'Between cafés · ':'Giữa hai quán · ')}{distance(metres(a.coordinates,b.coordinates),document.documentElement.lang)} {t('theo đường thẳng')}</strong>
+          {companionEnabled && <small>{en?'Travel time is unknown.':'Chưa có thời gian di chuyển'}</small>}
+        </div>
+        {companionEnabled && <div className="tm-compare-criteria">
+          <label>{en?'Arrival (local time)':cafes?'Giờ địa phương':'Giờ ghé (giờ địa phương)'}
+            <input type="time" aria-label={!en && cafes?'Giờ địa phương khi ghé quán':undefined} value={arrival} onChange={event=>setArrival(event.currentTarget.value)}/>
           </label>
-          <label>{en?'Admission limit (VND)':'Mức phí vào cửa (VND)'}
+          <label>{en?'Admission limit (VND)':'Phí vào cửa tối đa (₫)'}
             <input type="text" inputMode="numeric" placeholder={en?'Optional':'Tùy chọn'} aria-invalid={invalidLimit}
               value={limit} onChange={event=>setLimit(event.currentTarget.value)}/>
             {invalidLimit && <small role="alert">{en?'Enter 1–12 digits, e.g. 50000.':'Nhập 1–12 chữ số, ví dụ 50000.'}</small>}
           </label>
-        </div>
-      </>}
+          {cafes && <small className="tm-drink-note">{en?'Drink prices unavailable.':'Chưa có giá đồ uống.'}</small>}
+        </div>}
+      </div>
       {[a,b].some(pin=>(pin.destination==='Hạ Long' && pin.category==='Thiên nhiên') || /(?:vịnh|đảo|làng chài|bến tàu|du thuyền|kayak)/iu.test([pin.name,...pin.aliases??[]].join(' '))) &&
         <small className="tm-over-water">{t('Nếu đi đường thủy, hãy kiểm tra bến, tuyến và giờ tàu trước khi xếp lịch.')}</small>}
       <div className="tm-compare-pair">{[a,b].map((p,i)=><section key={i}>
         <div className="tm-compare-head">
           <label>
             {p.photo && !p.photo.startsWith('/assets/pins/') && <img src={p.photo} alt=""/>}
-            <span aria-hidden="true"><strong>{p.name}</strong><small>{p.destination} · {t(p.category)}</small></span>
+            <span aria-hidden="true"><strong>{p.name}</strong><small>{location(p)}</small></span>
             <ChevronDown size={17} aria-hidden="true"/>
             <select value={p.id} aria-label={t('Địa điểm')+' '+(i+1)} onChange={e=>choose(i?[a.id,e.target.value]:[e.target.value,b.id])}>
               {pins.map(pin=><option key={pin.id} value={pin.id} disabled={pin.id===(i?a:b).id}>{pin.name} · {pin.destination}</option>)}
@@ -91,7 +98,7 @@ function unmappedLabel(count:number){
 
 export function MapCredits(){
   return <small className="tm-pin-credits">
-    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> ·{' '}
+    <span className="tm-credit-osm"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> ·{' '}</span>
     <a href="https://en.wikivoyage.org/wiki/Vietnam" target="_blank" rel="noreferrer">Wikivoyage</a>{' '}
     (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>)
   </small>;

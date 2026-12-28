@@ -223,6 +223,8 @@ export async function checkPlaces({p,record,shot,baseURL},width){
     }
     const headers=sheet.locator('.tm-compare-head');
     assert.deepEqual(await headers.locator('strong').allTextContents(),['Cà phê Tùng','100 Roofs Cafe']);
+    assert.deepEqual(await headers.locator('small').allTextContents(),['Khu Hòa Bình','Gần Phan Bội Châu']);
+    assert.match(await sheet.innerText(),/Chưa có giá đồ uống/);
     const rects=await headers.evaluateAll(rows=>rows.map(row=>{
       const rect=el=>el.getBoundingClientRect();
       const choice=rect(row.querySelector('select')),detail=rect(row.querySelector('a'));

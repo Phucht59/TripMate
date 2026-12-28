@@ -1,6 +1,8 @@
 import {SavedPlan,useSavedPlan} from './SavedPlan';
+import {NeighbourhoodMap} from './nearby/NeighbourhoodMap';
+import {neighbourhood,placeArea} from './nearby/neighbourhood';
 import catalogImages from './catalog-images.json';
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { NoteActions } from './PersonalIdeas';
 import {VenueChoices} from './VenueChoices';
 import { discoveryLab,discoveryCloud } from './Distribution';
@@ -49,13 +51,13 @@ function arrange({places,guides,posts,searching}:Props) {
 
 const dimensions:Record<string,number[]>=catalogImages;
 
-function CatalogCover({src,large,priority,failed}:{src:string;large?:boolean;priority?:boolean;failed:()=>void}){
+function CatalogCover({src,large,priority,thumbnail,failed}:{src:string;large?:boolean;priority?:boolean;thumbnail?:boolean;failed:()=>void}){
   const [width,height,thumb]=dimensions[src]??[];
   const [fallback,recover]=useState(false);
   const responsive=thumb && thumb<width && !fallback;
   return <img src={src} width={width} height={height}
     srcSet={responsive?src.replace('.webp','-thumb.webp')+' '+thumb+'w, '+src+' '+width+'w':undefined}
-    sizes={large?'(max-width: 767px) 94vw, 800px':'(max-width: 767px) 45vw, 330px'}
+    sizes={thumbnail?'52px':large?'(max-width: 767px) 94vw, 800px':'(max-width: 767px) 45vw, 330px'}
     alt="" loading={priority?'eager':'lazy'} fetchPriority={large && priority?'high':'auto'}
     onError={()=>responsive?recover(true):failed()}/>;
 }
@@ -204,45 +206,56 @@ function NearbyResults({origin,places,focus,add,clearOrigin,compare}:{
   const [failed,setFailed]=useState(false);
   const source=origin.origin;
   const cover=source && !failed && Object.hasOwn(dimensions,source.photo) ? source.photo : undefined;
-  const caption=<span><strong>{origin.anchor}</strong><small><span className="tm-origin-city">{places[0].destination} · </span>{t('Bán kính 2 km')}</small></span>;
+  const [missing,markMissing]=useState(false);
+  const unavailable=useCallback(()=>markMissing(true),[]);
+  const [active,highlight]=useState<string>();
+  const mapped=!missing && !!neighbourhood(places);
+  const caption=<>{cover && <CatalogCover src={cover} thumbnail priority failed={()=>setFailed(true)}/>}
+    <span><strong>{origin.anchor}</strong><small><span className="tm-origin-city">{places[0].destination} · </span>
+      {t('Trong 2 km theo đường thẳng')}</small></span></>;
   const cafes=places.every(place=>place.category==='Cà phê');
   const title=places.length+' '+t(cafes?'quán cà phê':'địa điểm',places.length);
-  return <section className="tm-search-landmark tm-vicinity" data-cover={!!cover} aria-label={origin.anchor}>
+  return <section className="tm-search-landmark tm-vicinity" data-map={mapped} aria-label={origin.anchor}>
+    <div className="tm-vicinity-title"><h2>{title}</h2>{compare}</div>
     <div className="tm-vicinity-origin">
-      {cover && <CatalogCover src={cover} large priority failed={()=>setFailed(true)}/>}
       {source ? <Link to={'/places/'+source.id} state={{fromExplore:true}}>{caption}</Link> : caption}
       <button type="button" className="tm-clear-landmark" onClick={clearOrigin}
         aria-label={t('Bỏ mốc tìm kiếm')+' · '+origin.anchor}>
         <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="m5 5 10 10M5 15 15 5"/></svg>
       </button>
     </div>
+    {mapped && <NeighbourhoodMap places={places} active={active} highlight={highlight} focus={focus} unavailable={unavailable}/>}
     <div className="tm-vicinity-list" data-uniform={cafes || undefined}>
-      <div className="tm-vicinity-title"><h2>{title}</h2>{compare}</div>
-      {places.map(place=><NearbyRow key={place.id} showType={!cafes} place={place} focus={focus} add={add}/>)}
+      {places.map((place,index)=><NearbyRow key={place.id} showType={!cafes} place={place} focus={focus} add={add}
+        number={mapped?index+1:undefined} active={active===place.id} highlight={highlight}/>)}
     </div>
   </section>;
 }
 
-function NearbyRow({place,showType,focus,add}:{showType:boolean;place:CatalogPlace;focus:(id:string)=>void;add?:Props['add']}){
+function NearbyRow({place,showType,focus,add,number,active,highlight}:{
+  showType:boolean;place:CatalogPlace;focus:(id:string)=>void;add?:Props['add'];
+  number?:number;active:boolean;highlight:(id?:string)=>void;
+}){
   const t=useTranslate();
   const [failed,setFailed]=useState(false);
   const {nearby,name,id,photo}=place;
   if(!nearby)return null;
   const meters=nearby.meters.toLocaleString(document.documentElement.lang)+' m';
   const image=photo && !failed && !photo.startsWith('/assets/pins/');
-  const details=showType?[t(place.category)]:[];
+  const area=placeArea(place);
+  const details=showType?[t(place.category)]:area?[t(area)]:[];
   if(place.aliases?.includes('miễn phí'))details.push(t('Miễn phí'));
-  return <article className="tm-moment tm-vicinity-row" data-nearby data-kind="place" data-result={'place-'+id}>
+  return <article className="tm-moment tm-vicinity-row" data-nearby data-kind="place" data-result={'place-'+id}
+    data-hot={active} onPointerEnter={()=>highlight(id)} onPointerLeave={()=>highlight()}
+    onFocus={()=>highlight(id)} onBlur={()=>highlight()}>
     <Link to={'/places/'+id} state={{fromExplore:true}}>
-      {image && <CatalogCover src={photo} failed={()=>setFailed(true)}/>}
+      {number && <span className="tm-index" aria-hidden>{number}</span>}
+      {image && <CatalogCover src={photo} thumbnail failed={()=>setFailed(true)}/>}
       <span><strong>{name}</strong>{!!details.length && <small className="tm-venue-type">{details.join(' · ')}</small>}</span>
     </Link>
     <button type="button" className="tm-location-link" onClick={()=>focus(id)}
       aria-label={[t('Xem trên bản đồ'),name,meters+' '+t('theo đường thẳng'),nearby.anchor].join(' · ')}>
-      {nearby.bearing===undefined ? <MapPin size={15} aria-hidden/> :
-        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-          <path transform={'rotate('+nearby.bearing+' 12 12)'} d="M11.1 2.8a1 1 0 0 1 1.8 0l7.5 17a.9.9 0 0 1-1.3 1.1L12 16.8l-7.1 4.1a.9.9 0 0 1-1.3-1.1Z"/>
-        </svg>}
+      {!number && <MapPin size={15} aria-hidden/>}
       {meters}
     </button>
     <SaveButton compact kind="place" id={id} context={name}/>

@@ -63,7 +63,7 @@ it('returns measured dining venues near the lake without substituting the lake o
   expect(result.every(p=>p.lead?.includes('theo đường thẳng'))).toBe(true);
   for(const item of result){
     expect(item.nearby?.anchor).toBe('Hồ Xuân Hương');
-    expect(item.nearby?.origin).toEqual({id:'da-lat',photo:'/assets/catalog/da-lat.webp'});
+    expect(item.nearby?.origin).toEqual({id:'da-lat',photo:'/assets/catalog/da-lat.webp',coordinates:[11.9418694,108.4466611]});
     expect(item.nearby?.meters).toBeGreaterThan(0);
     expect(item.nearby?.meters).toBeLessThanOrEqual(2000);
   }

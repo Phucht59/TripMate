@@ -42,7 +42,7 @@ export function withVenues(item:VisitorNote,parent:Place,places:ReadonlyMap<stri
 export const discoverySchema = placeSchema.extend({
   entrance:visitorPin.optional(),canonical:z.string().optional(),
   lead:z.string().optional(), match:note.optional(),
-  nearby:z.object({anchor:z.string(),origin:placeSchema.pick({id:true,photo:true}).optional(),meters:z.number().int().min(0).max(2000),
+  nearby:z.object({anchor:z.string(),origin:placeSchema.pick({id:true,photo:true,coordinates:true}).partial({coordinates:true}).optional(),meters:z.number().int().min(0).max(2000),
     bearing:z.number().int().min(0).max(359).optional()}).optional(),
   feature:z.object({title:z.string(),topic:z.string(),subject:z.string(),excerpt:z.string(),thumbnail:z.string().optional(),noteId:z.string(),order:z.number().int()}).optional(),
 });
@@ -251,7 +251,7 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
       if(meters===undefined || meters>2000)continue;
       const lead='Cách ghim '+anchor.name+' khoảng '+Math.round(meters).toLocaleString('vi-VN')+' m theo đường thẳng.';
       const bearing=meters>=1 && anchor.coordinates && place.coordinates?pinBearing(anchor.coordinates,place.coordinates):undefined;
-      hits.push({priority:meters,value:{...place,lead,nearby:{anchor:anchor.name,origin:{id:anchor.id,photo:anchor.photo},meters:Math.round(meters),bearing}}});
+      hits.push({priority:meters,value:{...place,lead,nearby:{anchor:anchor.name,origin:{id:anchor.id,photo:anchor.photo,coordinates:anchor.coordinates},meters:Math.round(meters),bearing}}});
     }
     return hits.sort((a,b)=>a.priority-b.priority).map(hit=>hit.value);
   }

@@ -72,8 +72,9 @@ export function CompareEvidence({id,arrival,limit}:{id:string;arrival:string;lim
   </div>;
   return <div className="tm-compare-evidence" data-place={id}>
     <VisitEvidence place={place.data} arrival={arrival} limit={limit} compare/>
-    <Link className="tm-inline-action" to={'/places/'+id+'?chapter=questions'} state={{fromExplore:true}}>
-      {en?'Check community Q&A':'Xem hỏi đáp tại đây'}
+    <Link className="tm-inline-action" to={'/places/'+id+'?chapter=questions'} state={{fromExplore:true}}
+      aria-label={en?'Check community Q&A':'Xem hỏi đáp tại đây'}>
+      {en?'Q&A':'Hỏi đáp'}
     </Link>
   </div>;
 }

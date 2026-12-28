@@ -661,7 +661,7 @@ export function ExplorePage() {
             !choices.value?.dismissed?.some(key=>key.startsWith('place:') && key.slice(6).split('__').some(id=>s.places.includes(id)))}/>}
         </section>}
       {showSample && !choicesBlocked && !choices.query.loading &&
-        <SampleCard key={'sample:'+query} sample={sample} budget={intent.max}/>}
+        <SampleCard key={'sample:'+query} sample={sample} budget={intent.max} showStart={scoped.some(place=>place.id===sample.pin)}/>}
       {dynamic && !hidden && !choicesBlocked && <>
         {undo && <div className="tm-actions tm-disc-refresh" role="status">
           <span>{t('Đã cập nhật gợi ý')}</span>
@@ -687,11 +687,14 @@ export function ExplorePage() {
         : <DiscoveryGrid vicinity={around?{clearOrigin,compare}:undefined} suggestions={dynamic?stream.items.filter(c=>c.kind==='post'?localPosts.includes(c.value):
             c.kind==='guide'?localGuides.includes(c.value):scoped.includes(c.value)):undefined} explain={c=>explain(c.display)} reasons={reasons} places={scoped} guides={localGuides} posts={localPosts} pin={mapOpen ? selectedPin : undefined}
             focusPin={focusPlace} add={signedIn ? planPin : undefined} searching={!!area || searching || mapOpen || filter!=='Tất cả'} query={query} reloadPosts={posts.refresh}/>}
-      {!hidden && !choicesBlocked && !settling && ranked.some(p=>p.id.startsWith("vn-")) && <MapCredits/>}
-      {worldwide && (nearbyGroup ? <details key={query} className="tm-other-sources">
-        <summary><MapIcon size={17} aria-hidden/>{t('Tìm thêm trên bản đồ')}</summary>
-        {worldwide}
-      </details>:worldwide)}
+      <div className="tm-result-sources" data-nearby={nearbyGroup || undefined}>
+        {!hidden && !choicesBlocked && !settling && ranked.some(p=>p.id.startsWith("vn-")) && <MapCredits/>}
+        {nearbyGroup && worldwide && <details key={query} className="tm-other-sources">
+          <summary aria-label={t('Tìm thêm trên bản đồ')}><MapIcon size={17} aria-hidden/>{t('Tìm thêm')}</summary>
+          {worldwide}
+        </details>}
+      </div>
+      {!nearbyGroup && worldwide}
       {filter !== 'Cẩm nang' && filter !== 'Bài viết' && <section className="tm-stack">
         <Message error={allFailed?undefined:result.error} retry={result.refresh} />
         {!area && !worldPin && result.data && !settling && !matches.length && !result.cursor && <DestinationMatches query={interest || intentSearch ? '' : query} area={draft.destination} fallback={

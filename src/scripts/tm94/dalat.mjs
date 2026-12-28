@@ -91,8 +91,17 @@ async function exploreAndSave({p,record,shot},owner,fixture,width){
     });
     assert(layout.clear && layout.targets>=43.5,JSON.stringify(layout));
   }
+  const sample=p.locator('.tm-discovery-content .tm-sample-open').first();
+  const sampleStart=await sample.locator('time').innerText();
+  assert.equal(await sample.locator('img').count(),0);
+  assert.equal(sampleStart,'07:00');
   await shot(p,'dalat-search-'+width);
-  await record({id:'A12',width,terms:3,sameCanonicalPlaces:true,count:ids.length});
+  await sample.click();
+  const times=p.locator('dialog[open] .tm-sample-times');
+  assert.equal(await times.locator('li time').first().innerText(),sampleStart);
+  await p.keyboard.press('Escape');
+  await times.waitFor({state:'hidden'});
+  await record({id:'A12',width,terms:3,sameCanonicalPlaces:true,count:ids.length,sampleStart});
   const savePlace=async (id,expected)=>{
     await card(id).click();
     await p.waitForURL(url=>url.pathname==='/places/'+id);

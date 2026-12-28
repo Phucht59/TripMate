@@ -12166,6 +12166,20 @@
                                   },
                                   "photo": {
                                     "type": "string"
+                                  },
+                                  "coordinates": {
+                                    "type": [
+                                      "array",
+                                      "null"
+                                    ],
+                                    "prefixItems": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "number"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -12588,6 +12602,20 @@
                             },
                             "photo": {
                               "type": "string"
+                            },
+                            "coordinates": {
+                              "type": [
+                                "array",
+                                "null"
+                              ],
+                              "prefixItems": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
                             }
                           },
                           "required": [
@@ -21088,6 +21116,20 @@
                                           },
                                           "photo": {
                                             "type": "string"
+                                          },
+                                          "coordinates": {
+                                            "type": [
+                                              "array",
+                                              "null"
+                                            ],
+                                            "prefixItems": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "number"
+                                              }
+                                            ]
                                           }
                                         },
                                         "required": [
