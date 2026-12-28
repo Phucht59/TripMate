@@ -214,8 +214,8 @@ export async function checkPlaces({p,record,shot,baseURL},width){
       const status=async field=>card.locator('[data-field="'+field+'"] [data-fit]').getAttribute('data-fit');
       assert.equal(await status('hours'),missing.expect.openAtArrival);
       assert.equal(await status('admission'),missing.expect.withinBudget);
-      assert.match(await card.innerText(),/Chưa rõ có mở lúc 09:15/);
-      assert.match(await card.innerText(),/Chưa đủ dữ liệu để so mức chi/);
+      assert.equal(await card.locator('[data-field=hours] [data-fit=unknown]').innerText(),'Chưa rõ · 09:15');
+      assert.equal(await card.locator('[data-field=admission] [data-fit=unknown]').innerText(),'Chưa rõ');
       assert.equal(await card.locator('[data-field][data-state=missing]').count(),2);
       const host=index===0?'www.openstreetmap.org':'en.wikivoyage.org';
       assert.equal(new URL(await card.locator('.tm-visit-evidence a').getAttribute('href')).hostname,host);

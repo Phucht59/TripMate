@@ -39,7 +39,7 @@ $env:TRIPMATE_TM94_FOCUS=$null
 
 | Giá trị TRIPMATE_DALAT_ONLY | Điều cần kiểm tra |
 |---|---|
-| journey | Tìm da lat, lưu, tạo lịch, trùng giờ, thẻ thứ hai, báo trễ linh hoạt và có khóa, sổ riêng, ngoại tuyến. Gây lỗi đọc tùy chọn và thử lại ghi sau mất phản hồi. |
+| journey | Tìm da lat, lưu, tạo lịch, trùng giờ, thẻ thứ hai, báo trễ linh hoạt và có khóa, sổ riêng, ngoại tuyến. Đo vùng chạm của ghim và lưu, kiểm tra ô tiền hiện đủ số trước khi ghi. Gây lỗi đọc tùy chọn và thử lại ghi sau mất phản hồi. |
 | finance | Ngân sách chưa rõ đơn vị, nháp đúng chuyến, bản cũ, CSV theo tiền tệ, chia dư, cọc và quyền. |
 | daily | Ngày linh hoạt, nghỉ, chuẩn bị riêng, tuyến, phân việc, trợ giúp. |
 | explore | Tên thật và tên khác, vị trí, so hai quán, nguồn giờ, Hôm nay. |
@@ -48,7 +48,7 @@ $env:TRIPMATE_TM94_FOCUS=$null
 | load | Đo 32 lượt đọc tuần tự cho mỗi API và quy mô. Ghi riêng số khóa, lệnh truy vấn, tài liệu trả về và byte JSON. |
 | effort | Cùng khoản 55k có ghi chú, so sánh với web gốc. Một cặp cho mỗi chiều rộng. |
 | layout | Thử dự toán, dữ liệu nhập, bưu thiếp riêng, khôi phục và phóng to trang. |
-| reading | Soát dự toán, tìm quanh mốc, khoảng cách, so sánh, hành lý và các lựa chọn riêng. Kiểm tra tràn ngang, vùng chạm, đóng mở cách tính, tắt cá nhân hóa và tải lại. |
+| reading | Dự toán, tìm quanh mốc, so sánh, hành lý, nhắc việc và lựa chọn riêng. Kiểm tra vị trí quán khi lỗi ảnh, không tràn ngang, vùng chạm, tắt cá nhân hóa, lịch sử trong giờ yên lặng, độ rộng bảng sửa tuyến và phóng to chữ. |
 | speech | Kiểm tra thông báo trợ năng với Companion bật, dùng giọng Việt cài trên Windows. |
 | access | Thử phóng to 200% trong hồ sơ Edge tạm. Tiện ích cục bộ chỉ điều chỉnh độ phóng to trong hồ sơ này. |
 | C19 | Tắt máy chủ Companion khi đang sửa và đọc lịch bằng web cũ lấy từ Git. |

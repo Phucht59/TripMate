@@ -69,6 +69,10 @@ export async function checkRoute({p,record,shot,baseURL},width){
     const overflow=await p.evaluate(()=>Math.max(document.documentElement.scrollWidth-innerWidth,
       ...Array.from(document.querySelectorAll('.tm-optimize,.tm-road-info>div,.tm-activity-note'),el=>el.scrollWidth-el.clientWidth)));
     await shot(p,'dalat-route-'+name+'-'+width);
+    if(width===390 && name==='unavailable'){
+      const box=await dialog.boundingBox();
+      assert(box && Math.abs(box.x)<1 && Math.abs(box.width-width)<1,'Sheet must cover the mobile viewport width');
+    }
     assert(overflow<=1,'horizontal overflow in '+name+' ('+overflow+' px)');
   };
   await p.bringToFront();

@@ -382,7 +382,7 @@ export const english: Readonly<Record<string, string>> = {
   "Dùng khung giờ trong nháp":"Use in draft",
   "Bỏ ước tính và tải lại tuyến":"Discard estimates and reload directions",
   "Hoạt động hôm trước chưa kết thúc. Kiểm tra giờ bắt đầu ngày này.":"The previous day’s activity is still in progress. Check today’s start time.",
-  "Không tải được tuyến này. Thử lại hoặc nhập thời gian bạn dự tính.":"Could not load this route. Retry or enter your estimated time.",
+  "Chưa tải được tuyến. Bạn có thể tự nhập số phút.":"Route unavailable. Enter the estimated minutes manually.",
   "Di chuyển (phút)":"Travel time (minutes)",
   "Chỉ xem trước, giữ nguyên thứ tự.":"Preview only. The order stays the same.",
   "Xem theo thời gian tự nhập":"Preview using my estimate",

@@ -170,7 +170,12 @@ export async function checkDalatMoney({p,baseURL,login,shot,record},{trip,owner,
     await options.locator('summary').click();
     assert.equal(writes,0);
     assert.deepEqual(await rows(owner,'private'),[]);
+    const visibleAmount=await amount.evaluate(input=>{
+      const symbol=input.parentElement.querySelector('.tm-expense-currency').getBoundingClientRect();
+      return {overflow:input.scrollWidth-input.clientWidth,gap:symbol.left-input.getBoundingClientRect().right};
+    });
     await shot(p,'dalat-money-preview-'+width);
+    assert(visibleAmount.overflow<=1 && visibleAmount.gap>=0,JSON.stringify(visibleAmount));
     const previewCounts=await totals();
     assert.deepEqual([previewCounts.started,previewCounts.unfinished,previewCounts.completed],[2,1,0]);
 

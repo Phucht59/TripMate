@@ -62,7 +62,7 @@ export function ComparePlaces({places,focus,add}:{
       <div className="tm-compare-pair">{[a,b].map((p,i)=><section key={i}>
         <div className="tm-compare-head">
           <label>
-            {p.photo && <img src={p.photo} alt=""/>}
+            {p.photo && !p.photo.startsWith('/assets/pins/') && <img src={p.photo} alt=""/>}
             <span aria-hidden="true"><strong>{p.name}</strong><small>{p.destination} · {t(p.category)}</small></span>
             <ChevronDown size={17} aria-hidden="true"/>
             <select value={p.id} aria-label={t('Địa điểm')+' '+(i+1)} onChange={e=>choose(i?[a.id,e.target.value]:[e.target.value,b.id])}>

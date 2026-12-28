@@ -25,6 +25,7 @@ import './app-navigation.css';
 import './community-desktop.css';
 import './preferences.css';
 import './motion.css';
+import './features/assistant/tripControls.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing TripMate root');

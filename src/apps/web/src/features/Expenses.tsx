@@ -439,7 +439,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
     }}>
       {showTrip && <small className="tm-muted">{data.trip.title}</small>}
       {retry && (!action.pending || checking) && <p className="tm-muted" role="status">{t("Chưa xác nhận khoản chi. Kiểm tra trước khi ghi thêm.")}</p>}
-      {quick && <label className="tm-quick-private">{t('Ghi nhanh chi riêng')}
+      {quick && <label className="tm-quick-private">
         <input aria-label={t('Ghi nhanh chi riêng')} placeholder={t('55k cà phê riêng mình')}
           value={phrase} maxLength={240} disabled={locked} autoComplete="off" onChange={e=>interpret(e.target.value)}/>
         {unclear && <small role="status">{t('Thêm số tiền, nội dung và “riêng mình” hoặc xóa câu này để nhập tay.')}</small>}
@@ -455,7 +455,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       {checkPeople && rejectedRoster && !waitingForRoster && !missingMember && !restrictedPayer &&
         <small role="alert">{t('Nhóm đã thay đổi. Kiểm tra lại phần chia trước khi lưu.')}</small>}
       {problem && <small role="alert">{problem}</small>}
-      <fieldset disabled={locked}><legend>{t("Hạng mục")} · <strong>{t(category)}</strong></legend><div className="tm-expense-categories">
+      <fieldset disabled={locked}><legend>{t("Hạng mục")}</legend><div className="tm-expense-categories">
         {expenseCategories.map((item, index) => {
           const Icon = categoryIcons[index];
           return <button type="button" className="tm-chip" aria-pressed={category === item}

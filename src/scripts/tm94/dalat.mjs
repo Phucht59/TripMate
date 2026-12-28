@@ -83,6 +83,14 @@ async function exploreAndSave({p,record,shot},owner,fixture,width){
   assert.deepEqual(await result('Đà Lạt'),ids);
   assert.deepEqual(await result('   da    lat   '),ids);
   await checkFit(p);
+  if(width===390){
+    const layout=await p.locator(canonical).first().evaluate(el=>{
+      const rect=q=>el.querySelector(q).getBoundingClientRect();
+      const title=rect('a strong'),save=rect('.tm-save-action'),pin=rect('.tm-location-link');
+      return {targets:Math.min(save.width,save.height,pin.width,pin.height),clear:title.right<=pin.left+1 && pin.right<=save.left+1};
+    });
+    assert(layout.clear && layout.targets>=43.5,JSON.stringify(layout));
+  }
   await shot(p,'dalat-search-'+width);
   await record({id:'A12',width,terms:3,sameCanonicalPlaces:true,count:ids.length});
   const savePlace=async (id,expected)=>{
@@ -499,7 +507,7 @@ export async function run(env){
     let stage='openDalat';
     try{
       for(const [id,check,group] of checks){
-        if(reading ? !['C02','C08','C09','A14','A37','A11'].includes(id) :
+        if(reading ? !['C02','C08','C09','A14','A37','A11','A36','route','A35','C03-prepare','C14-zoom'].includes(id) :
           layout ? !['C02','C08','C03-prepare','C14-zoom','C19'].includes(id) : focus && focus!==group && focus!==id)continue;
         try{
           await check(ctx,width);

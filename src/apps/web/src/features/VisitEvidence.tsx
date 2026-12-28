@@ -38,7 +38,9 @@ export function VisitEvidence({place,arrival='',limit='',compare=false}:{
         <strong><Icon size={15} aria-hidden/>{label}</strong>
         {(!absent || !criteria) && <span>{conflict?(en?'Unconfirmed · Sources list different hours':'Chưa xác nhận · Hai nguồn ghi giờ khác nhau')
           :item.value ?? reasons[item.state]}</span>}
-        {criteria && <span data-fit={fit}>{isHours?hours[result.openAtArrival]+arrival:cost[result.withinBudget]}</span>}
+        {criteria && <span data-fit={fit}>{compare && absent && fit==='unknown'
+          ? (en?'Unconfirmed':'Chưa rõ')+(isHours?' · '+arrival:'')
+          : isHours?hours[result.openAtArrival]+arrival:cost[result.withinBudget]}</span>}
         {conflict?conflict.map(source=>{
           const link=source.kind==='catalog'?sourceLink(source):undefined;
           return <small key={source.kind} data-hour-source={source.kind}>

@@ -454,6 +454,8 @@ export function ExplorePage() {
     requestAnimationFrame(()=>document.querySelector('.tm-discover-page .tm-atlas')?.scrollIntoView({block:'nearest'}));
   }
   const nearbyGroup=!!landmark && scoped.length>0 && scoped.every(p=>p.nearby && hasCoordinates(p.coordinates));
+  const around=nearbyGroup && !mapOpen && !dynamic && !localPosts.length && !localGuides.length;
+  const clearOrigin=()=>changeFilter({query:query.normalize('NFC').split(/(?:^|\s)g(?:ầ|a)n\s/iu)[0].trim()});
   const worldwide=showWorld && <WorldSearch query={draft.query} compact onCities={setCities}
     activePin={mapOpen?selectedPin:undefined} onMap={place=>{
       setBounds(undefined);setZoom(0);focusPlace(place.id);
@@ -611,7 +613,7 @@ export function ExplorePage() {
           :t('Chưa có điểm đã tải trong vùng này. Di chuyển bản đồ hoặc bỏ lọc vùng.')}
           {result.cursor && ' '+t('Chỉ tính các điểm đã tải.')}</small>}
       </div>}
-      {landmark && <div className="tm-search-landmark">
+      {landmark && !around && <div className="tm-search-landmark">
         <svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.55">
           <circle cx="20" cy="22" r="15" strokeDasharray="2 3.2"/>
           <path d="M20 28c-2.8-3.4-8-8.2-8-13a8 8 0 0 1 16 0c0 4.8-5.2 9.6-8 13Z" fill="var(--tm-paper)"/>
@@ -623,7 +625,7 @@ export function ExplorePage() {
         </small></div>
         {nearbyGroup && compare}
         <button type="button" className="tm-clear-landmark" aria-label={t('Bỏ mốc tìm kiếm')+' · '+landmark}
-          onClick={()=>changeFilter({query:query.normalize('NFC').split(/(?:^|\s)g(?:ầ|a)n\s/iu)[0].trim()})}>
+          onClick={clearOrigin}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="m5 5 10 10M5 15 15 5"/></svg>
         </button>
       </div>}
@@ -672,7 +674,7 @@ export function ExplorePage() {
       {hidden || choicesBlocked ? null : settling || choices.query.loading || ((result.loading || guides.loading || posts.loading || (searching && places.loading)) &&
           (dynamic || (!scoped.length && !localGuides.length && !localPosts.length)))
         ? <div className="tm-discovery-wait" aria-label={t("Đang tải…")} role="status">{Array.from({length:10},(_,i)=><span key={i}/>)}</div>
-        : <DiscoveryGrid suggestions={dynamic?stream.items.filter(c=>c.kind==='post'?localPosts.includes(c.value):
+        : <DiscoveryGrid vicinity={around?{clearOrigin,compare}:undefined} suggestions={dynamic?stream.items.filter(c=>c.kind==='post'?localPosts.includes(c.value):
             c.kind==='guide'?localGuides.includes(c.value):scoped.includes(c.value)):undefined} explain={c=>explain(c.display)} reasons={reasons} places={scoped} guides={localGuides} posts={localPosts} pin={mapOpen ? selectedPin : undefined}
             focusPin={focusPlace} add={signedIn ? planPin : undefined} searching={!!area || searching || mapOpen || filter!=='Tất cả'} query={query} reloadPosts={posts.refresh}/>}
       {!hidden && !choicesBlocked && !settling && ranked.some(p=>p.id.startsWith("vn-")) && <MapCredits/>}

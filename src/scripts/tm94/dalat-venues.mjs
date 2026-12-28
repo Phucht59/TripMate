@@ -75,8 +75,9 @@ export async function checkNear({p,record,shot},width){
       await map.waitFor();
       assert.doesNotMatch(await card.innerText(),/Dalat Palace|Cách ghim/);
       assert.match(await map.innerText(),/\d+ m/);
-      const category=map.locator('.tm-venue-type');
-      assert.equal(await category.innerText(),'Cà phê');
+      const category=landmark.locator('.tm-vicinity-title h2');
+      assert.equal(await category.innerText(),'4 quán cà phê');
+      assert.equal(await landmark.locator('.tm-venue-type').count(),0);
       assert(await category.evaluate(el=>el.clientWidth>=el.scrollWidth-1),'Category should fit in full');
       assert.match(await map.getAttribute('aria-label'),/đường thẳng.*Dalat Palace/);
       const geometry=await card.evaluate(el=>{
@@ -84,7 +85,7 @@ export async function checkNear({p,record,shot},width){
         const save=box('.tm-save-action'),pin=box('.tm-location-link'),title=box('a strong');
         return {top:Math.round(el.getBoundingClientRect().top),overflow:document.documentElement.scrollWidth-innerWidth,
           minTarget:Math.min(save.width,save.height,pin.width,pin.height),
-          clear:pin.top>=title.bottom-1 && (pin.right<=save.left+1 || pin.top>=save.bottom-1 || save.top>=pin.bottom-1)};
+          clear:(pin.top>=title.bottom-1 || pin.left>=title.right-1) && (pin.right<=save.left+1 || pin.top>=save.bottom-1 || save.top>=pin.bottom-1)};
       });
       assert(geometry.overflow<=1 && geometry.clear && geometry.minTarget>=43.5,JSON.stringify(geometry));
       return geometry;
@@ -99,7 +100,18 @@ export async function checkNear({p,record,shot},width){
     assert(!await p.locator('.tm-understood').count());
     assert.equal(await p.locator('.tm-filter-line .tm-data-suggest').count(),1);
     await compare.waitFor();
+    const photo=p.locator('.tm-vicinity-origin img');
+    await photo.evaluate(el=>el.decode());
+    assert.match(await photo.getAttribute('src'),/dalat-palace\.webp/);
+    assert.equal(await landmark.locator('.tm-vicinity-origin a').getAttribute('href'),'/places/dalat-palace');
+    assert.equal(await landmark.locator('.tm-vicinity-row img, .tm-compass-rose').count(),0);
     await shot(p,'dalat-near-'+width);
+    const hero=await photo.boundingBox();
+    const list=await p.locator('.tm-vicinity-list').boundingBox();
+    assert(width===390 ? list.y>=hero.y+hero.height-1 : list.x>=hero.x+hero.width-1);
+    const fits=async()=>assert(await p.locator('.tm-moment[data-nearby]').nth(3).evaluate(el=>
+      el.getBoundingClientRect().bottom<=document.querySelector('.tm-mobile-bottom').getBoundingClientRect().top+1));
+    if(width===390)await fits();
     await compare.click();
     await p.getByRole('dialog',{name:'So sánh địa điểm'}).waitFor();
     await p.keyboard.press('Escape');
@@ -114,24 +126,30 @@ export async function checkNear({p,record,shot},width){
     assert.equal(outgoing,0);
     await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     if(width===390){
-      assert(layout.top<280);
+      // The photo is the location link. Keep the anchor and all four rows on screen.
+      assert(hero.y<200 && layout.top<405);
       await p.locator('.tm-explore-search').scrollIntoViewIfNeeded();
       await p.setViewportSize({width:320,height:700});
       await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
       await p.waitForTimeout(350);
       await inspect();
       assert(await landmark.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-      const fourth=p.locator('.tm-moment[data-nearby]').nth(3);
-      const nav=p.locator('.tm-mobile-bottom');
-      assert((await fourth.evaluate(el=>el.getBoundingClientRect().bottom))<=(await nav.evaluate(el=>el.getBoundingClientRect().top))+1);
       await shot(p,'dalat-near-dark-320');
+      await fits();
       await p.setViewportSize({width:390,height:844});
     }
+    // Exercise the small source and the full-size fallback failing in sequence.
+    await photo.dispatchEvent('error');
+    if(await photo.count())await photo.dispatchEvent('error');
+    await photo.waitFor({state:'detached'});
+    assert.equal(await landmark.locator('.tm-vicinity-origin strong').innerText(),anchor);
+    await inspect();
+    assert.equal(await landmark.locator('.tm-vicinity-row').count(),items.length);
     await landmark.getByRole('button',{name:/Bỏ mốc tìm kiếm/}).click();
     assert.equal(await field.inputValue(),'cà phê');
     await landmark.waitFor({state:'hidden'});
     assert.equal(await p.evaluate(()=>window.locationRequests),0);
-    await record({id:'C09',width,anchor,permission:'denied',places:items.length,straightLine:true,layout,comparison:true,externalLookups:outgoing,removedAnchor:true,locationRequests:0});
+    await record({id:'C09',width,anchor,permission:'denied',places:items.length,straightLine:true,layout,coverFallback:true,comparison:true,externalLookups:outgoing,removedAnchor:true,locationRequests:0});
   }finally{
     await probe.context().clearPermissions();
     await probe.close();

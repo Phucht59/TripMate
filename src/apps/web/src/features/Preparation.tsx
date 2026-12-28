@@ -159,7 +159,14 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
     suggestions.filter(title=>!items.some(item=>item.kind==='pack'&&item.title.toLowerCase()===title.toLowerCase()));
   const title=mode==='record'?t('Ghi vào chi phí riêng'):mode==='file'?t('Ảnh xác nhận riêng'):mode==='pack'?t('Gợi ý hành lý'):mode==='edit'?t('Thông tin riêng'):mode==='remove'?t('Xóa mục này?'):mode==='print'?t('Chọn nội dung PDF'):t('Hành lý và đặt chỗ');
   const now=new Date();
-  return <Modal title={title} close={close} busy={write.pending} className="tm-prep-dialog">
+  const back=<button type="button" className="tm-text-button" disabled={write.pending} onClick={()=>{
+    setMode('list');select(undefined);announce('');refresh();
+  }}>{t('Quay lại')}</button>;
+  return <Modal title={title} close={close} busy={write.pending} className="tm-prep-dialog" sheet={mode==='pack'}
+    footer={mode==='pack' && !stale && book ? <>
+      {back}
+      {!!pending.length && <button form="tm-pack-choices" className="tm-button tm-primary" disabled={disabled}>{t('Thêm món đã chọn')}</button>}
+    </> : undefined}>
     <div className="tm-stack tm-prep">
       <Message error={query.error} loading={query.loading} retry={refresh}/>
       {stale?<p role="alert">{t('Dữ liệu đã thay đổi. Đóng và mở lại để kiểm tra.')}</p>:
@@ -236,7 +243,7 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
           </section>;
         })}
       </>}
-      {mode==='pack' && <form className="tm-form tm-pack-list" onSubmit={e=>{
+      {mode==='pack' && <form id="tm-pack-choices" className="tm-form tm-pack-list" onSubmit={e=>{
         e.preventDefault();const titles=new FormData(e.currentTarget).getAll('pack');
         if(titles.length)void save({action:'pack',titles});else announce(t('Chọn ít nhất một món.'));
       }}>
@@ -257,7 +264,7 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
           {(en?'Already on your list':'Đã có trong hành lý')+' · '+(suggestions.length-pending.length)}
         </small>}
         {pending.map(title=><label key={title} className="tm-check-row"><input type="checkbox" name="pack" value={title} defaultChecked/>{title}</label>)}
-        {pending.length?<button className="tm-button tm-primary" disabled={disabled}>{t('Thêm món đã chọn')}</button>:<small>{t('Danh sách đã đủ các món này.')}</small>}
+        {!pending.length && <small>{t('Danh sách đã đủ các món này.')}</small>}
         {notice===t('Chọn ít nhất một món.')&&<small role="alert">{notice}</small>}
       </form>}
       {mode==='edit' && <form className="tm-form" autoComplete="off" onSubmit={event=>{
@@ -306,9 +313,7 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
       </>}
       {mode==='print' && <PreparationPrint plan={plan} book={book} path={endpoint}/>}
       </>}
-      {mode!=='list' && !stale && <button type="button" className="tm-text-button" disabled={write.pending} onClick={()=>{
-        setMode('list');select(undefined);announce('');refresh();
-      }}>{t('Quay lại')}</button>}
+      {mode!=='list' && !stale && (mode!=='pack' || !book) && back}
     </div>
   </Modal>;
 }

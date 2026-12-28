@@ -61,6 +61,9 @@ export async function checkNotices({p:main,login,record,shot,baseURL},width){
     await resting.getByText('Giờ yên lặng',{exact:true}).waitFor();
     assert.deepEqual(await resting.locator('time').allTextContents(),['21:30','08:30']);
     assert.equal(await link(p).count(),0);
+    const toggle=p.locator('.tm-task-notices input');
+    assert(await toggle.isChecked());
+    assert(await toggle.evaluate(el=>getComputedStyle(el).appearance==='none' && el.getBoundingClientRect().width>=44));
     await shot(p,'dalat-quiet-'+width);
     const history=resting.getByRole('button',{name:'Xem lịch sử nhắc việc',exact:true});
     assert(await history.evaluate(el=>el.getBoundingClientRect().height>=44));

@@ -79,7 +79,7 @@ export function SampleCard({sample=defaultSample,compact=false,budget}:{sample?:
     <button type="button" onClick={()=>setOpen(true)} className="tm-sample-open">
       {sample.pin && !sample.pin.startsWith('vn-')?<img width="176" height="176" decoding="async" src={compactPhoto(sample.pin)} alt=""/>:<Compass aria-hidden="true"/>}
       <span><small>{t('Lịch mẫu')} · {sample.city} · {days} {t('ngày',days)}{sample.party && ' · '+sample.party+' '+t('người')}</small><strong>{t(sample.name)}</strong>
-      {!compact && <small>{budget!==undefined?t('Chưa xác minh tổng chi phí'):t(sample.note)}</small>}</span>
+      {!compact && budget!==undefined && <small>{t('Chưa xác minh tổng chi phí')}</small>}</span>
       <ArrowRight size={18} aria-hidden="true"/>
     </button>
     {open && <Modal sheet title={sample.city+' · '+days+' '+t('ngày',days)} close={()=>setOpen(false)} className="tm-sample-sheet">

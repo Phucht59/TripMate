@@ -12157,6 +12157,22 @@
                               "anchor": {
                                 "type": "string"
                               },
+                              "origin": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
+                                  "photo": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "photo"
+                                ]
+                              },
                               "meters": {
                                 "type": "integer",
                                 "minimum": 0,
@@ -12562,6 +12578,22 @@
                       "properties": {
                         "anchor": {
                           "type": "string"
+                        },
+                        "origin": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                            },
+                            "photo": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "photo"
+                          ]
                         },
                         "meters": {
                           "type": "integer",
@@ -21046,6 +21078,22 @@
                                     "properties": {
                                       "anchor": {
                                         "type": "string"
+                                      },
+                                      "origin": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string",
+                                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                          },
+                                          "photo": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "photo"
+                                        ]
                                       },
                                       "meters": {
                                         "type": "integer",

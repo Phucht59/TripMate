@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useLocation,useSearchParams} from 'react-router-dom';
-import {ListChecks} from 'lucide-react';
+import {Check,ChevronLeft,ListChecks} from 'lucide-react';
 import type {z} from 'zod';
 import {tripStop} from '@tripmate/api-contract';
 import {relatedIdeas} from '@tripmate/api-contract/journey';
@@ -95,9 +95,9 @@ function Board({tab,switchTab,close}:{tab:'ideas'|'tasks';switchTab:(tab:'ideas'
   const save=useSave(refreshAll);
   const direct=companionEnabled && tab==='tasks' && canEdit && trip.state==='OPEN';
   const taskTitle=hidden || (selected?.standalone && !selected.fresh)?t('Việc nhóm'):selected?.title??'';
-  return <Modal title={selected?taskTitle:t('Ý tưởng và việc nhóm')} busy={save.pending} close={close} className="tm-team-dialog">
+  return <Modal sheet={!!selected && tab==='tasks'} title={selected?taskTitle:t('Ý tưởng và việc nhóm')} busy={save.pending} close={close} className="tm-team-dialog">
     {hidden?null:<div className="tm-stack tm-team">
-      {selected?<button className="tm-text-button" onClick={()=>select(undefined)}>← {t('Quay lại')}</button>:
+      {selected?<button className="tm-text-button tm-assignment-back" onClick={()=>select(undefined)}><ChevronLeft size={19} aria-hidden/>{t('Quay lại')}</button>:
         <div className="tm-segments" role="group" aria-label={t('Nội dung nhóm')}>
           <button aria-pressed={tab==='ideas'} onClick={()=>switchTab('ideas')}>{t('Ý tưởng')}</button>
           <button aria-pressed={tab==='tasks'} onClick={()=>switchTab('tasks')}>{t('Việc nhóm')}</button>
@@ -207,7 +207,7 @@ function Assignment({base,idea,open,canEdit,revision,pulse,changed,cancel}:{
       {(idea.standalone || idea.title!==task.title) && task.activity!==task.title && <strong>{task.title}</strong>}
       <div className="tm-task-slip">
         <div><b>{task.assignee??t('Cần phân công lại')}</b><span>{task.due?dayLabel(task.due):t('Chưa có hạn')}</span></div>
-        <small data-done={task.done}>{t(task.done?'Đã xong':task.due && task.due<today?'Quá hạn':'Chưa xong')}</small>
+        <small data-done={task.done} data-overdue={!task.done && task.due && task.due<today || undefined}>{t(task.done?'Đã xong':task.due && task.due<today?'Quá hạn':'Chưa xong')}</small>
       </div>
       {plan.role!=='VIEWER' && plan.preparation && stop && <BookingDay tripId={plan.trip.id} rows={[stop]}/>}
       {task.dependency && <p>{t(waiting?'Chờ hoàn tất':'Đã hoàn tất trước')} · {task.dependency.title}</p>}
@@ -219,7 +219,7 @@ function Assignment({base,idea,open,canEdit,revision,pulse,changed,cancel}:{
         onClick={()=>void save.run({path,body:{action:'take',[field]:idea.id,expected:task.version}})}>{t('Nhận bàn giao')}</button>}
       {open && (task.mine||canEdit) && <button className={task.canTake?'tm-text-button':'tm-button'} disabled={save.pending || (!!waiting && !task.done)}
         onClick={()=>void save.run({path,body:{action:'done',[field]:idea.id,expected:task.version,done:!task.done}})}>
-        {task.done?t('Mở lại việc'):t('Đánh dấu đã xong')}</button>}
+        {!task.done && <Check size={18} aria-hidden/>}{task.done?t('Mở lại việc'):t('Đánh dấu đã xong')}</button>}
     </>}
     {open && canEdit && query.data && (!idea.fromNotice || task) && (editing?<form className="tm-form" onSubmit={event=>{
       event.preventDefault();

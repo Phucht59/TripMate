@@ -52,7 +52,7 @@ import { useTranslate,useLanguage } from '@/lib/language';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { Activity, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, CalendarDays, UserRoundPlus, SlidersHorizontal, WifiOff, Camera, Check, ChevronDown, ChevronRight, Clock3, Images, LockKeyhole, MapPin, Pin, RotateCw, Search, NotebookPen, Plus, Share2, Wallet } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, CalendarDays, UserRoundPlus, SlidersHorizontal, WifiOff, Camera, Check, ChevronDown, ChevronRight, Clock3, Images, LockKeyhole, MapPin, Pencil, Pin, RotateCw, Search, NotebookPen, Plus, Share2, Wallet } from 'lucide-react';
 import type { z } from 'zod';
 import type { expensesOverview } from '@tripmate/api-contract/journey';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
@@ -534,7 +534,7 @@ function TripForm({ source }: { source?: RouteSource }) {
             {mode === 'blank' && <div className="tm-voyage-art" aria-hidden="true">
               {cover && <img key={cover} alt="" src={cover} onError={event=>event.currentTarget.hidden=true}/>}
             </div>}
-            <label className="tm-writing-title">{mode === 'blank' && <MapPin size={20}/>}{t("Điểm đến")}
+            <label className="tm-writing-title">{mode === 'blank' && <Pencil size={18} aria-hidden/>}{t("Điểm đến")}
               {mode==='saved' ? <textarea rows={2} value={city} onChange={event=>setDestination(event.target.value.replace(/[\n\r]+/g,' '))}
                 placeholder={t("Bạn muốn đi đâu?")} name="destination" maxLength={120} spellCheck={false} autoComplete="off" required /> :
               <input value={city} onChange={e => setDestination(e.target.value)} placeholder={t("Bạn muốn đi đâu?")} name="destination" maxLength={120} spellCheck={false} autoComplete="off" required />}

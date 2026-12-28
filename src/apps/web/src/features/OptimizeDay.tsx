@@ -67,7 +67,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
   const conflict=result && result.failed>=0?result.stops[result.failed]:undefined;
   const fixedPair=companionEnabled && day.length===2 && result && !result.improved && !conflict && !result.issue;
   const en=document.documentElement.lang==='en';
-  return <Modal className="tm-optimize" title={t('Tối ưu lịch trình')} busy={saving} close={close}
+  return <Modal sheet className="tm-optimize" title={t('Tối ưu lịch trình')} busy={saving} close={close}
     footer={<>
       {!!changed && result?.improved && !dirty && !stale && <span className="tm-rescheduled">{changed} {t('hoạt động đổi giờ',changed)}</span>}
       <button type="button" className="tm-button" disabled={saving} onClick={close}>{t('Đóng')}</button>
@@ -93,14 +93,14 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
      failed && failedLeg?<section className="tm-stack tm-route-estimate">
        <div role="alert">
          <strong>{rows[failedLeg-1].title} → {rows[failedLeg].title}</strong>
-         <p>{t('Không tải được tuyến này. Thử lại hoặc nhập thời gian bạn dự tính.')}</p>
+         <p>{t('Chưa tải được tuyến. Bạn có thể tự nhập số phút.')}</p>
        </div>
        <label>{t('Di chuyển (phút)')}<input inputMode="numeric" value={estimate} placeholder="25" maxLength={4} onChange={e=>changeEstimate(e.target.value)}/></label>
-       <small>{t('Chỉ xem trước, giữ nguyên thứ tự.')}</small>
-       <button type="button" className="tm-button" disabled={!/^[1-9]\d{0,3}$/.test(estimate) || Number(estimate)>1440} onClick={()=>{
+       {estimate && <small>{t('Chỉ xem trước, giữ nguyên thứ tự.')}</small>}
+       {estimate && <button type="button" className="tm-button" disabled={!/^[1-9]\d{0,3}$/.test(estimate) || Number(estimate)>1440} onClick={()=>{
          setManual(new Map(manual).set(failedLeg,Number(estimate)));
          setFailed(false);changeEstimate('');resetKey(operationKey());
-       }}>{t('Xem theo thời gian tự nhập')}</button>
+       }}>{t('Xem theo thời gian tự nhập')}</button>}
      </section>:
      failed?<p role="alert">{t('Không tính được đủ các chặng. Lịch trình vẫn được giữ nguyên.')}</p>:
      !result?<p role="status">{t('Đang so sánh thời gian di chuyển…')}</p>:<>
