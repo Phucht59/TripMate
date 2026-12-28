@@ -1,4 +1,5 @@
 import {catalogView,readAtlas} from '../admin/atlas.ts';
+import {workload} from '../workload.ts';
 import {crowdedAuthors,focus,legacyLookup,otherAuthors,partition,primaryLimit,queries,supplement,type Partition} from './partitions.ts';
 import {relation,visibleAnchor,visualVersion} from './related.ts';
 import {delivery,token} from './delivery.ts';
@@ -74,10 +75,18 @@ export async function publicPool(db:Firestore,config:Policy,part?:Partition,excl
   if(!enabled())throw new Error('requires the isolated emulator');
   if(part)part=partition.parse(part);
   if(exclude!==undefined)exclude=exclusions.parse(exclude).sort();
-  const key=digest([config,part,exclude,!!exclude && legacyLookup()]),now=Date.now();
+  // Ranking weights, diversity and page length are applied after loading.
+  // Share their public candidate reads across variants, never the resulting
+  // order, access checks, expiry or personal feedback.
+  const poolPolicy:Omit<Policy,'weights'|'pageSize'|'diversity'>={
+    cacheMs:config.cacheMs,pool:config.pool,posts:config.posts,guides:config.guides,
+    fresh:config.fresh,trialDays:config.trialDays,trialViews:config.trialViews,
+  };
+  const key=digest([poolPolicy,part,exclude,!!exclude && legacyLookup()]),now=Date.now();
   const cache=grouped.get(db)??new Map<string,Slot>();
   grouped.set(db,cache);
   const prior=cache.get(key);
+  workload?.pool(!!prior && prior.until>now);
   if(prior && prior.until>now){
     cache.delete(key);cache.set(key,prior);
     return prior.pending;
@@ -108,8 +117,9 @@ async function loadPool(db:Firestore,config:Policy,now:number,part:Partition|und
   ]);
   if(stats)expire(stats.until);
   // Returned candidates on pool misses only. This is not a billing counter.
-  if(live())console.info(JSON.stringify({event:'discovery.pool',queries:sources.length,
-    documents:pages.reduce((n,page)=>n+(page?.size??0),0),fallback}));
+  const documents=pages.reduce((n,page)=>n+(page?.size??0),0);
+  workload?.queries(sources.length,documents,fallback);
+  if(live())console.info(JSON.stringify({event:'discovery.pool',queries:sources.length,documents,fallback}));
   return poolFromPages(pages,places,now,config,part,exclude,expire,fallback);
 }
 export function poolFromPages(pages:({docs:QueryDocumentSnapshot[];size:number}|undefined)[],places:PublicPool['places'],

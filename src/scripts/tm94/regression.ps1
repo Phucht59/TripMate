@@ -16,7 +16,7 @@ try {
   $env:METADATA_SERVER_DETECTION='none'
   $env:CI='true'
   $env:FIREBASE_CLI_DISABLE_UPDATE_CHECK='true'
-  node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only auth,firestore --config firebase/afterglow-social-emulator.json "npm.cmd test"
+  node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only auth,firestore --config firebase/afterglow-social-emulator.json "node scripts/tm94/verify-emulators.mjs && npm.cmd test"
   if($LASTEXITCODE){throw 'TripMate regression failed'}
 } finally {
   Pop-Location

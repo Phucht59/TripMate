@@ -35,7 +35,7 @@ export async function verifyRanking({p,c,out,login,wait,go,data}){
     'Mình đi cùng bố mẹ nên dành thêm thời gian nghỉ trước giờ lên tàu.',
     'Nhìn từ boong tàu, mỗi lần qua một đảo đá lại thấy một góc vịnh khác.',
   ];
-  for(let i=0;i<26;i++){
+  for(let i=0;i<84;i++){
     const group=i<5?0:i<9?1:i<13?2:i%3;
     const doc={uid:'beta2-demo-'+people[group],body:experiences[i]??stories[group],kind:'status',visibility:'public',placeIds:[locations[group]],mediaIds:[],guideId:null,createdAt:now-i*60000};
     // A page of posts opting out of Explore must remain available in
@@ -60,7 +60,7 @@ export async function verifyRanking({p,c,out,login,wait,go,data}){
   const short=digest(page.items);
   const repeats=rows=>rows.slice(1).filter((row,i)=>rows[i].handle===row.handle).length;
   const top=short.filter(row=>row.id<13);
-  const stats={eligible:top,adjacentRepeats:repeats(top),placesInFirstFive:new Set(top.slice(0,5).map(r=>r.place)).size};
+  const stats={eligible:short,adjacentRepeats:repeats(short),placesInFirstFive:new Set(short.slice(0,5).map(r=>r.place)).size};
   await go('/community?feed=for-you');await p.locator('.tm-post[data-feed-id^="'+prefix+'"]').first().waitFor();
   for(const width of [1440,1280,768,390,350]){
     await p.setViewportSize({width,height:width>1000?900:844});await p.emulateMedia({colorScheme:width===390?'dark':'light'});await wait(480);
@@ -69,11 +69,16 @@ export async function verifyRanking({p,c,out,login,wait,go,data}){
     data.metrics.push({width,overflow});assert(overflow<2);
   }
   if(capture){await writeFile(out+'before.json',JSON.stringify(stats,null,2));return;}
-  assert.equal(short.length,13);assert.equal(top.length,13);assert.equal(stats.adjacentRepeats,0);
+  const width=process.env.TRIPMATE_COMMUNITY_RANKING==='off'?20:40;
+  assert.equal(short.length,width-7);assert.equal(top.length,13);assert.equal(stats.adjacentRepeats,0);
+  assert.equal(page.nextCursor,id(width-1));
+  assert(!short.some(r=>r.id>=13 && r.id<=19));
   assert.equal(stats.placesInFirstFive,3);assert.equal(top[0].place,'ha-long');assert.equal(top[0].hint,'saved');
   const again=await read(feed);
   assert.deepEqual(digest(again.items),short);
   const page2=await read(feed+'&cursor='+page.nextCursor);
+  assert.equal(digest(page2.items).length,width);
+  assert.equal(page2.nextCursor,id(2*width-1));
   const restored=await read(feed+'&restore=1');
   const ordered=[...page.items,...page2.items].map(row=>row.id);
   assert.deepEqual(restored.items.map(row=>row.id),ordered);assert.equal(new Set(ordered).size,ordered.length);

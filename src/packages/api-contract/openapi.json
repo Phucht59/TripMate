@@ -9124,6 +9124,12 @@
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
                               },
+                              "editorial": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              },
                               "feedHint": {
                                 "type": "string",
                                 "enum": [
@@ -9131,7 +9137,8 @@
                                   "variety",
                                   "experience",
                                   "recent",
-                                  "following"
+                                  "following",
+                                  "interest"
                                 ]
                               },
                               "recommendations": {
@@ -10917,7 +10924,9 @@
                 "watchedQuestions",
                 "stories",
                 "checkIns",
-                "postcards"
+                "postcards",
+                "community",
+                "beta"
               ]
             },
             "required": true,
@@ -11332,7 +11341,17 @@
                       "enum": [
                         "all",
                         "photos",
-                        "text"
+                        "text",
+                        "visits"
+                      ]
+                    },
+                    "passportTheme": {
+                      "type": "string",
+                      "enum": [
+                        "classic",
+                        "ocean",
+                        "pine",
+                        "sunset"
                       ]
                     },
                     "covers": {
@@ -11449,7 +11468,17 @@
                     "enum": [
                       "all",
                       "photos",
-                      "text"
+                      "text",
+                      "visits"
+                    ]
+                  },
+                  "passportTheme": {
+                    "type": "string",
+                    "enum": [
+                      "classic",
+                      "ocean",
+                      "pine",
+                      "sunset"
                     ]
                   },
                   "covers": {
@@ -11518,7 +11547,17 @@
                       "enum": [
                         "all",
                         "photos",
-                        "text"
+                        "text",
+                        "visits"
+                      ]
+                    },
+                    "passportTheme": {
+                      "type": "string",
+                      "enum": [
+                        "classic",
+                        "ocean",
+                        "pine",
+                        "sunset"
                       ]
                     },
                     "covers": {
@@ -11665,6 +11704,619 @@
                   "required": [
                     "items",
                     "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/beta": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "My voluntary beta participation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "string",
+                      "pattern": "^(initial|[0-9a-f]{32})$"
+                    },
+                    "ineligible": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "joined": {
+                      "type": "integer"
+                    },
+                    "expires": {
+                      "type": "integer"
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 29
+                      }
+                    },
+                    "used": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "community",
+                          "explore",
+                          "place",
+                          "guides",
+                          "planner",
+                          "today",
+                          "trips",
+                          "expenses",
+                          "inbox",
+                          "notifications",
+                          "saved",
+                          "profile",
+                          "passport",
+                          "stories",
+                          "settings"
+                        ]
+                      }
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "view",
+                          "save",
+                          "plan",
+                          "savePlan"
+                        ]
+                      }
+                    },
+                    "ratings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "module": {
+                            "type": "string",
+                            "enum": [
+                              "community",
+                              "explore",
+                              "place",
+                              "guides",
+                              "planner",
+                              "today",
+                              "trips",
+                              "expenses",
+                              "inbox",
+                              "notifications",
+                              "saved",
+                              "profile",
+                              "passport",
+                              "stories",
+                              "settings"
+                            ]
+                          },
+                          "score": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10
+                          }
+                        },
+                        "required": [
+                          "module",
+                          "score"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "days",
+                    "used",
+                    "steps",
+                    "ratings"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "join",
+                          "leave"
+                        ]
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^(initial|[0-9a-f]{32})$"
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "version"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "visit"
+                        ]
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^(initial|[0-9a-f]{32})$"
+                      },
+                      "module": {
+                        "type": "string",
+                        "enum": [
+                          "community",
+                          "explore",
+                          "place",
+                          "guides",
+                          "planner",
+                          "today",
+                          "trips",
+                          "expenses",
+                          "inbox",
+                          "notifications",
+                          "saved",
+                          "profile",
+                          "passport",
+                          "stories",
+                          "settings"
+                        ]
+                      },
+                      "step": {
+                        "type": "string",
+                        "enum": [
+                          "view",
+                          "save",
+                          "plan",
+                          "savePlan"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "version",
+                      "module"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "rate"
+                        ]
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^(initial|[0-9a-f]{32})$"
+                      },
+                      "module": {
+                        "type": "string",
+                        "enum": [
+                          "community",
+                          "explore",
+                          "place",
+                          "guides",
+                          "planner",
+                          "today",
+                          "trips",
+                          "expenses",
+                          "inbox",
+                          "notifications",
+                          "saved",
+                          "profile",
+                          "passport",
+                          "stories",
+                          "settings"
+                        ]
+                      },
+                      "score": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "version",
+                      "module",
+                      "score"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Manage participation or update one coarse milestone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "string",
+                      "pattern": "^(initial|[0-9a-f]{32})$"
+                    },
+                    "ineligible": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "joined": {
+                      "type": "integer"
+                    },
+                    "expires": {
+                      "type": "integer"
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 29
+                      }
+                    },
+                    "used": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "community",
+                          "explore",
+                          "place",
+                          "guides",
+                          "planner",
+                          "today",
+                          "trips",
+                          "expenses",
+                          "inbox",
+                          "notifications",
+                          "saved",
+                          "profile",
+                          "passport",
+                          "stories",
+                          "settings"
+                        ]
+                      }
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "view",
+                          "save",
+                          "plan",
+                          "savePlan"
+                        ]
+                      }
+                    },
+                    "ratings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "module": {
+                            "type": "string",
+                            "enum": [
+                              "community",
+                              "explore",
+                              "place",
+                              "guides",
+                              "planner",
+                              "today",
+                              "trips",
+                              "expenses",
+                              "inbox",
+                              "notifications",
+                              "saved",
+                              "profile",
+                              "passport",
+                              "stories",
+                              "settings"
+                            ]
+                          },
+                          "score": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10
+                          }
+                        },
+                        "required": [
+                          "module",
+                          "score"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "days",
+                    "used",
+                    "steps",
+                    "ratings"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/beta/summary": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregated voluntary beta results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "participants": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "partial": {
+                      "type": "boolean"
+                    },
+                    "mature": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "d7": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "viewed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "saved": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "planned": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "savedThenPlanned": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "ratings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "module": {
+                            "type": "string",
+                            "enum": [
+                              "community",
+                              "explore",
+                              "place",
+                              "guides",
+                              "planner",
+                              "today",
+                              "trips",
+                              "expenses",
+                              "inbox",
+                              "notifications",
+                              "saved",
+                              "profile",
+                              "passport",
+                              "stories",
+                              "settings"
+                            ]
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "average": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "module",
+                          "count",
+                          "average"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "participants",
+                    "partial",
+                    "mature",
+                    "d7",
+                    "viewed",
+                    "saved",
+                    "planned",
+                    "savedThenPlanned",
+                    "ratings"
                   ]
                 }
               }
@@ -13541,6 +14193,12 @@
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
                           },
+                          "editorial": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
                           "feedHint": {
                             "type": "string",
                             "enum": [
@@ -13548,7 +14206,8 @@
                               "variety",
                               "experience",
                               "recent",
-                              "following"
+                              "following",
+                              "interest"
                             ]
                           },
                           "recommendations": {
@@ -15123,6 +15782,12 @@
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
                     },
+                    "editorial": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "feedHint": {
                       "type": "string",
                       "enum": [
@@ -15130,7 +15795,8 @@
                         "variety",
                         "experience",
                         "recent",
-                        "following"
+                        "following",
+                        "interest"
                       ]
                     },
                     "recommendations": {
@@ -16260,6 +16926,12 @@
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
                     },
+                    "editorial": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "feedHint": {
                       "type": "string",
                       "enum": [
@@ -16267,7 +16939,8 @@
                         "variety",
                         "experience",
                         "recent",
-                        "following"
+                        "following",
+                        "interest"
                       ]
                     },
                     "recommendations": {
@@ -16652,6 +17325,12 @@
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_-]{1,128}$"
                         },
+                        "editorial": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
                         "feedHint": {
                           "type": "string",
                           "enum": [
@@ -16659,7 +17338,8 @@
                             "variety",
                             "experience",
                             "recent",
-                            "following"
+                            "following",
+                            "interest"
                           ]
                         },
                         "recommendations": {
@@ -21013,6 +21693,12 @@
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]{1,128}$"
                                   },
+                                  "editorial": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  },
                                   "feedHint": {
                                     "type": "string",
                                     "enum": [
@@ -21020,7 +21706,8 @@
                                       "variety",
                                       "experience",
                                       "recent",
-                                      "following"
+                                      "following",
+                                      "interest"
                                     ]
                                   },
                                   "recommendations": {
@@ -31865,6 +32552,49 @@
                               "minItems": 2,
                               "maxItems": 12
                             },
+                            "comparison": {
+                              "type": "object",
+                              "properties": {
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                },
+                                "entries": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "option": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100
+                                      },
+                                      "minutes": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20160
+                                      },
+                                      "amount": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000000000
+                                      }
+                                    },
+                                    "required": [
+                                      "option"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 12
+                                }
+                              },
+                              "required": [
+                                "currency",
+                                "entries"
+                              ],
+                              "additionalProperties": false
+                            },
                             "multiple": {
                               "type": "boolean"
                             },
@@ -32267,6 +32997,49 @@
                             },
                             "minItems": 2,
                             "maxItems": 12
+                          },
+                          "comparison": {
+                            "type": "object",
+                            "properties": {
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              },
+                              "entries": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "option": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 100
+                                    },
+                                    "minutes": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 20160
+                                    },
+                                    "amount": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1000000000
+                                    }
+                                  },
+                                  "required": [
+                                    "option"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "minItems": 1,
+                                "maxItems": 12
+                              }
+                            },
+                            "required": [
+                              "currency",
+                              "entries"
+                            ],
+                            "additionalProperties": false
                           },
                           "multiple": {
                             "type": "boolean"
@@ -46122,6 +46895,382 @@
         "responses": {
           "200": {
             "description": "Vote, save places privately or remove my comment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/community": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "My Community topic preferences, separate from Explore",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "more": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "Ẩm thực",
+                          "Cà phê",
+                          "Văn hóa",
+                          "Thiên nhiên",
+                          "Đi bộ",
+                          "Biển đảo",
+                          "Lưu trú",
+                          "Đi tự túc",
+                          "Nhiếp ảnh",
+                          "Đi nhóm"
+                        ]
+                      },
+                      "maxItems": 10
+                    },
+                    "less": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "Ẩm thực",
+                          "Cà phê",
+                          "Văn hóa",
+                          "Thiên nhiên",
+                          "Đi bộ",
+                          "Biển đảo",
+                          "Lưu trú",
+                          "Đi tự túc",
+                          "Nhiếp ảnh",
+                          "Đi nhóm"
+                        ]
+                      },
+                      "maxItems": 10
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "enabled",
+                    "more",
+                    "less"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{20}$"
+                  }
+                },
+                "required": [
+                  "version",
+                  "enabled",
+                  "operationId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Start, reset or erase Community topic learning",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "more": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "Ẩm thực",
+                          "Cà phê",
+                          "Văn hóa",
+                          "Thiên nhiên",
+                          "Đi bộ",
+                          "Biển đảo",
+                          "Lưu trú",
+                          "Đi tự túc",
+                          "Nhiếp ảnh",
+                          "Đi nhóm"
+                        ]
+                      },
+                      "maxItems": 10
+                    },
+                    "less": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "Ẩm thực",
+                          "Cà phê",
+                          "Văn hóa",
+                          "Thiên nhiên",
+                          "Đi bộ",
+                          "Biển đảo",
+                          "Lưu trú",
+                          "Đi tự túc",
+                          "Nhiếp ảnh",
+                          "Đi nhóm"
+                        ]
+                      },
+                      "maxItems": 10
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "enabled",
+                    "more",
+                    "less"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/community/feedback": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{20}$"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "events": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "postId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "action": {
+                          "type": "string",
+                          "enum": [
+                            "read",
+                            "skip",
+                            "place"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "postId",
+                        "action"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 8
+                  }
+                },
+                "required": [
+                  "operationId",
+                  "version",
+                  "events"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Private, optional Community topic feedback",
             "content": {
               "application/json": {
                 "schema": {

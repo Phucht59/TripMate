@@ -1,4 +1,5 @@
 import type { DocumentReference, DocumentSnapshot } from 'firebase-admin/firestore';
+import {workload} from './workload.ts';
 
 export type BatchReader = { getAll(...refs: DocumentReference[]): Promise<DocumentSnapshot[]> };
 export type PageReader = BatchReader & { get(ref: DocumentReference): Promise<DocumentSnapshot> };
@@ -17,14 +18,16 @@ export function pageReader(tx: BatchReader, snapshot: readonly DocumentSnapshot[
       // A missing document has its own snapshot with exists=false. A missing
       // response is a failed read, never evidence that a block is absent.
       if (batch.some(item => !found.has(item.ref.path))) throw new Error('Incomplete Firestore batch');
+      workload?.page(batch.length,true);
       for (const item of batch) item.resolve(found.get(item.ref.path)!);
     } catch (error) {
+      workload?.page(batch.length,false);
       for (const item of batch) item.reject(error);
     }
   }
   function get(ref: DocumentReference) {
     const prior = reads.get(ref.path);
-    if (prior) return prior;
+    if (prior) { workload?.reuse(); return prior; }
     const read = new Promise<DocumentSnapshot>((resolve, reject) => {
       queue.push({ ref, resolve, reject });
       if (queue.length === 1) queueMicrotask(flush);

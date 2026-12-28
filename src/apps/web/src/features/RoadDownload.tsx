@@ -4,7 +4,7 @@ import {Modal} from '@/components/tripmate/Controls';
 import {useTranslate} from '@/lib/language';
 import {useSession} from '@/lib/session';
 import {api,TripMateError} from '@/lib/api';
-import {dataSize,getPack,prepareShell,race,setPack,storeFailure,type Pack} from '@/lib/roadStore';
+import {dataSize,getPack,prepareShell,race,roadPath,setPack,storeFailure,type Pack} from '@/lib/roadStore';
 import type {TripResult} from './journey';
 
 type Plan=Exclude<TripResult,{role:'VIEWER'}>;
@@ -133,7 +133,7 @@ function DownloadForm({plan,close}:{plan:Plan;close:()=>void}){
             </div>
           </div>
         </form>}
-      {!busy && <a ref={saved} className={done?'tm-button tm-primary':'tm-inline-action'} href="/road.html">{t('Mở bản đã tải')}</a>}
+      {!busy && <a ref={saved} className={done?'tm-button tm-primary':'tm-inline-action'} href={roadPath}>{t('Mở bản đã tải')}</a>}
     </div>
   </Modal>;
 }

@@ -1,4 +1,5 @@
 import {afterPlan,planChanges} from './disc/feedback.ts';
+import {confirmedPostAction,readWithConsent} from './recommendation/feedback.ts';
 import {resolveEditorial} from './place-detail.ts';
 import { checkTripSize } from './trip-size.ts';
 import {todayIndex, todayCandidates, directoryReaders, refreshPointers, tripPointer, indexLegacyCalendar} from './today-index.ts';
@@ -214,6 +215,8 @@ export async function applyMutation(store: Firestore, uid: string, tripId: strin
 }
 
 async function commitMutation(store: Firestore, uid: string, tripId: string, input: Mutation, visitClock:()=>number) {
+  const postSource=input.action==='append-post'?input.postId:input.action==='save-stop'?input.placeOrigin?.postId:undefined;
+  let consent:number|undefined;
   let changes:ReturnType<typeof planChanges>|undefined;
   const result=await store.runTransaction(async tx => {
     changes=undefined;
@@ -223,7 +226,9 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
     const { role, trip } = access;
     const ref = store.doc(`beta2Trips/${tripId}`);
     const receipt = receiptRef(store, uid, input.operationId);
-    const prior = checkReceipt((await tx.get(receipt)).data(), { tripId, ...input });
+    const record=await readWithConsent(tx,receipt,uid,!!postSource);
+    consent=record.version;
+    const prior = checkReceipt(record.row, { tripId, ...input });
     if (prior) return operationReceipt.parse(prior);
     const ownerOnly = input.action === 'state';
     const contribution = input.action==='arrive' || input.action === 'skip-today' || input.action === 'reminder' || input.action === 'check-in' || input.action === 'suggest' || input.action === 'vote';
@@ -734,7 +739,10 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
       changes=planChanges(tripId,original,activities,input.action==='append-post'?input.postId:undefined);
     return data;
   });
-  if(changes)await afterPlan(store,uid,changes);
+  if(changes){
+    await Promise.all([afterPlan(store,uid,changes),
+      postSource && changes.added?.length?confirmedPostAction(store,uid,postSource,'plan',consent):undefined]);
+  }
   return result;
 }
 
@@ -805,9 +813,13 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
     const input = c.req.valid('json');
     const store = db();
     const id = writeKey(uid, input.operationId);
+    const source=input.postPlaces?.postId??input.placeOrigin?.postId;
+    let consent:number|undefined;
     const initial = await store.runTransaction(async tx => {
       const receipt = receiptRef(store, uid, input.operationId);
-      if (checkReceipt((await tx.get(receipt)).data(), input)) return;
+      const record=await readWithConsent(tx,receipt,uid,!!source);
+      consent=record.version;
+      if (checkReceipt(record.row, input)) return;
       const places = [...new Set(input.postPlaces?.placeIds ?? input.savedPlaceIds)];
       await checkRoute(store, tx, uid, places, input.postPlaces?.postId);
       if (input.placeOrigin) await checkPlaceOrigin(store,pageReader(tx),uid,input.placeOrigin,input.firstPlaceId,input.firstLocation);
@@ -852,7 +864,11 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       tx.create(receipt, { operationId: input.operationId, tripId: id, status: 'confirmed', revision: 1, digest: digest(input) });
       return tripReadResult.parse({...plan,...(teamIdeas() && {teamIdeas:true}),...(groupRounds() && {groupRounds:true})});
     });
-    if(initial)await afterPlan(store,uid,planChanges(id,[],initial.activities,input.postPlaces?.postId));
+    if(initial){
+      const changes=planChanges(id,[],initial.activities,input.postPlaces?.postId);
+      await Promise.all([afterPlan(store,uid,changes),
+        source && changes.added?.length?confirmedPostAction(store,uid,source,'plan',consent):undefined]);
+    }
     return c.json({ id, initial }, 200);
   });
   app.openapi(createRoute({

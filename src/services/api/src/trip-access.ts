@@ -126,8 +126,9 @@ export async function notifySchedule(db:Firestore,tx:Transaction,tripId:string,o
 
 // A generation check, never a substitute for resolveTripAccess.
 export function offlineGrant(access:TripAccess,uid:string,tripId:string){
-  if(process.env.TRIPMATE_OFFLINE!=='on' || process.env.GCLOUD_PROJECT!=='demo-tripmate-foundation' ||
-    !process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST ||
+  const review=process.env.TRIPMATE_OFFLINE==='on' && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation' &&
+    !!process.env.FIRESTORE_EMULATOR_HOST && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  if(!(review || (hostedPlanning() && process.env.TRIPMATE_OFFLINE!=='off')) ||
     access.role==='VIEWER' || access.trip.state!=='OPEN')return;
   return createHash('sha256').update(JSON.stringify([uid,tripId,access.ownerUid,access.trip.ownerEpoch??0,
     access.role,access.grantVersion])).digest('hex');

@@ -31,6 +31,32 @@ export async function run({p,login,record,shot,wait}){
   const replies=await Promise.all([0,1].map(choice=>p.request.post(api,{headers:owner.headers,data:{...decision,operationId:key(),choice,reason:'Nhóm thống nhất sau khi trao đổi.'}})));
   const statuses=replies.map(r=>r.status()).sort();assert.deepEqual(statuses,[200,409]);
   assert.equal((await read()).activities.length,1);assert.equal((await call(owner,api+'/history')).items.length,1);
+  // Add a third suggestion after the owner priced the first two. Keep the
+  // private budget local to the voter's account, even in a tiny group.
+  const options=['Bảo tàng','Đi thuyền'];
+  const comparison={currency:'VND',entries:[{option:options[0],minutes:90,amount:0},{option:options[1],minutes:45,amount:150000}]};
+  await change('draft',{setup:{kind:'activity',options,comparison,days:2,multiple:true,suggestions:true,
+    start:date(1),end:date(2),deadline:Date.now()+120000}});
+  assert.equal((await load(other)).round,null);
+  await change('open');
+  await call(other,api,{action:'suggest',operationId:key(),expected:(await load(other)).version,option:'Công viên'});
+  await p.goto(path+'&round=1');
+  await dialog.getByText('Bỏ phiếu và chọn ngày rảnh',{exact:true}).click();
+  const entries=dialog.locator('.tm-round-check .tm-round-delta');
+  assert.match(await entries.nth(0).innerText(),/Chi phí thấp nhất/);
+  assert.match(await entries.nth(1).innerText(),/Thời gian ngắn nhất/);
+  assert.match(await entries.nth(2).innerText(),/Chưa có ước tính/);
+  await shot(p,'compare');
+  await dialog.locator('[name=choice]').nth(0).check();await dialog.locator('[name=choice]').nth(1).check();
+  await dialog.getByLabel('Ghi khoảng chi riêng bằng VND').check();
+  await dialog.locator('[name=low]').fill('1234567');await dialog.locator('[name=high]').fill('2234567');
+  await dialog.getByText('Gửi phiếu',{exact:true}).click();await dialog.getByText('Đã lưu phiếu của bạn.',{exact:true}).waitFor();
+  const theirs=(await load(other)).round;
+  assert.deepEqual(theirs.counts,[1,1,0]);assert.deepEqual(theirs.setup.comparison,comparison);
+  assert.equal(theirs.mine,null);assert.doesNotMatch(JSON.stringify(theirs),/"budget"|"low"|"high"/);
+  assert.deepEqual((await load()).round.mine.budget,{low:1234567,high:2234567});
+  await change('cancel');
+  await record({id:'M10-VOTE',multi:theirs.counts,suggestions:theirs.setup.options.length,comparison:true,budgetPrivate:true});
   const deadline=Date.now()+3200;await draft(deadline);await cast(owner,1);
   await wait(Math.max(40,deadline-Date.now()+120));assert.equal((await load()).round.state,'closed');await cast(other,0,409);
   await p.reload();await dialog.getByText('Xem trước khi chốt',{exact:true}).waitFor();await shot(p,'deadline');

@@ -23,11 +23,12 @@ const portrait = z.string().min(24).max(20480).regex(/^[A-Za-z0-9+/]+={0,2}$/).n
 const photoGrid = z.array(entityId).max(9).refine(ids => new Set(ids).size === ids.length);
 export const profileDisplay = z.object({
   version: z.number().int().nonnegative(), avatar: portrait, grid: photoGrid,
-  defaultView:z.enum(['all','photos','text']).optional(),
+  defaultView:z.enum(['all','photos','text','visits']).optional(),
+  passportTheme:z.enum(['classic','ocean','pine','sunset']).optional(),
   covers: z.array(z.object({postId:entityId,index:z.number().int().min(0).max(19)}).strict()).max(9).optional(),
 });
 export const profileDisplayWrite = profileDisplay.partial({avatar:true,grid:true}).strict()
-  .refine(data=>(data.avatar!==undefined || data.grid!==undefined || data.defaultView!==undefined) &&
+  .refine(data=>(data.avatar!==undefined || data.grid!==undefined || data.defaultView!==undefined || data.passportTheme!==undefined) &&
     (!data.covers || (data.covers.every(item=>data.grid?.includes(item.postId)) &&
       new Set(data.covers.map(item=>item.postId)).size===data.covers.length)));
 export const portraitBatch = z.object({items:z.array(z.object({handle,avatar:portrait}))});
@@ -78,10 +79,18 @@ export const discoveryFeedback=z.object({events:z.array(z.object({
   display:discoveryDisplay,action:z.enum(['seen','open','bookmark','map']),
 }).strict()).min(1).max(16)}).strict();
 export const discoveryUpdate=discoveryPreferences.safeExtend({operationId});
+export const communityPreferences=z.object({
+  version:z.number().int().nonnegative(),enabled:z.boolean(),more:topicList,less:topicList,
+}).strict();
+export const communityUpdate=communityPreferences.pick({version:true,enabled:true}).extend({operationId}).strict();
+export const communityFeedback=z.object({
+  operationId,version:z.number().int().positive(),
+  events:z.array(z.object({postId:entityId,action:z.enum(['read','skip','place'])}).strict()).min(1).max(8),
+}).strict();
 export const exportGroups = [
   'profile', 'posts', 'comments', 'reviews', 'saved', 'ideas', 'collections', 'guides', 'trips', 'privateTrips',
   'expenses', 'memories', 'following', 'blocks', 'messages', 'hiddenPosts', 'discovery', 'watchedQuestions',
-  'stories', 'checkIns', 'postcards',
+  'stories', 'checkIns', 'postcards', 'community', 'beta',
 ] as const;
 export const author = profile.pick({ handle: true, displayName: true });
 export const ownReview = placeReviewInput.extend({ updatedAt: z.number().int() });
@@ -190,7 +199,8 @@ export const post = heartState.extend({
   experience:postExperience.optional(),
   estimate:postEstimate.optional(),
   sharedVisit:entityId.optional(),
-  feedHint:z.enum(['saved','variety','experience','recent','following']).optional(),
+  editorial:z.literal(true).optional(),
+  feedHint:z.enum(['saved','variety','experience','recent','following','interest']).optional(),
   recommendations:z.literal(true).optional(),
   revision:z.number().int().positive().optional(),editedAt:z.number().int().optional(),
   purpose: postPurpose.optional(),
@@ -399,3 +409,26 @@ export const photoCheck = z.object({
 
 export const openingRepresentation = 'application/vnd.tripmate.photo-opening+json';
 export const photoOpening = z.object({ post, mediaId: entityId, photo: photoCheck });
+
+// The voluntary beta is independent of recommendation consent. Payloads
+// deliberately have no free text, URL, post, trip, place or device fields.
+export const betaModules=['community','explore','place','guides','planner','today','trips','expenses','inbox','notifications','saved','profile','passport','stories','settings'] as const;
+export const betaModule=z.enum(betaModules);
+export const betaSteps=z.enum(['view','save','plan','savePlan']);
+const betaScore=z.number().int().min(1).max(10);
+const betaVersion=z.string().regex(/^(initial|[0-9a-f]{32})$/);
+export const betaState=z.object({
+  version:betaVersion, ineligible:z.literal(true).optional(), joined:z.number().int().optional(),expires:z.number().int().optional(),
+  days:z.array(z.number().int().min(0).max(29)), used:z.array(betaModule),
+  steps:z.array(betaSteps), ratings:z.array(z.object({module:betaModule,score:betaScore})),
+});
+export type BetaState=z.infer<typeof betaState>;
+export const betaAction=z.discriminatedUnion('action',[
+  z.object({action:z.enum(['join','leave']),version:betaVersion}).strict(),
+  z.object({action:z.literal('visit'),version:betaVersion,module:betaModule,step:betaSteps.optional()}).strict(),
+  z.object({action:z.literal('rate'),version:betaVersion,module:betaModule,score:betaScore}).strict(),
+]);
+const count=z.number().int().nonnegative();
+export const betaReport=z.object({participants:count,partial:z.boolean(),mature:count,d7:count.nullable(),
+  viewed:count,saved:count.nullable(),planned:count.nullable(),savedThenPlanned:count.nullable(),
+  ratings:z.array(z.object({module:betaModule,count,average:z.number().nullable()}))});

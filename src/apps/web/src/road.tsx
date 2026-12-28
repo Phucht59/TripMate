@@ -9,7 +9,7 @@ import {useTranslate,useLanguage} from './lib/language';
 import {api,operationKey,TripMateError} from './lib/api';
 import {useTripGrantSignal} from './lib/chatSignal';
 import {useDisconnected,usePageHidden} from './lib/pageVisibility';
-import {dataSize,getPack,race,roadEvent,setPack,storeFailure,type LocalPack,type Pack,type PendingCost} from './lib/roadStore';
+import {currentPack as valid,dataSize,getPack,race,roadEvent,setPack,storeFailure,type LocalPack,type Pack,type PendingCost} from './lib/roadStore';
 import './road.css';
 
 const denied='Bản tải đã bị khóa. Không có khoản nào được gửi tự động.';
@@ -17,7 +17,6 @@ const stale='Lịch đã đổi. Kiểm tra chuyến trước khi xác nhận kh
 const expired='Bản tải đã hết hạn. Kết nối mạng để xử lý khoản chờ và tải lại lịch.';
 const again='Chưa kiểm tra được quyền. Kết nối mạng và thử lại.';
 const stamp=(value:number,timeZone:string)=>new Date(value).toLocaleString(useLanguage.getState().language==='vi'?'vi-VN':'en-GB',{timeZone,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-const valid=(pack:Pack)=>pack.downloaded<=Date.now()+60000 && Date.now()<pack.until;
 type View={local?:LocalPack;error?:string;role?:string;revision?:number};
 
 // Some restored documents report navigator.onLine even when no requests
@@ -94,11 +93,10 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
   useEffect(()=>{
     if(!pack || view?.error || !valid(pack))return;
     const check=window.setInterval(()=>{
-      if(offline && !valid(pack))show({local,error:expired});
-      if(!offline && !valid(pack) && pack.stops.length)refresh();
+      if(!valid(pack))refresh();
     },1500);
     return ()=>clearInterval(check);
-  },[local,pack,offline,view?.error]);
+  },[pack,view?.error]);
   if(!view)return <p role="status">{t('Đang kiểm tra…')}</p>;
 
   async function write(next:Pack|undefined,success:string){

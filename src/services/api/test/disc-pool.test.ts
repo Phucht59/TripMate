@@ -44,6 +44,19 @@ it('K21 coalesces identical cold lookups, minimises fields and expires a feature
   await publicPool(db,{...standard,fresh:false});
   expect(get).toHaveBeenCalledTimes(6);
 });
+it('reuses public reads across ranking variants while isolating eligibility and expiry policy changes',async()=>{
+  const {db,get}=fixture();
+  const common=await publicPool(db,standard);
+  const adjusted=await publicPool(db,{...standard,diversity:.3,pageSize:5,weights:[1,0,0,0,0,0,0]});
+  expect(common).toBe(adjusted);
+  expect(get).toHaveBeenCalledTimes(2);
+  const excluded=await publicPool(db,{...standard,posts:false});
+  expect(excluded.candidates).toHaveLength(0);
+  expect(await publicPool(db,{...standard,trialViews:1})).not.toBe(common);
+  expect(await publicPool(db,{...standard,cacheMs:1200})).not.toBe(common);
+  expect(get).toHaveBeenCalledTimes(8);
+});
+
 it('K17 drops a failed pool and never lets an older failed lookup evict the refreshed pool',async()=>{
   const {db,get,places}=fixture();
   places.mockRejectedValueOnce(Error('offline'));

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { entityId, operationId, tripSpan } from './schemas.ts';
+import { currencyCode, fitsCurrency } from './currency.ts';
 
 const date=z.iso.date().refine(day=>day>='1900-01-01' && day<'9999-01-01');
 const option=z.string().trim().min(1).max(100);
@@ -13,12 +14,27 @@ export const preferences=z.object({
   budget:z.object({low:money,high:money}).strict().refine(row=>row.low<=row.high).nullable(),
 }).strict().refine(row=>new Set(row.choices).size===row.choices.length);
 
+// These optional estimates belong to shared proposals. The private budget in
+// a member's answer is never their source. Bind by label so adding a new option
+// does not move a cost or duration to another itinerary.
+const comparison=z.object({
+  currency:currencyCode,
+  entries:z.array(z.object({
+    option,minutes:z.number().int().min(1).max(14*1440).optional(),amount:z.number().min(0).max(1_000_000_000).optional(),
+  }).strict().refine(item=>item.minutes!==undefined||item.amount!==undefined)).min(1).max(12),
+}).strict().refine(value=>currencyCode.safeParse(value.currency).success &&
+  value.entries.every(item=>item.amount===undefined||fitsCurrency(item.amount,value.currency)) &&
+  new Set(value.entries.map(item=>item.option)).size===value.entries.length);
+
 export const setup=z.object({
   kind:z.enum(['destination','activity']), options:z.array(option).min(2).max(12),
+  comparison:comparison.optional(),
   multiple:z.boolean(), suggestions:z.boolean(), deadline:z.number().int().positive(),
   start:date,end:date,days:z.number().int().min(1).max(14),
 }).strict().refine(row=>tripSpan(row.start,row.end)>=row.days && tripSpan(row.start,row.end)<=90 &&
-  new Set(row.options.map(value=>value.normalize().toLocaleLowerCase('vi'))).size===row.options.length);
+  new Set(row.options.map(value=>value.normalize().toLocaleLowerCase('vi'))).size===row.options.length &&
+  (!row.comparison || row.comparison.entries.every(item=>row.options.includes(item.option) &&
+    (item.minutes===undefined || item.minutes<=row.days*1440))));
 const base={operationId,expected:entityId};
 export const roundInput=z.discriminatedUnion('action',[
   z.object({...base,action:z.literal('draft'),setup}).strict(),

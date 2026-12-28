@@ -14,6 +14,8 @@ import {dayChoices} from './daySuggestion';
 import {DataSuggestions} from './DataSuggestions';
 import {Alternative} from './Alternative';
 import {DelayDay} from './DelayDay';
+import {DayAssistant} from './assistant/SmartPlanner';
+import type {PauseDraft} from './assistant/itineraryAdvice';
 import {copyModes} from '@/lib/guidePlan';
 import {Preparation} from './Preparation';
 import { TeamIdeas } from './IdeaDiscussion';
@@ -629,7 +631,9 @@ export function PlannerPage() {
   const [backup,showBackup]=useState(()=>params.has('alternative'));
   const [hint,advise]=useState<{id?:string;minutes?:number}>(()=>{
     const n=Number(params.get('delay'));
-    return Number.isInteger(n) && n>1 && n<=720?{minutes:n}:{};
+    const origin=params.get('delayFrom');
+    const row=origin && activities.find(item=>item.id===origin && item.time && item.date && item.date===params.get('day'));
+    return Number.isInteger(n) && n>=(row?1:2) && n<=720?{minutes:n,...(row && {id:row.id})}:{};
   });
   const [late,setLate]=useState(()=>params.has('delay'));
   const [showDates, setShowDates] = useState(() => params.has('dates') && trip.state === 'OPEN' && (role === 'OWNER' || role === 'EDITOR'));
@@ -759,6 +763,12 @@ export function PlannerPage() {
     place && hasCoordinates(place.coordinates)?[[place.id,place] as const]:[])).values());
   const currentStops=plan.get(focused) ?? [];
   const dayStops=ordered.filter(stop=>currentStops.includes(stop));
+  const openOptimization=()=>{
+    const start=ordered.findIndex(s=>currentStops.includes(s));
+    if(start<0)return;
+    const end=start+currentStops.length;
+    setOptimization({prior:visits.slice(0,start),day:visits.slice(start,end),next:visits[end],revision:trip.revision});
+  };
   const unpinned=dayStops.filter(stop=>(!stop.placeId || places.data) && !hasCoordinates(pinFor(stop)?.coordinates));
   const firstMissing=unpinned[0];
   const pinWarning=document.documentElement.lang==='en'
@@ -801,6 +811,7 @@ export function PlannerPage() {
   const anchor=activePin?.coordinates??routePlaces[0]?.coordinates??undefined;
   const driving=useDriving(visits,(!wide && !showOverview) || !routePlaces.length || !!inspectorOpen,focused?dayLabel(focused):undefined);
   const transfers=new Map(driving.legs.filter(leg=>leg.road && leg.from.day===leg.to.day).map(leg=>[leg.to.stopId,leg]));
+  const roads=new Map(Array.from(transfers,([id,leg])=>[id!,leg.road!.seconds]));
   const pins = Array.from(new Map(activities.map(pinFor).filter((place):place is MapPlace & {coordinates:[number,number]}=>
     !!place && hasCoordinates(place.coordinates)).map(place=>[place.id,place])).values());
   const reviewVisits=useProposalVisits(data);
@@ -873,11 +884,11 @@ export function PlannerPage() {
     }
     openDraft(stop, day,undefined,editLocation);
   };
-  function openDraft(stop?:Stop, day?:string, pin?:{point:Point;label?:string},editLocation=false,saved?:CatalogPlace,suggested=false) {
+  function openDraft(stop?:Stop, day?:string, pin?:{point:Point;label?:string},editLocation=false,saved?:CatalogPlace,suggested=false,pause?:PauseDraft) {
     const base = stopFields(stop, stop ? own.data?.stopNotes[stop.id] ?? '' : '');
     setPlanner(trip.id, { inspector: {
       tripId: trip.id, activityId: stop?.id ?? crypto.randomUUID(), operationId: operationKey(), baseRevision: trip.revision,
-      ...base, base: stop ? base : undefined,editLocation,
+      ...base,...pause, base: stop ? base : undefined,editLocation,
       ...(saved && {title:saved.name,placeId:saved.id,...(suggested && {suggestedPlaceId:saved.id})}),
       ...(pin && {placeId:'',coordinates:pin.point,location:pin.label?.slice(0,120).trim() || pin.point.join(', '),
         title:base.title || pin.label?.split(',')[0].slice(0,120) || ''}),
@@ -1211,7 +1222,7 @@ export function PlannerPage() {
         <div className="tm-itinerary-primary">
           {reviewEnabled ? <DayReview key={focused} missingPins={unpinned}
             rows={dayStops} zone={trip.timezone} edit={(stop,location)=>edit(stop,undefined,location)}
-            roads={new Map(Array.from(transfers,([id,leg])=>[id!,leg.road!.seconds]))}
+            roads={roads}
             ordered={data.preparation?ordered:undefined} budget={budgetStatus(finance.data??undefined)} tripId={trip.id}/> :
             <strong>{dayStops.length} {t('hoạt động')}</strong>}
           {(onlineMaps || currentStops.length>1 || scheduled) && <button type="button" className="tm-arrange-toggle" aria-label={t('Công cụ ngày')}
@@ -1238,17 +1249,19 @@ export function PlannerPage() {
               <TimerReset size={18} aria-hidden="true"/><span>{t('Báo trễ')}</span>
             </button>}
           {onlineMaps && currentStops.length>=2 && <button type="button" className="tm-sort-day" aria-label={t('Tối ưu tuyến')} title={t('Tối ưu tuyến')}
-            disabled={refreshing || transport.pending || send.pending} onClick={()=>{
-              const start=ordered.findIndex(s=>currentStops.includes(s));
-              const end=start+currentStops.length;
-              setOptimization({prior:visits.slice(0,start),day:visits.slice(start,end),next:visits[end],revision:trip.revision});
-            }}><Route size={18} aria-hidden="true"/><span>{t('Tối ưu')}</span></button>}
+            disabled={refreshing || transport.pending || send.pending} onClick={openOptimization}>
+            <Route size={18} aria-hidden="true"/><span>{t('Tối ưu')}</span></button>}
         </div>
         {'undoOrderFrom' in data && currentStops.some(s=>s.id===data.undoOrderFrom) &&
           <button type="button" className="tm-sort-day tm-undo-order" disabled={send.pending || refreshing || transport.pending}
             onClick={()=>void write({action:'undo-order',operationId:scheduleKey('undo-order'),baseRevision:trip.revision})}>
             <Undo2 size={17}/>{t('Hoàn tác sắp xếp')}</button>}
       </div>}
+      {dayTools && reviewEnabled && <DayAssistant key={trip.id+focused} rows={dayStops} zone={trip.timezone}
+        now={clock.getTime()} roads={roads} places={places.data?.items} busy={refreshing||transport.pending||send.pending}
+        edit={stop=>edit(stop)} add={pause=>openDraft(undefined,focused,undefined,false,undefined,false,pause)}
+        backup={idea.length?id=>{advise({id});showBackup(true)}:undefined}
+        optimize={onlineMaps && currentStops.length>=2?openOptimization:undefined}/>}
       {canEdit && !trip.startDate && activities.some(x=>x.dayIndex) && Math.max(...activities.map(x=>x.dayIndex ?? 0))<maxTripDays && <button className="tm-text-button" type="button" onClick={() => edit(undefined, 'Ngày '+(Math.max(0,...activities.map(x=>x.dayIndex ?? 0))+1))}>{t("Lên lịch ngày tiếp theo")}</button>}
       {inspectorOpen && blocked && <p role="status">{t("Lưu hoặc đóng hoạt động đang sửa trước khi mở hoạt động khác.")}</p>}
       {waiting && !stale ? <div className="tm-actions tm-opening-stop">
@@ -1371,7 +1384,7 @@ export function PlannerPage() {
       close={()=>{
         advise({});setLate(false);
         if(params.has('delay')){
-          const next=new URLSearchParams(params);next.delete('delay');
+          const next=new URLSearchParams(params);next.delete('delay');next.delete('delayFrom');
           setParams(next,{replace:true,state:routeState});
         }
       }}

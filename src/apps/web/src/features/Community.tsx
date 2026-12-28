@@ -1,3 +1,6 @@
+import {useBeta} from '@/lib/useBeta';
+import {viewedPlaces} from '@/lib/betaEvents';
+import {useCommunityLearning} from './CommunityLearning';
 import {usePlaceDirectory} from '@/lib/world';
 import {recordReturn,checkReturn} from '@/lib/returnSignals';
 import { canMove, motion } from '@/lib/motion';
@@ -17,7 +20,8 @@ import {ExperienceFields,ExperienceNote} from './PostExperience';
 import {postExperience} from '@tripmate/api-contract/social';
 import {useQuestionList,WatchedQuestions} from './QuestionWatch';
 import {EstimateForm,PostEstimate} from './PostEstimate';
-import {readEstimate} from '@/lib/postEstimate';
+import {emptyCost,readEstimate} from '@/lib/postEstimate';
+import {PostOutline} from './PostOutline';
 import { useVerticalPull } from '@/lib/useVerticalPull';
 import {QuestionPlaces,RemoveAnswer} from './QuestionPlaces';
 import { InvitePlace } from './InvitePlace';
@@ -695,6 +699,28 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
           <button type="button" disabled={!canTag} aria-expanded={canTag && (tagging || query!==undefined)} onClick={()=>setTagging(!tagging)}><AtSign size={20}/>{t("Gắn thẻ")}</button>
           {!hasPhotos && <button type="button" aria-pressed={draft.kind === 'trip'} onClick={() => edit({kind: draft.kind === 'trip' ? 'status' : 'trip'})}><RouteIcon size={20}/>{t("Lịch trình")}</button>}
         </div>
+        {draft.kind!=='trip' && <PostOutline body={draft.body} change={body=>edit({body})}
+          finish={()=>writer.current?.focus()}
+          attachPhotos={draft.files.length<5?()=>directPicker.current?.click():undefined}
+          attachGuide={!hasPhotos && !sequence && !draft.sharedVisit && !experience && !draft.costDraft && !purpose?()=>{
+            edit({kind:'trip'});
+            requestAnimationFrame(()=>document.getElementById(composeForm)?.querySelector<HTMLElement>('.tm-guide-selection')?.scrollIntoView({block:'nearest'}));
+          }:undefined}
+          addPlaces={!purpose?()=>{
+            if(draft.placeIds.length>=2){
+              if(!sequence)edit({sequence:alignSequence('diary',draft.placeIds)});
+              requestAnimationFrame(()=>document.getElementById(composeForm)?.querySelector<HTMLElement>('[name="sequenceKind"]')?.focus());
+            }else{
+              setLocating(true);
+              requestAnimationFrame(()=>addressInput.current?.focus());
+            }
+          }:undefined}
+          addEstimate={()=>{
+            if(!draft.costDraft)edit({costDraft:emptyCost()});
+            requestAnimationFrame(()=>document.getElementById(composeForm)?.querySelector<HTMLElement>('[name="cost-min"]')?.focus());
+          }}
+          startQuestion={import.meta.env.VITE_TRIPMATE_POST_PURPOSE!=='off' && !sequence && !experience && !purpose && !draft.sharedVisit?
+            ()=>{setPostType('question');writer.current?.focus()}:undefined}/>}
         {fileError && <small role="status">{t(fileError)}</small>}
         {draft.kind!=='photo' && <span hidden>{filePicker}</span>}
         {draft.kind!=='trip' && (import.meta.env.VITE_TRIPMATE_POST_PURPOSE!=='off' || purpose) &&
@@ -770,7 +796,7 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
             t("Gõ @ để nhắc bạn bè. Chỉ người có quyền xem mới nhận thông báo.")}</small>
           {!groupId && <More cursor={contacts.cursor} pending={contacts.more.pending} onMore={()=>void contacts.more.run(undefined)}/>}
         </div>}
-        {draft.kind === 'trip' && <div className="tm-stack">
+        {draft.kind === 'trip' && <div className="tm-stack tm-guide-selection">
           {(draft.purpose||draft.experience||draft.costDraft) && <small role="status">{t('Lịch trình tạm ẩn loại bài và khoảng chi phí. Tắt Lịch trình để tiếp tục sửa.')}</small>}
           <Message loading={guides.loading} error={guides.error} retry={guides.refresh}/>
           {guides.items.length > 0 && <label>{t("Cẩm nang đã xuất bản")}<select value={draft.tripId} onChange={event => edit({ tripId: event.target.value })}>
@@ -960,7 +986,10 @@ function canAsk(draft:ReturnType<typeof blankPost>){
     !draft.groupId && !draft.sequence && !draft.operationId && !draft.baseKey && !draft.photoKey && !draft.purpose;
 }
 
-function FeedSort({ids}:{ids:string}){
+function FeedSort({items}:{items:Post[]}){
+  const ids=items.map(item=>item.id).join(',');
+  const places=useRef(new Map<string,string[]>());
+  useEffect(()=>{places.current=new Map(items.filter(item=>item.visibility==='public' && !item.groupId && !item.canDelete).map(item=>[item.id,item.placeIds]));},[items]);
   const t=useTranslate();
   const sort=useWorkspace(state=>state.feedSort);
   const update=useWorkspace(state=>state.update);
@@ -980,6 +1009,7 @@ function FeedSort({ids}:{ids:string}){
         timers.set(node,window.setTimeout(()=>{
           const state=useWorkspace.getState();
           if(!node.isConnected || document.hidden || state.feedSort==='recent' || document.querySelector('dialog[open]'))return;
+          viewedPlaces(places.current.get(id)??[]);
           if(!state.feedRead.includes(id))update('feedRead',[id,...state.feedRead].slice(0,180));
           observer.unobserve(node);
           timers.delete(node);
@@ -1002,6 +1032,16 @@ function FeedSort({ids}:{ids:string}){
     </select>
   </label>;
 }
+function BetaLink(){
+  const generation=useSession(s=>s.generation);
+  const state=useBeta(s=>s.generation===generation?s.data:undefined);
+  const en=useLanguage(s=>s.language==='en');
+  if(!state || state.ineligible)return null;
+  return <div className="tm-result-next"><Link to="/settings/privacy#beta" className="tm-inline-action">
+    {state.joined?(en?'Rate your experience':'Chấm điểm trải nghiệm của bạn'):(en?'About the TripMate beta':'Tìm hiểu chương trình dùng thử TripMate')}
+    <ChevronRight aria-hidden="true" size={16}/>
+  </Link></div>;
+}
 function SortStatus(){
   const {refreshOrder}=useCommunityFeed();
   const t=useTranslate();
@@ -1023,6 +1063,7 @@ export function CommunityPage() {
   const sources = useRef<HTMLDivElement>(null);
   useSelectionSlide(sources, groups ? 'groups' : mode);
   const user = useSession(state => state.verified ? state.user : null);
+  useCommunityLearning(!!user && !groupId && !groups && mode==='for-you' && !hidden && !photoPost,feed.items);
   const {discard,refresh}=feed;
   const refreshFeed=useCallback(()=>{discard();refresh();},[discard,refresh]);
   useFeedVisibilitySignal(!!user && !hidden && !groups,refreshFeed);
@@ -1186,7 +1227,7 @@ export function CommunityPage() {
             open('photo');
           }}><Camera size={21} /></button>
           </div>
-          {user && !following && <FeedSort ids={feed.items.map(item=>item.id).join(',')}/>}
+          {user && !following && <FeedSort items={feed.items}/>}
           {following && <button type="button" className="tm-follow-questions" aria-expanded={watch.open}
             aria-controls={watch.open ? 'following-questions' : undefined}
             aria-label={t('Câu hỏi đang theo dõi')} title={t('Câu hỏi đang theo dõi')} onClick={watch.toggle}>
@@ -1261,6 +1302,7 @@ export function CommunityPage() {
         </div>}
         {!hidden && !photoPost && !params.has('create') && !watch.open && !pages.denied &&
           <FeedRefresh key={generation+':'+feedKey} exhausted={!feed.cursor && !!feed.data && !pages.searching && !pages.failure}/>}
+        {user && !hidden && !photoPost && mode==='for-you' && !!feed.data && !pages.denied && <BetaLink/>}
       </CommunityFeed>
       {rail && <aside className="tm-community-rail" aria-busy={guides.loading || places.loading || account.loading}>
         {own?.handle && <Link className="tm-rail-profile" to="/profile">

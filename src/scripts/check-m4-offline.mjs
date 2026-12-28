@@ -206,9 +206,16 @@ export async function verifyOffline({p,f,c,out,login,wait,go,data}){
   await owner.getByText('Không thể lưu trên trình duyệt này.',{exact:false}).waitFor();
   assert.equal(await amount(owner).inputValue(),'20000');
   await owner.reload();await owner.getByText('Chờ gửi · 0').waitFor();
+  await add(owner,'27000');
   await owner.clock.setFixedTime(new Date(Date.now()+25*3600000));await owner.reload();
   await owner.getByText('Bản tải đã hết hạn.',{exact:false}).waitFor();
   assert(!(await owner.locator('body').innerText()).includes('Quầy hỗ trợ'));
+  await owner.clock.setFixedTime(new Date());await owner.reload();
+  await owner.getByText('Bản tải đã hết hạn.',{exact:false}).waitFor();
+  assert(!/Quầy hỗ trợ|27.000|Xuân Hương/.test(await owner.locator('body').innerText()));
+  await own.setOffline(false);
+  await btn(owner,'Xác nhận lại khoản riêng').waitFor();
+  assert(!(await list()).items.some(item=>item.originalAmount===27000));
   await btn(owner,'Xóa bản tải').click();await btn(owner,'Xác nhận xóa').click();
   await owner.getByText('Đã xóa bản tải.').waitFor();await owner.reload();await owner.getByText('Chưa có bản tải cho tài khoản này.',{exact:false}).waitFor();
   await owner.clock.setFixedTime(new Date());await own.setOffline(false);
@@ -220,7 +227,7 @@ export async function verifyOffline({p,f,c,out,login,wait,go,data}){
   await btn(unavailable,'Tải điểm đã chọn').click();
   await unavailable.getByText('Không thể lưu trên trình duyệt này.',{exact:false}).waitFor();
   assert(await unavailable.locator('[name=stop]').first().isChecked());
-  c.storage={quotaNoFalseSuccess:true,expired:true,removed:true,unavailable:true};
+  c.storage={quotaNoFalseSuccess:true,expired:true,rollbackLocked:true,privateExpenseRetained:true,removed:true,unavailable:true};
 }
 
 async function verifyReplacement({p,path,btn,out,c}){

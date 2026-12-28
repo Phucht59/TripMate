@@ -175,6 +175,7 @@ function ArrangeGrid({display,posts,refresh,close,more,loading}:EditorProps & Gr
   const t=useTranslate();
   const en=useLanguage(state=>state.language==='en');
   const [order,arrange]=useState(display.grid);
+  const [passportTheme,theme]=useState(display.passportTheme??'classic');
   const [defaultView,chooseView]=useState(display.defaultView??'all');
   const [covers,setCovers]=useState(()=>new Map(display.covers?.map(c=>[c.postId,c.index])));
   const [selected,setSelected]=useState(0);
@@ -183,7 +184,7 @@ function ArrangeGrid({display,posts,refresh,close,more,loading}:EditorProps & Gr
   const [discard,confirm]=useState(false);
   const choices=posts.filter(p=>p.kind==='photo' && p.mediaIds.length && p.canDelete && p.visibility==='public' && !p.groupId);
   const items=order.map(id=>choices.find(p=>p.id===id));
-  const save=useMutation(async()=>api<Display>('/v1/account/display',{method:'PUT',body:{version:display.version,defaultView,grid:order,covers:order.map(postId=>({postId,index:covers.get(postId)??0}))}}));
+  const save=useMutation(async()=>api<Display>('/v1/account/display',{method:'PUT',body:{version:display.version,defaultView,passportTheme,grid:order,covers:order.map(postId=>({postId,index:covers.get(postId)??0}))}}));
   const move=(from:number,to:number)=>{
     if(from<0 || to<0 || from>=order.length || to>=order.length)return;
     setSelected(to);
@@ -192,10 +193,11 @@ function ArrangeGrid({display,posts,refresh,close,more,loading}:EditorProps & Gr
   };
   const current=Math.min(selected,order.length-1),album=items[current];
   const preview=(p?:Post,index?:number)=>p?<GridPreview path={'/v1/posts/'+p.id+'/media/'+(p.mediaIds[index??covers.get(p.id)??0]??p.mediaIds[0])}/>:<span><PanelTop size={20}/></span>;
-  const dirty=defaultView!==(display.defaultView??'all') || display.grid.length!==order.length || order.some((id,index)=>
+  const dirty=passportTheme!==(display.passportTheme??'classic') || defaultView!==(display.defaultView??'all') || display.grid.length!==order.length || order.some((id,index)=>
     display.grid[index]!==id || (covers.get(id)??0)!==(display.covers?.find(c=>c.postId===id)?.index??0));
   function reset(){
     arrange(display.grid);setCovers(new Map(display.covers?.map(c=>[c.postId,c.index])));
+    theme(display.passportTheme??'classic');
     chooseView(display.defaultView??'all');setSelected(0);
   }
   function pointAt(parent:HTMLElement,cx:number,cy:number){
@@ -211,10 +213,20 @@ function ArrangeGrid({display,posts,refresh,close,more,loading}:EditorProps & Gr
       <div className="tm-grid-start">
         <strong>{t('Khi mở hồ sơ')}</strong>
         <div role="group" aria-label={t('Nội dung hiển thị đầu tiên')}>
-          {([['all','Tự động'],['photos','Ảnh'],['text','Bài chữ']] as const).map(([id,name])=>
+          {([['all','Tự động'],['photos','Ảnh'],['text','Bài chữ'],['visits',en?'Passport':'Hộ chiếu']] as const).map(([id,name])=>
             <button type="button" key={id} aria-pressed={defaultView===id} onClick={()=>chooseView(id)}>{t(name)}</button>)}
         </div>
         {defaultView==='all' && <small className="tm-muted">{t('Ưu tiên ảnh, sau đó đến bài chữ và cẩm nang đã chia sẻ.')}</small>}
+      </div>
+      <div className="tm-grid-start">
+        <strong>{en?'Passport palette':'Màu hộ chiếu'}</strong>
+        <div role="group" aria-label={en?'Passport palette':'Màu hộ chiếu'} className="tm-pass-chooser">
+          {([['classic','Mộc','Classic','#ae6945'],['ocean','Biển','Ocean','#2186ba'],['pine','Thông','Pine','#278063'],['sunset','Hoàng hôn','Sunset','#c95568']] as const).map(([id,name,label,ink])=>
+            <button type="button" key={id} aria-pressed={passportTheme===id} onClick={()=>theme(id)}>
+              <i style={{background:ink}}/>{en?label:name}
+            </button>)}
+        </div>
+        {defaultView==='visits' && <small className="tm-muted">{en?'Visitors only see memories shared with them.':'Khách chỉ thấy kỷ niệm bạn đã chia sẻ với họ.'}</small>}
       </div>
       <header className="tm-order-title"><strong>{en?'Top of profile':'Đầu trang ảnh'}</strong><span>{order.length} / 9</span></header>
       <p className="tm-muted">{order.length>1?(en?'Drag to reorder. Tap an album to choose its cover.':'Kéo để đổi vị trí. Chạm vào album để chọn ảnh bìa.'):t('Chọn tối đa 9 bài ảnh công khai để xếp lên đầu hồ sơ.')}</p>

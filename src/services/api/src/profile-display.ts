@@ -96,6 +96,7 @@ export function registerProfileDisplay({app,db,browse,member}:ApiScope){
       if(input.grid && grid.length!==input.grid.length) throw new ApiError(409,'post-unavailable');
       const covers=(input.covers??current.covers??[]).filter(item=>grid.includes(item.postId));
       const next={version:current.version+1,grid,covers,defaultView:input.defaultView??current.defaultView??'all',
+        ...((input.passportTheme || current.passportTheme) && {passportTheme:input.passportTheme??current.passportTheme}),
         avatar:portrait===undefined ? current.avatar : portrait};
       tx.set(ref,next);
       return next;

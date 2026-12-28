@@ -1,6 +1,6 @@
 import type {Post} from './PostCard';
 
-type Entry = {hearted?:boolean} & Pick<Post, 'id'|'author'|'canDelete'|'placeIds'|'placeHints'|'createdAt'|'location'|'purpose'|'feedHint'|'trip'|'experience'|'sequence'|'groupId'|'visibility'|'distribute'>;
+type Entry = {hearted?:boolean} & Pick<Post, 'id'|'author'|'canDelete'|'placeIds'|'placeHints'|'createdAt'|'location'|'purpose'|'editorial'|'feedHint'|'trip'|'experience'|'sequence'|'groupId'|'visibility'|'distribute'>;
 export type Context = { now:number; city:string; seen:readonly string[];unread?:boolean; places:readonly string[] };
 const fold=(name:string)=>name.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
 
@@ -25,11 +25,11 @@ export function orderForYou<T extends Entry>(input:readonly T[], context:Context
     const match=local || p.placeIds.some(id=>places.has(id));
     const freshQuestion=p.purpose==='question' && hours<72 && !p.canDelete;
     const useful=p.trip || p.experience || p.sequence || p.purpose==='review';
-    const relevance=p.feedHint==='saved'?5:p.feedHint==='following'?3:
+    const relevance=p.feedHint==='interest'?6:p.feedHint==='saved'?5:p.feedHint==='following'?3:
       !p.hearted && p.placeIds.some(id=>liked.has(id))?2:0;
     const score=8/(1+hours/72) + (match?5:0) + (freshQuestion?3:0)
       + (relevance + (useful?2:0))/(1+hours/720)
-      - (p.canDelete?5:0) - (seen.has(p.id)?context.unread===false?16:64:0);
+      - (p.editorial?4:0) - (p.canDelete?5:0) - (seen.has(p.id)?context.unread===false?16:64:0);
     return {p,i,score};
   });
   for(let offset=0;offset<entries.length;offset+=24){
@@ -45,7 +45,7 @@ export function orderForYou<T extends Entry>(input:readonly T[], context:Context
         const samePlace=recent.filter(a=>p.placeIds.some(id=>a.placeIds.includes(id))).length;
         const sameCity=p.placeHints?.[0]?.destination;
         const cityRepeat=sameCity && last?.placeHints?.some(h=>h.destination===sameCity);
-        const value=score - (repeat?29:0) - (before?.author.handle===p.author.handle?4:0)
+        const value=score - (p.editorial && last?.editorial?8:0) - (repeat?29:0) - (before?.author.handle===p.author.handle?4:0)
           - sameAuthor*2.1 - samePlace*2.6 - (cityRepeat?3:0)
           - (sameGuide?10:0) - (i-offset)*.23;
         if(value>best){pick=j;best=value;}

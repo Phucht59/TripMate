@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, onIdTokenChanged, type User } from 'firebase/auth';
 import { create } from 'zustand';
 import { pendingCopies } from './copyIntent';
+import { settleGuestFeed } from './communityStart';
 import { useWorkspace } from '@/state/workspace';
 
 const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID;
@@ -32,6 +33,7 @@ useSession.subscribe((state, previous) => {
 
 if (firebaseAuth) {
   onIdTokenChanged(firebaseAuth, user => {
+    settleGuestFeed(!!user);
     useWorkspace.getState().setActor(user?.uid ?? null);
     useSession.setState(state => ({
       user, verified: user?.emailVerified === true, ready: true,

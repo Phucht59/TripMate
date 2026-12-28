@@ -7,6 +7,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 const entry = (name:string) => fileURLToPath(new URL(name,import.meta.url));
+const roadRelease=(mode:string)=>mode==='production' && process.env.VITE_TRIPMATE_DISC==='smart' &&
+  process.env.VITE_FIREBASE_PROJECT_ID==='tripmate-518b6' && !process.env.VITE_FIREBASE_AUTH_EMULATOR_URL;
 export default defineConfig(({mode})=>({
 
   worker: { format: 'es' },
@@ -28,8 +30,10 @@ export default defineConfig(({mode})=>({
     apply: 'build',
     enforce: 'post',
     async generateBundle(_, bundle) {
-      if(mode!=='device-review')return;
-      const shell=new Set(['/road.html']);
+      if(mode!=='device-review' && !roadRelease(mode))return;
+      // Hosting serves clean URLs. The worker scope and cache must match the
+      // URL reached after navigation, never the HTML redirect response.
+      const shell=new Set([roadRelease(mode)?'/road':'/road.html']);
       const walk=(path:string)=>{
         if(shell.has('/'+path))return;
         const item=bundle[path];
@@ -66,7 +70,7 @@ export default defineConfig(({mode})=>({
   build: {
     copyPublicDir: false,
     rolldownOptions: {
-      ...(mode==='device-review' && {input:{index:entry('./index.html'),road:entry('./road.html')}}),
+      ...((mode==='device-review' || roadRelease(mode)) && {input:{index:entry('./index.html'),road:entry('./road.html')}}),
       output: {
         codeSplitting: {
           groups: [

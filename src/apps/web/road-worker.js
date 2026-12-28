@@ -1,4 +1,4 @@
-// Installed only for /road.html in the isolated review build. No runtime
+// Installed only after an explicit offline download. No runtime
 // caching: neither network requests nor application data populate this list.
 const shell = __ROAD_SHELL__;
 const name = 'tripmate-road-' + __ROAD_VERSION__;

@@ -12,6 +12,7 @@ import { useTranslate, useLanguage } from '@/lib/language';
 import { useSession } from '@/lib/session';
 import { PreparationChanges } from './Preparation';
 import { RoundPlaces } from './RoundPlaces';
+import {EstimateEditor,OptionEstimate,readEstimates} from './assistant/RoundEstimates';
 import { TaskChanges } from './IdeaDiscussion';
 import { useTrip } from './Trips';
 import type { TripResult } from './journey';
@@ -176,6 +177,7 @@ function RoundStatus({round:r,owner,editable,send,begin}:{
     {!ended && s.options.map((name,i)=><div className="tm-round-option" key={i}>
       <span>{name}{r.mine?.choices.includes(i)?' ✓':''}</span>
       {state!=='draft' && <b>{r.counts[i]}/{n}</b>}
+      <OptionEstimate comparison={s.comparison} option={name}/>
       {r.priceFit?.[i] && <small style={{gridColumn:'1/-1'}}>{t('Trong số người chia sẻ mức chi')} · {t(
         r.priceFit[i]==='mixed'?'Hai ý kiến ngang nhau':r.priceFit[i]==='most'?'Đa số thấy vừa sức':'Đa số thấy quá cao')}</small>}
       {n>0 && <progress value={r.counts[i]} max={n} aria-label={name}/>}
@@ -225,7 +227,9 @@ function RoundEditor({mode,snapshot,data,send}:{
     return <form className="tm-form" onSubmit={event=>{
       event.preventDefault();
       const f=new FormData(event.currentTarget);
-      send({action:'draft',setup:{kind:f.get('kind'),options:String(f.get('options')).split('\n').map(row=>row.trim()).filter(Boolean),
+      const labels=String(f.get('options')).split('\n').map(row=>row.trim()).filter(Boolean);
+      const comparison=readEstimates(f,labels);
+      send({action:'draft',setup:{kind:f.get('kind'),options:labels,...(comparison && {comparison}),
         start:f.get('start'),end:f.get('end'),days:Number(f.get('days')),deadline:snapshot.now+Number(f.get('hours'))*3600000,
         multiple:f.has('multiple'),suggestions:f.has('suggestions')}});
     }}>
@@ -235,6 +239,7 @@ function RoundEditor({mode,snapshot,data,send}:{
       <label>{t('Mỗi dòng một phương án, từ 2 đến 12')}<textarea name="options" rows={3} value={options} onChange={e=>changeOptions(e.target.value)} required/></label>
       <RoundPlaces options={options.split('\n').map(line=>line.trim()).filter(Boolean)}
         add={name=>changeOptions([options.trim(),name].filter(Boolean).join('\n'))}/>
+      <EstimateEditor options={options.split('\n').map(line=>line.trim()).filter(Boolean)} initial={s?.comparison}/>
       {!!available.length && <details>
         <summary>{t('Chọn từ ý tưởng và lịch chung')}</summary>
         <small>{t('Chỉ lấy tên. Kiểm tra lại thông tin riêng trước khi mở vòng.')}</small>
@@ -297,7 +302,8 @@ function AnswerForm({round:r,send}:{round:Round;send:Send}){
   }}>
     <strong>{s.multiple?t('Chọn nhiều'):t('Chọn một')}</strong>
     {s.options.map((name,i)=><label className="tm-round-check" key={i}>
-      <input type={s.multiple?'checkbox':'radio'} name="choice" value={i} defaultChecked={r.mine?.choices.includes(i)}/>{name}
+      <input type={s.multiple?'checkbox':'radio'} name="choice" value={i} defaultChecked={r.mine?.choices.includes(i)}/>
+      <span>{name}<OptionEstimate comparison={s.comparison} option={name}/></span>
     </label>)}
     <strong>{displayDay(s.start)} – {displayDay(s.end)}</strong>
     <small>{t('Chỉ chọn những ngày bạn muốn đề xuất. Nhóm nhỏ có thể đoán ngày bạn rảnh từ số người tham gia.')}</small>

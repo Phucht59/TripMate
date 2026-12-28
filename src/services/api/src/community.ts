@@ -8,6 +8,8 @@ import {enabled as discEnabled,hosted,schedule,scheduleThread} from './disc/outb
 import {discoverPosts} from './discovery.ts';
 import {createWriteTurn} from './write-turn.ts';
 import {rankFeed,rankedFeed} from './feed-ranking.ts';
+import {isEditorial,recommendationWidth,restoreDepth} from './recommendation/community-window.ts';
+import {confirmedPostAction,readWithConsent} from './recommendation/feedback.ts';
 import { pageReader, type PageReader, type BatchReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
@@ -241,7 +243,7 @@ function projectPost(store: Firestore, id: string, row: FirebaseFirestore.Docume
   trip: Awaited<ReturnType<typeof readGuideCard>>, visitor?: string) {
   const {author, hearted} = snapshot;
   const heartCount = row.heartCount ?? 0;
-  const result = post.parse({ ...row, distribute:visitor===row.uid?row.distribute:undefined,lockCover:visitor===row.uid?row.lockCover:undefined, sharedVisit:process.env.TRIPMATE_SHARED_VISIT!=='off' && !row.groupId && row.placeIds?.length===1 && row.placeIds[0]===row.sharedVisit ? row.sharedVisit:undefined, feedHint:undefined, recommendations:visitor && row.purpose==='question' && questionPlaces()?true:undefined, placeHints: undefined, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
+  const result = post.parse({ ...row, editorial:isEditorial(row.uid)?true:undefined, distribute:visitor===row.uid?row.distribute:undefined,lockCover:visitor===row.uid?row.lockCover:undefined, sharedVisit:process.env.TRIPMATE_SHARED_VISIT!=='off' && !row.groupId && row.placeIds?.length===1 && row.placeIds[0]===row.sharedVisit ? row.sharedVisit:undefined, feedHint:undefined, recommendations:visitor && row.purpose==='question' && questionPlaces()?true:undefined, placeHints: undefined, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
   if (row.visibility === 'public' && row.groupId === undefined) {
     rememberPublicPaths(store, id, row.uid, Boolean(heartCount), result.mediaIds);
   } else if (visitor) {
@@ -330,7 +332,7 @@ async function writeSave(store: Firestore, uid: string, kind: SaveKind, id: stri
   const resolved = await resolveSave(store, uid, kind, id, input.collectionId ?? 'default');
   if (!resolved.available) throw new ApiError(404, 'unavailable');
   await store.runTransaction(async tx => {
-    const existing = (await tx.get(ref)).data();
+    const {row:existing,version}=await readWithConsent(tx,ref,uid,kind==='post' && !input.restoreOnly);
     if (input.restoreOnly && existing && input.collectionId !== existing.collectionId)
       throw new ApiError(409,'bookmark-changed');
     const collectionId = input.collectionId ?? existing?.collectionId ?? 'default';
@@ -339,9 +341,12 @@ async function writeSave(store: Firestore, uid: string, kind: SaveKind, id: stri
       if(!target.exists || target.get('removing'))throw new ApiError(404,'collection-unavailable');
     }
     tx.set(ref, { kind, id, collectionId });
-    return !existing;
-  }).then(async added=>{
-    if(added && !input.restoreOnly)await reconcileBookmark(store,uid,{kind,id},input.display).catch(()=>undefined);
+    return {added:!existing,version};
+  }).then(async ({added,version})=>{
+    if(added && !input.restoreOnly)await Promise.all([
+      reconcileBookmark(store,uid,{kind,id},input.display).catch(()=>undefined),
+      kind==='post'?confirmedPostAction(store,uid,id,'save',version):undefined,
+    ]);
   });
 }
 
@@ -411,8 +416,9 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   const authors = following && new Set(following);
   // Keep the 20-row fan-out bound for multi-query following feeds.
   // The client replays cursors when the response omits restoredPages.
-  const extra = !cursor && sources.length === 1 ? Number(options.restore ?? 0) : 0;
-  const limit = pageSize * (1 + extra);
+  const width=recommendationWidth(options,rankedFeed());
+  const extra = !cursor && sources.length === 1 ? restoreDepth(width,Number(options.restore??0)) : 0;
+  const limit = width * (1 + extra);
   if(mode==='discovery' && discEnabled()){
     const boundary=await searchPage(uid,'post',options);
     const result=await store.runTransaction(async tx=>{
@@ -514,16 +520,23 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   const visible = candidates.filter(doc => doc !== null);
   // Queue guide heads with author checks. Repeated shares can refer to
   // different versions, so deduplicate snapshots by path, never cards by ID.
-  const [snapshots, cards] = await Promise.all([
+  // On a guest recommendation page the media metadata has no viewer
+  // dependency. Queue it with the author checks in the same per-request
+  // batch. rankFeed still checks attachment, removal and ownership.
+  const guestPhotos=!uid && width>pageSize && !extra ? visible.flatMap(({row})=>
+    row.visibility==='public' && row.kind==='photo' && Array.isArray(row.mediaIds)
+      ? row.mediaIds.slice(0,5).filter(id=>entityId.safeParse(id).success).map(id=>store.doc('beta2Media/'+id)) : []) : [];
+  const [snapshots, cards, labels] = await Promise.all([
     authorSnapshots(store, visible.map(({id,row}) => ({
       uid: row.uid, heartId: row.heartCount ? id : undefined,
     })), uid, relationships),
     Promise.all(visible.map(({row}) => {
       return row.guideId ? readGuideCard(store, row.guideId, uid, undefined, row.guideVersion, relationships) : null;
     })),
+    knownPlaces(store,visible.flatMap(item=>item.row.placeIds??[])),
+    relationships.getAll(...guestPhotos),
   ]);
   signal?.throwIfAborted();
-  const labels=await knownPlaces(store,visible.flatMap(item=>item.row.placeIds??[]));
   const posts = visible.map((doc, index) => {
     const snapshot = snapshots[index];
     if (!snapshot) return null;
@@ -549,7 +562,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     // so scrolling and multi-page Back rank identical sets per raw cursor.
     const byId=new Map(items.map(item=>[item.id,item]));
     items=await rankFeed(store,relationships,uid,rows.map(row=>byId.get(row.id)??null),signal,
-      new Map(visible.map(({id,row})=>[id,String(row.uid)])));
+      new Map(visible.map(({id,row})=>[id,String(row.uid)])),width);
   }
   return { items, nextCursor, ...(restoredPages && { restoredPages }) };
 }

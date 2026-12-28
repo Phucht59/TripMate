@@ -1,8 +1,9 @@
+import {useBeta} from '@/lib/useBeta';
 import { noticeLink } from '@/lib/noticeReturn';
 import { useTaskNotices } from '@/lib/useTaskNotices';
 import { useLanguage,useTranslate } from '@/lib/language';
 import type { ReactNode } from 'react';
-import { ArrowLeft, Bell, BellRing, Flag, Palette, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Bell, BellRing, Flag, MessageSquareHeart, Palette, ShieldCheck } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSession } from '@/lib/session';
 import { usePreferences } from '@/state/workspace';
@@ -27,6 +28,7 @@ export function SettingsLayout({ title, children }: { title: string; children: R
   const location=useLocation();
   const detail = location.pathname !== '/settings';
   const tasks=useTaskNotices();
+  const ineligible=useBeta(s=>s.data?.ineligible);
   const lang=useLanguage(s=>s.language);
   const theme=usePreferences(s=>s.theme);
   return <section className="tm-screen tm-settings-shell" data-detail={detail}>
@@ -37,6 +39,7 @@ export function SettingsLayout({ title, children }: { title: string; children: R
         <NavLink to="/settings/privacy"><ShieldCheck size={19} /><span>{t("Quyền riêng tư và dữ liệu")}<small aria-hidden>{t('Kỷ niệm riêng tư mặc định')}</small></span></NavLink>
         {user && <>
         <NavLink to="/settings/notifications"><BellRing size={19}/><span>{t("Chọn thông báo muốn nhận")}<small aria-hidden>{tasks.enabled?t('Nhắc việc nhóm')+' · '+tasks.time:t('Đã tắt nhắc việc nhóm')}</small></span></NavLink>
+        {!ineligible && <Link to="/settings/privacy#beta"><MessageSquareHeart size={19}/><span>{lang==='en'?'TripMate public beta':'Trải nghiệm thử TripMate'}<small>{lang==='en'?'Opt in and rate features':'Tham gia và góp ý từng tính năng'}</small></span></Link>}
         <Link to="/settings/privacy#reports"><Flag size={19} />{t("Báo cáo vi phạm")}</Link></>}
       </nav>
     </aside>

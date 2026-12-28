@@ -1,5 +1,6 @@
 import {registerInsights} from './src/admin/insights.ts';
 import {observeApi,registerOperations} from './src/admin/operations.ts';
+import {workload} from './src/workload.ts';
 import {registerSupport} from './src/admin/support.ts';
 import {registerDataRequests,trackDeletion} from './src/admin/privacy.ts';
 import {registerRanking} from './src/admin/ranking.ts';
@@ -24,6 +25,7 @@ import {registerAdminFirestore} from './workers/firestore-port.mjs';
 import {readTrip} from './src/trip-read.ts';
 import {ApiError, canRetry, validationField, jsonBody, problem, response as statusResponse, type ApiEnv as Env} from './src/http.ts';
 import {registerAccounts} from './src/accounts.ts';
+import {registerBeta} from './src/beta.ts';
 import {registerProfileDisplay} from './src/profile-display.ts';
 import {openingRepresentation, photoCheckRepresentation, postRepresentation} from '@tripmate/api-contract/social';
 import {twoParty} from './src/finance.ts';
@@ -43,6 +45,7 @@ import {registerRounds} from './src/rounds.ts';
 import {registerExpenses} from './src/expenses.ts';
 import {registerPlaceOffers} from './src/place-offers.ts';
 import {registerRecommendations} from './src/recommendations.ts';
+import {registerCommunityLearning} from './src/recommendation/feedback.ts';
 import {registerWorld} from './src/world-search.ts';
 import {registerPostcards} from './src/postcards.ts';
 import {registerFootprints} from './src/footprints.ts';
@@ -225,6 +228,7 @@ export function createAuthority({
         c.header('Server-Timing', `app;dur=${Math.round(performance.now() - started)}` + (timings ? ', ' + timings : ''));
       }
     } finally {
+      if(c.req.method!=='OPTIONS')workload?.http(c.req.path,c.res.status,performance.now()-started);
       if(adminEnabled() && c.req.method!=='OPTIONS'){
         observeApi(admin().db,c.req.path,c.res.status,performance.now()-started);
       }
@@ -345,6 +349,7 @@ export function createAuthority({
   registerPermissions(scope);
   registerAccounts(scope,storiesEnabled);
   registerProfileDisplay(scope);
+  registerBeta(scope);
   const postReader = verifyIdToken(admin, 'postReader');
   registerCommunity({ ...scope, browsePost: (c, next) =>
     publicBrowsing && !c.req.header('authorization') ? next() : postReader(c, next) });
@@ -366,6 +371,7 @@ export function createAuthority({
   registerWorld(scope);
   registerPostcards(scope,storiesEnabled);
   registerRecommendations(scope);
+  registerCommunityLearning(scope);
   registerPlaceOffers(scope);
   registerInvites(scope);
   registerInbox(scope);

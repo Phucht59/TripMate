@@ -5,6 +5,8 @@ import {Modal,Message} from '@/components/tripmate/Controls';
 import {operationKey} from '@/lib/api';
 import {useTranslate} from '@/lib/language';
 import type {Stop,TripMutation} from './journey';
+import {DelayOptions} from './assistant/SmartPlanner';
+import {transferMinutes} from './assistant/delayIdeas';
 
 const issues={
   missing:'Hoạt động đã thay đổi. Chọn lại điểm bắt đầu.',
@@ -47,11 +49,7 @@ export function DelayDay({rows,endDate,revision,zone,initial,minutesHint,close,s
   const adjustment=kind?delayAdjustment.safeParse({kind,id:target,...(kind==='shorten' && {minutes:Number(duration)})}).data:undefined;
   const adjusted=adjustDelay(base.rows,first,adjustment,base.zone,base.now,base.endDate);
   const projected=adjusted.rows??base.rows;
-  const legs=projected.slice(1).map((row,i)=>{
-    const prev=projected[i];
-    const same=(row.placeId && row.placeId===prev.placeId) || (row.coordinates && String(row.coordinates)===String(prev.coordinates));
-    return same?0:travel.trim()?Number(travel):NaN;
-  });
+  const legs=transferMinutes(projected,travel);
   const input=adjusted.rows && (!kind||adjustment)?delayIntent.safeParse({first,minutes:Number(minutes),travel:legs,strategy,adjustment}).data:undefined;
   const output=input && delayedDay(projected,base.zone,{...input,first:adjusted.first??first},base.now);
   const changes=output && 'times' in output?output:undefined;
@@ -118,6 +116,10 @@ export function DelayDay({rows,endDate,revision,zone,initial,minutesHint,close,s
           adjusted.error?<p role="alert">{t(problems[adjusted.error])}</p>:
           !input && <p role="status">{t('Nhập số phút trễ và dự trù di chuyển để xem trước.')}</p>}
         {output && 'issue' in output && <p role="alert"><b>{projected[output.index]?.title}</b> · {t(issues[output.issue])}</p>}
+        {!kind && !busy && !refreshing && output && 'issue' in output && ['hours','locked','travel','overnight'].includes(output.issue) &&
+          <DelayOptions key={JSON.stringify([base.revision,first,minutes,travel,strategy])}
+            rows={base.rows} first={first} zone={base.zone} now={base.now} endDate={base.endDate} minutes={minutes} travel={travel}
+            strategy={strategy} pick={opt=>{choose(opt.kind);change(opt.id);if(opt.kind==='shorten')shorten(String(opt.minutes))}}/>}
         {adjusted.removed && <p><b>{adjusted.removed.title}</b> → {adjusted.removed.date?.split('-').reverse().join('/')??
           (adjusted.removed.dayIndex?t('Ngày')+' '+adjusted.removed.dayIndex:t('Ý tưởng'))} · {t('Bỏ giờ hẹn và khung mở cửa cũ.')}</p>}
         {changes && <ol className="tm-delay-preview">

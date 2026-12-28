@@ -1,3 +1,5 @@
+import {PublicBeta} from './PublicBeta';
+import {CommunityLearning} from './CommunityLearning';
 import {ReturnStats} from './ReturnStats';
 import {AccountSupport} from './AccountSupport';
 import {reportDestination,ReportStatus,ReportConfirmation,type ReportResult} from './ReportStatus';
@@ -72,7 +74,7 @@ export function PrivacyPage() {
   const reportTarget=params.get(reportType)??'';
   const en=useLanguage(s=>s.language==='en');
   useEffect(() => {
-    if (hash==='#posting-status' || hash === '#reports' || hash === '#blocks' || hash==='#hidden-posts') document.getElementById(hash.slice(1))?.scrollIntoView();
+    if (hash==='#beta' || hash==='#community-learning' || hash==='#posting-status' || hash === '#reports' || hash === '#blocks' || hash==='#hidden-posts') document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [ready, hash, key]);
   const state = useResource<{ status: DeletionState;requestCode?:string }>(ready ? '/v1/account/deletion' : null);
   const [reported, setReported] = useState<ReportResult>();
@@ -148,6 +150,8 @@ export function PrivacyPage() {
           <div><Globe2 size={19} /><p><strong>{t("Hiển thị gu du lịch trên hồ sơ")}</strong><small>{t("Các sở thích bạn chọn xuất hiện trên hồ sơ du lịch.")}</small></p></div>
         </div>
       </section>
+      {user && <CommunityLearning/>}
+      {user && <PublicBeta/>}
       {user && <h2>{t('Quản lý bài ẩn và tài khoản đã chặn')}</h2>}
       {user && <ReturnStats key={'stats:'+user.uid}/>}
       {user && <HiddenPosts key={'hidden:'+user.uid+hash} expanded={hash==='#hidden-posts'}/>}

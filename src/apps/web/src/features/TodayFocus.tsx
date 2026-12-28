@@ -1,5 +1,7 @@
 import {DataSuggestions} from './DataSuggestions';
 import {DepartureOrigin} from './DepartureOrigin';
+import {DepartureAlert} from './assistant/SmartPlanner';
+import {reviewEnabled} from './dayReview';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {rainShelter} from './rainShelter';
@@ -39,7 +41,7 @@ export function EmptyDayIdea({plan,places=[]}:{
   }}>{area?t('Khám phá')+' '+area:t('Tìm nơi muốn ghé để thêm vào chuyến đi')}</Link>;
 }
 
-function Departure({zone,stop,clock,destination}:{destination?:string;zone:string;stop:Stop;clock:Date}){
+function Departure({zone,stop,clock,destination,plan}:{destination?:string;zone:string;stop:Stop;clock:Date;plan?:Plan}){
   const t=useTranslate();
   const [minutes,set]=useState('');
   const [open,show]=useState(false);
@@ -56,6 +58,8 @@ function Departure({zone,stop,clock,destination}:{destination?:string;zone:strin
         {stop.date!==leave.date && ' · '+leave.date.split('-').reverse().join('/')}</strong>
         {' · '}{t('để đến lúc')} {stop.time}</>}</p>
     <small>{t('Tính theo giờ của chuyến. Chỉ xem thử, lịch nhóm giữ nguyên.')}</small>
+    {reviewEnabled && plan && leave && <DepartureAlert rows={plan.activities} stop={stop} zone={zone} now={clock.getTime()}
+      lead={minutes} planner={'/trips/'+plan.trip.id+'/planner'} editable={plan.trip.state==='OPEN' && (plan.role==='OWNER'||plan.role==='EDITOR')}/>}
     {open && destination && <DepartureOrigin destination={destination}/>}
   </details>;
 }
@@ -109,7 +113,7 @@ export function TodayFocus({plan,stage,clock,stop,budget,missing,destination,pla
   </section>;
   if(stage==='active')return <section className="tm-day-focus tm-day-tools">
     <DataSuggestions tripId={trip.id} clock={clock} revision={trip.revision}/>
-    {stop && <Departure destination={destination} key={stop.id+stop.time} zone={trip.timezone} stop={stop} clock={clock}/>}
+    {stop && <Departure plan={plan} destination={destination} key={stop.id+stop.time} zone={trip.timezone} stop={stop} clock={clock}/>}
     <details>
       <summary><CloudRain size={17}/>{t('Nếu trời mưa')}</summary>
       {fallback && stop?.date?<p>{t('Dự phòng')} · <strong>{fallback.title}</strong>

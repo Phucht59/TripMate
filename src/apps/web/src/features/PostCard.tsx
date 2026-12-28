@@ -13,7 +13,7 @@ import { setFeedVisibility } from '@/lib/feedVisibility';
 import { useFollow } from './useFollow';
 import { placeLabel } from '@/lib/placeLabels';
 import { observeApproach, useNearTile } from '@/lib/useNearTile';
-import { useTranslate } from '@/lib/language';
+import { useLanguage, useTranslate } from '@/lib/language';
 import { createPortal, flushSync } from 'react-dom';
 import { AddPlaceToTrip, type StopSource } from './AddPlaceToTrip';
 import { Interaction, TaggedText } from './PostInteraction';
@@ -139,6 +139,7 @@ function PlacePostcard({id,name,place,postId,pending}:{id:string;name:string;pla
 function PostByline({ item, place, postcard }: { item: Post; postcard?:boolean; place?: Pick<CatalogPlace, 'id' | 'name'> }) {
   const { handle, displayName } = item.author;
   const t = useTranslate();
+  const english=useLanguage(s=>s.language==='en');
   const Audience = item.groupId ? Users : audienceIcons[item.visibility];
   const audience = t(item.groupId ? 'Nhóm kín' : audiences[item.visibility]);
   return <>
@@ -156,6 +157,7 @@ function PostByline({ item, place, postcard }: { item: Post; postcard?:boolean; 
           <PostTimestamp createdAt={item.createdAt}/>
           <span role="img" title={audience} aria-label={audience}><Audience size={13} /></span>
         </span>
+        {item.editorial && <span className="tm-editorial-note" title={english?'From the TripMate editorial team':'Nội dung do TripMate biên tập'}>{english?'Editorial':'Biên tập'}</span>}
         {item.editedAt && <span title={new Date(item.editedAt).toLocaleString(document.documentElement.lang)}>{t('Đã chỉnh sửa')}</span>}
         {item.canDelete && <span className="tm-own-audience">{audience}</span>}
       </div>
@@ -501,7 +503,7 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
       {editing && user && item.canDelete && <EditPost names={item.placeIds.map(id=>tagged.find(place=>place.id===id)?.name)} item={item} labels={audiences} close={()=>setEditing(false)}/>}
       {explain && initial.feedHint && <Modal title={t('Vì sao có bài này?')} close={()=>setExplain(false)}>
         <div className="tm-stack">
-          <p>{t(initial.feedHint==='saved'?'Bài viết nhắc đến một địa điểm bạn đã lưu.':initial.feedHint==='following'?'Bạn đang theo dõi tác giả này.':initial.feedHint==='variety'?'Thêm một nơi khác để bạn khám phá.':initial.feedHint==='experience'?'Bài viết có cẩm nang hoặc trải nghiệm gắn với địa điểm.':'Bài viết nằm trong nhóm nội dung gần đây bạn có thể xem.')}</p>
+          <p>{initial.feedHint==='interest'?(useLanguage.getState().language==='en'?'Related to topics you chose to personalize in Community.':'Cùng chủ đề với những bài bạn quan tâm trong Cộng đồng.'):t(initial.feedHint==='saved'?'Bài viết nhắc đến một địa điểm bạn đã lưu.':initial.feedHint==='following'?'Bạn đang theo dõi tác giả này.':initial.feedHint==='variety'?'Thêm một nơi khác để bạn khám phá.':initial.feedHint==='experience'?'Bài viết có cẩm nang hoặc trải nghiệm gắn với địa điểm.':'Bài viết nằm trong nhóm nội dung gần đây bạn có thể xem.')}</p>
           <small>{t('TripMate cân nhắc độ mới và thay đổi tác giả, địa điểm để giảm lặp. Lịch và dấu ghé riêng không tham gia xếp hạng.')}</small>
           <button className="tm-button" onClick={()=>setExplain(false)}>{t('Đóng')}</button>
         </div>

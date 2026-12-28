@@ -12,6 +12,43 @@
 | Web trên Firebase Hosting | [build-online-release.mjs](../src/scripts/build-online-release.mjs) kiểm tra chính sách tải tài nguyên của môi trường đích. Kiểm tra cờ bật tính năng, tên miền API và dự án Firebase trước khi phát hành. |
 | Dữ liệu | Firestore lưu nghiệp vụ. Firebase Auth quản lý danh tính. Kho ảnh riêng dùng Supabase. [Nguồn danh mục thế giới](../src/data/world/README.md) tách biệt với dữ liệu người dùng. |
 
+## Kiểm thử trước phát hành
+
+[GitHub Actions](../.github/workflows/regression.yml) kiểm tra mỗi lần đẩy mã lên `Tripmate_beta2` hoặc `main`, khi mở đề nghị hợp nhất vào hai nhánh này và khi chạy thủ công. Chọn lần chạy ứng với mã Git sắp phát hành. Quy trình cài các gói theo tệp khóa, kiểm tra mã, kiểu dữ liệu, OpenAPI, chạy bộ kiểm thử và dựng ứng dụng. Việc đưa bản dựng lên tên miền được thực hiện riêng.
+
+Trên Windows, từ thư mục `src`, chạy `./scripts/tm94/regression.ps1` trong PowerShell 7 với Node 24 và JDK 21. Cả máy cá nhân lẫn GitHub dùng dự án giả lập `demo-tripmate-foundation`. Bước [xác minh](../src/scripts/tm94/verify-emulators.mjs) kiểm tra tên dự án và thực hiện thao tác đọc tại Auth cổng 19829 và Firestore cổng 19830 trên máy cục bộ. Nếu một dịch vụ chưa hoạt động, lệnh dừng để tránh bỏ qua bài kiểm thử. Không cần nạp khóa dịch vụ, mã đăng nhập Firebase hoặc dữ liệu từ tên miền chính.
+
+## Theo dõi hiệu năng và mức sử dụng
+
+API ghi sự kiện `ops.window` vào nhật ký hiện có khi một tiến trình xử lý đủ 256 yêu cầu hoặc có hoạt động sau 60 giây kể từ lần ghi trước. Chỉ số theo nhóm chức năng không chứa URL, mã tài khoản, mã yêu cầu hay nội dung. Hệ thống không ghi thêm tài liệu Firestore cho thống kê này. Đặt `TRIPMATE_OPS=off` để tắt. Một tiến trình kết thúc sớm có thể mất phần đang đếm, vì vậy cần báo kèm số cửa sổ và số yêu cầu quan sát được.
+
+Chọn cùng phiên bản, khoảng thời gian và loại môi trường khi xuất nhật ký. Giữ tệp JSON từng dòng tại máy riêng trong `src/.local`. Chạy từ `src` để tổng hợp dữ liệu mà không in các dòng gốc.
+
+```powershell
+Get-Content -LiteralPath .local/ops.jsonl | node services/api/ops-summary.ts
+```
+
+[Công cụ tổng hợp](../src/services/api/ops-summary.ts) nhận trực tiếp mỗi sự kiện hoặc trường `message` chứa chuỗi JSON. Công cụ trả mã lỗi nếu không tìm được cửa sổ hợp lệ hoặc phát hiện cửa sổ sai cấu trúc. So sánh các nhóm có tải tương tự giữa hai lần phát hành.
+
+| Chỉ số | Cách đọc |
+| --- | --- |
+| `http` | `errors` đếm lỗi 5xx, `rejected` đếm 4xx, `limited` là số 429 trong nhóm 4xx. P50 và P95 là cận theo nhóm thời gian xử lý API. Tốc độ hiển thị toàn trang cần đo bằng trình duyệt. |
+| `pages` | Số đợt đọc, số tham chiếu yêu cầu và số lần dùng lại kết quả trong cùng một trình đọc. Theo dõi thay đổi theo mỗi yêu cầu, sau đó đối chiếu bảng sử dụng Firestore vì còn truy vấn khác, lần thử lại và chi phí chỉ mục. |
+| `pool` | Tỷ lệ dùng lại nguồn ứng viên Khám phá, số truy vấn lấy ứng viên, số bản ghi trả về và số lượt phải dùng nguồn dự phòng. Hai cấu hình chỉ khác trọng số xếp hạng có thể dùng chung ứng viên. Quyền xem và thứ tự cá nhân vẫn được xét riêng. |
+| `jobs` | Theo dõi các đợt xử lý, ảnh nhận dạng, byte tải về, khung ảnh dùng lại, yêu cầu gộp, việc trì hoãn và lỗi đánh thức. Nếu số lỗi tăng, kiểm tra thêm `discovery.batch` và tuổi hàng đợi trước khi chạy bảo trì. |
+
+Các lần đăng liên tiếp trên cùng tiến trình được gộp vào tối đa hai lượt xử lý trong một đợt. Tác vụ còn lại giữ nguyên trong Firestore. Khi lần đánh thức tự động thất bại, tiến trình có thể thử lại sau 30 giây nếu có lượt truy cập mới và chưa có tiến trình khác nhận việc. Mốc hoàn tất quét dữ liệu cũ được nhớ tối đa một giờ trên mỗi tiến trình. Bảo trì theo lịch và thao tác bảo trì có quyền quản trị luôn kiểm tra lại mốc.
+
+## Thử nghiệm công khai
+
+Người dùng đăng nhập có thể tham gia ở [Cài đặt → Trải nghiệm thử TripMate](https://heytripmate.me/settings/privacy#beta). Học sở thích trong Cộng đồng là một lựa chọn riêng, mặc định tắt. Người xét duyệt và tài khoản biên tập không tham gia chấm điểm. Kết quả chỉ xuất hiện ở [trang xét duyệt](https://heytripmate.me/settings/discovery-review) dưới dạng tổng hợp. Người tham gia có thể xuất dữ liệu của chính mình hoặc rời chương trình để xóa kết quả.
+
+- Mỗi đợt tham gia kéo dài 30 ngày. Máy chủ đếm ngày theo từng khoảng 24 giờ từ khi tham gia. D7 tính người quay lại trong khoảng từ 168 đến dưới 192 giờ, chia cho số người đã đủ 192 giờ. Kết quả chỉ phản ánh những người còn tham gia. Nếu bảng có cảnh báo giới hạn 500 người, không suy rộng sang cả nhóm.
+- Khi người dùng đọc bài công khai của người khác có gắn địa điểm ở chế độ gợi ý, trình duyệt đối chiếu địa điểm trong cùng thẻ tối đa 30 phút. Việc lưu và đưa vào lịch được tính sau khi máy chủ xác nhận. Ý tưởng chưa xếp ngày không tính là lịch trình. Số liệu tính theo người, mỗi người tối đa một lần cho từng bước. Máy chủ khảo sát chỉ nhận tên bước, không nhận tên hoặc mã địa điểm.
+- Mỗi người có một điểm hiện hành cho từng mục đã sử dụng. Chỉ hiện điểm trung bình hoặc tỷ lệ khi mẫu tương ứng có ít nhất 5 người. Ngưỡng này giúp bảo vệ nhóm nhỏ. Khi đánh giá nghiệm thu cần ghi số người, thời gian, phiên bản và đối chiếu từng mục với phản hồi độc lập. Không gộp các mục thành một điểm chung.
+
+Trong thư mục `src`, chạy `./scripts/tm94/check.ps1 -Suite beta` để kiểm tra tham gia, phân quyền, xuất và rút lại trên dữ liệu giả lập. Dùng `-Suite opening` để đo 5 lượt mở bảng tin và lịch trình ở mỗi chiều rộng 390 và 1440 px với bộ nhớ đệm trình duyệt bình thường. Các phép đo cục bộ này được báo riêng với lượt mở trực tiếp tên miền chính.
+
 ## Kiểm tra và quay lại
 
 Thử API tương thích với giao diện đang chạy trước khi chuyển tên miền API. Kiểm tra lại từ web thử nghiệm rồi mới phát hành web. Đối chiếu [phiên bản web](https://heytripmate.me/release.json) và [trạng thái API](https://api.heytripmate.me/api/health) với hai bản dự kiến. Mở một phiên mới để thử bảng tin, tìm địa điểm và tải lại liên kết chi tiết. Dùng tài khoản thử riêng để kiểm tra quyền.

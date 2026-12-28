@@ -1,3 +1,4 @@
+import {usedModule} from '@/lib/betaEvents';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {z} from 'zod';
 import type {mapSettings,footprintVisit,PostcardView} from '@tripmate/api-contract/journey';
@@ -12,6 +13,8 @@ import {CardSurface} from './CardSurface';
 import {initialCard} from './postcardScene';
 import {PostcardStudio} from './PostcardStudio';
 import './keepsakes.css';
+import {TravelPassport} from './passport/TravelPassport';
+import type {Display} from './ProfileStudio';
 
 type CheckIn={id:string;sharedVisit?:string;createdAt:number;visibility:string};
 type Entry={kind:'post'|'visit'|'stamp'|'album';handle?:string;id:string;day:string;place:CatalogPlace;visibility?:string};
@@ -59,7 +62,8 @@ function Keepsake({entry,preview,refresh}:{entry:Entry;preview:boolean;refresh:(
   </article>;
 }
 
-export function PostcardShelf({posts,places,privateMap,preview,owner,handle}:{
+export function PostcardShelf({posts,places,privateMap,preview,owner,handle,postsMore,theme}:{
+  postsMore:boolean;theme?:Display['passportTheme'];
   handle:string;posts:CheckIn[];places:CatalogPlace[];privateMap:boolean;preview:boolean;owner:boolean;
 }){
   const en=useLanguage(s=>s.language==='en');
@@ -72,9 +76,10 @@ export function PostcardShelf({posts,places,privateMap,preview,owner,handle}:{
   const visits=usePaged<z.infer<typeof footprintVisit>>(personal.data&&!personal.data.hidden.includes('visited')?'/v1/footprints/visits':null,'loaded-pages');
   const personalPosts=usePaged<CheckIn>(owner?'/v1/community?mode=private':null,'loaded-pages');
   const [count,limit]=useState(6);
-  const [filter,choose]=useState('all');
+  useEffect(()=>{const id=setTimeout(()=>usedModule('passport'),1800);return ()=>clearTimeout(id)},[]);
+  const plan=owner && !preview && privateMap && !personal.error && !personal.data?.hidden.includes('want') ? personal.data : undefined;
   const world=useWorldPlaces([...album.items,...stamps.items].map(row=>row.placeId)
-    .concat([...posts,...personalPosts.items].map(p=>p.sharedVisit??''),visits.items.map(v=>v.placeId??'')).filter(id=>id.startsWith('world-')));
+    .concat([...posts,...personalPosts.items].map(p=>p.sharedVisit??''),visits.items.map(v=>v.placeId??''),plan?.lists.want??[]).filter(id=>id.startsWith('world-')));
   const available=new Map([...places,...world].map(p=>[p.id,p]));
   const rows:Entry[]=[];
   const included=new Set(album.items.map(a=>a.postId).filter(Boolean));
@@ -99,18 +104,14 @@ export function PostcardShelf({posts,places,privateMap,preview,owner,handle}:{
       if(!visit.hidden && place)rows.push({kind:'visit',place,id:visit.id,day:visit.day});
     }
   }
-  const destinations=[...new Set(rows.map(r=>r.place.destination))];
-  const selected=destinations.includes(filter)?filter:'all';
-  const displayed=rows.filter(r=>selected==='all'||r.place.destination===selected).sort((a,b)=>b.day.localeCompare(a.day));
+  const wishlist=new Map([...plan?.places??[],...world].map(place=>[place.id,place]));
+  const wishes=plan?.lists.want.flatMap(id=>wishlist.get(id)??[]);
   const more=visits.cursor && <More cursor={visits.cursor} pending={visits.more.pending} onMore={()=>void visits.more.run(undefined)}/>;
   return <section className="tm-card-shelf" aria-label={en?'Postcards':'Bưu thiếp'}>
-    <header><h3>{en?'Postcards':'Bưu thiếp'}</h3>
-      {destinations.length>1 && <select aria-label={en?'Destination':'Khu vực'} value={selected} onChange={e=>{limit(6);choose(e.target.value)}}>
-        <option value="all">{en?'All destinations':'Mọi nơi'}</option>
-        {destinations.map(d=><option key={d}>{d}</option>)}
-      </select>}
-    </header>
-    {owner && <div className="tm-shelf-collect" data-empty={!rows.length}>
+    <TravelPassport rows={rows} owner={owner && !preview} theme={theme} wishes={wishes}
+      partial={!!(postsMore||stamps.cursor||visits.cursor||personalPosts.cursor||album.cursor)}
+      onFilter={()=>limit(6)}>{displayed=><>
+    {owner && !preview && <div className="tm-shelf-collect" data-empty={!rows.length}>
       <PlaceCheckIn places={places} onChange={refresh}/>
       <p>{rows.length?(en?'Open a card to read it, then choose Edit to add a memory.':'Mở để xem, chọn Chỉnh sửa để viết thêm.'):(en?'Pick a place you visited. Your first postcard is private.':'Chọn nơi bạn đã ghé. Tấm bưu thiếp đầu tiên chỉ mình bạn thấy.')}</p>
     </div>}
@@ -125,5 +126,6 @@ export function PostcardShelf({posts,places,privateMap,preview,owner,handle}:{
     {displayed.length<=count && <More cursor={album.cursor} pending={album.more.pending} onMore={()=>void album.more.run(undefined)}/>}
     <More cursor={stamps.cursor} pending={stamps.more.pending} onMore={()=>void stamps.more.run(undefined)}/>
     {owner && personalPosts.cursor && <button type="button" className="tm-text-button" disabled={personalPosts.more.pending} onClick={()=>void personalPosts.more.run(undefined)}>{en?'Load older private posts':'Tìm trong các bài riêng tư cũ hơn'}</button>}
+    </>}</TravelPassport>
   </section>;
 }

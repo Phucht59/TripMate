@@ -46,13 +46,16 @@ assert(html.includes('<head>'));
 assert(!Array.isArray(bundle));
 const dictionary = bundle.output.find(file => file.type === 'chunk' && file.facadeModuleId?.replaceAll('\\','/').endsWith('/lib/english.ts'));
 assert(dictionary && /^assets\/english-[\w-]+\.js$/.test(dictionary.fileName));
-const palette = await readFile('apps/web/theme-start.js','utf8');
+// Share the existing CSP-authorized hint. Community needs no extra script
+// request, and its path check excludes direct posts served from the same HTML.
+const palette = await readFile('apps/web/theme-start.js','utf8') + '\n' +
+  await readFile('scripts/community-start.js','utf8') + '\n';
 const hint = palette.replaceAll('\r\n','\n') + `try{if(localStorage.getItem("tripmate.language")==="en"){const l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="anonymous";l.href="/${dictionary.fileName}";document.head.append(l)}else if((location.pathname==="/"||location.pathname==="/auth")&&!location.search&&!location.hash&&!history.state?.key&&!localStorage.length&&!sessionStorage.length&&indexedDB.databases){indexedDB.databases().then(d=>{if(!d.length)document.documentElement.dataset.newVisitor=""}).catch(()=>{})}}catch{}`;
 const hintHash = createHash('sha256').update(hint).digest('base64');
 const hintPath = 'assets/language-' + createHash('sha256').update(hint).digest('hex').slice(0,16) + '.js';
 if (existingPolicy) await writeFile(join(out,hintPath),hint);
 const preload = existingPolicy ? `<script async src="/${hintPath}" blocking="render"></script>` : `<script>${hint}</script>`;
-const shell = html.replace('<head>',`<head>\n    ${preload}\n    <link rel="preconnect" href="${api}" data-tripmate-api crossorigin>`);
+const shell = html.replace('<head>',`<head>\n    <link rel="preconnect" href="${api}" data-tripmate-api crossorigin>\n    ${preload}`);
 // Direct destinations never wait on sign-in styles. Firebase serves the
 // static root and /auth first, ahead of the SPA fallback.
 // Only the public landing page needs this cover. Put the hints after the

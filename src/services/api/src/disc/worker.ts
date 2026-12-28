@@ -232,13 +232,18 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
 const backoff=(n:number)=>Math.round(1000*2**n*(1+Math.random()));
 export async function drain(db:Firestore,options:Options={}){
   requireWorker(db);
-  const {config:{limits}}=await readControl(db);
-  const batch=Math.min(options.batch??6,limits.batch);
+  // Hosted wakes examine at most two keys. A job claim already reads the
+  // current control, and all valid policies allow at least one job. Avoid a
+  // separate policy read on empty and single-result wakes.
+  const requested=options.batch??6;
+  const batch=requested<=2?requested:Math.min(requested,(await readControl(db)).config.limits.batch);
   if(!Number.isInteger(batch)||batch<1||batch>20||!Number.isInteger(options.maxImages??5)||
      (options.maxImages??5)<1||(options.maxImages??5)>6)throw new RangeError('batch');
-  const jobs=await db.collection('discJobs').where('due','>=',0).where('due','<=',Date.now()).orderBy('due').limit(batch).get();
+  // Claim re-reads the job under a transaction. Only IDs are needed here.
+  const jobs=await db.collection('discJobs').where('due','>=',0).where('due','<=',Date.now()).orderBy('due').limit(batch).select().get();
+  const allowed=requested===2 && jobs.size>1?Math.min(batch,(await readControl(db)).config.limits.batch):batch;
   const results:Result[]=[];
-  for(const job of jobs.docs)results.push(await processJob(db,job.id,options));
+  for(const job of jobs.docs.slice(0,allowed))results.push(await processJob(db,job.id,options));
   return results;
 }
 

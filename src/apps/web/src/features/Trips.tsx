@@ -16,10 +16,11 @@ import {ManualAgenda,agendaDemo,validateAgenda,type Agenda} from './ManualAgenda
 import {Weekend,WeekendCost,weekendDemo} from './Weekend';
 import {RecentSchedule} from './RecentSchedule';
 import {EmptyDayIdea,TodayFocus} from './TodayFocus';
+import {DailyJournal} from './assistant/DailyJournal';
 import {todayPhase} from './todayTiming';
 import {RoadDownload} from './RoadDownload';
 import { calendarDays, shiftDate } from './civilDates';
-import {roadDemo} from '@/lib/roadStore';
+import {roadEnabled,roadPath} from '@/lib/roadStore';
 import {Preparation} from './Preparation';
 import {PersonalBalance} from './PersonalBalance';
 import { useGuideRecheck } from '@/lib/guideAccess';
@@ -764,7 +765,7 @@ function TripOffline() {
     <WifiOff aria-hidden="true" size={26}/>
     <h2>{t("Mất kết nối")}</h2>
     <p>{t("Khi có mạng, TripMate sẽ kiểm tra lại quyền và tải chuyến đi.")}</p>
-    {roadDemo && <a className="tm-inline-action" href="/road.html">{t("Mở bản đã tải")}</a>}
+    {roadEnabled && <a className="tm-inline-action" href={roadPath}>{t("Mở bản đã tải")}</a>}
   </section>;
 }
 
@@ -1396,6 +1397,11 @@ export function TodayPage() {
               </label>}
           </div>}
           </div>
+          {liveDay && !restoring && personal.data && !personal.error && !current.error && checkedCount>0 &&
+            (!remaining.length || now>='18:00') && <DailyJournal key={plan.trip.id+today} tripId={plan.trip.id}
+              date={today} zone={plan.trip.timezone} places={places.data?.items}
+              visited={new Set(stops.filter(stop=>visited.has(stop.id)).map(stop=>stop.id))}
+              busy={visitBusy||personal.refreshing||current.refreshing}/>}
           {current.receivedAt && <div className="tm-last-plan">
             <small>{t('Lần tải lịch')} · <time dateTime={new Date(current.receivedAt).toISOString()}>
               {new Intl.DateTimeFormat('en-GB',{timeZone:plan.trip.timezone,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(current.receivedAt)}
@@ -1451,7 +1457,7 @@ export function TodayPage() {
               <small role="status" className="tm-muted">{t('Bỏ qua chỉ thay đổi Hôm nay của bạn.')}</small>}
           </section>
           <aside key={plan.trip.id} className="tm-today-rail tm-stack">
-          {roadDemo && !finished && preview.some(stop=>stop.date) && plan.offlineGrant && <RoadDownload key={plan.trip.id+plan.offlineGrant} plan={plan}/>}
+          {roadEnabled && !finished && preview.some(stop=>stop.date) && plan.offlineGrant && <RoadDownload key={plan.trip.id+plan.offlineGrant} plan={plan}/>}
           {!finished && !['week','tomorrow','planning'].includes(focus) && plan.preparation && <Preparation plan={plan} clock={clock}/>}
           {personal.data && <TripReminders plan={plan} personal={personal.data} refresh={personal.refresh} reload={reloadPlan} />}
           <section className="tm-today-links">

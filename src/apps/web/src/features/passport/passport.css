@@ -1,0 +1,236 @@
+.tm-passport {
+  --pass-paper:color-mix(in srgb, var(--tm-bg-canvas) 92%, #d1ae82);
+  --pass-map:color-mix(in srgb, var(--tm-bg-canvas) 90%, #629881);
+  --pass-land:color-mix(in srgb, var(--pass-map) 66%, #497568);
+  --pass-rule:color-mix(in srgb, var(--tm-ink-primary) 14%, transparent);
+  container-type:inline-size;
+  margin-top:16px;
+  min-width:0;
+}
+[data-theme=dark] .tm-passport {
+  --pass-map:color-mix(in srgb, var(--tm-bg-canvas) 82%, #629881);
+  --pass-land:color-mix(in srgb, var(--pass-map) 53%, #80aa98);
+}
+.tm-passport[data-paper=ocean] {--pass-wash:#509fbc;--pass-ink:#176185;--pass-pin:#057ca4}
+.tm-passport[data-paper=sunset] {--pass-wash:#f29369;--pass-ink:#9b3d38;--pass-pin:#d84428}
+.tm-passport[data-paper=pine] {--pass-wash:#80a372;--pass-ink:#1d6549;--pass-pin:#067350}
+.tm-passport:not([data-paper=classic]) {
+  --pass-paper:color-mix(in srgb,var(--tm-bg-canvas) 91%,var(--pass-wash));
+  --pass-map:color-mix(in srgb,var(--tm-bg-canvas) 84%,var(--pass-wash));
+  --pass-land:color-mix(in srgb,var(--pass-map) 68%,var(--pass-ink));
+  --pass-trim:color-mix(in srgb,var(--tm-ink-primary) 42%,var(--pass-ink));
+}
+[data-theme=dark] .tm-passport:not([data-paper=classic]) {
+  --pass-land:color-mix(in srgb,var(--pass-map) 56%,var(--pass-wash));
+  --pass-trim:color-mix(in srgb,var(--tm-ink-primary) 53%,var(--pass-wash));
+}
+.tm-passport:not([data-paper=classic]) .tm-pass-info {
+  background-image:repeating-linear-gradient(-55deg,var(--pass-ink) 0 8px,transparent 8px 15px,var(--pass-wash) 15px 23px,transparent 23px 30px);
+  background-repeat:no-repeat;
+  background-size:100% 3px;
+}
+.tm-pass-book {
+  background:var(--pass-paper);
+  color:var(--tm-ink-primary);
+  border-radius:22px;
+  overflow:hidden;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+}
+.tm-pass-info {display:flex;flex-direction:column;justify-content:space-between;gap:18px;padding:19px 18px 16px;min-width:0}
+.tm-pass-title,.tm-pass-toolbar {display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tm-main .tm-pass-title h3 {
+  font:600 clamp(23px,6.3cqi,31px)/1.12 Newsreader,Georgia,serif;
+  margin:3px 0 0;
+  letter-spacing:-.033em;
+  color:var(--pass-trim,var(--tm-ink-primary));
+}
+.tm-pass-info small,.tm-pass-missing {color:var(--tm-ink-secondary);font-size:.78rem;line-height:1.4}
+.tm-pass-missing {display:block;margin-top:7px}
+.tm-pass-info dl {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px;padding:0;margin:0}
+.tm-pass-info dl div {display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:1px}
+.tm-pass-info dt {font-size:clamp(11px,3.1cqi,14px);line-height:1.35;color:var(--tm-ink-secondary);overflow-wrap:anywhere}
+.tm-pass-info dd {
+  font:500 clamp(26px,7.5cqi,37px)/1 Newsreader,Georgia,serif;
+  font-variant-numeric:lining-nums tabular-nums;
+  letter-spacing:-.025em;
+  margin:0;
+}
+.tm-pass-atlas {position:relative;min-width:0;display:flex;flex-direction:column;justify-content:center;background:var(--pass-map);padding-top:43px}
+.tm-pass-paper {
+  width:100%;
+  aspect-ratio:2.15;
+  position:relative;
+  background-image:radial-gradient(var(--pass-rule) .73px,transparent .8px);
+  background-position:center;
+  background-size:10px 10px;
+  overflow:hidden;
+  isolation:isolate;
+}
+.tm-pass-paper>svg {width:100%;height:100%;display:block;fill:var(--pass-land)}
+.tm-passport button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font:inherit;
+  cursor:pointer;
+  border:0;
+  padding:0;
+  background:none;
+  color:inherit;
+}
+.tm-pass-caption {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  position:absolute;
+  inset:0 8px auto 17px;
+  font-size:.79rem;
+}
+.tm-pass-caption span {color:var(--tm-ink-secondary)}
+.tm-passport .tm-pass-zoom {
+  gap:5px;
+  font-size:.8rem;
+  min-height:40px;
+  padding-inline:8px;
+}
+.tm-passport .tm-pass-dot {
+  position:absolute;
+  width:44px;
+  height:44px;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+}
+.tm-pass-dot>span {
+  display:grid;
+  place-items:center;
+  min-width:29px;
+  height:29px;
+  border-radius:18px;
+  background:var(--pass-ink,#a33d16);
+  color:#fff;
+  border:2px solid #fff9ed;
+  padding:0 5px;
+  font-size:12px;
+  font-weight:650;
+  box-shadow:0 2px 6px #28211635;
+}
+.tm-pass-dot>span:empty {min-width:15px;height:15px;padding:0;background:var(--pass-pin,#e5551d)}
+.tm-pass-dot[aria-expanded=true]>span,.tm-pass-dot[aria-pressed=true]>span {outline:2px solid var(--tm-ink-primary);outline-offset:2px}
+.tm-pass-points {display:flex;align-items:center;gap:4px;overflow:auto;padding:5px 10px 8px}
+.tm-passport .tm-pass-points button,.tm-passport .tm-pass-selection {
+  background:var(--tm-bg-canvas);
+  border-radius:22px;
+  font-size:.86rem;
+  min-height:42px;
+  padding:8px 14px;
+  gap:6px;
+  max-width:100%;
+  flex:none;
+}
+.tm-passport .tm-pass-points button[aria-pressed=true],.tm-passport .tm-pass-selection {background:var(--tm-ink-primary);color:var(--tm-bg-canvas)}
+.tm-passport button bdi {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-passport .tm-pass-selection {margin-top:8px}
+.tm-pass-toolbar {gap:5px;justify-content:flex-end;margin-block:16px 0}
+.tm-main .tm-pass-toolbar h4 {margin:0 auto 0 0;font-size:1rem;line-height:1.3;font-weight:650;letter-spacing:-.015em}
+.tm-pass-toolbar h4 span {font-size:.83em;font-weight:500;color:var(--tm-ink-secondary);margin-inline-start:3px}
+.tm-passport .tm-pass-filter {
+  display:inline-flex;
+  position:relative;
+  align-items:center;
+  max-width:48%;
+  margin:0;
+  background:color-mix(in srgb,var(--tm-ink-primary) 5%,transparent);
+  border-radius:22px;
+  min-width:0;
+}
+.tm-passport .tm-pass-filter select {
+  display:block;
+  min-width:0;
+  width:auto;
+  max-width:100%;
+  min-height:42px;
+  appearance:none;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font-size:.85rem;
+  line-height:1.3;
+  font-weight:550;
+  padding:7px 29px 7px 12px;
+  text-overflow:ellipsis;
+  overflow:hidden;
+  white-space:nowrap;
+  border-radius:inherit;
+  cursor:pointer;
+}
+.tm-passport .tm-pass-filter svg {pointer-events:none;position:absolute;right:9px}
+.tm-passport .tm-pass-wishes {border-bottom:1px solid var(--pass-rule);margin:6px 0 0}
+.tm-pass-wishes summary,.tm-pass-wishes a {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:46px;
+  font-size:.88rem;
+  font-weight:550;
+  padding:6px 2px;
+  color:var(--tm-ink-primary);
+  text-decoration:none;
+}
+.tm-pass-wishes summary {cursor:pointer;list-style:none}
+.tm-pass-wishes summary::-webkit-details-marker {display:none}
+.tm-pass-wishes summary small {margin-inline-start:auto}
+.tm-pass-wishes small {display:block;font-weight:400;color:var(--tm-ink-secondary);font-size:.79rem}
+.tm-pass-wishes svg {flex:none;color:var(--pass-trim,var(--tm-ink-secondary))}
+.tm-pass-wishes[open] summary svg:last-child {transform:rotate(180deg)}
+.tm-pass-wishes ul {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));
+  margin:0;
+  padding:4px;
+  gap:5px;
+  list-style:none;
+  max-height:215px;
+  overflow:auto;
+}
+.tm-pass-wishes li {min-width:0;margin:0}
+.tm-pass-wishes li a {
+  border-radius:12px;
+  background:var(--pass-paper);
+  height:100%;
+  padding:8px 12px;
+  justify-content:space-between;
+  overflow-wrap:anywhere;
+}
+.tm-pass-wishes li a:hover {background:var(--pass-map)}
+.tm-pass-wishes .tm-pass-edit-wishes {color:var(--pass-trim,var(--tm-accent-ink))}
+.tm-pass-wishes .tm-pass-edit-wishes svg {color:inherit}
+@container (max-width:370px) {
+  .tm-pass-info {padding:13px 13px 14px;gap:12px}
+  .tm-pass-toolbar:has(.tm-pass-filter + .tm-pass-filter) h4 {flex-basis:100%;margin-bottom:6px}
+  .tm-pass-toolbar:has(.tm-pass-filter + .tm-pass-filter) .tm-pass-filter {flex:1;max-width:100%}
+  .tm-pass-toolbar .tm-pass-filter select {width:100%}
+}
+@container (max-width:294px) {
+  .tm-pass-info dl {grid-template-columns:1fr 1fr}
+  .tm-pass-title .tm-pass-filter {max-width:100%}
+}
+@container (min-width:704px) {
+  .tm-pass-book:has(.tm-pass-atlas) {grid-template-columns:minmax(296px,41%) minmax(0,1fr)}
+  .tm-pass-info {padding:23px 26px;gap:20px}
+  .tm-pass-book:has(.tm-pass-atlas) dl {grid-template-columns:1fr 1fr}
+  .tm-pass-atlas {border-left:1px dashed var(--pass-rule)}
+}
+@media (hover:hover) {
+  .tm-passport :is(.tm-pass-filter,.tm-pass-zoom):hover {color:var(--tm-accent-ink)}
+  .tm-pass-dot:hover>span {transform:scale(1.12)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .tm-pass-dot>span {transition:transform 175ms cubic-bezier(.2,.7,.25,1)}
+  .tm-pass-points {animation:tm-pass-unfold 180ms ease-out both}
+}
+@keyframes tm-pass-unfold {from {opacity:0;transform:translateY(-5px)} to {opacity:1;transform:translateY(0)}}
+@media (forced-colors:active) {
+  .tm-pass-dot>span {border-color:ButtonText}
+  .tm-pass-paper>svg {fill:GrayText}
+}

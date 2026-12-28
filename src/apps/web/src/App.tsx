@@ -1,3 +1,4 @@
+import {useBetaActivity} from './lib/useBeta';
 import {ChevronLeft} from 'lucide-react';
 import {useNavigate} from 'react-router-dom';
 import { noticeBackground, useNoticeReturn, closeNotices } from '@/lib/noticeReturn';
@@ -275,6 +276,7 @@ export function WorkspaceRoutes() {
   const desktop = useDesktop();
   const user = useSession(state => state.verified ? state.user : null);
   const verified = useSession(state => state.verified);
+  useBetaActivity(!!user && verified);
   useEffect(() => {
     // Start the requested public module on press, not on hover or idle.
     // No session, feed or location data is read speculatively.

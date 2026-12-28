@@ -6,6 +6,8 @@ import {queueReport} from './admin/moderation.ts';
 import {live} from './disc/outbox.ts';
 import {requiresPersonalization} from './disc/edition.ts';
 import {feedbackKey} from './disc/exchange.ts';
+import {readBeta} from './beta.ts';
+import {exportCommunity} from './recommendation/feedback.ts';
 import {digest} from './digest.ts';
 import {activeTopics,activeInterests,cleanupAt} from './disc/learning.ts';
 import { createHash, randomBytes } from 'node:crypto';
@@ -431,6 +433,8 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
       const page=await readPage(account.collection(group),cursor);
       return c.json({items:page.rows.map(row=>({id:row.id,since:row.get('since')})),nextCursor:page.nextCursor},200);
     }
+    if(group==='beta')return c.json({items:[await readBeta(store,uid)],nextCursor:null},200);
+    if(group==='community')return c.json({items:await exportCommunity(store,uid),nextCursor:null},200);
     if(group==='discovery'){
       const doc=await account.collection('settings').doc('discovery').get();
       return c.json({items:doc.exists?[discoveryState(doc.data())]:[],nextCursor:null},200);

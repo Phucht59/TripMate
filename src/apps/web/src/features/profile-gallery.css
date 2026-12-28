@@ -187,3 +187,7 @@ dialog.tm-dialog.tm-profile-reader .tm-post-step button{border-radius:50%;box-sh
  dialog.tm-profile-reader .tm-detail-photo .tm-media-grid img{animation:tm-profile-photo-open .32s cubic-bezier(.2,.8,.22,1)}
  @keyframes tm-profile-photo-open{from{opacity:.3;transform:scale(.976)}}
 }
+.tm-order-sheet .tm-studio-edit .tm-grid-start>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.tm-order-sheet .tm-grid-start .tm-pass-chooser button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;padding-block:8px}
+.tm-pass-chooser i{display:block;width:16px;height:16px;border-radius:50%}
+@media(max-width:370px){.tm-order-sheet .tm-studio-edit .tm-grid-start>div{grid-template-columns:repeat(2,minmax(0,1fr))}}

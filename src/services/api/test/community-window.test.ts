@@ -1,0 +1,90 @@
+import {describe,it,expect,vi,afterEach} from 'vitest';
+import type {FeedPost} from '../src/feed-ranking.ts';
+import {isEditorial,mixWindow,recommendationWidth,restoreDepth,type Preferences} from '../src/recommendation/community-window.ts';
+import {accumulate,activeBuckets,affinity,communityTopics} from '../src/recommendation/interests.ts';
+
+const now=Date.UTC(2026,11,27);
+const blank:Preferences={now,saved:new Set(),following:new Set()};
+const day=86_400_000;
+
+function entry(index:number,extras:Partial<FeedPost> & {editorial?:true}={}){
+  const handle='traveler'+index;
+  return {id:String(index).padStart(3,'0'),author:{handle,displayName:handle},createdAt:now-index*60000,
+    body:'Trời nắng.',mediaIds:[],visibility:'public' as const,kind:'status' as const,canDelete:false,
+    placeIds:[],trip:null,hearted:false,heartCount:0,...extras};
+}
+
+describe('For You window and permission boundaries',()=>{
+  afterEach(()=>vi.unstubAllEnvs());
+  it('enlarges only ranked personal windows and limits restored reads to 100',()=>{
+    vi.stubEnv('TRIPMATE_COMMUNITY_RANKING','on');
+    expect(recommendationWidth({mode:'for-you'},true)).toBe(40);
+    expect(recommendationWidth({mode:'for-you'},false)).toBe(20);
+    for(const extra of [{mode:'following'},{mode:'private'},{mode:'discovery'},{groupId:'board'},{handle:'one'},{placeId:'tag'},{albumTripId:'album'}])
+      expect(recommendationWidth({mode:'for-you',...extra},true)).toBe(20);
+    expect([1,2,3,4].map(n=>restoreDepth(40,n))).toEqual([1,0,0,0]);
+    expect(restoreDepth(20,4)).toBe(4);
+    vi.stubEnv('TRIPMATE_COMMUNITY_RANKING','off');
+    expect(recommendationWidth({mode:'for-you'},true)).toBe(20);
+  });
+
+  it('promotes a late real contribution over a full raw page of editorial stories and retains every eligible ID',()=>{
+    const editorial=Array.from({length:39},(_,i)=>entry(i,{editorial:true}));
+    const reader=entry(39,{body:'Đến lúc 7h, nhớ mua vé trước.',placeIds:['hoi-an'],purpose:'review'});
+    const window=[...editorial,reader];
+    const ranked=mixWindow(window,blank);
+    expect(ranked[0]).toMatchObject({id:'039',feedHint:'experience'});
+    expect(ranked.filter(r=>r.editorial)).toHaveLength(39);
+    expect(ranked.map(r=>r.id).sort()).toEqual(window.map(r=>r.id));
+    expect(window.every(r=>!('feedHint' in r))).toBe(true);
+    expect(mixWindow(window,blank)).toEqual(ranked);
+    expect(isEditorial('tm-ed-v1-'+ 'a'.repeat(20))).toBe(true);
+    expect(isEditorial('tm_guide')).toBe(false);
+    expect(isEditorial('tm-ed-v1-alex')).toBe(false);
+  });
+
+  it('responds to truthful save, follow, interest and opt-out context without global popularity counters',()=>{
+    const input=[entry(0,{placeIds:['hoi-an'],heartCount:10000}),entry(1,{placeIds:['da-lat']})];
+    expect(mixWindow(input,blank)[0].id).toBe('000');
+    expect(mixWindow(input,{...blank,saved:new Set(['da-lat'])})[0]).toMatchObject({id:'001',feedHint:'saved'});
+    expect(mixWindow(input,{...blank,following:new Set(['traveler1'])})[0]).toMatchObject({id:'001',feedHint:'following'});
+    expect(mixWindow(input,{...blank,interests:{'Văn hóa':-0.75}})[0].id).toBe('001');
+    const first=mixWindow(input,{...blank,interests:{'Văn hóa':0.9}})[0];
+    expect(first).toMatchObject({id:'000',feedHint:'interest'});
+    expect(first).not.toHaveProperty('interests');
+    expect(mixWindow(input,blank)[0].feedHint).not.toBe('interest');
+    const invalid=entry(2,{placeIds:['fake']});
+    expect(mixWindow([invalid],{...blank,saved:new Set(['fake'])})[0].feedHint).not.toBe('saved');
+  });
+
+  it('spreads a prolific author, duplicate captions, places and formats while preserving sparse windows',()=>{
+    const first=entry(0,{body:'Đường lên đỉnh núi rất đẹp',placeIds:['da-lat'],purpose:'review'});
+    const rows=[first,{...first,id:'001'},{...first,id:'002',author:{handle:'other',displayName:'Other'}},
+      entry(3,{placeIds:['hoi-an'],body:'Mua vé vào phố cổ từ mấy giờ?',purpose:'question'})];
+    const ranked=mixWindow(rows,{...blank,saved:new Set(['da-lat'])});
+    expect(ranked.map(r=>r.id).slice(0,2)).toEqual(['000','003']);
+    expect(mixWindow([first],blank)).toHaveLength(1);
+    expect(mixWindow([],blank)).toEqual([]);
+  });
+});
+
+describe('Opt-in aggregate travel interests',()=>{
+  it('records topics, not text, links, IDs or names, with bounded daily influence',()=>{
+    const topics=communityTopics('Chụp ảnh ở Hạ Long cùng Linh https://example.org/coffee', ['hoi-an']);
+    expect(topics).toContain('Nhiếp ảnh');
+    expect(topics).toContain('Văn hóa');
+    expect(topics).not.toContain('Cà phê');
+    const rows=accumulate(undefined,Array.from({length:200},()=>({topics,action:'plan' as const})),now);
+    expect(rows).toEqual([{day:Math.floor(now/day),values:{'Nhiếp ảnh':6,'Văn hóa':6}}]);
+    expect(JSON.stringify(rows)).not.toMatch(/Linh|Long|example|hoi-an/);
+    expect(activeBuckets([{day:0},{day:now},{day:Math.floor(now/day),values:{invalid:3}}],now)).toEqual([]);
+  });
+  it('decays feedback, lowers skipped topics, and expires evidence without renewal',()=>{
+    const learned=accumulate(undefined,[{action:'read',topics:['Cà phê']},{action:'skip',topics:['Biển đảo']}],now);
+    expect(affinity(learned,now)['Biển đảo']).toBeLessThan(0);
+    expect(affinity(learned,now+7*day)['Cà phê']).toBeLessThan(affinity(learned,now)['Cà phê']!);
+    const continued=accumulate(learned,[{action:'save',topics:['Cà phê']},{action:'place',topics:['Ẩm thực']}],now+29*day);
+    expect(activeBuckets(continued,now+30*day)).toEqual([{day:Math.floor(now/day)+29,values:{'Cà phê':3,'Ẩm thực':2}}]);
+    expect(affinity(continued,now+60*day)).toEqual({});
+  });
+});

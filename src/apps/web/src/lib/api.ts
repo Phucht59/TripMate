@@ -1,6 +1,8 @@
+import {committedPlace} from './betaEvents';
 // The API can move into a shared chunk evaluated before the app entry.
 import './schema-runtime';
 import { takeDiscoveryStart } from './discoveryStart';
+import { openingFeedPath, takeGuestFeed } from './communityStart';
 import { bookmarkRepresentation, heartState, shelfRepresentation } from '@tripmate/api-contract/social';
 import { messageHeadRepresentation, shortcutRepresentation, storyPortraitRepresentation } from '@tripmate/api-contract/connection';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -185,6 +187,17 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
     // the preflight, never an authenticated response, across workspace reads.
     const read = actor && !options.method && path.startsWith('/v1/') && !path.startsWith('/v1/auth/');
     options.onDispatch?.(actor?.uid);
+    if (!refresh && !options.method && !options.body && target === openingFeedPath) {
+      const opening = takeGuestFeed(target, !user && generation === 0 && useSession.getState().ready, signal);
+      if (opening) {
+        const response = await opening;
+        signal.throwIfAborted();
+        // Surface failures through the same explicit retry as a normal request.
+        // The normal generation guard below runs before parsing any response.
+        if (!response) throw new TripMateError(503, 'authority-unavailable');
+        return response;
+      }
+    }
     if (!refresh && !options.method && !options.body && target.startsWith('/v1/discovery?')) {
       const opening = takeDiscoveryStart(target, !user && useSession.getState().ready, signal);
       if (opening) {
@@ -213,7 +226,8 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
     throw new TripMateError(503, 'authority-unavailable');
   }
   if (useSession.getState().generation !== generation) throw new DOMException('Account changed', 'AbortError');
-  const roadTrip=import.meta.env.MODE==='device-review' && actor && !options.method && /^\/v1\/trips\/([a-zA-Z0-9_-]+)$/.exec(path)?.[1];
+  const roadTrip=(import.meta.env.MODE==='device-review' || import.meta.env.VITE_TRIPMATE_DISC==='smart') &&
+    actor && !options.method && /^\/v1\/trips\/([a-zA-Z0-9_-]+)$/.exec(path)?.[1];
   function invalidateRoad(grant?:string){
     if(!roadTrip || !actor)return;
     void import('./roadStore').then(m=>m.checkRoadGrant(actor.uid,roadTrip,grant)).catch(()=>{});
@@ -248,6 +262,7 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
   }
   if (useSession.getState().generation !== generation) throw new DOMException('Account changed', 'AbortError');
   if(roadTrip)invalidateRoad(result?.offlineGrant);
+  if(options.method==='POST' && path.startsWith('/v1/trips'))committedPlace(path,options.body);
   return result as T;
 }
 

@@ -730,6 +730,7 @@ async function readOlderPins(key:string,signal:AbortSignal){
 }
 
 export function ProfilePage() {
+  const english=useLanguage(s=>s.language==='en');
   const t = useTranslate();
   const { handle } = useParams();
   const user = useSession(state => state.verified ? state.user : null);
@@ -782,7 +783,7 @@ export function ProfilePage() {
   const [replay, setReplay] = useState<{ key: string; depth: number }>();
   const scroll = useRef<{ key: string; y: number } | undefined>(undefined);
   // Opening the mobile photo picker can hide the page. Preserve only the owner's visit editor.
-  const ownVisits=isSelf && tab==='Bài viết' && params.get('view')==='visits';
+  const ownVisits=isSelf && tab==='Bài viết' && (!params.has('view') || params.get('view')==='visits');
   const posts = usePaged<Post>((!hidden || ownVisits) && author ? endpoint('/v1/community', { handle: author }) : null, true,
     replay?.key === viewKey ? replay.depth : publicView?.depth, readProfilePosts, publicView);
   useLayoutEffect(() => {
@@ -810,7 +811,7 @@ export function ProfilePage() {
   const featured = useResource<{guide:Guide|null}>(!hidden && current && !other.data?.groupId ? `/v1/profiles/${current.handle}/featured-guide` : null);
   // The display endpoint independently checks visibility. Start alongside
   // the public profile, while keeping pinned content gated by the profile.
-  const displayPath=!hidden && author && !other.error && !other.data?.groupId ? '/v1/profiles/'+author+'/display' : null;
+  const displayPath=(!hidden || ownVisits) && author && !other.error && !other.data?.groupId ? '/v1/profiles/'+author+'/display' : null;
   const display=useResource<Display>(displayPath,undefined,false,0,()=>displayPath!);
   const requested = formats.find(style=>style.key===params.get('view'))?.key;
   const opening = params.get('view')==='all' ? 'all' : display.data?.defaultView??'all';
@@ -961,9 +962,9 @@ export function ProfilePage() {
         {tab==='Bài viết' && !guideSection && <Message error={featured.error} retry={featured.refresh}/>}
         {!other.data?.groupId && <div ref={profileFilters} className="tm-page-tabs tm-profile-tabs" role="group" aria-label={t("Nội dung hồ sơ")} aria-busy={openingPending || undefined}>
           {formats.map(({key,name,Icon})=>
-            <button key={key} type="button" aria-pressed={profileView===key} title={t(name)} aria-label={t(name)}
+            <button key={key} type="button" aria-pressed={profileView===key} title={t(name)} aria-label={key==='visits'?(english?'Passport · Shared check-ins':'Hộ chiếu · Check-in đã chia sẻ'):t(name)}
               onClick={()=>{if(profileView!==key)setParams({view:key},{replace:true,preventScrollReset:true})}}>
-              <Icon size={18} aria-hidden/><span>{t(key==='visits'?'Check-in':name)}</span>
+              <Icon size={18} aria-hidden/><span>{key==='visits'?(english?'Passport':'Hộ chiếu'):t(name)}</span>
               <i aria-hidden="true" className="tm-selection"/>
             </button>)}
           <button type="button" aria-pressed={guideSection} aria-label={t('Cẩm nang')} title={t('Cẩm nang')} onClick={()=>{if(!guideSection)setSelected('Cẩm nang')}}>
@@ -975,7 +976,7 @@ export function ProfilePage() {
           <Message error={posts.error} loading={posts.loading || pages.searching} retry={posts.refresh} />
           {format==='visits' && (!hidden || ownVisits) &&
             <WhileLoading fallback={<Message loading/>}>
-              <PostcardShelf handle={current.handle} key={current.handle} owner={isSelf} preview={publicOnly} privateMap={isSelf && !!self.data?.profileMap} posts={arranged} places={shownPlaces}/>
+              <PostcardShelf handle={current.handle} key={current.handle+':'+(isSelf?'owner':publicOnly?'preview':'guest')} postsMore={!!posts.cursor} theme={display.data?.passportTheme} owner={isSelf} preview={publicOnly} privateMap={isSelf && !!self.data?.profileMap} posts={arranged} places={shownPlaces}/>
             </WhileLoading>}
           {format==='visits' && !places.data && <Message error={places.error} loading={places.loading} retry={places.refresh}/>}
           {firstVisit && posts.data && !posts.error && !posts.loading && !pages.denied && !posts.cursor && !arranged.length && <div className="tm-profile-start tm-first-visit">

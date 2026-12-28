@@ -2,6 +2,7 @@ import {FieldPath,FieldValue,type Firestore,type Transaction} from 'firebase-adm
 import {getFirebaseAdmin} from '../../lib/firebase-admin.mjs';
 import {isolated,live,itemRef,permitted,queueRecount,subject} from './outbox.ts';
 import {feedbackKey} from './exchange.ts';
+import {expiryQueue} from '../recommendation/expiry.ts';
 
 // Invoked after the operator disables an account. Re-run from begin after
 // interruption. Only derived DISC records are removed, never the source.
@@ -22,6 +23,9 @@ export async function eraseDiscovery(db:Firestore,uid:string){
     const [pref,receipt]=await tx.getAll(settings,personal);
     if(receipt.exists)tx.delete(personal);
     tx.delete(db.doc('discCheckpoints/interest_'+feedbackKey(uid)));
+    tx.delete(account.collection('settings').doc('community'));
+    tx.delete(db.collection('beta2Volunteers').doc(uid));
+    tx.delete(db.collection(expiryQueue).doc(uid));
     if(pref.exists && (pref.get('learning') || pref.get('discExpiry')!=null))
       tx.update(settings,{learning:FieldValue.delete(),discExpiry:FieldValue.delete()});
   });

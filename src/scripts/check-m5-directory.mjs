@@ -53,10 +53,23 @@ export async function verifyDirectory({login,c,out,wait}){
     try{
       for(const [who,actor] of [['owner',owner],['companion',member]]){
         // Count the one-time legacy backfill separately from routine Today reads.
-        if(size===100){
-          for(let page=0;page<3;page++){
-            const cold=await measure(actor,who+'-calendar-repair-'+page,today);
+        // The 20-row directory has a cursor too. The 100-row fixture
+        // simulates a second pre-upgrade snapshot, with the first 19 dates
+        // already repaired. Only reset this private emulator checkpoint.
+        if(size>=20){
+          const uid=who==='owner'?a:b;
+          const progress=db.doc('beta2Accounts/'+uid+'/maintenance/trip-calendar-v1');
+          if(size===100)await progress.delete();
+          const repairs=size===20?[9]:[9,18,13];
+          for(const [page,count] of repairs.entries()){
+            const cold=await measure(actor,who+'-calendar-repair-'+page,today,undefined,200,count+1);
             assert(cold.items.some(entry=>entry.id===id));
+          }
+          assert.equal((await progress.get()).get('complete'),true);
+          const repaired=await db.collection('beta2Accounts/'+uid+'/trips').get();
+          assert.equal(repaired.size,size);
+          for(const row of repaired.docs)if(row.id!==id){
+            assert.deepEqual(row.data(),{id:row.id,fromDay:'2025-03-10',throughDay:'2025-03-11'});
           }
         }
         const original=await measure(actor,who+'-first','trips');

@@ -109,7 +109,7 @@ export function watchRequests(db,app){
     if(active && method==='commit')active.writes+=input.writes?.length??0;
     return unary.call(this,method,input,...rest);
   };
-  const measure=async (actor,name,path,body,expected=200)=>{
+  const measure=async (actor,name,path,body,expected=200,expectedWrites=0)=>{
     const row=active={name,streams:0,refs:0,found:0,queries:0,results:0,writes:0};
     const result=await app.request('/v1/'+path,{method:body?'POST':'GET',
       headers:{...actor.headers,'content-type':'application/json'},body:body&&JSON.stringify(body)});
@@ -119,7 +119,7 @@ export function watchRequests(db,app){
     row.status=result.status;row.bytes=Buffer.byteLength(json);rows.push(row);
     console.log('B02',name,row.refs,row.results,row.writes);
     assert(row.refs>0 && row.found>0 && row.found<=row.refs);
-    if(!body)assert.equal(row.writes,0);
+    if(!body)assert.equal(row.writes,expectedWrites,name+' write count');
     return JSON.parse(json);
   };
   return {measure,rows,restore(){db.requestStream=stream;db.request=unary}};
