@@ -1,8 +1,9 @@
 import {afterPlan,planChanges} from './disc/feedback.ts';
 import {resolveEditorial} from './place-detail.ts';
 import { checkTripSize } from './trip-size.ts';
-import {todayIndex, todayCandidates, directoryReaders, refreshPointers, tripPointer} from './today-index.ts';
+import {todayIndex, todayCandidates, directoryReaders, refreshPointers, tripPointer, indexLegacyCalendar} from './today-index.ts';
 import {leftVoluntarily} from './personal-balance.ts';
+import {requireSettledTrip} from './finance.ts';
 import {alternativeIssue,adjustDelay,delayedDay,relatedIdeas,visitsFor} from '@tripmate/api-contract/journey';
 import { entryKey } from './idea-discussion.ts';
 import { randomUUID } from 'node:crypto';
@@ -14,7 +15,7 @@ import { inProgress, routeIssue, inspectSlot, maxTripDays, tripSpan, fitsVisit, 
 import { memory, mutation, privateTrip, suggestion, tripCreate, tripListEntry, tripParams } from '@tripmate/api-contract/journey';
 import { created, pageOf, placeHint } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
-import {ensurePlaces,knownPlaces} from './world.ts';
+import {ensurePlaces,knownPlaces,isLandmark} from './world.ts';
 import { catalog, discoverable } from './catalog.ts';
 import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
@@ -27,6 +28,18 @@ const dayKey=(s:PlanStop)=>s.date ?? String(s.dayIndex);
 function scheduled(stops:PlanStop[]) {
   return stops.filter(s=>s.date || s.dayIndex).sort((a,b)=>
     dayKey(a).localeCompare(dayKey(b),'vi',{numeric:true}) || (a.time||'99').localeCompare(b.time||'99'));
+}
+
+// Only the first visit after the reordered day participates in the final
+// travel-time check. Its imported OSM coordinates may be absent on this worker.
+export async function prepareRouteExit(store:Firestore,activities:PlanStop[],firstId:string) {
+  const first=activities.find(row=>row.id===firstId);
+  if(!first)return;
+  const ordered=scheduled(activities);
+  const index=ordered.indexOf(first);
+  if(index<0)return;
+  const id=ordered.find((row,i)=>i>index && dayKey(row)!==dayKey(first))?.placeId;
+  if(isLandmark(id))await ensurePlaces(store,[id]);
 }
 
 // Only accept a complete permutation of one day. Times and incoming transport
@@ -474,6 +487,7 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
     }
     if (input.action === 'reorder-day' || input.action==='arrange-day') {
       if(role!=='OWNER' && role!=='EDITOR')throw new ApiError(403,'role-denied');
+      if(input.action==='reorder-day' && input.travelMinutes)await prepareRouteExit(store,activities,input.stopIds[0]);
       const {stops,changed}=reorderDay(activities,input.stopIds,summary.revision+1,role,
         input.action==='reorder-day'?input.times:undefined,input.action==='arrange-day',
         input.action==='reorder-day'?input.travelMinutes:undefined,summary.timezone);
@@ -741,7 +755,9 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       rows: index.rows.slice(0, pageSize),
       nextCursor: index.rows.length > pageSize ? index.rows[pageSize - 1].id : null,
     } : index;
-    const candidates=today && todayIndex() && !cursor && !totals && page.nextCursor
+    const calendar=today && todayIndex() && !totals && (page.nextCursor || cursor);
+    const repairing=calendar ? await indexLegacyCalendar(store,uid) : false;
+    const candidates=calendar && today && (!cursor || repairing)
       ? await todayCandidates(store,uid,today) : [];
     const items = await store.runTransaction(async transaction => {
       const tx = pageReader(transaction);
@@ -858,6 +874,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       if (previous) return operationReceipt.parse(previous);
       if (row.state === 'DELETED') throw new ApiError(404, 'unavailable');
       if (row.revision !== input.baseRevision) throw new ApiError(409, 'conflict', { currentRevision: row.revision });
+      await requireSettledTrip(tx, ref);
       const revision = input.baseRevision + 1;
       const directory=await directoryReaders(store,tx,tripId,uid);
       refreshPointers(store,tx,tripId,directory);

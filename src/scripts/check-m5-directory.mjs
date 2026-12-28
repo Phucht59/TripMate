@@ -52,6 +52,13 @@ export async function verifyDirectory({login,c,out,wait}){
     const {measure,rows,restore}=watchRequests(db,createAuthority());
     try{
       for(const [who,actor] of [['owner',owner],['companion',member]]){
+        // Count the one-time legacy backfill separately from routine Today reads.
+        if(size===100){
+          for(let page=0;page<3;page++){
+            const cold=await measure(actor,who+'-calendar-repair-'+page,today);
+            assert(cold.items.some(entry=>entry.id===id));
+          }
+        }
         const original=await measure(actor,who+'-first','trips');
         if(size>20)await measure(actor,who+'-second','trips?cursor='+original.nextCursor);
         const direct=await measure(actor,who+'-current',today);

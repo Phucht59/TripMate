@@ -53,6 +53,8 @@ function Keepsake({entry,preview,refresh}:{entry:Entry;preview:boolean;refresh:(
     </button>
     {active && <Message error={full.error} loading={full.loading} retry={full.refresh}/>}
     {active && full.data && full.data.placeId===entry.place.id && <PostcardStudio key={path} place={place} path={path} initial={full.data.design??initialCard(place,undefined,undefined,en)} view={full.data}
+      report={!preview && !full.data.editable && full.data.shared && (entry.handle || entry.kind==='post')
+        ? {targetId:entry.id,handle:entry.handle}:undefined}
       audience={audience} onRemove={entry.kind==='stamp'?refresh:undefined} close={()=>open(false)} onSave={update}/>}
   </article>;
 }

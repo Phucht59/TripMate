@@ -343,7 +343,7 @@ export function createAuthority({
   registerAdminPlaces(scope);
   registerCases(scope);
   registerPermissions(scope);
-  registerAccounts(scope);
+  registerAccounts(scope,storiesEnabled);
   registerProfileDisplay(scope);
   const postReader = verifyIdToken(admin, 'postReader');
   registerCommunity({ ...scope, browsePost: (c, next) =>

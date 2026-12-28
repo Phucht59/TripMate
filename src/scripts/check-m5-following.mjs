@@ -119,20 +119,24 @@ try{
   assert.equal((await measure('unfollowed-profile','&handle=demo-companion')).items.length,0);
   await relation.create({since:200});
   assert.equal((await measure('again')).items[0].id,expected[0]);
-  // A reader can land on many empty pages. An incomplete page must keep a
-  // usable cursor, including after a relationship changes between requests.
+  // Four unrelated windows no longer cost the reader four empty pages.
+  // A relationship change between requests must still take effect.
   const sparse=db.batch(),sample=(await db.doc('beta2Posts/'+key(0)).get()).data();
   for(let i=0;i<80;i++)sparse.create(db.doc('beta2Posts/0000000000-blank-'+String(i).padStart(2,'0')),sample);
   await sparse.commit();
-  const sparseSizes=[];
-  let after='';
-  for(let step=0;step<(baseline?1:5);step++){
-    const page=await measure('sparse-'+step,after?'&cursor='+after:'');
-    sparseSizes.push(page.items.length);
-    assert(page.nextCursor&&page.nextCursor>after);
-    if(!baseline&&step<4)assert.equal(page.items.length,0);
-    else assert.equal(page.items[0]?.id,expected[0]);
-    after=page.nextCursor;
+  const page=await measure('sparse-first');
+  const sparseSizes=[page.items.length];
+  const after=page.nextCursor;
+  assert(after);
+  assert.equal(page.items[0]?.id,expected[0]);
+  if(!baseline){
+    assert.equal(after,key(19));
+    assert.deepEqual(page.items.map(p=>p.id),expected.filter(id=>id<=after));
+    const restored=await measure('sparse-restore','&restore=4');
+    assert.equal(restored.restoredPages,undefined);
+    assert.equal(restored.nextCursor,after);
+    const next=await measure('sparse-next','&cursor='+after);
+    assert.deepEqual(next.items.map(p=>p.id),expected.filter(id=>id>after&&id<=key(39)));
   }
   await relation.delete();
   assert.equal((await measure('mid-page-unfollow','&cursor='+after)).items.length,0);
@@ -144,8 +148,12 @@ try{
   await privateRows.commit();
   const denied=await measure('all-private');
   assert.deepEqual(denied.items,[]);
-  assert.equal(denied.nextCursor,'0000000000-aaa-19');
-  if(!baseline)assert.equal(stats.rows.at(-1).queries,2);
+  assert.equal(denied.nextCursor,baseline?'0000000000-aaa-19':'0000000000-blank-79');
+  if(!baseline){
+    assert.equal(stats.rows.at(-1).queries,3);
+    await relation.create({since:300});
+    assert.equal((await measure('resume-after-limit','&cursor='+denied.nextCursor)).items[0].id,expected[0]);
+  }
   await mkdir('.local/m5-following',{recursive:true});
   await writeFile('.local/m5-following/'+(baseline?'before':'after')+'.json',JSON.stringify({summary,sparseSizes,rpc:stats.rows},null,2)+'\n');
   if(!baseline)for(const row of stats.rows){

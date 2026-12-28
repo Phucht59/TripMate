@@ -11,8 +11,12 @@ import {activeTopics,activeInterests,cleanupAt} from './disc/learning.ts';
 import { createHash, randomBytes } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
 import { bearer, entityId, pageQuery, tripSummary, tripStop } from '@tripmate/api-contract';
-import { discoveryTopics, discoveryPreferences, discoveryUpdate, account, post, deletionState, exportGroups, handle, profileSetup, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
-import { privateTrip } from '@tripmate/api-contract/journey';
+import { discoveryTopics, discoveryPreferences, discoveryUpdate, account, post, deletionState, exportGroups, handle, profileSetup, pageOf, profile, profileView, contentReport, toggle } from '@tripmate/api-contract/social';
+import { privateTrip,cardCheckIn } from '@tripmate/api-contract/journey';
+import { profileMoment } from '@tripmate/api-contract/connection';
+import {checkCardReport,exportCards} from './postcards.ts';
+import {readable as readableStory} from './stories.ts';
+import {resolveChat} from './inbox.ts';
 import { placeOffers, profileMap, blocked, blockRefs, inDiscussion } from './trip-access.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { enabledAuthor, readCommunityPage, readPage } from './community.ts';
@@ -40,6 +44,7 @@ const exportFields={
   blocks:z.object({since:z.number(),handle:z.string().optional()}),
 };
 const profileParams = z.object({ handle });
+const exportStory=profileMoment.omit({author:true}).extend({archive:z.boolean()});
 
 export function writeKey(actor: string, operation: string) {
   return createHash('sha256').update(JSON.stringify([actor, operation])).digest('hex').slice(0, 32);
@@ -75,7 +80,7 @@ async function openingPage(store: FirebaseFirestore.Firestore, uid: string) {
   }
 }
 
-export function registerAccounts({ app, db, member, verified, activeIdentity, browse }: ApiScope) {
+export function registerAccounts({ app, db, member, verified, activeIdentity, browse }: ApiScope, storiesEnabled=false) {
   app.openapi(createRoute({
     method: 'get', path: '/v1/account', middleware: [verified] as const, security: bearer,
     request: { query: z.object({ feed: z.literal('for-you').optional() }) },
@@ -216,7 +221,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
 
   app.openapi(createRoute({
     method: 'post', path: '/v1/account/reports', middleware: [member] as const, security: bearer,
-    request: { body: jsonBody(reportInput) },
+    request: { body: jsonBody(contentReport) },
     responses: responses(acknowledgement.extend({receipt:entityId.optional()}), 'Report queued for moderation'),
   }), async c => {
     const uid = c.get('actor').uid;
@@ -226,7 +231,25 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     const tracked=await store.runTransaction(async tx => {
       const existing = (await tx.get(ref)).data();
       if (existing && existing.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
-      if(!existing && !adminEnabled() && input.type==='review' && input.placeId){
+      if(existing)return !!existing.caseId;
+      // Sensitive reports use the restricted inbox only. Never put their
+      // contents or attachments in the public-content moderation console.
+      if(input.type==='story'||input.type==='message'||input.type==='postcard'){
+        const deny=()=>new ApiError(404,'unavailable');
+        if(input.type==='story'){
+          if(!storiesEnabled)throw deny();
+          const row=(await tx.get(store.doc('beta2Stories/'+input.targetId))).data();
+          if(!row || row.uid===uid || !readableStory(row,uid) || !await enabledAuthor(store,row.uid,uid,tx))throw deny();
+        }else if(input.type==='message'){
+          const chat=await resolveChat(store,tx,input.threadId,uid);
+          const row=(await tx.get(store.doc('beta2Threads/'+input.threadId+'/messages/'+input.targetId))).data();
+          if(!row || row.uid===uid || (chat.kind==='direct' && chat.other!==row.uid)
+            || !await enabledAuthor(store,row.uid,uid,tx))throw deny();
+        }else await checkCardReport(store,tx,uid,input.targetId,input.handle);
+        tx.create(ref,{...input,uid,digest:digest(input),status:'requested',createdAt:Date.now()});
+        return false;
+      }
+      if(!adminEnabled() && input.type==='review' && input.placeId){
         // Use the anonymous public review ID. Never accept an author UID from a browser.
         const page=await tx.get(store.collection('beta2PlaceReviews/'+input.placeId+'/entries')
           .where('publicId','==',input.targetId).limit(1));
@@ -234,11 +257,9 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
         if(!review || review.id===uid || writeKey(review.id,input.placeId)!==input.targetId ||
           !await enabledAuthor(store,review.id,uid,tx))throw new ApiError(404,'unavailable');
       }
-      if(!existing){
-        const caseId=adminEnabled()?await queueReport(store,tx,uid,input,ref.id):undefined;
-        tx.create(ref,{...input,uid,digest:digest(input),status:'requested',createdAt:Date.now(),...(caseId && {caseId})});
-      }
-      return existing?!!existing.caseId:adminEnabled();
+      const caseId=adminEnabled()?await queueReport(store,tx,uid,input,ref.id):undefined;
+      tx.create(ref,{...input,uid,digest:digest(input),status:'requested',createdAt:Date.now(),...(caseId && {caseId})});
+      return !!caseId;
     });
     return c.json({ok:true as const,...(tracked && {receipt:ref.id})},200);
   });
@@ -309,6 +330,23 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     await checkExport(store,uid,c.get('actor').auth_time,c.req.header('x-tripmate-export'));
     c.header('Cache-Control','private, no-store');
     const account = store.doc(`beta2Accounts/${uid}`);
+    if(group==='postcards')return c.json(await exportCards(store,uid,cursor),200);
+    if(group==='checkIns'){
+      const page=await readPage(account.collection('checkIns'),cursor);
+      return c.json({items:page.rows.map(row=>cardCheckIn.parse({placeId:row.id,createdAt:row.get('createdAt')})),
+        nextCursor:page.nextCursor},200);
+    }
+    if(group==='stories'){
+      const page=await readPage(store.collection('beta2Stories').where('uid','==',uid),cursor);
+      const items=page.rows.flatMap(doc=>{
+        const row=doc.data();
+        if(row.uid!==uid || !readableStory(row,uid))return [];
+        // Use the authenticated resource, never an object path, bearer URL or raw media record.
+        return [{...exportStory.parse({...row,id:doc.id,archive:row.archive===true,
+          highlight:row.highlightOwner===uid?row.highlight??null:null}),photo:'/v1/stories/'+doc.id+'/photo'}];
+      });
+      return c.json({items,nextCursor:page.nextCursor},200);
+    }
     if (group === 'profile') {
       const row = (await account.get()).data();
       return c.json({ items: row ? [{ ...profile.parse(row), email: c.get('actor').email ?? null }] : [], nextCursor: null }, 200);

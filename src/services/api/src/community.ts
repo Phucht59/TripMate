@@ -435,8 +435,8 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   const rows = sorted.slice(0, limit);
   // Keep the raw cursor even when no row survives moderation or follow checks.
   // Firestore decodes nested objects on every data() call. Decode once per post.
-  const nextCursor = rows.length === limit ? rows[rows.length-1].id : null;
-  const eligible = rows.map(doc => ({id:doc.id,row:doc.data()})).filter(({row}) => {
+  let nextCursor = rows.length === limit ? rows[rows.length-1].id : null;
+  const screenRows = (docs: typeof rows) => docs.map(doc => ({id:doc.id,row:doc.data()})).filter(({row}) => {
     if (row.withdrawn === true || row.moderationUntil > Date.now()) return false;
     // distribute is consent for Explore and its image processing only.
     // Community keeps the post's original audience and hide controls.
@@ -447,6 +447,44 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     return !authors || authors.has(row.uid);
   });
   const relationships = pageReader(store);
+  let eligible = screenRows(rows);
+  let restoredPages = extra;
+  if (pageEdges && !profileHandle && !placeId) {
+    // For large following lists a raw window can contain only unrelated
+    // posts. Probe up to four more windows in one query, only on a miss.
+    // Check membership once per author, before querying hidden-post IDs.
+    const followed = async (docs: typeof eligible) => {
+      const matches = await Promise.all(docs.map(async doc =>
+        (await relationships.get(pageEdges.doc(doc.row.uid))).exists ? doc : null));
+      signal?.throwIfAborted();
+      return matches.filter(doc => doc !== null);
+    };
+    eligible = await followed(eligible);
+    const scanLimit = pageSize * 5;
+    if (!eligible.length && nextCursor && rows.length < scanLimit) {
+      const probe = await readPage(query, nextCursor, scanLimit - rows.length);
+      signal?.throwIfAborted();
+      rows.push(...probe.rows);
+      nextCursor = probe.nextCursor;
+      eligible = await followed(screenRows(probe.rows));
+    }
+    // Only consume through the first matching window. Back navigation
+    // replays any remaining pages if sparse windows changed the boundaries.
+    const matched = new Set(eligible.map(doc => doc.id));
+    let firstEnd = 0;
+    let sparse = false;
+    for (let i = 0; i < rows.length; i += pageSize) {
+      if (!rows.slice(i, i + pageSize).some(doc => matched.has(doc.id))) sparse = true;
+      else if (!firstEnd) firstEnd = i + pageSize;
+    }
+    if (sparse) {
+      restoredPages = 0;
+      if (firstEnd && firstEnd <= rows.length) {
+        nextCursor = rows[firstEnd - 1].id;
+        eligible = eligible.filter(doc => doc.id <= nextCursor!);
+      }
+    }
+  }
   // Hide only on personal timelines. A bookmark, direct link or profile
   // still checks its own visibility rules. Query just this page's IDs.
   const dismissed=new Set<string>();
@@ -464,7 +502,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     const {row} = doc;
     // pageReader deduplicates per author, including postVisible's follower
     // check. A later page or a different visitor gets a new reader.
-    if (pageEdges && !(await relationships.get(pageEdges.doc(row.uid))).exists) return null;
+    if (pageEdges && (profileHandle || placeId) && !(await relationships.get(pageEdges.doc(row.uid))).exists) return null;
     // The board request already checked membership once. Only this query
     // has a group equality constraint. Never reuse that grant on other routes.
     if (groupId && row.groupId === groupId && row.visibility === 'private' && !row.withdrawn && !(row.moderationUntil>Date.now())) {
@@ -513,7 +551,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     items=await rankFeed(store,relationships,uid,rows.map(row=>byId.get(row.id)??null),signal,
       new Map(visible.map(({id,row})=>[id,String(row.uid)])));
   }
-  return { items, nextCursor, ...(extra && { restoredPages: extra }) };
+  return { items, nextCursor, ...(restoredPages && { restoredPages }) };
 }
 
 export function registerCommunity({ app, db, member, browse, browsePost }: ApiScope & { browsePost: ApiScope['browse'] }) {

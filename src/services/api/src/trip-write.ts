@@ -23,6 +23,17 @@ export type PriorOrder = {
   actor:string; first:string;
   slots:(Pick<PlanStop,'id'|'time'|'arrival'> & {duration?:PlanStop['visit']|null;calendar?:{date:string|null;dayIndex:number|null;alternativeId?:string}})[];
 };
+function writeViewerPlan(ref: FirebaseFirestore.DocumentReference, tx: Transaction, summary: TripSummary, activities: PlanStop[]) {
+  const publicView = ref.collection('projections').doc('current');
+  const projection = {
+    revision: summary.revision,
+    trip: tripSummary.omit({ source: true }).parse(summary),
+    activities: activities.map(activity => tripStop.parse(activity)),
+  };
+  checkTripSize(publicView.path, projection, 'plan');
+  tx.set(publicView, projection);
+}
+
 export function writePlan(ref: FirebaseFirestore.DocumentReference, tx: Transaction, summary: TripSummary, activities: PlanStop[], priorOrder?:PriorOrder) {
   // Never leave a dangling link when another editor schedules or removes the idea.
   if(activities.some(s=>s.alternativeId)){
@@ -36,17 +47,10 @@ export function writePlan(ref: FirebaseFirestore.DocumentReference, tx: Transact
   }
   const plan = { revision: summary.revision, activities, ...(priorOrder && {priorOrder}),
     ...(adminEnabled() && {placeIds:[...new Set(activities.flatMap(row=>row.placeId?[row.placeId]:[]))]}) };
-  const projection = {
-    revision: summary.revision,
-    trip: tripSummary.omit({ source: true }).parse(summary),
-    activities: activities.map(activity => tripStop.parse(activity)),
-  };
   const saved = ref.collection('plans').doc('current');
-  const publicView = ref.collection('projections').doc('current');
   checkTripSize(saved.path, plan, 'plan');
-  checkTripSize(publicView.path, projection, 'plan');
+  writeViewerPlan(ref, tx, summary, activities);
   tx.set(saved, plan);
-  tx.set(publicView, projection);
 }
 
 // Keep legacy activities editable. Validate only newly assigned local start times.
@@ -84,12 +88,18 @@ export function initializeTrip(db: Firestore, tx: Transaction, ownerUid: string,
 export async function prepareRevision(db: Firestore, tx: Transaction, tripId: string, current: FirebaseFirestore.DocumentData, baseRevision: number) {
   if (current.revision !== baseRevision) throw new ApiError(409, 'conflict', { currentRevision: current.revision });
   const ref = db.doc(`beta2Trips/${tripId}`);
-  const plan = (await tx.get(ref.collection('plans').doc('current'))).data();
+  const saved = ref.collection('plans').doc('current');
+  const plan = (await tx.get(saved)).data();
   if (plan?.revision !== baseRevision) throw new ApiError(503, 'authority-unavailable');
   const summary = tripSummary.parse({ ...current, id: tripId, revision: baseRevision + 1 });
-  return () => {
+  // The existing expense API advances the shared revision. A financial edit
+  // does not replace itinerary content or consume the last route undo.
+  return (financeVersion?: string) => {
     const window = scheduleWindow(summary, plan.activities);
-    tx.update(ref, { revision: summary.revision, ...(window && {scheduleWindow:window}) });
-    writePlan(ref, tx, summary, plan.activities);
+    tx.update(ref, { revision: summary.revision, ...(window && {scheduleWindow:window}), ...(financeVersion && {financeVersion}) });
+    tx.update(saved, { revision: summary.revision });
+    // Rebuild the allowlisted projection so a stale or missing viewer document
+    // is never promoted to a matching revision on a financial edit.
+    writeViewerPlan(ref, tx, summary, plan.activities);
   };
 }

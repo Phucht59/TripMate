@@ -17,8 +17,8 @@ const dataDesk=import.meta.env.VITE_TRIPMATE_ADMIN==='on' && import.meta.env.VIT
 type DeletionState = 'none' | 'requested' | 'processing' | 'completed';
 const deletionLabels = { cancelled:'Đã hủy yêu cầu', none: 'Chưa yêu cầu', requested: 'Đã gửi yêu cầu', processing: 'Đang xử lý', completed: 'Đã hoàn tất' };
 
-function download(data: unknown) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+function download(data: Blob) {
+  const url = URL.createObjectURL(data);
   const link = document.createElement('a');
   link.href = url;
   link.download = 'tripmate-data.json';
@@ -111,19 +111,28 @@ export function PrivacyPage() {
     const grant=dataDesk?await api<{id:string;expiresAt:number}>('/v1/account/exports',{
       method:'POST',body:{operationId:operationKey()},generation,
     }):undefined;
-    const result: Record<string, unknown[]> = {};
-    for (const group of exportGroups) {
-      result[group] = [];
+    // A single postcard book may contain several MiB of artwork. Keep the
+    // old JSON structure without expanding the entire library into one string.
+    const parts: BlobPart[] = ['{'];
+    for (const [index,group] of exportGroups.entries()) {
+      parts.push((index ? ',' : '') + JSON.stringify(group) + ':[');
+      let nonempty = false;
       let cursor: string | undefined;
       do {
         if (useSession.getState().generation !== generation) return;
         const page = await api<Page<unknown>>(endpoint('/v1/account/export', { group, cursor }),{exportId:grant?.id,generation});
-        result[group].push(...page.items);
+        if (page.items.length) {
+          if (nonempty) parts.push(',');
+          parts.push(new Blob([JSON.stringify(page.items).slice(1,-1)]));
+          nonempty = true;
+        }
         cursor = page.nextCursor ?? undefined;
       } while (cursor);
+      parts.push(']');
     }
     if (useSession.getState().generation === generation) {
-      download(result);
+      parts.push('}');
+      download(new Blob(parts, {type:'application/json'}));
       showExpiry(grant?.expiresAt);
     }
   });
@@ -150,6 +159,9 @@ export function PrivacyPage() {
         <h2>{t("Dữ liệu cá nhân & Xóa tài khoản")}</h2>
         <div className="tm-card tm-stack tm-privacy-actions">
         <p className="tm-muted">{t("Tệp JSON chứa thông tin cá nhân và ghi chú riêng. Hãy lưu ở nơi an toàn.")}</p>
+        <small className="tm-muted">{en
+          ? 'Includes your check-ins, postcard designs and stories, including archived and highlighted stories. Story photos are linked and require sign-in.'
+          : 'Có cả điểm check-in, thiết kế bưu thiếp và khoảnh khắc, kể cả tin lưu trữ và nổi bật. Ảnh khoảnh khắc ở dạng liên kết cần đăng nhập.'}</small>
         <div className="tm-actions tm-policy-links">
           <a className="tm-inline-action" href={'/privacy'+article}>{t("Chính sách quyền riêng tư")}</a>
           <a className="tm-inline-action" href={'/data-deletion'+article}>{t("Hướng dẫn xóa dữ liệu")}</a>

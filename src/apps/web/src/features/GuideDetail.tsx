@@ -16,7 +16,8 @@ import { type guideDetail } from '@tripmate/api-contract/social';
 import { ConfirmRemoval,Message } from '@/components/tripmate/Controls';
 import { GuideArticle } from './GuideArticle';
 import { SaveButton } from '@/components/tripmate/SaveButton';
-import { TripMateError,useCatalog,api,endpoint,useMutation,useResource } from '@/lib/api';
+import { TripMateError,api,endpoint,useMutation,useResource } from '@/lib/api';
+import { usePlaceDirectory } from '@/lib/world';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
@@ -27,10 +28,10 @@ function PreviousCopy({ intent, removed }: {
   removed: boolean;
 }) {
   const t = useTranslate();
-  const {operationId,guideId,version,startDate,remix} = intent;
+  const {operationId,guideId,version,startDate,remix,timezone} = intent;
   const check = useCallback((path: string, signal: AbortSignal) =>
-    api<{id:string} | null>(path, {method:'POST', signal, body:{operationId,guideId,version,startDate:startDate || null,remix}}),
-  [operationId,guideId,version,startDate,remix]);
+    api<{id:string} | null>(path, {method:'POST', signal, body:{operationId,guideId,version,startDate:startDate || null,remix,timezone}}),
+  [operationId,guideId,version,startDate,remix,timezone]);
   const result = useResource('/v1/trips/copy/status', check);
   if (result.loading) return <p className="tm-muted" role="status">{t("Đang kiểm tra chuyến đi đã tạo…")}</p>;
   if (result.error) return <Message error={result.error} retry={result.refresh} />;
@@ -131,7 +132,7 @@ function GuideVisit({ guideId }: { guideId: string }) {
     window.scrollTo(0, restore.current);
     restore.current = 0;
   }, [guide.data]);
-  const places = useCatalog<CatalogPlace>();
+  const places = usePlaceDirectory<CatalogPlace>(guide.data?.itinerary.flatMap(day=>day.placeIds)??[]);
   const catalog = new Map(places.data?.items.map(place => [place.id, place]));
   const [withdraw, setWithdraw] = useState(false);
   const user = useSession(state => state.verified ? state.user : null);
@@ -177,7 +178,8 @@ function GuideVisit({ guideId }: { guideId: string }) {
     </div>
     {user && copyVersion !== undefined && !unavailable && <GuideCopyDialog checkedByReader
       context={linkedDay!==undefined && taggedId && catalog.has(taggedId)?t('Ngày')+' '+(linkedDay+1)+' · '+catalog.get(taggedId)?.name:undefined}
-      guide={{ id: guideId, version: copyVersion, days: guide.data?.itinerary.length, title: guide.data?.version === copyVersion ? guide.data.title : undefined }}
+      guide={{ id: guideId, version: copyVersion, days: guide.data?.itinerary.length, timezone:guide.data?.timezone,
+        title: guide.data?.version === copyVersion ? guide.data.title : undefined }}
       onUnavailable={() => {
         setCopyVersion(undefined);
         if (visit.version === String(copyVersion)) guide.refresh();

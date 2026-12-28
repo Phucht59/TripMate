@@ -1,4 +1,4 @@
-import { clearPin, pinPage, pinState } from './inbox-pins.ts';
+import { clearPin, pinPage, pinState, recordActivity } from './inbox-pins.ts';
 import { noticeVersionOf } from './notice-version.ts';
 import { pageReader, type PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
@@ -208,6 +208,11 @@ export async function sendMessage(store: Firestore, uid: string, threadId: strin
     }
     const id = String(9_999_999_999_999 - now).padStart(13, '0') + '-' + writeKey(uid, input.messageId);
     const ref = base.collection('messages').doc(id);
+    // Do not wake a blocked group participant or move a waiting request
+    // into the recipient's main list. Receipt replays never reorder rooms.
+    const people = [uid, ...recipients.filter(person => person !== row.pendingRecipient)];
+    const accounts = await reader.getAll(...people.map(person => store.doc('beta2Accounts/' + person)));
+    for (const account of accounts) recordActivity(tx, account, threadId);
     tx.create(ref, {
       messageId: input.messageId, uid, text: input.text, attachment: storedAttachment, createdAt: now,
       ...(input.placeName && { placeName: input.placeName }),
@@ -311,20 +316,19 @@ async function presentMessages(store: Firestore, uid: string, page: Awaited<Retu
 // list. Follow directory order, checking the same snapshot for every avatar.
 async function shortcutView(store: Firestore, transaction: Transaction, uid: string) {
   const tx = pageReader(transaction);
-  const query = store.collection(`beta2Accounts/${uid}/threads`).where('box', '==', 'main');
   const items = new Map<string, z.infer<typeof author>>();
   let firstId: string | undefined;
   let cursor: string | undefined;
   for (let remaining = pageSize; remaining > 0 && items.size < 3;) {
     const limit = Math.min(remaining, cursor ? 6 : 3);
-    const page = await readPage(query, cursor, limit, transaction);
+    const page = await pinPage(store, transaction, uid, cursor, limit);
     remaining -= limit;
-    const threads = await Promise.all(page.rows.map(async doc => {
+    const threads = await Promise.all(page.ids.map(async id => {
       try {
-        const { row, others } = await chatMembers(store, tx, doc.id, uid);
+        const { row, others } = await chatMembers(store, tx, id, uid);
         const group = typeof row.tripId === 'string';
-        if (!group && others.length !== 1) return [];
-        return (group ? [uid, ...others] : others).map(person => ({ id: doc.id, person, group }));
+        if ((!group && others.length !== 1) || row.pendingRecipient === uid) return [];
+        return (group ? [uid, ...others] : others).map(person => ({ id, person, group }));
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) return [];
         throw error;
@@ -354,7 +358,7 @@ async function shortcutView(store: Firestore, transaction: Transaction, uid: str
 
 export function registerInbox({ app, db, member }: ApiScope) {
   const directory = responses(pageOf(chatThread).extend({
-    placeOffers:z.literal(true).optional(), pinRevision:pinRevision.optional(),
+    placeOffers:z.literal(true).optional(), pinRevision:pinRevision.optional(), activityRevision:pinRevision.optional(),
     opening: z.object({ threadId: entityId, messages: pageOf(chatMessage) }).optional(),
   }), 'Actor-scoped conversations or message requests. Exact inbox-preview Accept returns only main shortcut avatars and an optional navigation hint.');
   app.openapi(createRoute({
@@ -384,10 +388,10 @@ export function registerInbox({ app, db, member }: ApiScope) {
       // Overlap only the hinted membership document with the directory.
       // threadView reuses that snapshot and still checks both block directions.
       const [page] = await Promise.all([
-        pinOrder ? pinPage(store, transaction, uid, cursor) :
+        box === 'main' ? pinPage(store, transaction, uid, cursor) :
           readPage(directoryQuery, cursor, pageSize, transaction).then(page => ({
             ids: page.rows.map(row => row.id), nextCursor: page.nextCursor,
-            revision: undefined, included: undefined,
+            revision: undefined, activityRevision: undefined, included: undefined,
           })),
         openThread && box === 'main' && !cursor ? tx.get(store.doc('beta2Threads/' + openThread)) : undefined,
       ]);
@@ -405,7 +409,8 @@ export function registerInbox({ app, db, member }: ApiScope) {
               !await readAttachedPost(store,source.id,others[0],tx,'reference'))return null;
           }
           const thread = await threadView(store, tx, id, uid, unread);
-          if (page.included?.has(id)) {
+          if (box === 'main' && thread.canAccept) return null;
+          if (pinOrder && page.included?.has(id)) {
             if (thread.pending) return null;
             thread.pinned = true;
           }
@@ -432,7 +437,9 @@ export function registerInbox({ app, db, member }: ApiScope) {
     } : undefined;
     if (timing) c.set('readTiming', timing +
       `, directory;dur=${Math.round(listed - started)}, access;dur=${Math.round(authorized - listed)}, history;dur=${Math.round(fetched - authorized)}, enrich;dur=${Math.round(performance.now() - fetched)}`);
-    return c.json({ items, nextCursor: page.nextCursor, pinRevision:page.revision, ...(placeOffers() && {placeOffers:true as const}), ...(opening && { opening }) }, 200);
+    return c.json({ items, nextCursor: page.nextCursor,
+      ...(pinOrder && {pinRevision:page.revision,activityRevision:page.activityRevision}),
+      ...(placeOffers() && {placeOffers:true as const}), ...(opening && { opening }) }, 200);
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/inbox/{threadId}/pin', middleware: [member] as const, security: bearer,
@@ -597,6 +604,7 @@ export function registerInbox({ app, db, member }: ApiScope) {
       if (!row.pendingRecipient) return;
       if (row.pendingRecipient !== uid) throw new ApiError(403, 'role-denied');
       if (row.declined) throw new ApiError(409, 'request-changed');
+      recordActivity(tx, await tx.get(store.doc('beta2Accounts/' + uid)), threadId);
       tx.update(store.doc(`beta2Threads/${threadId}`), { pendingRecipient: null });
       tx.set(store.doc(`beta2Accounts/${uid}/threads/${threadId}`), { box: 'main' });
     });

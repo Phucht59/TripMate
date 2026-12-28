@@ -1,7 +1,7 @@
 import { describe,expect,it } from 'vitest';
 import { readFileSync,readdirSync } from 'node:fs';
 import { parsePin } from "./StopSearch";
-import { parseRoute,decodeRoad,distance,segments,travelTime,type Point } from './driving';
+import { parseRoute,decodeRoad,distance,segments,travelTime,nextLeg,type Point } from './driving';
 import { mercator,viewportTiles } from './streetTiles';
 
 const dir=new URL('../../public/assets/routes/',import.meta.url);
@@ -10,6 +10,14 @@ const sample=file('dai-noi--thien-mu.json');
 const visit=(id:string)=>({day:'1',place:{id,name:id,region:'',destination:'',category:'',photo:''}});
 
 describe('Driving routes',()=>{
+  it('requests the visible day before its connecting leg and reprioritizes on day change',()=>{
+    const legs=segments([visit('a'),visit('b'),{...visit('c'),day:'2'},{...visit('d'),day:'2'}]);
+    const queue=[...legs];
+    expect(queue.splice(nextLeg(queue,'2'),1)[0]).toBe(legs[2]);
+    expect(nextLeg(queue,'2')).toBe(1);
+    expect(nextLeg(queue,'1')).toBe(0);
+    expect(nextLeg(queue,'3')).toBe(0);
+  });
   it('keeps the return journey and skips only immediate duplicates',()=>{
     const a=visit('a'),b=visit('b');
     expect(segments([a,a,b,a])).toEqual([{from:a,to:b},{from:b,to:a}]);

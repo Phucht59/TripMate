@@ -3,6 +3,7 @@ import type {CardLayer,CardDesign,PostcardView,CardMemory,CardAudience} from '@t
 import {PencilLine,Copy,BookHeart,RotateCw,Check,ChevronLeft,ChevronRight,Download,ImagePlus,Layers,LockKeyhole,Move,Palette,Redo2,Shuffle,Stamp,Trash2,Type,Undo2} from 'lucide-react';
 import {PageRibbon,SheetOptions,PostLinks,Visibility,type PageAction} from './BookControls';
 import {Modal} from '@/components/tripmate/Controls';
+import {ContentReport} from './ContentReport';
 import {api,operationKey,TripMateError} from '@/lib/api';
 import {useLanguage} from '@/lib/language';
 import {CardSurface} from './CardSurface';
@@ -14,7 +15,7 @@ import './keepsakes.css';
 
 type Point={x:number;y:number};
 type Mode='draw'|'memories'|'ink'|'stamps'|'layer';
-type Props={place:CardPlace;initial:CardDesign;view?:PostcardView;path?:string;audience?:string;onRemove?:()=>void;close:()=>void;onSave?:(card:PostcardView)=>void};
+type Props={place:CardPlace;initial:CardDesign;view?:PostcardView;path?:string;audience?:string;report?:{targetId:string;handle?:string};onRemove?:()=>void;close:()=>void;onSave?:(card:PostcardView)=>void};
 const center={x:.5,y:.45,rotation:-7,scale:1};
 const stickerNames=['Dấu bưu điện','Ngày ghé','Điểm đến','Máy bay','Trái tim','Ngôi sao'];
 const stickerEN=['Postmark','Visit date','Pin','Plane','Heart','Star'];
@@ -38,7 +39,7 @@ type Book=CardDesign[];
 type Face=number;
 type Step={face:Face;book:Book};
 
-export function PostcardStudio({place,initial,view,path,audience,onSave,onRemove,close}:Props){
+export function PostcardStudio({place,initial,view,path,audience,report,onSave,onRemove,close}:Props){
   const en=useLanguage(s=>s.language==='en');
   const txt=(vi:string,other:string)=>en?other:vi;
   const [baseline]=useState<Book>(()=>[initial,view?.inside??innerCard(place,initial.tone),...view?.pages??[]]);
@@ -61,7 +62,7 @@ export function PostcardStudio({place,initial,view,path,audience,onSave,onRemove
   const [frontReady,done]=useState(false);
   const [insideReady,printed]=useState(false);
   const ready=face===0?frontReady:insideReady;
-  const [error,report]=useState('');
+  const [error,setError]=useState('');
   const [past,remember]=useState<Step[]>([]);
   const [future,redo]=useState<Step[]>([]);
   const [preview,show]=useState(!!view);
@@ -95,7 +96,7 @@ export function PostcardStudio({place,initial,view,path,audience,onSave,onRemove
   const tooMany=art.layers.length>=14;
   const canPhoto=!tooMany && art.layers.filter(l=>l.kind==='photo').length<3;
   function edit(next:CardDesign,base=art){
-    remember(p=>p.concat({face,book:book.map((p,i)=>i===face?base:p)}).slice(-40));redo([]);draw(next);report('');
+    remember(p=>p.concat({face,book:book.map((p,i)=>i===face?base:p)}).slice(-40));redo([]);draw(next);setError('');
   }
   function changeLayer(patch:Partial<CardLayer>){
     edit({...art,layers:art.layers.map((l,i)=>i===active?{...l,...patch} as CardLayer:l)});
@@ -155,7 +156,7 @@ export function PostcardStudio({place,initial,view,path,audience,onSave,onRemove
       if(index<1||index>=book.length)return;
       next.splice(face,1);next.splice(index,0,art);
     }
-    remember(p=>p.concat({face,book}).slice(-40));redo([]);setBook(next);flip(index);ask(null);report('');
+    remember(p=>p.concat({face,book}).slice(-40));redo([]);setBook(next);flip(index);ask(null);setError('');
   }
   function inkLine(point:Point){
     const sketching=sketch.current;if(!sketching)return;
@@ -183,7 +184,7 @@ export function PostcardStudio({place,initial,view,path,audience,onSave,onRemove
       const prev=art.layers.at(-1);
       const merge=prev?.kind==='drawing' && prev.color===pen && prev.thickness===thickness && prev.lines.length<512 &&
         !prev.rotation && prev.scale===1 && Math.abs(strokeBox(prev.lines).cx-prev.x*width)<.01 && Math.abs(strokeBox(prev.lines).cy-prev.y*height)<.01;
-      if((!merge&&tooMany)||drawingCount(art)>=4000){report(txt('Hết chỗ vẽ trên mặt này. Hãy xóa bớt nét hoặc lớp.','Remove a stroke or layer to make room.'));return}
+      if((!merge&&tooMany)||drawingCount(art)>=4000){setError(txt('Hết chỗ vẽ trên mặt này. Hãy xóa bớt nét hoặc lớp.','Remove a stroke or layer to make room.'));return}
       e.currentTarget.setPointerCapture(e.pointerId);sketch.current={pointer:e.pointerId,line:[],base:art,merge};
       inkLine(point);return;
     }
@@ -237,7 +238,7 @@ export function PostcardStudio({place,initial,view,path,audience,onSave,onRemove
     try{
       const link=document.createElement('a');link.download='TripMate-'+place.placeId+(face===0?'':'-page-'+face)+'.png';
       link.href=el.toDataURL('image/png');link.click();
-    }catch{report(txt('Không tải được ảnh. Hãy thử lại.','Could not save this image.'))}
+    }catch{setError(txt('Không tải được ảnh. Hãy thử lại.','Could not save this image.'))}
   }
   async function remove(){
     if(!view?.editable || !onRemove || busy)return;
@@ -245,7 +246,7 @@ export function PostcardStudio({place,initial,view,path,audience,onSave,onRemove
     try{
       await api('/v1/check-ins/'+place.placeId+'?expected='+encodeURIComponent(view.revision),{method:'DELETE'});
       onRemove();close();
-    }catch{report(txt('Chưa gỡ được dấu. Mở lại bưu thiếp để thử lại.','Could not remove this check-in. Reopen and try again.'))}
+    }catch{setError(txt('Chưa gỡ được dấu. Mở lại bưu thiếp để thử lại.','Could not remove this check-in. Reopen and try again.'))}
     finally{wait(false)}
   }
   async function save(reset=false){
@@ -254,23 +255,23 @@ export function PostcardStudio({place,initial,view,path,audience,onSave,onRemove
     if(!retry.current || retry.current.art!==(reset?null:book) || retry.current.visibility!==visibility){
       retry.current={art:reset?null:book,visibility,id:operationKey()};
     }
-    wait(true);report('');ask(null);
+    wait(true);setError('');ask(null);
     try{
       const result=await api<PostcardView>(path+(book.length>2?'?book=1':''),{method:'POST',body:{placeId:place.placeId,operationId:retry.current.id,
         expected:view.revision,shared:!reset && visibility!=='private',audience:reset?'private':visibility,design,inside:reset?null:clean(book[1]),pages:reset?[]:book.slice(2).map(clean)}});
       onSave?.(result);close();
     }catch(e){
-      report(e instanceof TripMateError && e.status===413 ? txt('Tệp quá lớn. Thử bớt một ảnh hoặc dùng ảnh nhỏ hơn.','File too large. Try fewer or smaller images.') : e instanceof TripMateError && e.code==='media-format' ? txt('Ảnh chưa đúng định dạng. Hãy thay ảnh khác.','This photo could not be saved. Replace the photo.') : e instanceof TripMateError && e.status===422?txt('Kiểm tra ảnh và gỡ kỷ niệm không còn khả dụng trước khi lưu.','Check your images and remove unavailable memories before saving.') : e instanceof TripMateError && e.status===409
+      setError(e instanceof TripMateError && e.status===413 ? txt('Tệp quá lớn. Thử bớt một ảnh hoặc dùng ảnh nhỏ hơn.','File too large. Try fewer or smaller images.') : e instanceof TripMateError && e.code==='media-format' ? txt('Ảnh chưa đúng định dạng. Hãy thay ảnh khác.','This photo could not be saved. Replace the photo.') : e instanceof TripMateError && e.status===422?txt('Kiểm tra ảnh và gỡ kỷ niệm không còn khả dụng trước khi lưu.','Check your images and remove unavailable memories before saving.') : e instanceof TripMateError && e.status===409
         ?txt('Bản lưu đã thay đổi. Hãy tải ảnh này trước khi mở lại bưu thiếp.','This card changed elsewhere. Export your design before reopening.')
         :txt('Chưa lưu được. Kiểm tra kết nối hoặc tải ảnh để giữ bản này.','Could not save. Retry or export your design.'));
     }finally{wait(false)}
   }
   async function photo(file:File){
-    wait(true);report('');
+    wait(true);setError('');
     const slot=art.layers.filter(l=>l.kind==='photo').length;
     try{add({kind:'photo',...center,x:[.265,.716,.49][slot],y:[.33,.32,.49][slot],
       rotation:[-8,9,-2][slot],frame:'instant',image:await readPhoto(file)})}
-    catch{report(txt('Không đọc được ảnh. Chọn ảnh khác dưới 20 MB.','Choose a supported image under 20 MB.'))}
+    catch{setError(txt('Không đọc được ảnh. Chọn ảnh khác dưới 20 MB.','Choose a supported image under 20 MB.'))}
     finally{wait(false)}
   }
   const name=(l:CardLayer)=>l.kind==='text'?l.text||txt('Chữ','Text'):l.kind==='photo'?txt('Ảnh','Photo'):l.kind==='drawing'?txt('Nét vẽ','Drawing'):l.kind==='memory'?(l.source==='post'?txt('Bài viết','Post'):txt('Khoảnh khắc','Moment')):(en?stickerEN:stickerNames)[marks.indexOf(l.mark)];
@@ -282,6 +283,7 @@ export function PostcardStudio({place,initial,view,path,audience,onSave,onRemove
       e.preventDefault();flip(clamp(face+(e.key==='ArrowLeft'?-1:1),0,book.length-1));
     }}
     headerAction={<div className="tm-room-actions">
+      {report && <ContentReport target={{type:'postcard',...report}}/>}
       {!reading && <><button type="button" aria-label={txt('Hoàn tác','Undo')} disabled={busy||!past.length} onClick={()=>rewind(false)}><Undo2/></button>
         <button type="button" aria-label={txt('Làm lại','Redo')} disabled={busy||!future.length} onClick={()=>rewind(true)}><Redo2/></button></>}
       <button type="button" aria-label={txt('Tải bưu thiếp','Download postcard')} disabled={!ready||busy} onClick={download}><Download/></button>

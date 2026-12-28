@@ -964,7 +964,7 @@ export function TodayPage() {
   const preferred = entityId.safeParse(selectedTripId);
   const clock = useTripClock();
   const base=preferred.success ? '/v1/trips?preferred='+preferred.data : '/v1/trips';
-  const temporal=import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation' && import.meta.env.VITE_TRIPMATE_TODAY_INDEX!=='off';
+  const temporal=import.meta.env.VITE_TRIPMATE_TODAY_INDEX!=='off';
   const trips = usePaged<TripEntry>(temporal ? base+(preferred.success?'&':'?')+'today='+clock.toISOString().slice(0,10) : base,'loaded-pages');
   const entries = [...new Map(trips.items.map(entry=>[entry.id,entry])).values()];
   const options = entries.filter(entry => entry.available && entry.role !== 'VIEWER');

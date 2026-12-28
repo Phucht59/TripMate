@@ -19,8 +19,10 @@ function valueBytes(value: unknown): number {
 }
 
 export function checkTripSize(path: string, data: Record<string,unknown>, scope: 'plan'|'private') {
-  if (process.env.TRIPMATE_DOCUMENT_LIMITS === 'off' || !usesFirebaseEmulators() ||
-      process.env.GCLOUD_PROJECT !== 'demo-tripmate-foundation') return;
+  // The local before/after fixture can replay old behavior. Deployed writes
+  // always get the same actionable error before Firestore rejects a document.
+  if (process.env.TRIPMATE_DOCUMENT_LIMITS === 'off' && usesFirebaseEmulators() &&
+      process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation' && process.env.TRIPMATE_ENV !== 'production') return;
   let size = 16 + 32;
   for (const part of path.split('/')) size += textBytes(part);
   for (const [key, value] of Object.entries(data)) {

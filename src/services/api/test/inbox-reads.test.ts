@@ -4,7 +4,7 @@ import type { DocumentData, Firestore } from 'firebase-admin/firestore';
 import { expect, it } from 'vitest';
 import { writeKey } from '../src/accounts.ts';
 import { ApiError, type ApiEnv, type ApiScope } from '../src/http.ts';
-import { registerInbox } from '../src/inbox.ts';
+import { registerInbox, sendMessage } from '../src/inbox.ts';
 import { registerNotifications } from '../src/notifications.ts';
 
 // Run the real routes against a counted snapshot. Each path in a batch is a
@@ -41,6 +41,14 @@ function fixture() {
     },
   });
   const tx = {
+    create(item: {path: string}, value: DocumentData) {
+      expect(data.has(item.path)).toBe(false);
+      data.set(item.path, value);
+    },
+    set(item: {path: string}, value: DocumentData) { data.set(item.path, value); },
+    update(item: {path: string}, value: DocumentData) {
+      data.set(item.path, {...data.get(item.path), ...value});
+    },
     async get(item: ReturnType<typeof ref> | ReturnType<typeof collection>) {
       return 'get' in item ? item.get() : snapshot(item.path);
     },
@@ -71,8 +79,64 @@ function fixture() {
   data.set('beta2Threads/room', { tripId: 'tour', startedBy: 'mai', people: ['linh', 'mai'] });
   data.set('beta2Trips/tour', { ownerUid: 'mai', state: 'OPEN', title: 'Huế', revision: 2, timezone: 'Asia/Ho_Chi_Minh' });
   data.set('beta2Trips/tour/grants/linh', { role: 'EDITOR', state: 'ACTIVE' });
-  return { app, data, reads, batches, decodes };
+  return { app, data, reads, batches, decodes, store };
 }
+
+it('moves a new conversation from page two above legacy rooms, below pins, with no duplicate or stale pages', async () => {
+  const { app, data, store } = fixture();
+  const ids = Array.from({length: 24}, (_, i) => 'room' + String(i).padStart(2,'0'));
+  for (const id of ids) {
+    data.set('beta2Accounts/linh/threads/' + id, {box:'main'});
+    data.set('beta2Threads/' + id, {people:['linh', id === ids[23] ? 'tam' : 'mai']});
+  }
+  const path = '/v1/inbox?pinOrder=1';
+  const open = async (cursor?: string) => {
+    const response = await app.request(path + (cursor ? '&cursor=' + cursor : ''));
+    expect(response.status).toBe(200);
+    return response.json() as Promise<{items:{id:string;pinned?:boolean}[];nextCursor:string;activityRevision:number}>;
+  };
+  const legacy = await open();
+  expect(legacy.items.map(thread => thread.id)).toEqual(ids.slice(0,20));
+  const message = {messageId:'newest', operationId:'deliver-newest-message', text:'Xin chào', attachment:null};
+  await sendMessage(store, 'tam', ids[23], message);
+  expect((await open()).items[0].id).toBe(ids[23]);
+  expect((await app.request(path + '&cursor=' + legacy.nextCursor)).status).toBe(409);
+  const pin = await app.request('/v1/inbox/' + ids[22] + '/pin', {
+    method:'PUT', headers:{'content-type':'application/json'}, body:JSON.stringify({pinned:true,revision:0}),
+  });
+  expect(pin.status).toBe(200);
+  await sendMessage(store, 'linh', ids[21], {...message, messageId:'another'});
+  await sendMessage(store, 'tam', ids[23], message);
+  const first = await open();
+  expect(first.activityRevision).toBe(2);
+  expect(first.items[0].pinned).toBe(true);
+  const last = await open(first.nextCursor);
+  expect([...first.items, ...last.items].map(room => room.id)).toEqual([ids[22],ids[21],ids[23],...ids.slice(0,21)]);
+  expect(last.nextCursor).toBeNull();
+  const shortcut = await app.request('/v1/inbox', {headers:{accept:shortcutRepresentation}});
+  expect(await shortcut.json()).toMatchObject({firstId:ids[22]});
+  data.set('beta2Accounts/tam/blocks/linh', {});
+  expect((await open()).items.some(room=>room.id===ids[23])).toBe(false);
+  await expect(sendMessage(store,'linh',ids[23],message)).rejects.toMatchObject({status:404});
+});
+
+it('only promotes permitted recipients and holds waiting requests out of the main inbox until accepted', async () => {
+  const { app, data, store } = fixture();
+  const message = {messageId:'newest', operationId:'deliver-newest-message', text:'Xin chào', attachment:null};
+  data.set('beta2Threads/request', {people:['linh','tam'], pendingRecipient:'linh', startedBy:'tam'});
+  data.set('beta2Accounts/linh/threads/request', {box:'waiting'});
+  await sendMessage(store,'tam','request',message);
+  expect(data.get('beta2Accounts/linh')?.inboxRecent).toBeUndefined();
+  expect(data.get('beta2Accounts/tam')?.inboxRecent.ids).toEqual(['request']);
+  expect((await app.request('/v1/inbox/request/accept',{method:'POST'})).status).toBe(200);
+  expect(data.get('beta2Accounts/linh')?.inboxRecent).toEqual({revision:1,ids:['request']});
+  data.set('beta2Threads/room', {tripId:'tour', startedBy:'mai', people:['linh','mai','tam']});
+  data.set('beta2Accounts/tam/blocks/mai', {});
+  await sendMessage(store, 'mai', 'room', message);
+  expect(data.get('beta2Accounts/linh')?.inboxRecent).toEqual({revision:2, ids:['room','request']});
+  expect(data.get('beta2Accounts/tam')?.inboxRecent.ids).toEqual(['request']);
+  expect(data.get('beta2Accounts/mai')?.inboxRecent).toEqual({revision:1, ids:['room']});
+});
 
 it('checks group members, trip access and unread sender once per path, then rechecks on the next open', async () => {
   const { app, data, reads } = fixture();
@@ -100,9 +164,10 @@ it('keeps a group shortcut even when its only other participant is blocked and s
   data.set('beta2Accounts/linh/blocks/mai', {});
   const res = await app.request('/v1/inbox', { headers: { accept: shortcutRepresentation } });
   expect(await res.json()).toEqual({ firstId: 'room', items: [{ handle: 'tam', displayName: 'tam' }] });
-  expect(reads).toHaveLength(12);
+  // One additional owner snapshot supplies the same pins and recent order as the full list.
+  expect(reads).toHaveLength(13);
   expect(reads).not.toContain('members/linh');
-  expect(reads).not.toContain('beta2Accounts/linh');
+  expect(reads.filter(path=>path==='beta2Accounts/linh')).toHaveLength(1);
 });
 
 it('shares the direct chat checks with trip attachments and batches independent links after filtering', async () => {

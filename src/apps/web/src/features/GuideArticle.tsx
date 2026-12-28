@@ -107,7 +107,7 @@ export function GuideArticle({ guide, catalog, author, children, initialDay, hig
             const content = <>
                 {place && <GuideImage key={place.photo} src={place.photo} />}
                 <span><strong>{stop.title}</strong>
-                  {place && <small>{place.destination} · {t(place.category)}</small>}
+                  {place && <small>{[place.destination,place.country!==place.destination?place.country:undefined,t(place.category)].filter(Boolean).join(' · ')}</small>}
                 </span>
             </>;
             return <li className="tm-guide-visit" key={i} data-linked={!!highlight && highlight===stop.placeId}>

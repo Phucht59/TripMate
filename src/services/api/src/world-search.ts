@@ -1,4 +1,5 @@
 import {createRoute,z} from '@hono/zod-openapi';
+import {randomUUID} from 'node:crypto';
 import type {Firestore} from 'firebase-admin/firestore';
 import {bearer} from '@tripmate/api-contract';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
@@ -13,13 +14,15 @@ const worldId=z.string().regex(/^world-[gnwr]\d{1,16}$/);
 const landmark=z.string().regex(/^world-[nwr]\d{1,16}$/);
 const results=z.object({items:z.array(placeSchema)});
 const query=z.object({query:term}).strict();
+const searchResults=results.extend({receipt:z.uuid().optional()});
+const selection=z.object({query:term.optional(),receipt:z.uuid().optional()}).strict().refine(row=>!!(row.receipt||row.query));
 const missing=()=>new ApiError(404,'unavailable');
 const bad=()=>new ApiError(503,'world-search-offline');
 const remote=z.object({
   geometry:z.object({type:z.literal('Point'),coordinates:z.tuple([z.number().min(-180).max(180),z.number().min(-85).max(85)])}),
   properties:z.object({
     osm_type:z.enum(['N','W','R']),osm_id:z.number().int().positive().safe(),name:z.string().trim().min(1).max(120),
-    countrycode:z.string().length(2).optional(),city:z.string().optional(),country:z.string().optional(),state:z.string().optional(),
+    countrycode:z.string().regex(/^[a-zA-Z]{2}$/).optional(),city:z.string().max(200).optional(),country:z.string().max(160).optional(),state:z.string().max(200).optional(),
     osm_key:z.string().optional(),osm_value:z.string().optional(),
   })
 });
@@ -38,7 +41,29 @@ export function featurePlace(raw:unknown):Place|undefined{
     coordinates:[lat,lng],coordinatesSource:url,hours:null,admission:null,checkedAt:null,
     photoCredit:{title:name,url,license:'ODbL',author:'© OpenStreetMap contributors'}};
 }
-const requests=new Map<string,{until:number;read:Promise<Place[]>}>();
+type SearchResults=z.infer<typeof searchResults>;
+const requests=new Map<string,{until:number;read:Promise<SearchResults>}>();
+// A shared, bounded ring lets a different worker resolve a selection without
+// resending search terms. Only normalized public features are retained.
+const receiptSlots=128,receiptLifetime=20*60_000;
+async function issueReceipt(store:Firestore,items:Place[]):Promise<SearchResults>{
+  if(!items.length)return {items};
+  const receipt=randomUUID(),expiresAt=Date.now()+receiptLifetime;
+  const cursor=store.doc('beta2WorldLimits/receipts');
+  await store.runTransaction(async tx=>{
+    const slot=(await tx.get(cursor)).get('next')??0;
+    tx.set(cursor,{next:(slot+1)%receiptSlots});
+    tx.set(store.doc('beta2WorldReceipts/'+slot),{receipt,expiresAt,items:JSON.parse(JSON.stringify(items))});
+  });
+  return {items,receipt};
+}
+async function fromReceipt(store:Firestore,receipt:string,id:string){
+  const snapshot=await store.collection('beta2WorldReceipts').where('receipt','==',receipt).limit(1).get();
+  const entry=snapshot.docs[0]?.data();
+  if(!entry || !Number.isSafeInteger(entry.expiresAt) || entry.expiresAt<=Date.now())throw missing();
+  const rows=results.safeParse(entry).data;
+  return rows?.items.find(item=>item.id===id);
+}
 let nextSlot=0;
 async function download(store:Firestore,q:string){
   const host=process.env.TRIPMATE_PHOTON_ENDPOINT||'https://photon.komoot.io/api/';
@@ -74,12 +99,15 @@ async function lookup(store:Firestore,value:string){
   const name=value.normalize('NFC').replace(/\s+/gu,' ');
   const key=name.toLowerCase(),cached=requests.get(key);
   if(cached && cached.until>Date.now())return cached.read;
-  const read=download(store,name).catch(error=>{
+  const read=download(store,name).then(items=>issueReceipt(store,items)).catch(error=>{
     requests.delete(key);
     if(error instanceof ApiError)throw error;
     throw bad();
   });
-  requests.set(key,{until:Date.now()+20*60_000,read});
+  // At the public provider's maximum rate the ring wraps in 140.8 s.
+  // Drop local suggestions first, so retrying an expired choice gets a fresh receipt.
+  const cacheMs=process.env.TRIPMATE_PHOTON_ENDPOINT?10_000:90_000;
+  requests.set(key,{until:Date.now()+cacheMs,read});
   if(requests.size>256)requests.delete(requests.keys().next().value!);
   return read;
 }
@@ -100,19 +128,22 @@ export function registerWorld({app,db,member}:ApiScope){
   });
   app.openapi(createRoute({
     path:'/v1/world/landmarks',method:'post',middleware:[member] as const,security:bearer,request:{body:jsonBody(query)},
-    responses:responses(results,'Explicit worldwide place lookup from OpenStreetMap via Photon'),
-  }),async c=>c.json({items:await lookup(db(),c.req.valid('json').query)},200));
+    responses:responses(searchResults,'Explicit worldwide place lookup from OpenStreetMap via Photon'),
+  }),async c=>c.json(await lookup(db(),c.req.valid('json').query),200));
   app.openapi(createRoute({
     path:'/v1/world/landmarks/{id}',method:'post',middleware:[member] as const,security:bearer,
-    request:{params:z.object({id:landmark}),body:jsonBody(query)},
+    request:{params:z.object({id:landmark}),body:jsonBody(selection)},
     responses:responses(placeSchema,'Resolve a selected OpenStreetMap feature and retain only its public attribution and metadata'),
   }),async c=>{
     const store=db(),{id}=c.req.valid('param');
+    const input=c.req.valid('json');
+    const verified=input.receipt?await fromReceipt(store,input.receipt,id):undefined;
+    if(input.receipt && !verified)throw missing();
     const present=await knownPlace(store,id);
     if(present)return c.json(present,200);
-    // Never trust client coordinates, label, category or URL. A cold worker
-    // re-resolves the exact selected feature before importing a single row.
-    const match=(await lookup(store,c.req.valid('json').query)).find(item=>item.id===id);
+    // Old clients send only a query. Never use a query fallback for an
+    // invalid, expired or overwritten receipt.
+    const match=verified ?? (await lookup(store,input.query!)).items.find(item=>item.id===id);
     if(!match)throw missing();
     const ref=landmarkRef(store,id);
     const place=await store.runTransaction(async tx=>{

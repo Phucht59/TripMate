@@ -109,7 +109,8 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
   for(const leg of legs)for(const [x,y] of leg.road?.points??[]){
     south=Math.min(south,y);north=Math.max(north,y);west=Math.min(west,x);east=Math.max(east,x);
   }
-  const local=west>=100 && east<=113 && south>=6 && north<=26;
+  const local=west>=100 && east<=113 && south>=6 && north<=26 &&
+    !pins.some(pin=>pin.countryCode && pin.countryCode!=='VN');
   const centerLat=current?Math.atan(Math.sinh((mercator(north)+mercator(south))*Math.PI/360))*180/Math.PI:0;
   const cos=Math.max(.1,Math.cos(centerLat*Math.PI/180));
   const heightDegrees=(mercator(north)-mercator(south))*cos;

@@ -8,12 +8,10 @@ export {delayIntent,delayedDay,adjustDelay,delayAdjustment} from './delay.ts';
 import { currencyCode, currencyDigits, fitsCurrency } from './currency.ts';
 export { currencyCode, currencyDigits, fitsCurrency };
 import { z } from 'zod';
-import { maxTripDays, tripSpan, minuteOfDay, fitsVisit, routeIssue, entityId, operationId, editorialOrigin, tripStop, tripSummary } from './schemas.ts';
+import { maxTripDays, tripSpan, minuteOfDay, fitsVisit, routeIssue, entityId, operationId, editorialOrigin, tripStop, tripSummary, timezone } from './schemas.ts';
 import { publishedDay, audience, guideCostRange, travelMonth } from './social.ts';
 
-export const timezone = z.string().refine(value => {
-  try { new Intl.DateTimeFormat('vi', { timeZone: value }); return true; } catch { return false; }
-});
+export {timezone};
 const dates = { startDate: z.iso.date().nullable(), endDate: z.iso.date().nullable() };
 // Calendar preview and transaction use the same ordinal-day mapping. This
 // preserves local wall clocks across time zones. No date means a relative day.
@@ -283,11 +281,13 @@ export const memoryEdit = z.object({
 // One bit per plan row at baseRevision. No private stop identifiers in URLs or releases.
 export const guideSelection = z.string().regex(/^[01]{1,250}$/);
 export const guidePublish = z.object({
+  confirmTimezone: timezone.optional(),
   selection: guideSelection.optional(), confirmCost: guideCostRange.strict().optional(),
   operationId, baseRevision: revision, includeSchedule: z.boolean().optional(), summary: z.string().trim().max(1200), tips: z.string().trim().max(1200),
   visibility: audience, travelMonth: travelMonth.optional(),
 }).strict();
 export const guidePreview = z.object({
+  timezone: timezone.optional(),
   title: z.string(), destination: z.string(), revision, cover: z.string().nullable(),
   itinerary: z.array(publishedDay), unscheduled: z.number().int().optional(),
   travelMonth: travelMonth.optional(), costRange: guideCostRange.optional(),
@@ -306,13 +306,14 @@ export function equalExpenseShares(minorAmount: number, participants: readonly s
 
 export const fundMove=z.enum(['contribute','return']);
 const fundMoney=z.number().int().nonnegative();
+// All amounts in a fund use its single currency, in minor units. Legacy books are VND.
 export const fundBook=z.object({
-  target:fundMoney,
+  currency:currencyCode.optional(),target:fundMoney,
   accounts:z.array(z.object({uid:entityId,incoming:fundMoney,returned:fundMoney,spent:fundMoney})).max(100),
 });
 export const fundInput=z.discriminatedUnion('action',[
-  z.object({action:z.literal('target'),amount:fundMoney.max(1_000_000_000),operationId,version:entityId}).strict(),
-  z.object({action:z.literal('spend'),paid:z.array(z.object({uid:entityId,minorAmount:fundMoney.positive()})).min(1).max(20),amount:fundMoney.positive().max(1_000_000_000),operationId,version:entityId,
+  z.object({action:z.literal('target'),currency:currencyCode.optional(),amount:fundMoney.max(1_000_000_000),operationId,version:entityId}).strict(),
+  z.object({action:z.literal('spend'),currency:currencyCode.optional(),paid:z.array(z.object({uid:entityId,minorAmount:fundMoney.positive()})).min(1).max(20),amount:fundMoney.positive().max(1_000_000_000),operationId,version:entityId,
     category:z.enum(expenseCategories),note:z.string().trim().min(1).max(200),splitWith:z.array(entityId).min(1).max(20),
     activityId:entityId.optional(),distinctActivity:z.literal(true).optional()}).strict(),
 ]);
@@ -470,7 +471,7 @@ export const expensesOverview = z.object({
     version: entityId, pending: z.array(pendingTransfer), hasHistory:z.boolean(),
     deposits:z.record(currencyCode,z.number().int().nonnegative()).optional(),
     categories:z.object({shared:categoryPlan,private:categoryPlan}).optional(),
-    fund:z.object({target:fundMoney,incoming:fundMoney,returned:fundMoney,spent:fundMoney,left:fundMoney,
+    fund:z.object({currency:currencyCode.optional(),currencyLocked:z.boolean().optional(),target:fundMoney,incoming:fundMoney,returned:fundMoney,spent:fundMoney,left:fundMoney,
       accounts:fundBook.shape.accounts,managers:z.array(entityId)}).optional(),
     permissions: z.array(z.object({ uid: entityId, expected: entityId, manage: z.boolean() })).optional(),
   }).optional(),

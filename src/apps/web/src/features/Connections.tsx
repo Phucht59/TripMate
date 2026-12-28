@@ -1,3 +1,4 @@
+import { ContentReport } from './ContentReport';
 import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import { useSelectionSlide } from '@/components/tripmate/useSelectionSlide';
 import { canMove, motion } from '@/lib/motion';
@@ -745,7 +746,8 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   const selection = useWorkspace(state => state.inboxSelection);
   const preferred = selection.key === inboxKey && box === 'main' ? selection.thread : undefined;
   const [showDeclined, setShowDeclined] = useState(false);
-  const revision = (threads.data as (Page<Thread> & {pinRevision?:number}) | undefined)?.pinRevision;
+  const directoryVersions = threads.data as (Page<Thread> & {pinRevision?:number;activityRevision?:number}) | undefined;
+  const revision = directoryVersions?.pinRevision;
   const waitingRows = threads.items.filter(item => item.requestState !== 'declined' || showDeclined);
   const automatic = !selecting && !routeThreadId && desktop && !(box === 'waiting' && search.trim())
     ? (preferred && threads.items.find(row => row.id === preferred)) || waitingRows[0] : undefined;
@@ -1032,7 +1034,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     threads.refresh();
     if (routeThreadId && !listed) direct.refresh();
   };
-  useInboxPinSignal(box==='main'?uid:undefined, revision, refreshPins);
+  useInboxPinSignal(box==='main'?uid:undefined, revision, refreshPins, directoryVersions?.activityRevision);
   const togglePin = async () => {
     if (revision === undefined || !threadId || changePin.pending) return;
     const next = await changePin.run(!pinned);
@@ -1240,7 +1242,11 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
           {box==='main' && thread.pinned?<Pin size={15} aria-label={t('Đã ghim')}/>:<ChevronRight className="tm-room-chevron" size={16} aria-hidden />}
         </Link>; })}
         {scan && <span className="tm-muted" role="status">{t("Đang tìm hội thoại…")}</span>}
-        <Message error={threads.more.error} retry={() => void threads.more.run(undefined)} />
+        {threads.more.error instanceof TripMateError && threads.more.error.code==='inbox-pins-changed'
+          ? <button type="button" className="tm-link" onClick={threads.refresh}>
+            {en?'Conversations changed. Refresh inbox':'Thứ tự hội thoại đã đổi. Tải lại hộp thư'}
+          </button>
+          : <Message error={threads.more.error} retry={() => void threads.more.run(undefined)} />}
         {!threads.cursor && !threads.loading && threads.data && !matching.length && !denied && (!desktop || threadId || selecting) && <div className="tm-chat-empty">
           <MessageCircle aria-hidden size={35} strokeWidth={1.5}/>
           {search.trim() ? <><p>{t("Không tìm thấy hội thoại.")}</p><button type="button" onClick={() => setSearch('')}>{t("Xóa tìm kiếm")}</button></>
@@ -1434,6 +1440,7 @@ function ChatEntry({ message, grouped, thread, day, showTime }: { showTime:boole
           <strong>{sender.displayName}</strong>{ambiguous && <span> @{sender.handle}</span>}
         </Link>)}
       <time className={!showTime && !details?'sr-only':undefined} title={date.toLocaleString(document.documentElement.lang)} dateTime={date.toISOString()}>{date.toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' })}</time>
+      {details && !mine && <ContentReport target={{type:'message',threadId:thread.id,targetId:message.id}}/>}
     </header>
     <div className="tm-chat-content">
       {message.text && <p>{message.text}</p>}

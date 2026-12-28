@@ -59,7 +59,7 @@ async function ownCases(store:Firestore,tx:Transaction,tripId:string,uid:string,
   const options:Payment[]=suggestTransfers(balances).filter(item=>item.from===uid||item.to===uid);
   for(const line of fundLines(book)){
     if(line.left>0 && line.uid!==owner && (uid===owner || uid===line.uid)){
-      options.push({from:owner,to:line.uid,currency:'VND',minorAmount:Math.min(line.left,1_000_000_000),fund:'return'});
+      options.push({from:owner,to:line.uid,currency:book.currency??'VND',minorAmount:Math.min(line.left,1_000_000_000),fund:'return'});
     }
   }
   const active=await tx.get(activeFor(root,uid));

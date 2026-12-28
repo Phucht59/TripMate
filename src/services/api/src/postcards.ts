@@ -123,6 +123,50 @@ async function current(store:Firestore,tx:Transaction,{kind,id}:Source,actor?:st
   return {ref,bound,view,canShare,record,reader,uid,day,postedAt};
 }
 
+// A reported card can be opened from a post or from the author's public album.
+// Reuse both access checks without copying any private layers to the report.
+export async function checkCardReport(store:Firestore,tx:Transaction,viewer:string,id:string,name?:string){
+  if(!name){
+    const {view}=await current(store,tx,{kind:'post',id},viewer,{coverOnly:true});
+    if(view.editable || !view.shared || !view.design)throw missing();
+    return;
+  }
+  const reader=pageReader(tx);
+  const {uid,friends}=await profileAccess(store,reader,name,viewer);
+  if(uid===viewer)throw missing();
+  const entry=(await reader.get(album(store,uid).doc(id))).data();
+  const source=await publishedSource(store,reader,uid,friends,entry,viewer);
+  const {view,bound}=await current(store,tx,source,uid,{reader,coverOnly:true});
+  if(!view.design || !view.shared || view.audience!==entry?.audience || bound!==entry?.bound)throw missing();
+}
+
+export async function exportCards(store:Firestore,uid:string,cursor?:string):Promise<{
+  items:Record<string,unknown>[]; nextCursor:string|null;
+}>{
+  // One book may already contain 3,900 KiB of inline image data. Read only
+  // one artwork per response, including sheets at the same revision.
+  return store.runTransaction(async tx=>{
+    const {rows,nextCursor}=await readPage(
+      store.collection('beta2Accounts/'+uid+'/postcards').select('bound'),cursor,1,tx);
+    const entry=rows[0];
+    if(!entry)return {items:[],nextCursor};
+    const dash=entry.id.indexOf('-');
+    const source=cardSource.parse({kind:entry.id.slice(0,dash),id:entry.id.slice(dash+1)});
+    try{
+      // Recheck the source and do not expand any linked posts, trip members
+      // or stories. Only the owner's design and authored references belong here.
+      const {view,record,uid:artist}=await current(store,tx,source,uid);
+      if(artist!==uid || !view.editable || !view.design || !record)return {items:[],nextCursor};
+      const {design,inside,pages,placeId,shared,audience}=view;
+      return {items:[{id:entry.id,source,placeId,shared,audience,design,inside,pages,
+        createdAt:record.createdAt,updatedAt:record.updatedAt}],nextCursor};
+    }catch(error){
+      if(error instanceof ApiError && error.status===404)return {items:[],nextCursor};
+      throw error;
+    }
+  },{readOnly:true});
+}
+
 // Browsers without WebP encoding use JPEG. Strip all metadata before storage.
 async function validateArtwork(design:CardDesign|null){
   if(!design)return null;

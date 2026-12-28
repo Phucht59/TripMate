@@ -1,11 +1,12 @@
-import {FieldValue,type Firestore,type Transaction} from 'firebase-admin/firestore';
+import {FieldPath,FieldValue,type Firestore,type Transaction} from 'firebase-admin/firestore';
+import {pageReader} from './page-reader.ts';
+import {resolveTripAccess} from './trip-access.ts';
 
 type Window={startDate?:string|null;endDate?:string|null};
 type Stop={date?:string|null};
 
 export function todayIndex(){
-  return process.env.TRIPMATE_TODAY_INDEX==='on' && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation' &&
-    !!process.env.FIRESTORE_EMULATOR_HOST && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  return process.env.TRIPMATE_TODAY_INDEX!=='off';
 }
 
 // This private directory is never returned to the browser. The hints only
@@ -61,7 +62,37 @@ export async function todayCandidates(db:Firestore,uid:string,day:string){
     return [...near.docs,...next.docs].map(doc=>doc.id);
   }catch(error){
     // Keep ordinary paging available while a composite index is being built.
-    if(error && typeof error==='object' && 'code' in error && error.code===9)return [];
+    if(error && typeof error==='object' && 'code' in error && error.code===9){
+      const rows=await directory.orderBy('throughDay').startAt(offset(-1)).limit(24).get();
+      return rows.docs.filter(d=>d.get('fromDay')<=offset(1)).slice(0,8).map(d=>d.id);
+    }
     throw error;
   }
+}
+
+// Only accounts with more than one page need to repair pre-index entries.
+// Advance a private cursor atomically with the repaired hints. Concurrent
+// requests cannot restore old dates after a schedule or membership change.
+export async function indexLegacyCalendar(db:Firestore,uid:string){
+  const account=db.doc('beta2Accounts/'+uid);
+  const progress=account.collection('maintenance').doc('trip-calendar-v1');
+  const batch=36;
+  return db.runTransaction(async tx=>{
+    const state=await tx.get(progress);
+    if(state.get('complete'))return false;
+    const cursor=state.get('after');
+    const directory=account.collection('trips').orderBy(FieldPath.documentId());
+    const rows=await tx.get((cursor?directory.startAfter(cursor):directory).limit(batch));
+    const reader=pageReader(tx);
+    const updates=await Promise.all(rows.docs.map(async row=>{
+      if(row.get('fromDay') && row.get('throughDay'))return;
+      const access=await resolveTripAccess(db,reader,uid,row.id);
+      if(!access || access.role==='VIEWER'||!access.trip.startDate)return;
+      return pointerForMember(db,tx,row.id,access.trip);
+    }));
+    for(const hint of updates)if(hint)writePointer(db,tx,hint.id,uid,hint);
+    const more=rows.size===batch;
+    tx.set(progress,more?{after:rows.docs.at(-1)!.id}:{complete:true});
+    return updates.some(Boolean);
+  });
 }

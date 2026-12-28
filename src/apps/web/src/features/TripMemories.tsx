@@ -5,6 +5,7 @@ import {sharingWarning} from './sharingWarning';
 import {TripRecap} from './TripRecap';
 import {GroupAlbum,PhotoPermissions} from './GroupAlbum';
 import { useNearTile } from '@/lib/useNearTile';
+import { usePlaceDirectory } from '@/lib/world';
 import { visitedDraft } from '@/lib/guideDraft';
 import { useWorkspace } from '@/state/workspace';
 import { publicationExpiry, type PublicationDraft } from '@/state/guideRecovery';
@@ -644,7 +645,7 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
       excluded, travelMonth, revision:preview.data.revision, expires:publicationExpiry(), ...patch,
     });
   }
-  const places = useCatalog<CatalogPlace>();
+  const places = usePlaceDirectory<CatalogPlace>(preview.data?.itinerary.flatMap(day=>day.placeIds)??[]);
   const group = useMutation(async () => api<{ id: string }>('/v1/inbox', { method: 'POST', body: { tripId: data.trip.id } }));
   const catalog = new Map(places.data?.items.map(place => [place.id, place]));
   const release = {
@@ -654,6 +655,7 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
   const publish = useMutation(async () => {
     if (!preview.data || !reading || !activityCount) return;
     const body = { includeSchedule: true, baseRevision: preview.data.revision, ...release,
+      confirmTimezone:preview.data.timezone,
       selection, confirmCost: includeCost ? preview.data.costRange : undefined };
     const intent = {
       ...description, excluded, includedCost:!!body.confirmCost, travelMonth, revision:body.baseRevision, expires:publicationExpiry(),
@@ -803,6 +805,7 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
             <h4>{t("Thông tin sẽ xuất bản")}</h4>
             <p className="tm-muted">{description.visibility === 'public' ? t("Ai cũng có thể xem khi tính năng duyệt công khai được bật.") : t("Mọi thành viên TripMate đều có thể xem cẩm nang này.")}</p>
             {reading && <p><Check size={15} /> {preview.data.itinerary.length} {t("ngày", preview.data.itinerary.length)} · {activityCount} {t("hoạt động, gồm tên và giờ", activityCount)}</p>}
+            {preview.data.timezone && <p><Check size={15}/> {t('Múi giờ')} · {preview.data.timezone.replaceAll('_',' ')}</p>}
             {!!preview.data.unscheduled && <p>{preview.data.unscheduled} {t("ý tưởng chưa xếp lịch sẽ không được chia sẻ.")}</p>}
             {!reading && <p className="tm-muted">{t("Kiểm tra tên hoạt động để tránh chia sẻ số điện thoại hoặc mã đặt chỗ.")}</p>}
             {travelMonth && <p><Check size={15} /> {t("Tháng trải nghiệm đã chọn")}</p>}

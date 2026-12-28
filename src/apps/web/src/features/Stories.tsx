@@ -1,6 +1,7 @@
 import './create-studio.css';
 import './story-player.css';
 import { StoryEditor } from './StoryEditor';
+import { ContentReport } from './ContentReport';
 import { blankScene,initialPhoto } from '@/lib/storyScene';
 import { storyDeadline } from '@/lib/storyTime';
 import { useNearTile } from '@/lib/useNearTile';
@@ -173,6 +174,7 @@ export function StoryView({ item, manage, index, count, mine, move, draft, updat
           <strong>{item.author.displayName}</strong><small>@{item.author.handle}</small>
         </Link>
         {count>1 && <small>{index+1}/{count}</small>}
+        {mine===false && ready && <ContentReport target={{type:'story',targetId:item.id}} onOpen={()=>pause(true)}/>}
         <button type="button" className="tm-icon-button" aria-label={paused?t("Tiếp tục"):t("Tạm dừng")} onClick={() => pause(!paused)}>
           {paused?<Play size={18}/>:<Pause size={18}/>}
         </button>

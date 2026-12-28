@@ -21,7 +21,7 @@ export async function eraseDiscovery(db:Firestore,uid:string){
     await gate(tx);
     const [pref,receipt]=await tx.getAll(settings,personal);
     if(receipt.exists)tx.delete(personal);
-    if(live())tx.delete(db.doc('discCheckpoints/interest_'+feedbackKey(uid)));
+    tx.delete(db.doc('discCheckpoints/interest_'+feedbackKey(uid)));
     if(pref.exists && (pref.get('learning') || pref.get('discExpiry')!=null))
       tx.update(settings,{learning:FieldValue.delete(),discExpiry:FieldValue.delete()});
   });

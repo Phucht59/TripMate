@@ -178,7 +178,7 @@ export function registerExpenses(scope: ApiScope) {
 
   app.openapi(createRoute({
     method:'post',path:'/v1/trips/{tripId}/finance/fund',middleware:[member] as const,security:bearer,
-    request:{params:tripParams,body:jsonBody(fundInput)},responses:responses(acknowledgement,'Set a VND target or spend recorded contributions once'),
+    request:{params:tripParams,body:jsonBody(fundInput)},responses:responses(acknowledgement,'Set the group target or spend contributions in the fund currency (minor units)'),
   }),async c=>{
     if(!twoParty())throw new ApiError(404,'unavailable');
     const uid=c.get('actor').uid;
@@ -200,9 +200,18 @@ export function registerExpenses(scope: ApiScope) {
       const ledger=root.collection('financial').doc('current');
       const data=(await tx.get(ledger)).data();
       const book=fundState(data?.fund);
+      const currency=input.currency??'VND';
+      // Never reinterpret an existing amount, including a legacy VND proposal
+      // awaiting confirmation by another manager. The ledger and proposals
+      // are read in the same transaction as the first currency choice.
+      if(currency!==(book.currency??'VND')){
+        if(input.action!=='target' || data?.fund ||
+          !(await tx.get(root.collection('pendingTransfers').where('fund','==','contribute').select().limit(1))).empty)
+          throw new ApiError(409,'fund-conflict');
+      }
       const createdAt=Date.now();
       if(input.action==='target'){
-        tx.set(ledger,{fund:{...book,target:input.amount}},{mergeFields:['fund']});
+        tx.set(ledger,{fund:{...book,currency,target:input.amount}},{mergeFields:['fund']});
       }else{
         const {amount,category,note,activityId,splitWith}=input;
         const roster=await participants(store,tx,tripId,access.ownerUid,undefined,reader);
@@ -212,12 +221,13 @@ export function registerExpenses(scope: ApiScope) {
           if(!plan || plan.revision!==access.trip.revision || !plan.activities.some((stop:{id:string})=>stop.id===activityId))
             throw new ApiError(409,'conflict');
         }
-        await checkActivityPayment(tx,root.collection('expenses'),amount,'VND',activityId,input.distinctActivity);
+        const originalAmount=amount/currencyFactor(currency);
+        await checkActivityPayment(tx,root.collection('expenses'),originalAmount,currency,activityId,input.distinctActivity);
         const active=book.accounts.filter(line=>roster.includes(line.uid));
         const debit=debitFund({...book,accounts:active},amount);
         if(!debit || digest(input.paid)!==digest(debit.paid))throw new ApiError(409,'fund-conflict');
         debit.book.accounts.push(...book.accounts.filter(line=>!roster.includes(line.uid)));
-        const row=expense.parse({id,version:1,createdAt,ownerUid:uid,visibility:'shared',currency:'VND',originalAmount:amount,
+        const row=expense.parse({id,version:1,createdAt,ownerUid:uid,visibility:'shared',currency,originalAmount,
           funded:true,note,category,splitWith,...(activityId&&{activityId}),allocation:{method:'equal',paid:debit.paid,
             weights:splitWith.map(uid=>({uid,minorAmount:1}))}});
         const actual=actualTotals.parse(data?.actual);
@@ -541,8 +551,7 @@ export function registerExpenses(scope: ApiScope) {
       }
       tx.set(ref, isPrivate && (input.booking || previous?.fromBooking===true) ? {...next,fromBooking:true} : next);
       tx.set(exportEntry(store, next.ownerUid, 'expenses', ref), { kind: 'expenses', path: ref.path });
-      advance?.();
-      if (twoParty() && input.visibility === 'shared') tx.update(store.doc('beta2Trips/'+tripId),{financeVersion:writeKey(uid,input.operationId)});
+      advance?.(twoParty() && input.visibility === 'shared' ? writeKey(uid,input.operationId) : undefined);
       const fields:FirebaseFirestore.DocumentData={actual:totals,...(!isPrivate && {balances})};
       if(!isPrivate)fields.chargeRevisions=chargeRevisions(accounting.data(),writeKey(uid,input.operationId),next,...(previous?[expense.parse({...previous,id})]:[]));
       if(twoParty() || (financeDemo() && accounting.data()?.categories)){
@@ -604,8 +613,7 @@ export function registerExpenses(scope: ApiScope) {
         fields.categories=updateCategories(ledger.data(),writeKey(uid,input.operationId),expense.parse({...row,id:expenseId}));
       }
       tx.update(totalRef,fields);
-      advance?.();
-      if (twoParty() && input.visibility === 'shared') tx.update(store.doc('beta2Trips/'+tripId),{financeVersion:writeKey(uid,input.operationId)});
+      advance?.(twoParty() && input.visibility === 'shared' ? writeKey(uid,input.operationId) : undefined);
       const result = operationReceipt.parse({ operationId: input.operationId, status: 'confirmed', revision: independent ? access.trip.revision : input.baseRevision + 1 });
       tx.create(receipt, { ...result, tripId, digest: digest(key) });
       return result;
@@ -631,8 +639,7 @@ export function registerExpenses(scope: ApiScope) {
       const value = budget.parse({ amount: input.amount, currency: input.currency });
       if (!fitsCurrency(value.amount,value.currency)) throw new ApiError(422,'invalid-currency-amount');
       const advance = await prepareRevision(store, tx, tripId, access.trip, input.baseRevision);
-      advance();
-      if (twoParty()) tx.update(store.doc('beta2Trips/'+tripId),{financeVersion:writeKey(uid,input.operationId)});
+      advance(twoParty() ? writeKey(uid,input.operationId) : undefined);
       tx.set(store.doc(`beta2Trips/${tripId}/financial/current`), { budget: value }, { merge: true });
       tx.create(receipt, { operationId: input.operationId, tripId, status: 'confirmed', digest: digest(key) });
     });

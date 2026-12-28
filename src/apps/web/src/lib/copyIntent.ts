@@ -1,6 +1,6 @@
 type Guide = { id: string; version: number };
 type CopyIntent = {
-  guideId: string; version: number; startDate: string; operationId: string; until: number; remix?: true;
+  guideId: string; version: number; startDate: string; operationId: string; until: number; remix?: true; timezone?:string;
 };
 const storageKey = 'tripmate.pending-guide-copies.v1';
 const ttl = 24 * 60 * 60 * 1000;
@@ -25,6 +25,7 @@ export function copyQueue(storage: () => Pick<Storage, 'getItem' | 'setItem' | '
         if (data?.owner === uid && Array.isArray(data.items)) {
           items = data.items.filter((v: CopyIntent) => v && typeof v.guideId === 'string' &&
             Number.isInteger(v.version) && typeof v.startDate === 'string' &&
+            (v.timezone===undefined || (typeof v.timezone==='string' && v.timezone.length<=80)) &&
             /^(?:\d{4}-\d{2}-\d{2})?$/.test(v.startDate) && typeof v.operationId === 'string' &&
             /^[a-f0-9]{20}$/.test(v.operationId) && v.until > Date.now()).slice(0, 50);
         }
@@ -32,12 +33,14 @@ export function copyQueue(storage: () => Pick<Storage, 'getItem' | 'setItem' | '
     }
     persist();
   }
-  function find(guide: Guide, date?: string, remix?: boolean) {
+  function find(guide: Guide, date?: string, remix?: boolean, timezone?:string) {
     return items.find(i => i.guideId === guide.id && i.version === guide.version &&
-      (remix === undefined || !!i.remix === remix) && (date === undefined || i.startDate === date) && i.until > Date.now());
+      (remix === undefined || !!i.remix === remix) &&
+      (date === undefined || (i.startDate === date && i.timezone===timezone)) && i.until > Date.now());
   }
-  function begin(guide: Guide, startDate: string, newKey: () => string, remix = false) {
-    const item = find(guide, startDate, remix) ?? {
+  function begin(guide: Guide, startDate: string, newKey: () => string, remix = false, timezone?:string) {
+    const item = find(guide, startDate, remix, timezone) ?? {
+      ...(timezone && {timezone}),
       ...(remix && {remix:true as const}),
       guideId: guide.id, version: guide.version, startDate, operationId: newKey(), until: Date.now() + ttl,
     };

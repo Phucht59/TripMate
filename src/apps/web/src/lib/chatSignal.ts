@@ -257,14 +257,18 @@ export function useFinanceSignal(id: string | undefined, version: string | undef
 // A watcher on the current account costs one initial read while the main
 // inbox is open. Only compare the version here. The API must still authorize
 // every visible row, including pinned rooms outside the first page.
-export function useInboxPinSignal(uid: string | undefined, version: number | undefined, refresh: () => void) {
+export function useInboxPinSignal(uid: string | undefined, version: number | undefined, refresh: () => void,
+  activityVersion?: number) {
   const newest = useRef(0);
+  const latestActivity = useRef(0);
   const compare = useEffectEvent(() => {
-    if (!document.hidden && version !== undefined && newest.current > version) refresh();
+    if (!document.hidden && version !== undefined &&
+      (newest.current > version || (activityVersion !== undefined && latestActivity.current > activityVersion))) refresh();
   });
   const ensure = useEffectEvent(() => { if (!document.hidden && version !== undefined) refresh(); });
   useEffect(() => {
     newest.current = 0;
+    latestActivity.current = 0;
     if (!uid || !firebaseAuth) return;
     let disposed = false;
     let stop: (() => void) | undefined;
@@ -285,8 +289,12 @@ export function useInboxPinSignal(uid: string | undefined, version: number | und
       stop = onSnapshot(doc(db, 'beta2Accounts', uid), {includeMetadataChanges:true}, snapshot => {
         if (disposed || snapshot.metadata.fromCache) return;
         const incoming = snapshot.get('inboxPins.revision');
-        if (!Number.isSafeInteger(incoming) || incoming <= newest.current) return;
-        newest.current = incoming;
+        const activity = snapshot.get('inboxRecent.revision');
+        const pinsChanged = Number.isSafeInteger(incoming) && incoming > newest.current;
+        const orderChanged = Number.isSafeInteger(activity) && activity > latestActivity.current;
+        if (!pinsChanged && !orderChanged) return;
+        if (pinsChanged) newest.current = incoming;
+        if (orderChanged) latestActivity.current = activity;
         // Allow the response to this device's own PUT to win the race.
         window.clearTimeout(timer);
         timer = window.setTimeout(compare, 180);
@@ -303,5 +311,5 @@ export function useInboxPinSignal(uid: string | undefined, version: number | und
       window.removeEventListener('online', resume);
     };
   }, [uid]);
-  useEffect(() => { compare(); }, [version]);
+  useEffect(() => { compare(); }, [version, activityVersion]);
 }

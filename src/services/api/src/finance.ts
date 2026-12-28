@@ -80,6 +80,26 @@ export function adjust(table: Record<string, number>, uid: string, delta: number
   else table[uid] = next;
 }
 
+// Budget targets and past spending can remain after settlement. Check each person
+// and currency separately since the group balance normally sums to zero.
+const clearAmounts = z.record(z.string(), z.literal(0));
+const settledLedger = z.object({
+  balances: z.record(z.string(), clearAmounts).optional(),
+  deposits: clearAmounts.optional(),
+  fund: fundBook.refine(book => fundLines(book).every(line => line.left === 0)).optional(),
+});
+
+export async function requireSettledTrip(tx: Transaction, root: FirebaseFirestore.DocumentReference) {
+  // Use the deletion transaction on every retry. A pending or disputed transfer
+  // can survive a recalculation, even after the ledger itself reaches zero.
+  const [ledger, pending] = await Promise.all([
+    tx.get(root.collection('financial').doc('current')),
+    tx.get(root.collection('pendingTransfers').select().limit(1)),
+  ]);
+  if (!pending.empty || (ledger.exists && !settledLedger.safeParse(ledger.data()).success)) {
+    throw new ApiError(409, 'trip-finance-open');
+  }
+}
 
 export function twoParty() {
   // The one-sided ledger exists solely for replaying legacy demo fixtures.
@@ -198,13 +218,14 @@ export async function financeOverview(store: Firestore, context: Awaited<ReturnT
       !unavailable.has(payment.from) && !unavailable.has(payment.to);
     const manager=payment.fund==='return'?payment.from:payment.to;
     const expected=manager===access.ownerUid?membership(access,manager):roles.find(person=>person.manage && person.uid===manager)?.expected;
-    const ready=payment.fund ? !!expected && row.managerVersion===expected &&
+    const ready=payment.fund ? payment.currency===(book.currency??'VND') && !!expected && row.managerVersion===expected &&
       (payment.fund==='contribute'||fundLines(book).some(line=>line.uid===payment.to && line.left>=payment.minorAmount))
       : (row.chargeVersion??'initial')===chargeVersion(payment,versions) && split.some(item=>matches(payment,item));
     return { ...payment, id:doc.id, version:row.version, status:row.status,
       canDispute:valid && row.status==='pending', confirmable:valid && row.status === 'pending' && ready };
   });
-  const fund={...fundTotals(book),target:book.target,managers,accounts:book.accounts.filter(row=>!!key(row.uid))};
+  const fund={...fundTotals(book),target:book.target,managers,currency:book.currency??'VND',
+    currencyLocked:!!raw || pendingRows.docs.some(doc=>!!doc.get('fund')),accounts:book.accounts.filter(row=>!!key(row.uid))};
   return { version, permissions, pending, hasHistory, fund };
 }
 
@@ -314,7 +335,7 @@ export function registerFinance({ app, db, member }: ApiScope) {
           let updated:FundBook|undefined;
           let managerVersion:string|undefined;
           if(payment.fund){
-            if(currency!=='VND')throw new ApiError(422,'invalid-currency-amount');
+            if(currency!==(data?.fund?.currency??'VND'))throw new ApiError(422,'invalid-currency-amount');
             if(input.action==='propose' && access.trip.state!=='OPEN')throw new ApiError(403,'trip-closed');
             const manager=payment.fund==='contribute'?to:from;
             const role=manager===uid?access:other;

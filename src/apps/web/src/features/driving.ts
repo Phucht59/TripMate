@@ -1,5 +1,5 @@
 import { onlineMaps } from '@/lib/mapServices';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
 export type Point=[number,number];
@@ -106,7 +106,16 @@ export function segments(visits:Visit[]):Segment[]{
   });
 }
 const empty:Segment[]=[];
-export function useDriving(visits?:Visit[],localOnly=false){
+// Re-prioritize only unstarted requests. Keep the displayed legs chronological
+// and allow any in-flight request to finish when the user switches days.
+export function nextLeg(queue:Segment[],day?:string){
+  if(!day)return 0;
+  const sameDay=queue.findIndex(leg=>leg.from.day===day && leg.to.day===day);
+  if(sameDay>=0)return sameDay;
+  return Math.max(0,queue.findIndex(leg=>leg.from.day===day || leg.to.day===day));
+}
+export function useDriving(visits?:Visit[],localOnly=false,preferredDay?:string){
+  const currentDay=useEffectEvent(()=>preferredDay);
   localOnly = localOnly || !onlineMaps;
   const sequence=JSON.stringify(visits??[]);
   const [result,setResult]=useState<{sequence:string;legs:Segment[];pending:boolean}>();
@@ -116,11 +125,13 @@ export function useDriving(visits?:Visit[],localOnly=false){
     let active=true;
     const legs=segments(JSON.parse(sequence));
     const run=async()=>{
-      for(const leg of legs){
+      const queue=[...legs];
+      while(queue.length){
         if(!active)return;
+        const [leg]=queue.splice(nextLeg(queue,currentDay()),1);
         if(localOnly && ((leg.mode && leg.mode!=='auto') || !hasOfflineRoute(leg.from.place?.id??'',leg.to.place?.id??'')))continue;
         leg.road=await loadRoad(leg,()=>active).catch(()=>undefined);
-        if(active && !localOnly)setResult({sequence,legs:legs.map(item=>({...item})),pending:leg!==legs.at(-1)});
+        if(active && !localOnly)setResult({sequence,legs:legs.map(item=>({...item})),pending:queue.length>0});
       }
       if(active && (!legs.length || localOnly)){
         // Closing the map must not discard a route already computed for these exact stops.

@@ -11,6 +11,7 @@ import { assessGuide, created, guideCard, guideCopy, guideCopyStatus, copyPrevie
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import {ensurePlaces,knownPlaces} from './world.ts';
 import { catalog } from './catalog.ts';
+import {guideZone} from './guide-timezone.ts';
 import { enabledAuthor, enabledAuthors, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { guideRemix, resolveTripAccess } from './trip-access.ts';
@@ -216,7 +217,8 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     const uid = c.get('actor').uid;
     const value = publishedGuide.parse(input);
     const placeIds = [...new Set(value.itinerary.flatMap(day => day.placeIds))];
-    await ensurePlaces(db(),placeIds);
+    const placeRows=await ensurePlaces(db(),placeIds);
+    const timezone=guideZone(placeRows.get(placeIds[0]));
     const criteria = guideCriteria(value);
     const store = db();
     const id = input.guideId ?? writeKey(uid, input.operationId);
@@ -234,6 +236,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
         throw new ApiError(409,'guide-changed',{currentRevision:current?.version});
       const version = (current?.version ?? 0) + 1;
       const next = {
+        ...(timezone && {timezone}),
         ...value, ...(input.distribute===undefined && current?.distribute===false && {distribute:false}),
         ...guideHistory(current), ownerUid: uid, version, criteria, publishedAt: Date.now(),
         tier: criteria.every(criterion => criterion.met) ? 'explore' : 'personal',
@@ -310,18 +313,20 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       if (!guide) throw new ApiError(404, 'unavailable');
       if(input.remix && !guideRemix())throw new ApiError(404,'unavailable');
       const days=guide.data.itinerary;
-      await knownPlaces(store,days.flatMap(day=>day.placeIds));
-      const all=guideStops(days,id=>catalog.get(id)?.name ?? id);
+      const placeRows=await knownPlaces(store,days.flatMap(day=>day.placeIds));
+      const all=guideStops(days,id=>placeRows.get(id)?.name ?? id);
       const plan=selectGuideStops(all,days.length,input.remix?.positions);
       if(!plan || plan.stops.length>250 || (input.remix && !plan.stops.length))throw new ApiError(422,'invalid-selection');
       const endDate=offsetDate(input.startDate,plan.days-1);
       if(endDate && !z.iso.date().safeParse(endDate).success)throw new ApiError(422,'invalid-date');
       const separate=guideRemix();
-      if(separate && plan.stops.some(stop=>stop.placeId && !catalog.has(stop.placeId))){
+      if(separate && plan.stops.some(stop=>stop.placeId && !placeRows.has(stop.placeId))){
         throw new ApiError(422,'invalid-selection');
       }
+      const firstId=plan.stops.find(stop=>stop.placeId)?.placeId;
+      const timezone=input.timezone ?? guide.data.timezone ?? guideZone(firstId?placeRows.get(firstId):undefined) ?? 'Asia/Ho_Chi_Minh';
       initializeTrip(store, tx, uid, {
-        id, title: guide.data.title, destination: guide.data.destination, timezone: 'Asia/Ho_Chi_Minh',
+        id, title: guide.data.title, destination: guide.data.destination, timezone,
         startDate: input.startDate, endDate,
         ...(!separate && {source:{guideId:guide.data.id,version:guide.data.version,title:guide.data.title,author:guide.data.author.handle}}),
         activities: plan.stops.map(({title,placeId,time,dayIndex})=>({

@@ -65,6 +65,20 @@ describe.skipIf(!usesFirebaseEmulators())('Worldwide lookup, check-ins and trips
     const results=await request('world/landmarks',query);
     expect(results.items).toHaveLength(1);
     expect(results.items[0]).toMatchObject({id:landmark,name:'Marina Bay Sands',coordinates:[1.2836965,103.8607226]});
+    const receipt=results.receipt;
+    expect(receipt).toMatch(/^[a-f0-9-]{36}$/);
+    const [proof]=(await db.collection('beta2WorldReceipts').where('receipt','==',receipt).get()).docs;
+    expect(Number(proof.id)).toBeLessThan(128);
+    expect(Object.keys(proof.data()).sort()).toEqual(['expiresAt','items','receipt']);
+    expect(proof.get('items')).toEqual(results.items);
+    await request('world/landmarks/world-n99999999999',{receipt},404);
+    await request('world/landmarks/'+landmark,{receipt:randomUUID(),...query},404);
+    await request('world/landmarks/'+landmark,{receipt,name:'injected'},422);
+    // No query reaches the selecting worker. A provider call here would
+    // hit the shared rate limit even if the original worker is still warm.
+    expect(await request('world/landmarks/'+landmark,{receipt})).toMatchObject({id:landmark});
+    await proof.ref.update({expiresAt:Date.now()-1});
+    await request('world/landmarks/'+landmark,{receipt},404);
     await request('world/landmarks/world-n99999999999',query,404);
     await request('world/landmarks/'+landmark,{...query,name:'wrong'},422);
     await request('world/landmarks/'+landmark,query);
@@ -92,5 +106,22 @@ describe.skipIf(!usesFirebaseEmulators())('Worldwide lookup, check-ins and trips
     expect(new Set(visits.items.map((row:{placeId:string})=>row.placeId))).toEqual(new Set([landmark,'world-g1880252']));
     await request('footprints',{action:'list',operationId:operation(),expected:pins.version,placeId:landmark,list:'want',enabled:true});
     expect((await request('footprints')).lists.want).toContain(landmark);
+  },30_000);
+  it('copies local Singapore dates, preserves the city and isolates timezone overrides on retries',async()=>{
+    const guide=await request('guides',{operationId:operation(),title:'Một ngày ở Singapore',destination:'Singapore',
+      summary:'Dạo quanh trung tâm',tips:'Đi bộ buổi sáng',visibility:'members',
+      itinerary:[{label:'Ngày 1',placeIds:['world-g1880252']}]});
+    expect(await request('guides/'+guide.id)).toMatchObject({timezone:'Asia/Singapore'});
+    const data={guideId:guide.id,version:1,operationId:operation(),startDate:'2027-01-16'};
+    const first=await request('trips/copy',data);
+    expect(await request('trips/'+first.id)).toMatchObject({trip:{timezone:'Asia/Singapore'},
+      activities:[{title:'Singapore',placeId:'world-g1880252',date:'2027-01-16'}]});
+    await request('trips/copy',{...data,timezone:'Asia/Tokyo'},409);
+    await request('trips/copy',{...data,operationId:operation(),timezone:'Invalid/Clock'},422);
+    const override={...data,operationId:operation(),timezone:'Asia/Tokyo'};
+    const second=await request('trips/copy',override);
+    expect((await request('trips/'+second.id)).trip.timezone).toBe('Asia/Tokyo');
+    expect(await request('trips/copy/status',override)).toEqual(second);
+    expect(await request('trips/copy/status',{...override,timezone:'Asia/Singapore'})).toBeNull();
   },30_000);
 });

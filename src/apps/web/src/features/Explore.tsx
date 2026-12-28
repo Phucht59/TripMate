@@ -1,4 +1,5 @@
 import {WorldSearch} from '@/components/tripmate/WorldSearch';
+import {useWorldPlaces} from '@/lib/world';
 import '../explore-polish.css';
 import { postAnchor, returnToResults, alignResult } from './resultScroll';
 import { SampleCard, SampleCollection, sampleFor } from './TripSamples';
@@ -244,6 +245,7 @@ export function ExplorePage() {
   const destinationPresent = regions.includes(draft.destination) ||
     destinations.some(place => place.destination === draft.destination);
   const changeFilter = (value: Partial<typeof draft>) => {
+    if(value.query!==undefined && value.query!==draft.query)setPin(undefined);
     restore.current = 0;
     anchor.current = undefined;
     savedLeft.current = 0;
@@ -254,6 +256,9 @@ export function ExplorePage() {
   };
   const wide=useSideMap();
   const [pin, setPin]=useState(position?.entry===entry ? position.id : undefined);
+  const [cities,setCities]=useState<{query:string;items:CatalogPlace[]}>();
+  const showWorld=!hidden && !choicesBlocked && !choices.query.loading && !draft.destination && !interest && (filter==='Tất cả'||filter==='Địa điểm');
+  const [restored]=useWorldPlaces(showWorld && draft.query.trim()?[pin]:[]);
   // A detail page can unmount the atlas. The grid position is distinct
   // from the current map scroll and belongs to this history entry.
   const [listTop,setListTop] = useState(position?.entry===entry && position.open ? position.listTop : 0);
@@ -390,6 +395,12 @@ export function ExplorePage() {
   const authors=[...matchingPosts,...matchingGuides].map(item=>item.author.handle);
   const suppressed=matches.length+matchingPosts.length+matchingGuides.length-ordered.length-readablePosts.length-readableGuides.length;
   const ranked=hidden || choices.query.loading || choicesBlocked?[]:ordered.filter(place=>!place.match);
+  // Avoid zooming out across continents when multiple cities share a name.
+  // An OSM result is only selectable after its explicit import in WorldSearch.
+  const candidates=showWorld && cities?.query===draft.query?cities.items:[];
+  const worldPin=restored ?? candidates.find(item=>item.id===pin) ??
+    (!ranked.some(item=>hasCoordinates(item.coordinates))?candidates[0]:undefined);
+  const mapPlaces=worldPin?[worldPin]:ranked;
   // Keep the complete set of pins for a stable camera. Re-evaluate only the
   // permitted items we have loaded as more pages arrive or access changes.
   const scoped=choicesBlocked || hidden?[]:area?ranked.filter(place=>inMapArea(place.coordinates,area)):ordered;
@@ -403,7 +414,7 @@ export function ExplorePage() {
     anchor.current=undefined;
     window.scrollTo({top:0,behavior:'instant'});
   };
-  const selectedPin=ranked.find(place=>place.id===pin && hasCoordinates(place.coordinates))?.id ?? ranked.find(place=>hasCoordinates(place.coordinates))?.id;
+  const selectedPin=mapPlaces.find(place=>place.id===pin && hasCoordinates(place.coordinates))?.id ?? mapPlaces.find(place=>hasCoordinates(place.coordinates))?.id;
   // Match the history entry, so Back from a save, detail or planner restores the same pin.
   useEffect(() => {
     if (!hidden && !settling && (selectedPin || pin || bounds || position?.entry===entry)) set('explorePin', {entry, id:selectedPin??pin??'', open:mapOpen, listTop, zoom,offset,compactMap,area:bounds});
@@ -441,7 +452,7 @@ export function ExplorePage() {
   }
   return <section onClickCapture={rememberLink} className="tm-screen tm-discover-page" data-atlas={mapped && mapOpen} data-compact-map={compactMap}>
     <header className="tm-page-header tm-explore-header"><h1>{t("Khám phá")}</h1>
-      {filter!=='Bài viết' && filter!=='Cẩm nang' && <button disabled={!mapped} type="button" className="tm-atlas-toggle" aria-label={t(mapOpen?'Ẩn bản đồ':'Xem bản đồ')} aria-expanded={mapOpen} onClick={()=>toggleMap(!mapOpen)}>
+      {filter!=='Bài viết' && filter!=='Cẩm nang' && <button disabled={!mapped && !mapOpen} type="button" className="tm-atlas-toggle" aria-label={t(mapOpen?'Ẩn bản đồ':'Xem bản đồ')} aria-expanded={mapOpen} onClick={()=>toggleMap(!mapOpen)}>
         <MapIcon size={18}/><span>{t(mapOpen?'Ẩn bản đồ':'Xem bản đồ')}</span>
       </button>}
       <button type="button" className="tm-filter-toggle" aria-expanded={expanded} aria-haspopup="dialog"
@@ -466,7 +477,7 @@ export function ExplorePage() {
           aria-label={t("Bỏ lọc")+' · '+draft.destination}>{t(draft.destination)} ×</button>}
       </div>
     </header>
-    {mapped && mapOpen && <TravelMap searchArea={applyBounds} appliedArea={area} places={ranked} selected={selectedPin} choose={id=>{
+    {mapped && mapOpen && <TravelMap searchArea={worldPin?undefined:applyBounds} appliedArea={area} places={mapPlaces} selected={selectedPin} choose={id=>{
         if(area && !included.has(id))setBounds(undefined);
         setPin(id);setOffset(undefined);
       }} offsetView={offset} onOffset={setOffset} zoomLevel={zoom} onZoom={setZoom}
@@ -474,7 +485,7 @@ export function ExplorePage() {
         <SaveButton key={selectedPin} compact onMap kind="place" id={selectedPin}/>
         <button type="button" className="tm-icon-button tm-add-pin" aria-haspopup="dialog" aria-label={t("Thêm vào chuyến đi")} title={t("Thêm vào chuyến đi")}
           onClick={()=>{
-            const point=ranked.find(item=>item.id===selectedPin);
+            const point=mapPlaces.find(item=>item.id===selectedPin);
             if (!point) return;
             planPin(point);
           }}><Plus size={19}/></button>
@@ -559,8 +570,10 @@ export function ExplorePage() {
           {t('Xóa mọi bộ lọc')}
         </button>}
       </div>
-      {!hidden && !choicesBlocked && !mapOpen && !draft.destination && !interest && (filter==='Tất cả'||filter==='Địa điểm') &&
-        <WorldSearch query={draft.query} compact/>}
+      {showWorld && <WorldSearch query={draft.query} compact onCities={setCities}
+        activePin={mapOpen?selectedPin:undefined} onMap={place=>{
+          setBounds(undefined);setZoom(0);focusPlace(place.id);
+        }}/>}
       {typing && !draft.query && filter==='Tất cả' && !interest && !mapOpen && !draft.destination && !choicesBlocked && !hidden &&
         <div className="tm-search-ideas" role="group" aria-label={t('Thử tìm')}
           onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setTyping(false)}}>
@@ -643,7 +656,7 @@ export function ExplorePage() {
       {!hidden && !choicesBlocked && !settling && ranked.some(p=>p.id.startsWith("vn-")) && <MapCredits/>}
       {filter !== 'Cẩm nang' && filter !== 'Bài viết' && <section className="tm-stack">
         <Message error={allFailed?undefined:result.error} retry={result.refresh} />
-        {!area && result.data && !settling && !matches.length && !result.cursor && <DestinationMatches query={interest || intentSearch ? '' : query} area={draft.destination} fallback={
+        {!area && !worldPin && result.data && !settling && !matches.length && !result.cursor && <DestinationMatches query={interest || intentSearch ? '' : query} area={draft.destination} fallback={
           <div className="tm-manual-destination">
             {intentSearch && !showSample && (filter==='Địa điểm' || noStories) && <>
               <p>{t(filter==='Địa điểm'?'Chưa có địa điểm xác minh phù hợp.':'Chưa tìm thấy kết quả đáp ứng đủ điều kiện.')}</p>

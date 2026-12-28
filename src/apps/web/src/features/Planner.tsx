@@ -633,7 +633,7 @@ export function PlannerPage() {
   });
   const [late,setLate]=useState(()=>params.has('delay'));
   const [showDates, setShowDates] = useState(() => params.has('dates') && trip.state === 'OPEN' && (role === 'OWNER' || role === 'EDITOR'));
-  const [removeTrip, setRemoveTrip] = useState(false);
+  const [removeTrip, setRemoveTrip] = useState<{ id: string; operationId: string; baseRevision: number }>();
   const [operationId, setOperationId] = useState(operationKey);
   const dateParam = params.get('day');
   function setDayFocus(day: string, explicit = false) {
@@ -799,7 +799,7 @@ export function PlannerPage() {
   const transport=useMutation(async (value:TripMutation)=>applyTrip(trip.id,value),trip);
   usePlannerDenial(transport.error);
   const anchor=activePin?.coordinates??routePlaces[0]?.coordinates??undefined;
-  const driving=useDriving(visits,(!wide && !showOverview) || !routePlaces.length || !!inspectorOpen);
+  const driving=useDriving(visits,(!wide && !showOverview) || !routePlaces.length || !!inspectorOpen,focused?dayLabel(focused):undefined);
   const transfers=new Map(driving.legs.filter(leg=>leg.road && leg.from.day===leg.to.day).map(leg=>[leg.to.stopId,leg]));
   const pins = Array.from(new Map(activities.map(pinFor).filter((place):place is MapPlace & {coordinates:[number,number]}=>
     !!place && hasCoordinates(place.coordinates)).map(place=>[place.id,place])).values());
@@ -831,9 +831,9 @@ export function PlannerPage() {
   const copy = useMutation(async () => api<{ id: string }>(`/v1/trips/${trip.id}/copy`, {
     method: 'POST', body: { operationId },
   }));
-  const remove = useMutation(async () => api(`/v1/trips/${trip.id}`, {
-    method: 'DELETE', body: { operationId, baseRevision: trip.revision },
-  }));
+  const remove = useMutation(({ id, ...body }: NonNullable<typeof removeTrip>) =>
+    api(`/v1/trips/${id}`, { method: 'DELETE', body }), removeTrip);
+  const unsettled = remove.error instanceof TripMateError && remove.error.code === 'trip-finance-open';
   usePlannerDenial(proposal.error, suggestions.refresh);
   usePlannerDenial(send.error);
   usePlannerDenial(remove.error);
@@ -1145,7 +1145,8 @@ export function PlannerPage() {
             onClick={() => void write({ action: 'state', state: trip.state === 'OPEN' ? 'CLOSED' : 'OPEN', operationId, baseRevision: trip.revision })}>
             {trip.state === 'OPEN' ? t("Đóng chuyến đi") : t("Mở lại chuyến đi")}
           </button>
-          <button type="button" className="tm-danger-action" onClick={() => setRemoveTrip(true)}>{t("Xóa chuyến đi")}</button>
+          <button type="button" className="tm-danger-action" onClick={() =>
+            setRemoveTrip({ id: trip.id, operationId: operationKey(), baseRevision: trip.revision })}>{t("Xóa chuyến đi")}</button>
         </>}
       </ActionMenu>}
       {ticket && <DayTicket key={'times-'+focused} rows={dayStops} jump={jumpToStop} en={en} next={upcoming?upcoming.id:undefined}/>}
@@ -1396,9 +1397,28 @@ export function PlannerPage() {
       openReminders={own.data ? (own.data.reminders ?? []).filter(item=>!item.done).length : undefined}
       pendingLabel={suggestions.data && !revoked ? queueLabel : undefined}
       close={()=>{setShowDates(false);setParams({}, {replace:true, state: routeState});}}/>}
-    {removeTrip && <ConfirmRemoval title={t("Xóa chuyến đi")} pending={remove.pending} error={remove.error}
-      label={t("Xác nhận xóa")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => setRemoveTrip(false)} confirm={async () => {
-        if (await remove.run(undefined)) navigate('/trips');
-      }}>{t("Mọi thành viên sẽ mất quyền truy cập chuyến đi này.")}</ConfirmRemoval>}
+    {role === 'OWNER' && removeTrip?.id === trip.id && (unsettled
+      ? <Modal alert title={en ? 'Settle expenses before deleting' : 'Cần đối soát trước khi xóa'} close={() => setRemoveTrip(undefined)}
+          footer={<>
+            <button type="button" data-cancel className="tm-button" onClick={() => setRemoveTrip(undefined)}>{t("Đóng")}</button>
+            <button type="button" className="tm-button tm-primary" onClick={() => {
+              setRemoveTrip(undefined);
+              navigate('/trips/' + trip.id + '/expenses');
+            }}>{en ? 'View expenses' : 'Xem chi phí'}</button>
+          </>}>
+          <p>{en
+            ? 'Your trip is still here. Settle balances, group funds and deposits, then resolve any pending or disputed transfers.'
+            : 'Chuyến đi vẫn được giữ nguyên. Hãy xử lý số dư, quỹ nhóm, tiền cọc và các khoản đang chờ xác nhận hoặc tranh chấp.'}
+            {trip.state === 'CLOSED' && (en
+              ? ' Reopen the trip if you need to return funds or update a deposit.'
+              : ' Mở lại chuyến đi nếu cần hoàn quỹ hoặc xử lý tiền cọc.')}</p>
+        </Modal>
+      : <ConfirmRemoval title={t("Xóa chuyến đi")} pending={remove.pending} error={remove.error}
+          label={t("Xác nhận xóa")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => setRemoveTrip(undefined)} confirm={async () => {
+            if (await remove.run(removeTrip)) navigate('/trips');
+          }}>{t("Mọi thành viên sẽ mất quyền truy cập chuyến đi này.")}
+          {trip.state === 'OPEN' && (en
+            ? ' To keep your records and stop edits, choose Close trip instead.'
+            : ' Nếu muốn giữ lại lịch và sổ chi phí, bạn có thể chọn Đóng chuyến đi.')}</ConfirmRemoval>)}
   </div>;
 }

@@ -1038,6 +1038,9 @@ function FundPanel({finance,uid,members,open,record,refresh,syncing}:{
 }){
   const t=useTranslate();
   const fund=finance.fund!;
+  const english=useLanguage(s=>s.language==='en');
+  const baseCurrency=fund.currency??'VND';
+  const [chosen,choose]=useState(baseCurrency);
   const [draft,setDraft]=useState<{action:FundAction}>();
   const action=draft?.action;
   const [amount,setAmount]=useState('');
@@ -1048,22 +1051,26 @@ function FundPanel({finance,uid,members,open,record,refresh,syncing}:{
   const labels={contribute:t('Đóng quỹ'),return:t('Trả tiền dư'),spend:t('Chi từ quỹ'),target:t('Mức đóng mỗi người')};
   const lines=fundLines(fund);
   const available=fundTotals(fund).left;
-  const moneyOf=(n:number)=>money(n,'VND',true);
+  const moneyOf=(n:number)=>money(n,baseCurrency,true);
   const name=(id:string)=>members.find(row=>row.uid===id)?.name??t('Thành viên cũ');
   const managers=fund.managers.filter(id=>id!==uid);
   const eligible=lines.filter(line=>line.left>0 && line.uid!==uid);
   const manager=fund.managers.includes(uid);
   const choices=action==='return'?eligible.map(row=>row.uid):managers;
-  const num=Number(amount);
-  const debit=action==='spend' && /^\d+$/.test(amount)?debitFund(fund,num):null;
+  const currency=action==='target'?chosen:baseCurrency;
+  const scale=10**currencyDigits(currency);
+  const num=Math.round(Number(amount)*scale);
+  const problem=amount && amountProblem(t,Number(amount),currency,action==='target');
+  const invalid=!amount || !!problem || num<0 || num>1_000_000_000 || (currency==='VND' && !/^\d+$/.test(amount));
+  const debit=action==='spend' && !invalid?debitFund(fund,num):null;
   const shares=debit?equalExpenseShares(num,selection):[];
   const transfer=action==='contribute'||action==='return';
   const limit=action==='return'?lines.find(row=>row.uid===person)?.left??0:available;
   const excess=(action==='spend'||action==='return') && num>limit;
   const duplicate=finance.pending.some(row=>row.fund===action && row.to===person && row.from===uid);
   const save=useMutation((form:FormData)=>{
-    if(transfer)return record('finance/reconcile',{action:'propose',fund:action,from:uid,to:person,minorAmount:num,currency:'VND',version});
-    return record('finance/fund',{action,version,amount:num,...(action==='spend'&&{
+    if(transfer)return record('finance/reconcile',{action:'propose',fund:action,from:uid,to:person,minorAmount:num,currency,version});
+    return record('finance/fund',{action,version,amount:num,currency,...(action==='spend'&&{
       ...(form.has('distinctActivity') && {distinctActivity:true}),
       splitWith:selection,note:form.get('note'),category:form.get('category'),paid:debit?.paid,
     })});
@@ -1072,7 +1079,8 @@ function FundPanel({finance,uid,members,open,record,refresh,syncing}:{
   const similar=save.error!==dismissed && save.error instanceof TripMateError && save.error.code==='possible-activity-payment';
   const stale=version!==finance.version || (!similar && save.error!==dismissed && save.error instanceof TripMateError && save.error.status===409);
   const start=(next:FundAction)=>{
-    setNotice('');setVersion(finance.version);setAmount(next==='target'?String(fund.target):'');
+    setNotice('');setVersion(finance.version);choose(baseCurrency);
+    setAmount(next==='target' && fund.target ? String(fund.target/10**currencyDigits(baseCurrency)):'');
     setPerson(next==='return'?eligible[0]?.uid:managers[0]);
     setSelection(members.map(row=>row.uid));setDraft({action:next});
   };
@@ -1114,13 +1122,25 @@ function FundPanel({finance,uid,members,open,record,refresh,syncing}:{
         if(similar && event.target.getAttribute('name')!=='distinctActivity')dismiss(save.error);
       }} onSubmit={async event=>{
         event.preventDefault();
-        if(stale || excess || syncing || duplicate || !open || save.pending)return;
+        if(invalid || stale || excess || syncing || duplicate || !open || save.pending ||
+          (transfer&&!choices.includes(person)) || (action==='spend' && (!debit||!selection.length)))return;
         if(await save.run(new FormData(event.currentTarget))){
           setNotice(transfer?t('Đã gửi. Xem đề nghị ở Cân đối nhóm.'):t('Đã cập nhật quỹ.'));
           setDraft(undefined);refresh();
         }
       }}>
-        <ExpenseAmount currency="VND" locked={save.pending} amount={amount} onChange={setAmount} budget={action==='target'}/>
+        {action==='target' && fund.currencyLocked===false && <>
+          <label>{t('Tiền tệ')}
+            <select name="currency" value={currency} disabled={save.pending} onChange={e=>{choose(e.target.value);setAmount('');}}>
+              {Intl.supportedValuesOf('currency').map(code=><option key={code} value={code}>{code}</option>)}
+            </select>
+          </label>
+          <small>{english?'Saving locks this currency for the entire fund. No conversion.':
+            'Khi lưu, quỹ sẽ cố định loại tiền này. Không tự quy đổi.'}</small>
+        </>}
+        <ExpenseAmount currency={currency} locked={save.pending} amount={amount} onChange={setAmount} budget={action==='target'}/>
+        {currency!=='VND' && problem && <small role="alert">{problem}</small>}
+        {currency!=='VND' && num>1_000_000_000 && <small role="alert">{t('Tối đa')} · {money(1_000_000_000,currency,true)}</small>}
         {action==='target' && <small>{t('Đặt 0 để bỏ mức đóng. Mức này chỉ dùng để nhắc nhóm.')}</small>}
         {transfer && <>
           <label>{t('Người nhận')}<select name="to" required value={person} onChange={e=>setPerson(e.target.value)}>
@@ -1151,7 +1171,7 @@ function FundPanel({finance,uid,members,open,record,refresh,syncing}:{
             <p>{t('Sổ chung có khoản cùng số tiền và loại tiền. Kiểm tra khoản gắn với hoạt động trước khi ghi thêm.')}</p>
             <label className="tm-check"><input name="distinctActivity" type="checkbox" required disabled={save.pending}/>{t('Đây là khoản khác, tôi muốn ghi thêm.')}</label>
           </div>:save.error!==dismissed && <Message error={save.error}/>}
-          <button type="submit" className="tm-button tm-primary" disabled={syncing||save.pending||duplicate||excess||
+          <button type="submit" className="tm-button tm-primary" disabled={invalid||syncing||save.pending||duplicate||excess||
             (transfer&&!choices.includes(person))||(action==='spend'&&(!debit||!selection.length))}>
             {transfer?t('Đề nghị xác nhận'):action==='target'?t('Lưu mức đóng'):t('Ghi vào sổ chung')}
           </button>

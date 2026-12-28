@@ -60,7 +60,7 @@ async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId:
   return guidePreview.parse({
     title: trip.title, destination: trip.destination, revision: trip.revision, itinerary,
     cover: catalog.get(itinerary.flatMap(day => day.placeIds)[0])?.photo ?? null,
-    ...(detailed && { unscheduled }),
+    ...(detailed && { unscheduled, timezone: trip.timezone }),
     ...(costRange && { costRange }),
   });
 }
@@ -110,7 +110,8 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
       const receipt = receiptRef(store, uid, input.operationId);
       const key = { type: 'trip-guide', tripId, ...input };
       if (checkReceipt((await tx.get(receipt)).data(), key)) return;
-      if (input.baseRevision !== preview.revision || !isDeepStrictEqual(input.confirmCost, preview.costRange)) throw new ApiError(409, 'conflict', { currentRevision: preview.revision });
+      if (input.baseRevision !== preview.revision || !isDeepStrictEqual(input.confirmCost, preview.costRange) ||
+        (input.confirmTimezone && input.confirmTimezone !== preview.timezone)) throw new ApiError(409, 'conflict', { currentRevision: preview.revision });
       const description = publishedGuide.safeParse({
         title: preview.title, destination: preview.destination, itinerary: preview.itinerary,
         summary: input.summary, tips: input.tips, visibility: input.visibility, ...(input.travelMonth && { travelMonth: input.travelMonth }),
@@ -126,6 +127,7 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
         withdrawn: false, placeIds: [...new Set(data.itinerary.flatMap(day => day.placeIds))],
         tier: criteria.every(item => item.met) ? 'explore' : 'personal',
         ...(preview.costRange && { costRange: preview.costRange }),
+        ...(input.confirmTimezone && {timezone:input.confirmTimezone}),
       };
       // A lost response followed by reload or a second tab can mint a new
       // operation ID. Compare the complete authorized release, ignoring only

@@ -1,7 +1,7 @@
 import { currencyCode, fitsCurrency } from './currency.ts';
 import { z } from 'zod';
 import { searchText } from './search.ts';
-import { copyPreferences, maxTripDays, entityId, editorialOrigin, operationId } from './schemas.ts';
+import { copyPreferences, maxTripDays, entityId, editorialOrigin, operationId, timezone } from './schemas.ts';
 
 export const travelTastes = [
   'Ẩm thực', 'Cà phê', 'Đi tự túc', 'Thiên nhiên', 'Văn hóa', 'Nghỉ dưỡng', 'Nhiếp ảnh', 'Đi bộ',
@@ -53,6 +53,14 @@ export const reportInput = z.object({
   operationId, type: z.enum(['post', 'profile', 'guide', 'review']), targetId: entityId, placeId:entityId.optional(),
   reason: z.string().trim().min(10).max(1000),
 }).strict().refine(input=>(input.type==='review')===!!input.placeId);
+// Sensitive targets are addressed from their viewer, never by an author's UID.
+const reportDetails={operationId,targetId:entityId,reason:z.string().trim().min(10).max(1000)};
+export const sensitiveReport = z.discriminatedUnion('type',[
+  z.object({...reportDetails,type:z.literal('story')}).strict(),
+  z.object({...reportDetails,type:z.literal('message'),threadId:entityId}).strict(),
+  z.object({...reportDetails,type:z.literal('postcard'),handle:handle.optional()}).strict(),
+]);
+export const contentReport=z.union([reportInput,sensitiveReport]);
 export const deletionState = z.object({ status: z.enum(['none', 'requested', 'processing', 'completed','cancelled']), requestCode:entityId.optional() });
 export const discoveryTopics=['Ẩm thực','Cà phê','Văn hóa','Thiên nhiên','Đi bộ','Biển đảo','Lưu trú','Đi tự túc','Nhiếp ảnh','Đi nhóm'] as const;
 const topicList=z.array(z.enum(discoveryTopics)).max(discoveryTopics.length);
@@ -73,6 +81,7 @@ export const discoveryUpdate=discoveryPreferences.safeExtend({operationId});
 export const exportGroups = [
   'profile', 'posts', 'comments', 'reviews', 'saved', 'ideas', 'collections', 'guides', 'trips', 'privateTrips',
   'expenses', 'memories', 'following', 'blocks', 'messages', 'hiddenPosts', 'discovery', 'watchedQuestions',
+  'stories', 'checkIns', 'postcards',
 ] as const;
 export const author = profile.pick({ handle: true, displayName: true });
 export const ownReview = placeReviewInput.extend({ updatedAt: z.number().int() });
@@ -166,6 +175,7 @@ export const postBody = z.object({
   (post.kind === 'trip' ? post.guideId !== null : post.guideId === null)
 ));
 export const guideCard = z.object({
+  timezone: timezone.optional(),
   id: entityId, title: z.string(), destination: z.string(), version: z.number().int().positive(),
   days: z.number().int().nonnegative(), placeCount: z.number().int().nonnegative(),
   cover: z.string().nullable(),
@@ -289,6 +299,7 @@ const authoredDay = guideDay.extend({
 export const guideInput = guideDescription.extend({ itinerary:z.array(authoredDay).min(1).max(14), operationId, guideId: entityId.optional(),expectedVersion:z.number().int().positive().optional() }).strict().refine(row=>!row.expectedVersion || !!row.guideId);
 export const publishedGuide = guideDescription.extend({ itinerary: z.array(publishedDay).min(1).max(maxTripDays) });
 export const guideDetail = publishedGuide.extend({
+  timezone: timezone.optional(),
   coverAlt:z.string().max(180).optional(),illustration:z.boolean().optional(),
   publishedAt: z.number().int().positive().optional(),
   id: entityId, version: z.number().int().positive(), author, cover: z.string().nullable(),
@@ -360,6 +371,7 @@ export function selectGuideStops(all:ReturnType<typeof guideStops>,days:number,p
     stops:selected.map(({day,position,...stop})=>({...stop,position,dayIndex:day-first+1}))};
 }
 const copyIdentity = z.object({
+  timezone: timezone.optional(),
   operationId, guideId: entityId, version: z.number().int().positive(), startDate: z.iso.date().nullable(),
 }).strict();
 export const guideCopy = copyIdentity.extend({remix:remixInput.optional()});

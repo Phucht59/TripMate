@@ -9288,6 +9288,9 @@
                                   "null"
                                 ],
                                 "properties": {
+                                  "timezone": {
+                                    "type": "string"
+                                  },
                                   "id": {
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -10041,42 +10044,148 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "operationId": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z0-9]{20}$"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "post",
+                          "profile",
+                          "guide",
+                          "review"
+                        ]
+                      },
+                      "targetId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "placeId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 1000
+                      }
+                    },
+                    "required": [
+                      "operationId",
+                      "type",
+                      "targetId",
+                      "reason"
+                    ],
+                    "additionalProperties": false
                   },
-                  "type": {
-                    "type": "string",
-                    "enum": [
-                      "post",
-                      "profile",
-                      "guide",
-                      "review"
-                    ]
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "targetId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 1000
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "story"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "operationId",
+                      "targetId",
+                      "reason",
+                      "type"
+                    ],
+                    "additionalProperties": false
                   },
-                  "targetId": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "targetId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 1000
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "message"
+                        ]
+                      },
+                      "threadId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "operationId",
+                      "targetId",
+                      "reason",
+                      "type",
+                      "threadId"
+                    ],
+                    "additionalProperties": false
                   },
-                  "placeId": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 10,
-                    "maxLength": 1000
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "targetId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 1000
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "postcard"
+                        ]
+                      },
+                      "handle": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                      }
+                    },
+                    "required": [
+                      "operationId",
+                      "targetId",
+                      "reason",
+                      "type"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "operationId",
-                  "type",
-                  "targetId",
-                  "reason"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -10805,7 +10914,10 @@
                 "messages",
                 "hiddenPosts",
                 "discovery",
-                "watchedQuestions"
+                "watchedQuestions",
+                "stories",
+                "checkIns",
+                "postcards"
               ]
             },
             "required": true,
@@ -13593,6 +13705,9 @@
                               "null"
                             ],
                             "properties": {
+                              "timezone": {
+                                "type": "string"
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -15172,6 +15287,9 @@
                         "null"
                       ],
                       "properties": {
+                        "timezone": {
+                          "type": "string"
+                        },
                         "id": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -16306,6 +16424,9 @@
                         "null"
                       ],
                       "properties": {
+                        "timezone": {
+                          "type": "string"
+                        },
                         "id": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -16695,6 +16816,9 @@
                             "null"
                           ],
                           "properties": {
+                            "timezone": {
+                              "type": "string"
+                            },
                             "id": {
                               "type": "string",
                               "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -18816,6 +18940,9 @@
                           "type": "string",
                           "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
                         },
+                        "timezone": {
+                          "type": "string"
+                        },
                         "coverAlt": {
                           "type": "string",
                           "maxLength": 180
@@ -19145,6 +19272,9 @@
                           "travelMonth": {
                             "type": "string",
                             "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                          },
+                          "timezone": {
+                            "type": "string"
                           },
                           "coverAlt": {
                             "type": "string",
@@ -19697,6 +19827,9 @@
                       "type": "string",
                       "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
                     },
+                    "timezone": {
+                      "type": "string"
+                    },
                     "coverAlt": {
                       "type": "string",
                       "maxLength": 180
@@ -19991,6 +20124,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "timezone": {
+                    "type": "string"
+                  },
                   "operationId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9]{20}$"
@@ -20106,6 +20242,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "timezone": {
+                    "type": "string"
+                  },
                   "operationId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9]{20}$"
@@ -21038,6 +21177,9 @@
                                       "null"
                                     ],
                                     "properties": {
+                                      "timezone": {
+                                        "type": "string"
+                                      },
                                       "id": {
                                         "type": "string",
                                         "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -21268,6 +21410,9 @@
                                   "travelMonth": {
                                     "type": "string",
                                     "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                                  },
+                                  "timezone": {
+                                    "type": "string"
                                   },
                                   "coverAlt": {
                                     "type": "string",
@@ -29061,6 +29206,10 @@
                           "target"
                         ]
                       },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      },
                       "amount": {
                         "type": "integer",
                         "minimum": 0,
@@ -29091,6 +29240,10 @@
                         "enum": [
                           "spend"
                         ]
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
                       },
                       "paid": {
                         "type": "array",
@@ -29184,7 +29337,7 @@
         },
         "responses": {
           "200": {
-            "description": "Set a VND target or spend recorded contributions once",
+            "description": "Set the group target or spend contributions in the fund currency (minor units)",
             "content": {
               "application/json": {
                 "schema": {
@@ -30255,6 +30408,13 @@
                         "fund": {
                           "type": "object",
                           "properties": {
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            },
+                            "currencyLocked": {
+                              "type": "boolean"
+                            },
                             "target": {
                               "type": "integer",
                               "minimum": 0
@@ -34644,6 +34804,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "timezone": {
+                      "type": "string"
+                    },
                     "title": {
                       "type": "string"
                     },
@@ -34829,6 +34992,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "confirmTimezone": {
+                    "type": "string"
+                  },
                   "selection": {
                     "type": "string",
                     "pattern": "^[01]{1,250}$"
@@ -38051,6 +38217,10 @@
                           "checkedAt"
                         ]
                       }
+                    },
+                    "receipt": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
@@ -38131,11 +38301,12 @@
                     "minLength": 2,
                     "maxLength": 100,
                     "pattern": "^[^\\p{Cc}]+$/u"
+                  },
+                  "receipt": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 },
-                "required": [
-                  "query"
-                ],
                 "additionalProperties": false
               }
             }
@@ -48072,6 +48243,10 @@
                       ]
                     },
                     "pinRevision": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "activityRevision": {
                       "type": "integer",
                       "minimum": 0
                     },

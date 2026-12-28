@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+// Shared by journeys and guide copies without importing one schema from the other.
+export const timezone = z.string().refine(value => {
+  try { new Intl.DateTimeFormat('vi', { timeZone: value }); return true; } catch { return false; }
+});
+
 export const errorEnvelope = z.object({
   code: z.string(),
   requestId: z.uuid(),

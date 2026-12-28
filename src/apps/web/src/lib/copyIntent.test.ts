@@ -19,6 +19,13 @@ function tab() {
 }
 
 describe('guide copy receipts', () => {
+  it('does not replay a pending copy when the traveler changes timezone',()=>{
+    const open=tab(),queue=open();
+    const request=queue.begin(guide,'',key,false,'Asia/Singapore');
+    expect(open().begin(guide,'',key,false,'Asia/Singapore')).toBe(request);
+    expect(queue.begin(guide,'',key,false,'Asia/Tokyo')).not.toBe(request);
+    expect(queue.begin(guide,'',key,false)).not.toBe(request);
+  });
   it('reuses only the same version and date until confirmation', () => {
     const open = tab();
     const queue = open();
