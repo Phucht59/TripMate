@@ -12113,6 +12113,26 @@
                                   "here"
                                 ]
                               },
+                              "venues": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "placeId": {
+                                      "type": "string"
+                                    },
+                                    "noteId": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "name"
+                                  ]
+                                }
+                              },
                               "photoSrc": {
                                 "type": "string"
                               },
@@ -12477,6 +12497,26 @@
                             "here"
                           ]
                         },
+                        "venues": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "placeId": {
+                                "type": "string"
+                              },
+                              "noteId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name"
+                            ]
+                          }
+                        },
                         "photoSrc": {
                           "type": "string"
                         },
@@ -12789,6 +12829,26 @@
                               "area",
                               "here"
                             ]
+                          },
+                          "venues": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "placeId": {
+                                  "type": "string"
+                                },
+                                "noteId": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ]
+                            }
                           },
                           "photoSrc": {
                             "type": "string"
@@ -20847,6 +20907,26 @@
                                           "here"
                                         ]
                                       },
+                                      "venues": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "name": {
+                                              "type": "string"
+                                            },
+                                            "placeId": {
+                                              "type": "string"
+                                            },
+                                            "noteId": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "name"
+                                          ]
+                                        }
+                                      },
                                       "photoSrc": {
                                         "type": "string"
                                       },
@@ -24616,6 +24696,10 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "occurrence": {
+                                    "type": "integer",
+                                    "description": "Chosen Unix instant in milliseconds for a repeated local time only"
+                                  },
                                   "editorial": {
                                     "type": "object",
                                     "properties": {
@@ -24963,6 +25047,10 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "occurrence": {
+                                    "type": "integer",
+                                    "description": "Chosen Unix instant in milliseconds for a repeated local time only"
+                                  },
                                   "editorial": {
                                     "type": "object",
                                     "properties": {
@@ -25126,6 +25214,10 @@
                                   "previousSlot": {
                                     "type": "object",
                                     "properties": {
+                                      "occurrence": {
+                                        "type": "integer",
+                                        "description": "Chosen Unix instant in milliseconds for a repeated local time only"
+                                      },
                                       "date": {
                                         "type": [
                                           "string",
@@ -25505,6 +25597,10 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "occurrence": {
+                                "type": "integer",
+                                "description": "Chosen Unix instant in milliseconds for a repeated local time only"
+                              },
                               "editorial": {
                                 "type": "object",
                                 "properties": {
@@ -25852,6 +25948,10 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "occurrence": {
+                                "type": "integer",
+                                "description": "Chosen Unix instant in milliseconds for a repeated local time only"
+                              },
                               "editorial": {
                                 "type": "object",
                                 "properties": {
@@ -26015,6 +26115,10 @@
                               "previousSlot": {
                                 "type": "object",
                                 "properties": {
+                                  "occurrence": {
+                                    "type": "integer",
+                                    "description": "Chosen Unix instant in milliseconds for a repeated local time only"
+                                  },
                                   "date": {
                                     "type": [
                                       "string",
@@ -26831,6 +26935,10 @@
                       "fields": {
                         "type": "object",
                         "properties": {
+                          "occurrence": {
+                            "type": "integer",
+                            "description": "Chosen Unix instant in milliseconds for a repeated local time only"
+                          },
                           "priority": {
                             "type": "boolean"
                           },
@@ -34867,11 +34975,20 @@
             "required": false,
             "name": "suggestionId",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^task-[A-Za-z0-9]{20}$"
+            },
+            "required": false,
+            "name": "taskId",
+            "in": "query"
           }
         ],
         "responses": {
           "200": {
-            "description": "Shared assignments with deadlines derived from the current activity date",
+            "description": "Shared assignments due relative to an activity or the start of a trip",
             "content": {
               "application/json": {
                 "schema": {
@@ -34891,7 +35008,10 @@
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
                           },
                           "stopId": {
-                            "type": "string",
+                            "type": [
+                              "string",
+                              "null"
+                            ],
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
                           },
                           "title": {
@@ -34930,7 +35050,10 @@
                             ]
                           },
                           "suggestionId": {
-                            "type": "string",
+                            "type": [
+                              "string",
+                              "null"
+                            ],
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
                           },
                           "backup": {
@@ -35109,6 +35232,10 @@
                         "type": "string",
                         "pattern": "^[A-Za-z0-9_-]{1,128}$"
                       },
+                      "taskId": {
+                        "type": "string",
+                        "pattern": "^task-[A-Za-z0-9]{20}$"
+                      },
                       "title": {
                         "type": "string",
                         "minLength": 1,
@@ -35140,7 +35267,6 @@
                       "action",
                       "operationId",
                       "expected",
-                      "suggestionId",
                       "title",
                       "daysBefore",
                       "member",
@@ -35170,13 +35296,16 @@
                       "suggestionId": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "taskId": {
+                        "type": "string",
+                        "pattern": "^task-[A-Za-z0-9]{20}$"
                       }
                     },
                     "required": [
                       "action",
                       "operationId",
-                      "expected",
-                      "suggestionId"
+                      "expected"
                     ],
                     "additionalProperties": false
                   },
@@ -35201,6 +35330,10 @@
                         "type": "string",
                         "pattern": "^[A-Za-z0-9_-]{1,128}$"
                       },
+                      "taskId": {
+                        "type": "string",
+                        "pattern": "^task-[A-Za-z0-9]{20}$"
+                      },
                       "done": {
                         "type": "boolean"
                       }
@@ -35209,7 +35342,6 @@
                       "action",
                       "operationId",
                       "expected",
-                      "suggestionId",
                       "done"
                     ],
                     "additionalProperties": false
@@ -35221,7 +35353,7 @@
         },
         "responses": {
           "200": {
-            "description": "Assign one lead task per accepted idea or update its completion",
+            "description": "Assign a trip task or update its completion",
             "content": {
               "application/json": {
                 "schema": {

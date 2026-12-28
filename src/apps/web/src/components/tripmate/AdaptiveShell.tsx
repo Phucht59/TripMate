@@ -4,6 +4,7 @@ import { HelpMenu } from '@/features/assistant/HelpMenu';
 import { LedgerHelpProvider } from '@/features/assistant/ledgerHelp';
 import '../../create-menu.css';
 import './dock.css';
+import './companionNav.css';
 import {useComposeLink} from './composeMotion';
 import {useDock} from './useDock';
 import { canMove, motion } from '@/lib/motion';
@@ -360,6 +361,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   }, [createOpen,trigger]);
   const shell = (
     <div className="tm-shell" data-overlay={overlay} data-community={community || undefined}
+      data-companion={companionEnabled || undefined}
       data-side={compact ? 'compact' : 'full'}>
       <a className="tm-skip-link" href="#main-content">{t("Đến nội dung chính")}</a>
       <header className="tm-topbar">

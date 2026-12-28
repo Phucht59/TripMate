@@ -3,7 +3,7 @@ import type { PlannerFields } from '@/state/workspace';
 // Restored drafts can omit optional fields. Compare the values themselves,
 // including an absent opening schedule (unknown) versus [] (closed).
 export function hasPlanChanges(current: PlannerFields, initial: PlannerFields) {
-  return current.title !== initial.title || current.time !== initial.time ||
+  return current.title !== initial.title || current.time !== initial.time || current.occurrence !== initial.occurrence ||
     current.date !== initial.date || current.dayIndex !== initial.dayIndex ||
     current.placeId !== initial.placeId || (current.location ?? '') !== (initial.location ?? '') ||
     current.coordinates?.[0] !== initial.coordinates?.[0] || current.coordinates?.[1] !== initial.coordinates?.[1] ||

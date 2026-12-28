@@ -1,5 +1,6 @@
 import { useLanguage, useTranslate } from '@/lib/language';
 import type { Stop } from './journey';
+import {occurrenceLabel} from './ClockChoice';
 
 export function SlotChange({stop,compact=false}:{stop:Stop;compact?:boolean}) {
   const t=useTranslate();
@@ -12,8 +13,10 @@ export function SlotChange({stop,compact=false}:{stop:Stop;compact?:boolean}) {
     slot.time || t('Chưa xếp giờ'),
   ].join(' · ');
   const sameDay=old.date===stop.date && (old.date || (old.dayIndex??null)===(stop.dayIndex??null));
-  const before=sameDay ? old.time || t('Chưa xếp giờ') : label(old);
-  const after=sameDay ? stop.time || t('Chưa xếp giờ') : label(stop);
+  const offset=(slot:Pick<Stop,'date'|'time'|'occurrence'>)=>slot.date && slot.time && slot.occurrence!==undefined?
+    ' '+occurrenceLabel(slot.date,slot.time,slot.occurrence):'';
+  const before=(sameDay ? old.time || t('Chưa xếp giờ') : label(old))+offset(old);
+  const after=(sameDay ? stop.time || t('Chưa xếp giờ') : label(stop))+offset(stop);
   const source=t(old.source==='OWNER'?'Chủ chuyến đổi lịch':'Người chỉnh sửa đổi lịch');
   // The new time is already in the day rail. Preserve the full change for
   // screen readers and in the detail panel, including changes across days.

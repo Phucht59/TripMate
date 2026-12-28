@@ -152,6 +152,7 @@ export const ideaAction=z.discriminatedUnion('action',[
   z.object({action:z.literal('skip'),operationId,baseRevision:revision}).strict(),
 ]);
 const editFields = z.object({
+  occurrence:tripStop.shape.occurrence,
   priority: z.boolean().optional(),
   visit:tripStop.shape.visit,
   coordinates: tripStop.shape.coordinates,
@@ -481,20 +482,22 @@ export const expensesOverview = z.object({
 });
 
 export const teamTask=z.object({
-  id:entityId,version:entityId,stopId:entityId,title:z.string().trim().min(1).max(160),
+  id:entityId,version:entityId,stopId:entityId.nullable(),title:z.string().trim().min(1).max(160),
   assignee:z.string().nullable(),mine:z.boolean(),done:z.boolean(),due:z.iso.date().nullable(),
-  daysBefore:z.number().int().min(0).max(90),activity:z.string().nullable(),suggestionId:entityId,
+  daysBefore:z.number().int().min(0).max(90),activity:z.string().nullable(),suggestionId:entityId.nullable(),
   backup:z.string().nullable().optional(),offered:z.boolean().optional(),canTake:z.boolean().optional(),
   backupId:entityId.optional(),leadId:entityId.optional(),
   dependency:z.object({id:entityId,title:z.string(),done:z.boolean()}).optional(),
 });
+export const standaloneTaskId=z.string().regex(/^task-[A-Za-z0-9]{20}$/);
+const taskTarget={suggestionId:entityId.optional(),taskId:standaloneTaskId.optional()};
 export const taskInput=z.discriminatedUnion('action',[
-  z.object({action:z.literal('assign'),operationId,expected:entityId,suggestionId:entityId,
+  z.object({action:z.literal('assign'),operationId,expected:entityId,...taskTarget,
     title:teamTask.shape.title,daysBefore:teamTask.shape.daysBefore,member:entityId,baseRevision:revision,
     backup:entityId.optional(),dependsOn:entityId.optional()}).strict().refine(x=>!x.backup||x.backup!==x.member),
-  z.object({action:z.enum(['offer','withdraw','take']),operationId,expected:entityId,suggestionId:entityId}).strict(),
-  z.object({action:z.literal('done'),operationId,expected:entityId,suggestionId:entityId,done:z.boolean()}).strict(),
-]);
+  z.object({action:z.enum(['offer','withdraw','take']),operationId,expected:entityId,...taskTarget}).strict(),
+  z.object({action:z.literal('done'),operationId,expected:entityId,...taskTarget,done:z.boolean()}).strict(),
+]).refine(input=>!!input.taskId!==!!input.suggestionId);
 export const taskBoard=z.object({
   items:z.array(teamTask),nextCursor:entityId.nullable(),members:z.array(z.object({id:entityId,name:z.string()})),
 });

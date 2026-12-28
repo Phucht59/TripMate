@@ -2,6 +2,7 @@ import {SavedPlan,useSavedPlan} from './SavedPlan';
 import catalogImages from './catalog-images.json';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { NoteActions } from './PersonalIdeas';
+import {VenueChoices} from './VenueChoices';
 import { discoveryLab,discoveryCloud } from './Distribution';
 import { useSession } from '@/lib/session';
 import { BookmarkPlus, Ellipsis, ArrowRight, BookOpen, Camera, MapPin, CircleHelp, Utensils, Coffee, Footprints, Landmark, Trees, Waves, BedDouble, Users, Compass } from 'lucide-react';
@@ -289,6 +290,7 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
         {place && (place.match || !hasCoordinates(place.coordinates)) && <small><Icon size={14}/>{place.match ? place.match.scope==='here'?place.name:place.destination+' · '+t('Chưa có ghim riêng') : place.destination}</small>}
         {post?.purpose==='question' && <small><CircleHelp size={16}/>{t('Hỏi đáp')}</small>}
       </Link>
+      {place && note && <VenueChoices note={note} parent={place.id}/>}
       {post && post.mediaIds.length>1 && <button type="button" className="tm-next-frame"
         aria-label={t('Ảnh tiếp theo')+' · '+(slide+1)+' / '+post.mediaIds.length}
         onClick={()=>useWorkspace.setState(state=>({postPhotos:{...state.postPhotos,[id]:post.mediaIds[(slide+1)%post.mediaIds.length]}}))}>

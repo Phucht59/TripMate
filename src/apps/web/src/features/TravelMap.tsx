@@ -1,4 +1,5 @@
 import { onlineMaps } from '@/lib/mapServices';
+import { companionEnabled } from '@/lib/companion';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ArrowUpRight, Car, Motorbike, Footprints, Route, ChevronDown, ChevronLeft, ChevronRight, LocateFixed, MapPin, Minus, Plus } from 'lucide-react';
 import { modes, modeName, type Mode, distance, travelTime, useDriving, type Point, type Visit } from './driving';
@@ -9,6 +10,15 @@ import { hasCoordinates } from '@/lib/placeCoordinates';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
 const modeIcon={auto:Car,motorcycle:Motorbike,pedestrian:Footprints};
+// Use a 100 m gap as a cue to review the pin. Leave the pin untouched.
+function PinAdvice({offsets,en}:{offsets:Point;en:boolean}){
+  const [start,end]=offsets.map(m=>m>=100);
+  if(!start && !end)return null;
+  const message=start && end ? (en?'Check the pins at both ends.':'Kiểm tra lại ghim ở cả hai đầu chặng.')
+    : start ? (en?'Check the departure pin.':'Kiểm tra lại ghim ở điểm đi.')
+    : (en?'Check the destination pin.':'Kiểm tra lại ghim ở điểm đến.');
+  return <small><strong>{message}</strong></small>;
+}
 const isWide=()=>window.matchMedia('(min-width:1024px)').matches;
 function watchWidth(update:()=>void) {
   const query=window.matchMedia('(min-width:1024px)');
@@ -334,7 +344,8 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
   },[w,h,cos,midY,pixels,midLon,scale,data,local,positions,tiles,preview,legs,activeDay,towns,span,zoom,centerY,labels,desktop,index,radius]);
   if(!current)return null;
   const formatDistance=(m:number)=>distance(m,document.documentElement.lang);
-  const formatTime=(s:number)=>travelTime(s,document.documentElement.lang);
+  const en=document.documentElement.lang==='en';
+  const formatTime=(s:number)=>(companionEnabled?'≈ ':'')+travelTime(s,document.documentElement.lang);
   const inScope=appliedArea?pins.filter(pin=>inMapArea(pin.coordinates,appliedArea)):pins;
   const scopeIndex=inScope.indexOf(current);
   const outside=!!appliedArea && scopeIndex<0;
@@ -403,7 +414,10 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
             })}
           </div>:<small>{t(modeName[mode])}</small>}
           {road?<><span>{formatDistance(road.meters)} · {formatTime(road.seconds)}</span>
-            <small>{t('Từ ghim đến tuyến')} · {formatDistance(road.offsets[0])} / {formatDistance(road.offsets[1])}</small>
+            {companionEnabled?<small>{t('Từ ghim đến tuyến')}<br/>
+              {en?'Departure':'Điểm đi'} {formatDistance(road.offsets[0])} · {t('Điểm đến')} {formatDistance(road.offsets[1])}
+            </small>:<small>{t('Từ ghim đến tuyến')} · {formatDistance(road.offsets[0])} / {formatDistance(road.offsets[1])}</small>}
+            {companionEnabled && <PinAdvice offsets={road.offsets} en={en}/>}
           </>:<span>{t(loading?'Đang tải tuyến…':!hasCoordinates(from.place?.coordinates) || !hasCoordinates(to.place?.coordinates)?'Mở hoạt động để chọn tọa độ.':'Chưa có tuyến cho chặng này')}</span>}
         </article>)}
         <p>{t('Thời gian ước tính chưa gồm dừng nghỉ và giao thông hiện tại.')}</p>

@@ -21,6 +21,7 @@ import { prepareDirectPost } from '@/lib/postOpen';
 import { useSocialAccessSignals } from '@/lib/socialAccess';
 import { useSession } from '@/lib/session';
 import { OpeningProfile, ProfilePostOverlay, type DisplayProfile } from '@/lib/openingProfile';
+import {companionEnabled} from '@/lib/companion';
 import { useDesktop } from '@/lib/useDesktop';
 import { AuthPage, OTPPage, ResetPage, signOutAccount } from '@/features/Account';
 
@@ -162,15 +163,15 @@ async function loadAccount(path: string, signal: AbortSignal, entry?: ReturnType
     return { profile: current };
   }
   const profile = await api<DisplayProfile>('/v1/account/onboarding', { method: 'POST', body: { automatic: true }, signal });
-  return { profile };
+  return { profile, firstVisit: companionEnabled };
 }
 
 // Once the reader leaves the feed, profile edits or a later Back visit must
 // not reuse this identity. No email, permissions or media enter the provider.
-function AccountOutlet({ profile }: { profile: DisplayProfile | null }) {
+function AccountOutlet({ profile, firstVisit }: { profile: DisplayProfile | null; firstVisit?: boolean }) {
   const { pathname } = useLocation();
   const [opening, setOpening] = useState(() => profile && {
-    handle: profile.handle, displayName: profile.displayName, tastes: profile.tastes,
+    handle: profile.handle, displayName: profile.displayName, tastes: profile.tastes, firstVisit,
   });
   if (opening && pathname !== '/' && pathname !== '/community') setOpening(null);
   return <OpeningProfile.Provider value={opening}><Outlet /></OpeningProfile.Provider>;
@@ -241,7 +242,7 @@ function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
       window.removeEventListener('popstate', discard);
     };
   }, [entry, visit]);
-  const account = useResource<{ profile: DisplayProfile | null }>(ready && user && verified && !requireUser ? '/v1/account' : null, load);
+  const account = useResource<{ profile: DisplayProfile | null; firstVisit?: boolean }>(ready && user && verified && !requireUser ? '/v1/account' : null, load);
   // Only download the requested code. Keep data hooks behind the gate.
   useEffect(() => {
     if (requireUser) return;
@@ -268,7 +269,7 @@ function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
     <button type="button" className="tm-button" onClick={() => void signOutAccount()}>{t("Đổi tài khoản")}</button>
   </Screen>;
   return requireUser ? <Outlet key={generation} />
-    : <OpeningFeed value={entry}><AccountOutlet key={generation} profile={account.data?.profile ?? null} /></OpeningFeed>;
+    : <OpeningFeed value={entry}><AccountOutlet key={generation} profile={account.data?.profile ?? null} firstVisit={account.data?.firstVisit} /></OpeningFeed>;
 }
 
 export function WorkspaceRoutes() {

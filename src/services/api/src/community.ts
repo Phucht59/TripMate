@@ -696,7 +696,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     if (!catalog.has(id)) throw new ApiError(404, 'unavailable');
     const atlas=adminEnabled()?await readAtlas(db()):new Map();
     const place=currentPlace(atlas,id);
-    return c.json({...placeDetail(place),evidence:publicEvidence(atlas,id),...(placeOffers() && {placeOffers:true as const})}, 200);
+    return c.json({...placeDetail(place,catalogView(atlas)),evidence:publicEvidence(atlas,id),...(placeOffers() && {placeOffers:true as const})}, 200);
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/places/{placeId}/reviews', middleware: [browse] as const, security: browseSecurity,

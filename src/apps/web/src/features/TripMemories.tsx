@@ -1,7 +1,8 @@
 import './memoryPrivacy.css';
 import {MemoryPin} from './MemoryPin';
 import {VisitList} from './VisitedPlaces';
-import {sharingWarning} from './sharingWarning';
+import {guideSharingWarning,sharingWarning} from './sharingWarning';
+import {companionEnabled} from '@/lib/companion';
 import {TripRecap} from './TripRecap';
 import {GroupAlbum,PhotoPermissions} from './GroupAlbum';
 import { useNearTile } from '@/lib/useNearTile';
@@ -697,7 +698,14 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
     const timer = window.setTimeout(() => setReady(reviewing), 400);
     return () => window.clearTimeout(timer);
   }, [reviewing]);
-  const canConfirm = !!reviewing && ready === reviewing && reviewing.revision === data.trip.revision;
+  const [reviewed,setReviewed]=useState<Preview>();
+  if(reviewed && reviewed!==reviewing)setReviewed(undefined);
+  const checkText=companionEnabled?guideSharingWarning:sharingWarning;
+  const riskyActivity=!!reviewing && reviewing.itinerary.some(day=>day.stops?.some(stop=>checkText(stop.title)));
+  const reviewRequired=companionEnabled && !!reviewing && (riskyActivity ||
+    [reviewing.title,reviewing.destination,release.summary,release.tips].some(checkText));
+  const canConfirm = !!reviewing && ready === reviewing && reviewing.revision === data.trip.revision &&
+    (!reviewRequired || reviewed===reviewing);
   const emptySelection = !!scheduled.length && scheduled.every(stop=>excluded.includes(stop.id));
   const action = description.visibility === 'public' ? t("Đăng công khai") : t("Đăng cho thành viên");
   useLayoutEffect(() => {
@@ -756,8 +764,14 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
           <section className="tm-stack tm-publish-guide">
             {reading ? <article className="tm-guide-story">
               {stored && stored.revision!==preview.data.revision && <p role="status">{t("Lịch trình đã thay đổi. Hãy kiểm tra lại trước khi đăng.")}</p>}
+              {reviewRequired && <div className="tm-stack tm-guide-private-review">
+                <p role="alert">{t('Bản xem trước có thể chứa mã đặt chỗ hoặc thông tin liên hệ riêng. Hãy sửa nội dung hoặc bỏ chọn hoạt động chứa thông tin riêng.')}</p>
+                <label className="tm-check-row"><input type="checkbox" checked={reviewed===reviewing}
+                  onChange={event=>setReviewed(event.target.checked?reviewing:undefined)}/>
+                  <span>{t('Tôi đã kiểm tra và muốn chia sẻ các thông tin đang hiển thị.')}</span></label>
+              </div>}
               <GuideArticle catalog={catalog} guide={{ ...preview.data, ...release }}>
-                {scheduled.some(stop=>!excluded.includes(stop.id) && sharingWarning(stop.title)) &&
+                {!companionEnabled && scheduled.some(stop=>!excluded.includes(stop.id) && sharingWarning(stop.title)) &&
                   <p role="alert">{t('Tên hoạt động có thể chứa số điện thoại, mã đặt chỗ hoặc địa chỉ riêng. Quay lại để bỏ các mục nhạy cảm.')}</p>}
                 <p className="tm-publish-safety"><LockKeyhole size={15} aria-hidden="true" />{t("Tên và giờ hoạt động sẽ hiển thị. Hãy kiểm tra số điện thoại và mã đặt chỗ trước khi đăng.")}</p>
               </GuideArticle>
@@ -789,7 +803,7 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
                   <input type="checkbox" checked={!excluded.includes(stop.id)} onChange={e=>{
                     edit({excluded:e.target.checked ? excluded.filter(id=>id!==stop.id) : [...excluded,stop.id]});
                   }}/>
-                  <span>{stop.date || t('Ngày')+' '+stop.dayIndex} · {stop.time} {stop.title}{sharingWarning(stop.title) && <strong> · {t('Kiểm tra thông tin riêng')}</strong>}</span>
+                  <span>{stop.date || t('Ngày')+' '+stop.dayIndex} · {stop.time} {stop.title}{checkText(stop.title) && <strong> · {t('Kiểm tra thông tin riêng')}</strong>}</span>
                 </label>)}
                 {emptySelection && <small role="alert">{t("Chọn ít nhất một hoạt động.")}</small>}
               </details>

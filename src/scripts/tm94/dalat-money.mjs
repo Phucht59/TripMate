@@ -22,6 +22,12 @@ export async function checkDalatMoney({p,baseURL,login,shot,record},{trip,owner,
   assert.equal(new URL(p.url()).origin,local);
   const viewport=p.viewportSize()??await p.evaluate(()=>({width:innerWidth,height:innerHeight}));
   const ledger=trip+'/expenses',path=ledger.slice(3),width=viewport.width;
+  const totals=async()=>{
+    const data=await p.evaluate(()=>window.__tripmateIntentTotals?.expense);
+    assert.ok(data,'Missing isolated Companion expense counters');
+    assert.ok(Object.values(data).every(value=>value===null || Number.isFinite(value)));
+    return data;
+  };
   const overview=who=>call(who,ledger+'/overview');
   const shared=who=>call(who,ledger+'/shared-summary');
   async function rows(actor,visibility){
@@ -133,7 +139,10 @@ export async function checkDalatMoney({p,baseURL,login,shot,record},{trip,owner,
     // Direct amount entry is independently usable, editable and cancellable.
     await scope(p,'Chỉ mình tôi').click();
     await ledgerCard(p,false,true).waitFor();
+    const before=await totals();
+    assert.equal(before.started,0);
     await open();
+    assert.deepEqual(await totals(),before,'Opening an empty form is not a task');
     await amount.pressSequentially('55');
     assert.equal(await amount.inputValue(),'55');
     await amount.pressSequentially('k');
@@ -143,6 +152,8 @@ export async function checkDalatMoney({p,baseURL,login,shot,record},{trip,owner,
     await p.keyboard.press('Escape');
     await sheet.waitFor({state:'hidden'});
     assert.equal(writes,0);
+    const abandoned=await totals();
+    assert.deepEqual([abandoned.started,abandoned.abandoned,abandoned.completed,abandoned.cancelled],[1,1,0,0]);
 
     // Start from the shared view to force a visible private-scope decision.
     await emptyShared(p);
@@ -160,22 +171,35 @@ export async function checkDalatMoney({p,baseURL,login,shot,record},{trip,owner,
     assert.equal(writes,0);
     assert.deepEqual(await rows(owner,'private'),[]);
     await shot(p,'dalat-money-preview-'+width);
+    const previewCounts=await totals();
+    assert.deepEqual([previewCounts.started,previewCounts.unfinished,previewCounts.completed],[2,1,0]);
 
     await button(sheet,'Lưu khoản chi').dblclick();
     await uncertain(1);
+    const waiting=await totals();
+    assert.deepEqual([waiting.started,waiting.pending,waiting.completed,waiting.retried],[2,1,0,0]);
     await shot(p,'dalat-money-unconfirmed-'+width);
+    const retries=[];
     for(let attempt=1;attempt<=repeats;attempt++){
       await Promise.all([
         p.waitForRequest(request=>request.url()===local+'/v1/operations/'+committed.operationId),
         retry.click(),
       ]);
-      if(attempt<repeats)await uncertain(attempt+1);
+      if(attempt<repeats){
+        await uncertain(attempt+1);
+        const retryCounts=await totals();
+        assert.deepEqual([retryCounts.started,retryCounts.pending,retryCounts.completed,retryCounts.retried],[2,1,0,1]);
+        retries.push(retryCounts);
+      }
     }
     await sheet.waitFor({state:'hidden'});
     if(routeError)throw routeError;
     assert.equal(writes,1);
     assert.equal(checks,4);
     await savedRow(p,committed.id);
+    const confirmed=await totals();
+    assert.deepEqual([confirmed.started,confirmed.abandoned,confirmed.pending,confirmed.completed],[2,1,0,1]);
+    assert.deepEqual([confirmed.retried,confirmed.recovered,confirmed.reentered,confirmed.lowEffortRate],[1,1,0,0.5]);
     await shot(p,'dalat-money-confirmed-'+width);
 
     // Exercise API idempotence independently of the UI's read-only retries.
@@ -200,6 +224,8 @@ export async function checkDalatMoney({p,baseURL,login,shot,record},{trip,owner,
     assert.deepEqual(await shared(other),commonBefore);
     await call(other,ledger+'/'+entry.id+'?visibility=private',undefined,'GET',404);
     await call(other,'/v1/operations/'+body.operationId,undefined,'GET',404);
+    assert.deepEqual(await totals(),confirmed,'Receipt and idempotence checks must not issue new intents');
+    await record({id:'C17',scope:'expense',width,before,abandoned,preview:previewCounts,waiting,retries,confirmed});
 
     another=await p.context().newPage();
     await another.setViewportSize(viewport);

@@ -16,7 +16,8 @@ import { postLink } from '@/lib/postOpen';
 import { closeNotices } from '@/lib/noticeReturn';
 import { muteKey, isMuted } from '@/lib/muteKey';
 import { useTripClock } from './useTripClock';
-import { orderNotices } from '@/lib/noticePriority';
+import { orderNotices,quietNow } from '@/lib/noticePriority';
+import { companionEnabled } from '@/lib/companion';
 import './noticePriority.css';
 import { useTaskNotices } from '@/lib/useTaskNotices';
 
@@ -134,11 +135,22 @@ export function NotificationsPage() {
     return true;
   });
   const clock=useTripClock();
+  const quiet=companionEnabled && tasks.quiet && quietNow(clock,tasks.start,tasks.end);
+  const wasQuiet=useRef(quiet);
+  // Revalidate the current list before showing anything deferred. An
+  // assignment might have been completed or revoked while the page was open.
+  const refreshNotices=notices.refresh;
+  useLayoutEffect(()=>{
+    const ended=wasQuiet.current && !quiet;
+    wasQuiet.current=quiet;
+    if(ended)refreshNotices();
+  },[refreshNotices,quiet]);
   const english=useLanguage(store=>store.language==='en');
   const localDay=new Date().toDateString();
   const stamp=useMemo(()=>noticeTime(english,localDay),[english,localDay]);
   const ordered=orderNotices(visible.filter(item => filter === 'all' || filter === item.type)
-    .map(item=>retired.includes(JSON.stringify([generation,item.id,item.version]))?{...item,href:null}:item),clock,tasks.time);
+    .map(item=>retired.includes(JSON.stringify([generation,item.id,item.version]))?{...item,href:null}:item),clock,tasks.time,
+    companionEnabled?{quiet,history:mode==='all'}:undefined);
   const rows=ordered.map(row=>row.item);
   const { cursor, more, depth } = notices;
   useEffect(() => {
@@ -228,6 +240,8 @@ export function NotificationsPage() {
     {disconnected && <p role="status">{t('Mất kết nối')}</p>}
     <Message loading={notices.loading} error={notices.error} retry={notices.refresh} />
     {!disconnected && notices.data && !notices.loading && !notices.error && !more.error && !cursor && !rows.length && <Empty><span>{t(
+      companionEnabled && visible.some(item=>item.taskId && (filter==='all'||item.type===filter)) ?
+        (quiet?'Đang trong giờ yên lặng. Xem việc nhóm trong Tất cả.':'Việc quá hạn vẫn có trong Tất cả.') :
       notices.items.some(item=>filter==='all'||item.type===filter) ? 'Chỉ còn thông báo đã tắt trên thiết bị này.' :
       filter !== 'all' ? "Chưa có thông báo trong nhóm này." :
       mode === 'unread' ? 'Bạn đã đọc hết thông báo.' : 'Bạn chưa có thông báo.')}</span>

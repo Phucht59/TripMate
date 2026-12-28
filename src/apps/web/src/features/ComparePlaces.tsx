@@ -4,8 +4,10 @@ import {ArrowUpRight,MapPin,Plus,Scale,Route} from 'lucide-react';
 import {Modal} from '@/components/tripmate/Controls';
 import type {CatalogPlace} from '@/components/tripmate/PlacePicker';
 import {hasCoordinates} from '@/lib/placeCoordinates';
-import {useTranslate} from '@/lib/language';
+import {useLanguage,useTranslate} from '@/lib/language';
+import {companionEnabled} from '@/lib/companion';
 import {distance} from './driving';
+import {CompareEvidence} from './VisitEvidence';
 
 type Pin=CatalogPlace & {coordinates:[number,number]};
 function metres([a,b]:Pin['coordinates'],[c,d]:Pin['coordinates']){
@@ -18,18 +20,40 @@ export function ComparePlaces({places,focus,add}:{
   places:CatalogPlace[];focus:(id:string)=>void;add?:(place:CatalogPlace)=>void
 }){
   const t=useTranslate();
+  const en=useLanguage(s=>s.language==='en');
   const [open,show]=useState(false);
   const [chosen,choose]=useState<string[]>([]);
+  const [arrival,setArrival]=useState('');
+  const [limit,setLimit]=useState('');
+  const invalidLimit=!!limit && !/^\d{1,12}$/.test(limit);
   const pins=places.filter((p):p is Pin=>!p.match && hasCoordinates(p.coordinates));
-  if(pins.length<2)return null;
+  const unpinned=companionEnabled?places.length-pins.length:0;
+  const mapNotice=unpinned>0 && <small className="tm-unmapped-results">
+    {en?unmappedLabel(unpinned):unpinned+' kết quả chưa có ghim riêng nên chỉ hiện trong danh sách.'}
+  </small>;
+  if(pins.length<2)return mapNotice || null;
   // Keep only IDs in state. A visibility change must remove a pin from the sheet immediately.
   const a=pins.find(p=>p.id===chosen[0])??pins[0];
   const b=pins.find(p=>p.id!==a.id && p.id===chosen[1])??pins.find(p=>p.id!==a.id)!;
   return <div className="tm-pin-count">
     <span>{pins.length} {t('điểm có ghim')}</span>
     <button type="button" aria-haspopup="dialog" onClick={()=>show(true)}><Scale size={17}/>{t('So sánh')}</button>
+    {mapNotice}
     {open && <Modal sheet title={t('So sánh địa điểm')} close={()=>show(false)} className="tm-compare-sheet">
       <p role="status"><Route size={20} aria-hidden="true"/>{t('Cách nhau khoảng')} {distance(metres(a.coordinates,b.coordinates),document.documentElement.lang)} {t('theo đường thẳng')}</p>
+      {companionEnabled && <>
+        <small className="tm-over-water">{en?'Distance between map pins. Travel time is unknown.':'Khoảng cách giữa hai ghim. Chưa có thời gian di chuyển.'}</small>
+        <div className="tm-compare-criteria">
+          <label>{en?'Arrival (local time)':'Giờ ghé (giờ địa phương)'}
+            <input type="time" value={arrival} onChange={event=>setArrival(event.currentTarget.value)}/>
+          </label>
+          <label>{en?'Admission limit (VND)':'Mức phí vào cửa (VND)'}
+            <input type="text" inputMode="numeric" placeholder={en?'Optional':'Tùy chọn'} aria-invalid={invalidLimit}
+              value={limit} onChange={event=>setLimit(event.currentTarget.value)}/>
+            {invalidLimit && <small role="alert">{en?'Enter 1–12 digits, e.g. 50000.':'Nhập 1–12 chữ số, ví dụ 50000.'}</small>}
+          </label>
+        </div>
+      </>}
       {[a,b].some(pin=>(pin.destination==='Hạ Long' && pin.category==='Thiên nhiên') || /(?:vịnh|đảo|làng chài|bến tàu|du thuyền|kayak)/iu.test([pin.name,...pin.aliases??[]].join(' '))) &&
         <small className="tm-over-water">{t('Nếu đi đường thủy, hãy kiểm tra bến, tuyến và giờ tàu trước khi xếp lịch.')}</small>}
       {[a,b].map((p,i)=><section key={i}>
@@ -42,6 +66,7 @@ export function ComparePlaces({places,focus,add}:{
           <img src={p.photo} alt=""/><span><strong>{p.name}</strong>{p.destination} · {t(p.category)}</span><ArrowUpRight size={18}/>
         </Link>
         {p.lead && <p>{p.lead}</p>}
+        {companionEnabled && <CompareEvidence key={p.id} id={p.id} arrival={arrival} limit={limit}/>}
         <div className="tm-actions">
           <button type="button" className="tm-button" onClick={()=>{show(false);focus(p.id)}}><MapPin size={16}/>{t('Xem bản đồ')}</button>
           {add && <button type="button" className="tm-button" onClick={()=>{show(false);add(p)}}><Plus size={16}/>{t('Thêm vào chuyến đi')}</button>}
@@ -49,6 +74,11 @@ export function ComparePlaces({places,focus,add}:{
       </section>)}
     </Modal>}
   </div>;
+}
+
+function unmappedLabel(count:number){
+  return count===1?'1 result has no separate pin and only appears in the list.':
+    count+' results have no separate pin and only appear in the list.';
 }
 
 export function MapCredits(){

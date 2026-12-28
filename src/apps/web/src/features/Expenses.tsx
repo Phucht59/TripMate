@@ -1,4 +1,5 @@
 import {companionEnabled} from '@/lib/companion';
+import {intentCounter,useIntent} from './assistant/intentCounter';
 import {LedgerHelpTarget,rememberExpense} from './assistant/ledgerHelp';
 import {BudgetSuggestion} from './assistant/BudgetSuggestion';
 import {dropPrivateDraft,readPrivateDraft,rememberPrivateDraft} from '@/state/personalDrafts';
@@ -180,6 +181,8 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const uid = useSession(state => state.user?.uid ?? '');
   const key = expenseKey(uid, data.trip.id, existing?.id);
   const retry = useWorkspace(state => state.pendingExpenses[key]?.body);
+  const qa=useIntent('expense',retry??draft);
+  const keepIntent=qa.keep;
   const [restored] = useState(() => draft?.read());
   const initial = retry ?? existing ?? restored;
   const [base,setBase] = useState(existing);
@@ -205,13 +208,17 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   function resumeDraft(keep:boolean){
     const prior=readPrivateDraft(tripId,generation);
     if(keep && prior){
+      qa.restore(prior);
       setVisibility('private');
       setAmount(prior.amount);
       setNote(prior.note);
       setCategory(prior.category);
       setCurrency(prior.currency);
       setOptionsMounted(true);
-    }else dropPrivateDraft(tripId);
+    }else{
+      intentCounter.lookup(prior)?.cancel();
+      dropPrivateDraft(tripId);
+    }
     setOffer(false);
   }
   const quick=companionEnabled && !existing && !retry && currency==='VND';
@@ -230,7 +237,8 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   // A shared quick entry must identify the recipients even with options collapsed.
   useLayoutEffect(() => {
     if (!retry) draft?.save({note,category,visibility,splitWith,customSplit,payerUid:payer,currency,originalAmount:amount,operationId});
-  }, [draft,retry,note,category,visibility,splitWith,customSplit,payer,currency,amount,operationId]);
+    if(draft)keepIntent(draft);
+  }, [draft,retry,note,category,visibility,splitWith,customSplit,payer,currency,amount,operationId,keepIntent]);
   const [optionsMounted, setOptionsMounted] = useState(Boolean(initial));
   const checkPeople = !retry && visibility === 'shared';
   const summary = useResource<Overview>(optionsMounted || (checkPeople && !overview) ? `/v1/trips/${data.trip.id}/expenses/overview` : null);
@@ -258,8 +266,12 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
     if(unavailable){dropPrivateDraft(tripId);return}
     if(offer)return;
     if(visibility!=='private')dropPrivateDraft(tripId);
-    else rememberPrivateDraft(tripId,generation,{amount,note,category,currency});
-  },[canKeep,unavailable,offer,tripId,generation,visibility,amount,note,category,currency]);
+    else{
+      const unsent={amount,note,category,currency};
+      rememberPrivateDraft(tripId,generation,unsent);
+      keepIntent(unsent);
+    }
+  },[canKeep,unavailable,offer,tripId,generation,visibility,amount,note,category,currency,keepIntent]);
   const restrictedPayer = checkPeople && roster?.canManage === false && !!payer && payer !== uid;
   // Restored selections can outlive membership. Keep receipt retries intact.
   const waitingForRoster = checkPeople && !roster?.members.length;
@@ -282,6 +294,8 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
     };
     const body=form.has('separatePayment')?{...command,separatePayment:true as const}:
       form.has('distinctActivity')?{...command,distinctActivity:true as const}:command;
+    const attempt=qa.begin()?.attempt();
+    qa.keep(body);
     const clear = () => {
       const state = useWorkspace.getState();
       if (state.pendingExpenses[key]?.body.operationId !== body.operationId) return;
@@ -294,6 +308,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       if(receipt.operationId!==body.operationId || receipt.status!=='confirmed'){
         throw new TripMateError(503,'authority-unavailable');
       }
+      attempt?.confirmed();
       if (companionEnabled) rememberExpense({uid,generation,tripId,operationId:body.operationId,visibility:body.visibility},receipt);
       clear();
       return true;
@@ -303,7 +318,10 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         try {
           return await confirmed();
         } catch (error) {
-          if (!(error instanceof TripMateError && error.status === 404)) throw error;
+          if (!(error instanceof TripMateError && error.status === 404)){
+            attempt?.waiting();
+            throw error;
+          }
         }
       } else {
         const state = useWorkspace.getState();
@@ -312,15 +330,20 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       }
       try {
         const result = await api<{id:string;operationId:string}>('/v1/trips/' + data.trip.id + '/expenses', { method: 'POST', body, generation });
+        if(result?.id && result.operationId===body.operationId)attempt?.confirmed();
+        else attempt?.waiting();
         if (companionEnabled && result) rememberExpense({uid,generation,tripId,operationId:body.operationId,visibility:body.visibility},result);
         clear();
         return true;
       } catch (error) {
         // An interrupted response may hide a committed write.
-        if (error instanceof TripMateError && error.status >= 400 && error.status < 500 && error.status !== 408) clear();
-        else if(navigator.onLine){
+        if (error instanceof TripMateError && error.status >= 400 && error.status < 500 && error.status !== 408){
+          attempt?.failed();
+          clear();
+        }else{
+          attempt?.waiting();
           // Read the server receipt once. Never replay a financial write in the background.
-          try{return await confirmed()}catch{/* keep the operation for an explicit retry */}
+          if(navigator.onLine)try{return await confirmed()}catch{/* keep the operation for an explicit retry */}
         }
         throw error;
       }
@@ -392,7 +415,8 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         setBase(latest); setUncertain(false); setNote(merged.note); setAmount(String(merged.originalAmount)); setCurrency(merged.currency);
         setPayer(merged.payerUid ?? ''); setSplitWith(merged.splitWith); setCustomSplit(!!merged.splitWith.length); setCategory(merged.category);
         setRevision(nextRevision); setOperationId(operationKey()); setResolved(action.error); summary.refresh();
-      }}/> : <form id={formId} className="tm-form tm-expense-sheet" onChange={event=>{
+      }}/> : <form id={formId} className="tm-form tm-expense-sheet" onBlurCapture={qa.blur} onChange={event=>{
+        qa.change(event);
         setProblem('');
         if(duplicate && !['separatePayment','distinctActivity'].includes(event.target.getAttribute('name')??''))setResolved(action.error);
       }} onSubmit={async event => {

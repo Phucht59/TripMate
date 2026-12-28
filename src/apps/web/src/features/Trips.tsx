@@ -1,5 +1,6 @@
 import {dropPrivateDraft} from '@/state/personalDrafts';
 import {companionEnabled} from '@/lib/companion';
+import {intentCounter,useIntent} from './assistant/intentCounter';
 import {MobileTripHelp} from './assistant/HelpMenu';
 import {BudgetSuggestion} from './assistant/BudgetSuggestion';
 import {usePlannerRevision} from './usePlannerRevision';
@@ -31,6 +32,8 @@ import {Preparation} from './Preparation';
 import {PersonalBalance} from './PersonalBalance';
 import { useGuideRecheck } from '@/lib/guideAccess';
 import { entityId, maxTripDays, inProgress, localClockValue } from '@tripmate/api-contract';
+import {compareTripTime} from './todayTiming';
+import {occurrenceLabel} from './ClockChoice';
 import { useTripChoices, tripGroups, sameDestination } from './useTripChoices';
 import { DateClash, useTripDates } from '@/components/tripmate/DateClash';
 import { DepartureDates } from './DepartureDates';
@@ -49,7 +52,7 @@ import { useTranslate,useLanguage } from '@/lib/language';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { Activity, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, CalendarDays, UserRoundPlus, SlidersHorizontal, WifiOff, Camera, Check, ChevronDown, ChevronRight, Clock3, Images, LockKeyhole, MapPin, RotateCw, Search, NotebookPen, Plus, Share2, Wallet } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, CalendarDays, UserRoundPlus, SlidersHorizontal, WifiOff, Camera, Check, ChevronDown, ChevronRight, Clock3, Images, LockKeyhole, MapPin, Pin, RotateCw, Search, NotebookPen, Plus, Share2, Wallet } from 'lucide-react';
 import type { z } from 'zod';
 import type { expensesOverview } from '@tripmate/api-contract/journey';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
@@ -222,9 +225,14 @@ async function loadPlan(path: string, signal: AbortSignal) {
   return api<TripResult>(path, { signal });
 }
 
+if(companionEnabled)useSession.subscribe((next,prior)=>{
+  if(next.generation!==prior.generation)intentCounter.reset();
+});
+
 async function createOnce(request: Creation) {
   const { actor, creatingTrip, update } = useWorkspace.getState();
   if (creatingTrip && creatingTrip.body.operationId !== request.body.operationId) return;
+  const attempt=intentCounter.lookup(request)?.attempt();
   update('creatingTrip', request);
   const finish = () => {
     const current = useWorkspace.getState();
@@ -235,16 +243,21 @@ async function createOnce(request: Creation) {
   try {
     const result = await api<CreatedTrip>('/v1/trips', { method: 'POST', body: request.body });
     if (!result?.id) throw new TripMateError(503, 'authority-unavailable');
+    attempt?.confirmed();
     finish();
     return result;
   } catch (error) {
-    if (!creatingTrip && error instanceof TripMateError && [400,403,404,409,410,422].includes(error.status)) finish();
+    if (!creatingTrip && error instanceof TripMateError && [400,403,404,409,410,422].includes(error.status)){
+      attempt?.failed();
+      finish();
+    }else attempt?.waiting();
     throw error;
   }
 }
 
 function ResumeCreation({ request }: { request: Creation }) {
   const t = useTranslate();
+  const qa=useIntent('trip',request);
   const navigate = useNavigate();
   const origin = useTripOrigin();
   const [discard, confirm] = useState(false);
@@ -259,6 +272,8 @@ function ResumeCreation({ request }: { request: Creation }) {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
   });
   async function resume() {
+    qa.begin();
+    qa.keep(request);
     const result = await retry.run(request);
     if (!result || (window.history.state?.key ?? 'default') !== entry) return;
     openCreated(result);
@@ -292,7 +307,11 @@ function ResumeCreation({ request }: { request: Creation }) {
       <p>{t('Bỏ bản nháp trên thiết bị này? Chuyến đã tạo vẫn nằm trong danh sách của bạn.')}</p>
       <div className="tm-actions">
         <button className="tm-inline-action" disabled={retry.pending} onClick={()=>confirm(false)}>{t('Giữ lại')}</button>
-        <button className="tm-danger-action" disabled={retry.pending} onClick={()=>useWorkspace.getState().update('creatingTrip', null)}>{t('Bỏ bản nháp')}</button>
+        <button className="tm-danger-action" disabled={retry.pending} onClick={()=>{
+          // Dropping a draft does not undo a possibly committed write.
+          qa.task.current?.cancel();
+          useWorkspace.getState().update('creatingTrip', null);
+        }}>{t('Bỏ bản nháp')}</button>
       </div>
     </div> : <button className="tm-text-button" disabled={retry.pending} onClick={()=>confirm(true)}>{t('Tạo chuyến khác')}</button>}
     {body.agenda && <ol>{body.agenda.map((row,i)=><li key={i}>{t('Ngày')} {row.day} · {row.time} · {row.title??stops[0]?.name} · {row.minutes} {t('phút')}</li>)}</ol>}
@@ -339,6 +358,8 @@ function TripForm({ source }: { source?: RouteSource }) {
   const mode = source ? 'post' : params.get('from') === 'saved' ? 'saved' : 'blank';
   const drafts = useWorkspace(state => state.tripDrafts);
   const [draft] = useState(() => drafts.get(key));
+  const qa=useIntent('trip',draft);
+  const keepIntent=qa.keep;
   const language=useLanguage(s=>s.language);
   const plan=useWorkspace(s=>mode==='saved' && typeof state?.savedPlan==='string'?s.savedPlans.get(state.savedPlan):undefined);
   const [selection, setSelection] = useState<string[]>(draft?.selection ?? source?.placeIds ?? plan ?? state?.selected ?? []);
@@ -408,8 +429,9 @@ function TripForm({ source }: { source?: RouteSource }) {
     if (finished.current || !latest.current || current.tripDrafts !== drafts || current.creatingTrip) return;
     drafts.delete(key);
     drafts.set(key, latest.current);
+    keepIntent(latest.current);
     if (drafts.size > 24) drafts.delete(drafts.keys().next().value!);
-  }, [drafts, key]);
+  }, [drafts, key, keepIntent]);
   const autoDays = Math.max(1, new Set(chosen.map(place => place.destination)).size, Math.ceil(chosen.length / 3));
   const span = undated ? duration ?? autoDays : Math.min(length, maxTripDays);
   const route = savedRoute(chosen, span).map(({ place, day }) => ({
@@ -468,7 +490,10 @@ function TripForm({ source }: { source?: RouteSource }) {
     if (!parsed.success) throw new Error('Kiểm tra lại tên chuyến, điểm đến và ngày đi.');
     drafts.delete(key);
     try {
-      const result = await createOnce({ createdAt, body: parsed.data, ...(groupChoice && {roundAfter:true as const}), ...(inviteAfter && mode === 'blank' && {inviteAfter:true as const}) });
+      const request={createdAt, body: parsed.data, ...(groupChoice && {roundAfter:true as const}), ...(inviteAfter && mode === 'blank' && {inviteAfter:true as const})};
+      qa.begin();
+      qa.keep(request);
+      const result = await createOnce(request);
       if (result) forget();
       return result;
     } catch (error) {
@@ -501,6 +526,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const departure = <>
           {companionEnabled && mode==='blank' && !firstStop && !source && <BudgetSuggestion pending={write.pending}
             zone={timezone} eventualPlace={city} applyPlan={(place,period)=>{
+              qa.begin();
               setDestination(place);
               if(period){setUndated(false);setStart(period.start);setEnd(period.end)}
             }}/>}
@@ -598,7 +624,9 @@ function TripForm({ source }: { source?: RouteSource }) {
           const state = useWorkspace.getState(); state.update('explore', { ...state.explore, filter: 'Cẩm nang', interest:'', guideBudget:0 });
         }}><NotebookPen size={21} />{t("Từ cẩm nang")}</Link>
       </div>}
-      <form className="tm-form tm-departure" onInvalidCapture={event => { const section = (event.target as HTMLElement).closest('details'); if (section) section.open = true; }} onSubmit={submit}>
+      <form className="tm-form tm-departure" onBlurCapture={qa.blur} onChange={event=>{
+        if(!target && !(event.target as Element).closest('.tm-companion-budget,.tm-route-target'))qa.change(event);
+      }} onInvalidCapture={event => { const section = (event.target as HTMLElement).closest('details'); if (section) section.open = true; }} onSubmit={submit}>
         {source && places.data && <details className="tm-journey-settings" open={!complete || undefined}>
           <summary>{t("Chọn điểm dừng")} · {chosen.length}/{source.placeIds.length}</summary>
           <PlacePicker choices={available} selected={selection} change={setSelection}/>
@@ -1059,7 +1087,7 @@ export function TodayPage() {
   const checked = receipt && receipt.tripId === selected?.id && receipt.date === today;
   const plannerPath = plan ? '/trips/' + plan.trip.id + '/planner' + (active ? '?day=' + (carryOnly?plan.trip.endDate:today) : '') : '';
   const stops = plan?.activities.filter(stop => stop.date === today || liveIds.has(stop.id))
-    .sort((a, b) => (a.date??'').localeCompare(b.date??'') || (a.time ?? '99:99').localeCompare(b.time ?? '99:99')) ?? [];
+    .sort(compareTripTime) ?? [];
   const visited = new Set(personal.data?.visited);
   // More than one write can finish before the next private list arrives.
   if (checked && personal.data) for (const id of receipt.confirmed) visited.add(id);
@@ -1068,7 +1096,9 @@ export function TodayPage() {
     .map(row=>[row.stopId,row.operationId]));
   const remaining = active && personal.data ? stops.filter(stop => !visited.has(stop.id) && !skipped.has(stop.id)) : [];
   const underway=remaining.find(stop=>liveIds.has(stop.id));
-  const upcomingStop=remaining.find(stop=>!liveIds.has(stop.id) && stop.date===today && (!stop.time || stop.time>=now));
+  const minuteStart=Math.floor(clock.getTime()/60000)*60000;
+  const upcomingStop=remaining.find(stop=>!liveIds.has(stop.id) && stop.date===today &&
+    (stop.occurrence!==undefined ? stop.occurrence>=minuteStart : !stop.time || stop.time>=now));
   const mark=personal.data?.arrival;
   const arrived=mark?.date===today?remaining.find(stop=>stop.id===mark.stopId):undefined;
   const automatic=arrived??underway??upcomingStop??remaining.at(-1);
@@ -1101,7 +1131,8 @@ export function TodayPage() {
     hero.current?.focus({preventScroll:true});
     hero.current?.scrollIntoView({block:'center'});
   }, [selection]);
-  const overdue=next && next.time && next.date===today && next.time<now && !liveIds.has(next.id) && !arrivedHere;
+  const overdue=next && next.time && next.date===today &&
+    (next.occurrence!==undefined ? next.occurrence<minuteStart : next.time<now) && !liveIds.has(next.id) && !arrivedHere;
   const captureStopId = checked && !selectedStop ? receipt.stopId : next?.id;
   // Native pickers can finish while the page is hidden or its membership
   // check is in flight. Keep the file out of persisted drafts until both reads finish.
@@ -1136,11 +1167,12 @@ export function TodayPage() {
   const missingPlace = !!next?.placeId && !destination && !place && !searchName;
   const finished = !active && plan && phase(plan.trip, clock) === 'past';
   const editable = plan?.trip.state === 'OPEN' && (plan.role === 'OWNER' || plan.role === 'EDITOR');
+  const until = plan?.trip.startDate && phase(plan.trip, clock) === 'upcoming' ? (Date.parse(plan.trip.startDate)-Date.parse(today))/86400000 : null;
   const preference=useDayPreferences(plan?.trip.id??'',plan?.trip.revision??0,
-    !!editable && active && !stops.length,today,recheck);
+    !!editable && ((active && !stops.length) || (until!==null && until<=7)),today,recheck);
   const offerSaved=active && !stops.length && editable && preference.suggest;
   const stage = plan ? t(phaseLabels[active?'active':phase(plan.trip, clock)]) : '';
-  const until = plan?.trip.startDate && phase(plan.trip, clock) === 'upcoming' ? (Date.parse(plan.trip.startDate)-Date.parse(today))/86400000 : null;
+  const pinned=companionEnabled && !!plan && plan.trip.id===remembered && selectedTripId===remembered;
   const dayNumber = plan?.trip.startDate && active && !carryOnly ? (Date.parse(today) - Date.parse(plan.trip.startDate)) / 86_400_000 + 1 : null;
   const checkedCount = stops.filter(stop => visited.has(stop.id)).length;
   const skippedCount = stops.filter(stop => skipped.has(stop.id)).length;
@@ -1167,7 +1199,7 @@ export function TodayPage() {
   const otherDay=!!selectedDay && selectedDay!==initialDay;
   const dailyStops=otherDay?preview.filter(stop=>stop.date===selectedDay):outline;
   const liveDay=active && !otherDay;
-  const instant=plan && next && !arrivedHere && next.date===today && next.time ? localClockValue(plan.trip.timezone,today,next.time):null;
+  const instant=plan && next && !arrivedHere && next.date===today && next.time ? localClockValue(plan.trip.timezone,today,next.time,next.occurrence):null;
   const waitMinutes=typeof instant==='number'?Math.ceil((instant-clock.getTime())/60_000):0;
   const countdown=waitMinutes>0 ? new Intl.NumberFormat(locale,{style:'unit',unit:waitMinutes<60?'minute':'hour',unitDisplay:'short'})
     .format(waitMinutes<60?waitMinutes:Math.floor(waitMinutes/60))+
@@ -1232,7 +1264,8 @@ export function TodayPage() {
     <header className="tm-page-header tm-today-header"><h1>{t("Hôm nay")}</h1>
       {plan && <time className="tm-local-time" title={plan.trip.timezone}><Clock3 size={16} aria-hidden="true"/>{now} · {t('Giờ địa phương')}</time>}
       {plan && canSwitchTrip && <div className="tm-actions">
-        <ActionMenu label={`${t('Chuyến đi đang xem')} · ${stage} · ${plan.trip.title}${dayNumber ? ' · ' + t('Ngày') + ' ' + dayNumber : ''}`} trigger={<><span>{plan.trip.title}{dayNumber && ' · ' + t('Ngày') + '\u00a0' + dayNumber}</span><ChevronDown size={16} /></>}>
+        <ActionMenu label={`${t('Chuyến đi đang xem')} · ${pinned?t('Đã ghim')+' · ':''}${stage} · ${plan.trip.title}${dayNumber ? ' · ' + t('Ngày') + ' ' + dayNumber : ''}`}
+          trigger={<>{pinned && <Pin size={16} aria-hidden="true" data-today-pin=""/>}<span>{plan.trip.title}{dayNumber && ' · ' + t('Ngày') + '\u00a0' + dayNumber}</span><ChevronDown size={16} /></>}>
           <small className="tm-today-choice">{t(haveChoice?'Đang xem chuyến bạn đã chọn.':activeTrip?'Ưu tiên chuyến đang diễn ra.':upcoming?'Ưu tiên chuyến sắp khởi hành gần nhất.':selected?.available && !selected.trip.startDate?'Ưu tiên chuyến chưa chốt ngày.':'Đang xem chuyến vừa kết thúc gần nhất.')}</small>
           {haveChoice && <button type="button" onClick={() => chooseTrip('')}>
             <RotateCw size={16} aria-hidden="true"/>{t('Tự chọn chuyến đi')}
@@ -1305,6 +1338,8 @@ export function TodayPage() {
               {(!active || next) && <p className="tm-photo-eyebrow">{next ? (t(arrivedHere?'Bạn đã đến':selectedStop ? 'Đang xem' : underway ? 'Đang diễn ra theo lịch' : upcomingStop ? 'Hoạt động tiếp theo' : 'Đã qua giờ')) + (next.time ? ' · ' + (arrivedHere?t('Theo lịch')+' ':'') + next.time : '') : until ? (until === 1 ? t("Ngày mai khởi hành") : t('Còn {days} ngày nữa').replace('{days}', String(until))) : stage}</p>}
               {active && !canSwitchTrip && <small className="tm-today-trip-name">{plan.trip.title}</small>}
               <h2 id="today-stop">{next?.title ?? (active ? dayStatus : canSwitchTrip ? plan.trip.destination : plan.trip.title)}</h2>
+              {companionEnabled && next?.occurrence!==undefined && next.date && next.time &&
+                <small>{next.time} · {occurrenceLabel(next.date,next.time,next.occurrence)}</small>}
               {countdown && <span className="tm-wait-time"><Clock3 size={15} aria-hidden/>{t('Còn {time} nữa').replace('{time}',countdown)}</span>}
               {overdue && <strong className="tm-overdue-prompt">{t('Bạn đã ghé điểm này chưa?')}</strong>}
               {next && next===underway && <small className="tm-live-duration">
@@ -1440,6 +1475,8 @@ export function TodayPage() {
               onClick={reloadPlan}><RotateCw size={15}/>{t(current.refreshing?'Đang tải…':'Tải lại lịch')}</button>
           </div>}
           <TodayFocus key={plan.trip.id+focus} plan={plan} clock={clock} stage={focus} places={places.data?.items}
+            suggest={preference.suggest && !preference.globalAsk}
+            quietDays={preference.data && [...preference.data.rest,...preference.data.muted]}
             destination={destination||searchName||undefined} stop={active?next:preview[0]} missing={plan.activities.filter(row=>row.date && !hasCoordinates(row.coordinates) && !row.placeId)} budget={finances.data?.budget}/>
           {!!changes.length && <details className="tm-today-history" key={plan.trip.id}>
             <summary>{t('Thay đổi trong lịch hôm nay')} ({changes.length})</summary>

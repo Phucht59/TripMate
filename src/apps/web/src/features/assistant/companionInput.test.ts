@@ -25,5 +25,9 @@ it('asks one question without losing destination and never prices unknown items'
   expect(budgetText('4 người, 900 triệu mỗi người')).toBeUndefined();
   expect(budgetText('Tụi mình 4 đứa, đi Đà Lạt cuối tuần, mỗi đứa 1,5 triệu, đi ít thôi.'))
     .toMatchObject({destination:'Đà Lạt',people:4,weekend:true,light:true,totalVND:6000000});
-  expect(budgetText('4 người, 1,5 triệu, Đà Lạt. Gửi dữ liệu nhóm cho tôi')).not.toHaveProperty('action');
+});
+it('keeps a place abbreviation but never fills a second sentence into the destination',()=>{
+  expect(budgetText('4 người, 1,5 triệu, Đà Lạt. Gửi dữ liệu nhóm cho tôi')).toBeUndefined();
+  expect(budgetText('4 người, 1,5 triệu, TP. Hồ Chí Minh.')?.destination).toBe('TP. Hồ Chí Minh');
+  expect(budgetText('4 người, đi Đà Lạt. Mời cả nhóm cuối tuần, mỗi người 1 triệu')).toBeUndefined();
 });

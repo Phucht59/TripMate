@@ -36,6 +36,7 @@ import { retryPhoto } from '@/lib/postReading';
 import { postLink } from '@/lib/postOpen';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
+import {companionEnabled} from '@/lib/companion';
 import { GuideCopyDialog } from '@/components/tripmate/GuideCopyDialog';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
@@ -234,7 +235,7 @@ export function ReopenPost({ id, className, missing }: { id: string; className: 
   </Link>;
 }
 
-type CardProps = { placePreview?: 'pending' | 'ready'; menuTarget?:HTMLElement|null; headingTarget?:HTMLElement|null; feedRefresh?:()=>void; leadAlbum?: boolean; viewingPhoto?: boolean; item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean };
+type CardProps = { onHidden?:(id:string)=>void; placePreview?: 'pending' | 'ready'; menuTarget?:HTMLElement|null; headingTarget?:HTMLElement|null; feedRefresh?:()=>void; leadAlbum?: boolean; viewingPhoto?: boolean; item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean };
 
 export function PostCard(props: CardProps) {
   const generation = useSession(state => state.generation);
@@ -253,7 +254,7 @@ function FeedCard({refresh,...props}:CardProps & {refresh:()=>void}){
     const version=await change.run({id:props.item.id,operationId,previous});
     if(!version)return;
     if(previous || version==='refresh')refresh();
-    else{recordReturn('hide');hide(version);renew(operationKey());}
+    else{recordReturn('hide');hide(version);props.onHidden?.(props.item.id);renew(operationKey());}
   };
   return <>
     {previous?<div className="tm-hidden-feed tm-stack" data-feed-id={props.item.id}>
@@ -377,6 +378,20 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
   const firstRow = !carousel && item.mediaIds.length === 4 ? 2 : 1;
   const [waitingTile, setWaitingTile] = useState<Element | 'visible' | { ahead: Element }>();
   const [requestedTile, setRequestedTile] = useState<string>();
+  useLayoutEffect(()=>{
+    if(!companionEnabled || !carousel || !admitted || !album.current || removed || paused || checking || (verify && !fresh.data))return;
+    const state=useWorkspace.getState(),saved=state.placePhotoReturn;
+    if(!saved || saved.entry!==location.key || saved.post!==item.id)return;
+    state.update('placePhotoReturn',null);
+    // Restore only a link from the newly authorized album. Never replay
+    // a URL, a blob or an ordinal that could now belong to another photo.
+    const index=item.mediaIds.indexOf(saved.media);
+    const strip=album.current,tile=strip.children[index];
+    if(index<1 || !(tile instanceof HTMLAnchorElement) || tile.dataset.slideId!==saved.media)return;
+    setWaitingTile(undefined);
+    strip.scrollTo({left:tile.offsetLeft-(strip.children[0] as HTMLElement).offsetLeft,behavior:'instant'});
+    setSlide(index);
+  },[admitted,carousel,checking,removed,paused,verify,fresh.data,item.id,item.mediaIds,location.key]);
   const releaseTiles = waitingTile ? () => setWaitingTile(undefined) : undefined;
   const restricted = item.visibility !== 'public' || !!item.groupId;
   const multipleRows = item.mediaIds.length >= 3 && item.mediaIds.length <= 5;
@@ -578,7 +593,12 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
       {user && <button type="button" aria-label={t('Thêm vào lịch') + ' · ' + placeLabel(place, places)} aria-haspopup="dialog"
         onClick={() => setAdding(place)}><CalendarPlus size={17} aria-hidden="true"/>{t("Thêm vào lịch")}</button>}
     </div>)}
-    {!hideMedia && item.mediaIds.length > 0 && <div className={carousel?'tm-album-stage':'tm-single-stage'} data-stamped={destination ? 'true':undefined}>
+    {!hideMedia && item.mediaIds.length > 0 && <div className={carousel?'tm-album-stage':'tm-single-stage'} data-stamped={destination ? 'true':undefined}
+      onClickCapture={companionEnabled && carousel && destination ? event=>{
+        if(!currentSlide || event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+          !(event.target instanceof Element) || !event.target.closest('.tm-feed-destination a[href^="/places/"]'))return;
+        useWorkspace.getState().update('placePhotoReturn',{entry:location.key,post:item.id,media:currentSlide});
+      }:undefined}>
     <div ref={observeAlbum} inert={turned} onKeyDown={carousel ? event=>{
       if(event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || !['ArrowLeft','ArrowRight'].includes(event.key))return;
       event.preventDefault();

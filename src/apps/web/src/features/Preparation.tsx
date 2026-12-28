@@ -8,7 +8,9 @@ import {ChevronRight,BriefcaseBusiness,Printer} from 'lucide-react';
 import {Modal,Message} from '@/components/tripmate/Controls';
 import {usePageHidden} from '@/lib/pageVisibility';
 import {useSession} from '@/lib/session';
-import {useTranslate} from '@/lib/language';
+import {useLanguage,useTranslate} from '@/lib/language';
+import {companionEnabled} from '@/lib/companion';
+import {missingPackingItems} from './assistant/packing';
 import {api,operationKey,useResource,useMutation,TripMateError} from '@/lib/api';
 import {localDate,type TripResult} from './journey';
 import {PreparationPrint} from './PreparationPrint';
@@ -76,6 +78,7 @@ export function Preparation({plan,clock}:{plan:TripResult;clock?:Date}){
 
 function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
   const t=useTranslate();
+  const en=useLanguage(state=>state.language==='en');
   const generation=useSession(state=>state.generation);
   const {trip}=plan;
   const endpoint=path(trip.id);
@@ -152,7 +155,8 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
     ...(days && days>=4?[t('Túi đựng đồ giặt')]:[]),
     ...(style==='beach'?[t('Đồ bơi'),t('Túi chống nước')]:style==='hike'?[t('Giày đi bộ'),t('Đèn pin')]:[t('Thẻ đi lại')]),
     ...(weather==='rain'?[t('Áo mưa')]:weather==='cold'?[t('Áo ấm')]:weather==='sun'?[t('Mũ che nắng')]:[])];
-  const pending=suggestions.filter(title=>!items.some(item=>item.kind==='pack'&&item.title.toLowerCase()===title.toLowerCase()));
+  const pending=companionEnabled ? missingPackingItems(suggestions,items) :
+    suggestions.filter(title=>!items.some(item=>item.kind==='pack'&&item.title.toLowerCase()===title.toLowerCase()));
   const title=mode==='record'?t('Ghi vào chi phí riêng'):mode==='file'?t('Ảnh xác nhận riêng'):mode==='pack'?t('Gợi ý hành lý'):mode==='edit'?t('Thông tin riêng'):mode==='remove'?t('Xóa mục này?'):mode==='print'?t('Chọn nội dung PDF'):t('Hành lý và đặt chỗ');
   const now=new Date();
   return <Modal title={title} close={close} busy={write.pending} className="tm-prep-dialog">
@@ -241,10 +245,14 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
           <label>{t('Kiểu chuyến')}<select name="style" value={style} onChange={e=>setStyle(e.target.value)}>
             <option value="city">{t('Thành phố')}</option><option value="beach">{t('Biển')}</option><option value="hike">{t('Đi bộ đường dài')}</option>
           </select></label>
-          <label>{t('Thời tiết dự kiến')}<select name="weather" value={weather} onChange={e=>setWeather(e.target.value)}>
+          <label>{companionEnabled?(en?'Weather to prepare for':'Tình huống dự phòng'):t('Thời tiết dự kiến')}<select name="weather" value={weather} onChange={e=>setWeather(e.target.value)}>
             <option value="">{t('Chưa rõ')}</option><option value="rain">{t('Mưa')}</option><option value="sun">{t('Nắng')}</option><option value="cold">{t('Lạnh')}</option>
           </select></label>
         </div>
+        {companionEnabled && (weather==='rain' || suggestions.length>pending.length) && <small role="status">
+          {weather==='rain' && (en?'Rain is your scenario for this list only. ':'Mưa là giả định bạn chọn riêng cho danh sách này. ')}
+          {suggestions.length>pending.length && (en?'Already on your list':'Đã có trong hành lý')+' · '+(suggestions.length-pending.length)}
+        </small>}
         {pending.map(title=><label key={title} className="tm-check-row"><input type="checkbox" name="pack" value={title} defaultChecked/>{title}</label>)}
         {pending.length?<button className="tm-button tm-primary" disabled={disabled}>{t('Thêm món đã chọn')}</button>:<small>{t('Danh sách đã đủ các món này.')}</small>}
         {notice===t('Chọn ít nhất một món.')&&<small role="alert">{notice}</small>}

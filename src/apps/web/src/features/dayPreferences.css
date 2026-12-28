@@ -13,6 +13,7 @@
   gap:6px;
   padding-inline:4px;
   min-height:44px;
+  min-width:44px;
   color:var(--tm-teal);
   font-size:.9rem;
   font-weight:590;

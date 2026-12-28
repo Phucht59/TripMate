@@ -1,4 +1,5 @@
 import { noticeLink } from '@/lib/noticeReturn';
+import { companionEnabled } from '@/lib/companion';
 import { useTaskNotices } from '@/lib/useTaskNotices';
 import { useLanguage,useTranslate } from '@/lib/language';
 import type { ReactNode } from 'react';
@@ -63,6 +64,25 @@ export function NotificationSettings(){
           onChange={event=>tasks.reschedule(event.target.value)}/>
       </label>
       <p className="tm-muted">{t('Theo múi giờ chuyến đi. Việc đến hạn được đưa lên đầu khi mở hộp thông báo. Không cần quyền thông báo của trình duyệt.')}</p>
+      {companionEnabled && <>
+        <label className="tm-check">
+          <input type="checkbox" name="quietTasks" checked={tasks.quiet} disabled={!tasks.enabled}
+            onChange={event=>tasks.setQuiet(event.target.checked)}/>
+          {t('Giờ yên lặng cho nhắc việc nhóm')}
+        </label>
+        {tasks.quiet && tasks.enabled && <>
+          <div className="tm-actions">
+            <label className="tm-form">{t('Bắt đầu')}
+              <input type="time" name="quietStart" value={tasks.start} onChange={e=>tasks.reschedule(e.target.value,'start')}/>
+            </label>
+            <label className="tm-form">{t('Kết thúc')}
+              <input type="time" name="quietEnd" value={tasks.end} onChange={e=>tasks.reschedule(e.target.value,'end')}/>
+            </label>
+          </div>
+          <p className="tm-muted">{t('Theo giờ thiết bị. Bạn vẫn xem được việc đã tạm ẩn trong Tất cả.')}</p>
+          {tasks.start===tasks.end && <p role="status">{t('Hai giờ trùng nhau nên nhắc việc sẽ được ẩn cả ngày.')}</p>}
+        </>}
+      </>}
       <p className="tm-muted">{t('Chỉ áp dụng cho hộp thông báo của tài khoản này trên trình duyệt đang dùng.')}</p>
     </div>
   </SettingsLayout>;

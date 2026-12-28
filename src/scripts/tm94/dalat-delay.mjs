@@ -39,6 +39,12 @@ export async function checkDalatDelay({p,baseURL,record,shot}, {trip,read}, fixt
   const rows=tab=>tab.locator('.tm-itinerary-stops .tm-plan-line .tm-plan-row');
   const form=p.locator('.tm-delay-day');
   const primary=form.locator('button.tm-primary');
+  const totals=async()=>{
+    const data=await p.evaluate(()=>window.__tripmateIntentTotals?.delay);
+    assert.ok(data,'Missing isolated Companion delay counters');
+    assert.ok(Object.values(data).every(value=>value===null || Number.isFinite(value)));
+    return data;
+  };
   const mirror=await p.context().newPage();
   mirror.setDefaultTimeout(11000);
   const writes=[];
@@ -110,8 +116,9 @@ export async function checkDalatDelay({p,baseURL,record,shot}, {trip,read}, fixt
     assert.match(await primary.innerText(),/Xác nhận.*2/);
     assert.ok(await primary.isEnabled());
   }
-  async function cancel(data,count){
-    await p.keyboard.press('Escape');
+  async function cancel(data,count,explicit=false){
+    if(explicit)await form.getByRole('button',{name:'Giữ lịch cũ',exact:true}).click();
+    else await p.keyboard.press('Escape');
     await form.waitFor({state:'hidden'});
     const fixed=!!data.activities.find(a=>a.id===coffee.id)?.timeLocked;
     await checkScreen(p,before,fixed);
@@ -145,15 +152,30 @@ export async function checkDalatDelay({p,baseURL,record,shot}, {trip,read}, fixt
     const initial=baseline.trip.revision;
     let revision=initial;
     if(phase!=='locked'){
+      const untouched=await totals();
+      assert.equal(untouched.started,0);
       await open(delay.input);
+      // A deliberate full reentry after leaving a required field. Ordinary
+      // keystrokes and switches between preview strategies must count once.
+      const minutes=form.locator('input[name=lateMinutes]');
+      await minutes.focus();
+      await minutes.blur();
+      await minutes.fill('');
+      await minutes.fill(String(delay.input.delayMin));
       for(const strategy of strategies){
         await preview(strategy);
         await shot(p,tag+'-preview-'+strategy.value);
         await saved(initial,before);
       }
-      await cancel(baseline,0);
+      const inspected=await totals();
+      assert.deepEqual([inspected.started,inspected.unfinished,inspected.reentered,inspected.completed],[1,1,1,0]);
+      await cancel(baseline,0,true);
+      const cancelled=await totals();
+      assert.deepEqual([cancelled.started,cancelled.cancelled,cancelled.abandoned,cancelled.cancellationRate],[1,1,0,1]);
+      await record({id:'C17',scope:'delay-cancel',width,before:untouched,preview:inspected,cancelled});
       for(const strategy of strategies){
         const count=writes.length;
+        const beforeSave=await totals();
         await open(delay.input);
         await preview(strategy);
         await saved(revision,before);
@@ -164,11 +186,23 @@ export async function checkDalatDelay({p,baseURL,record,shot}, {trip,read}, fixt
         await form.waitFor({state:'hidden'});
         const result=await saved(++revision,strategy.times);
         await checkScreen(p,strategy.times);
+        const committed=await totals();
+        assert.equal(committed.started,beforeSave.started+1);
+        assert.equal(committed.completed,beforeSave.completed+1);
+        assert.equal(committed.lowEffort,beforeSave.lowEffort+1);
+        assert.equal(committed.undone,beforeSave.undone);
         await verifyMirror(strategy.times);
         await shot(p,tag+'-saved-'+strategy.value);
         await confirm(p.locator('.tm-undo-order'),'undo-order',revision);
         await saved(++revision,before);
         await checkScreen(p,before);
+        const undone=await totals();
+        assert.equal(undone.started,committed.started);
+        assert.equal(undone.completed,beforeSave.completed);
+        assert.equal(undone.undone,beforeSave.undone+1);
+        assert.equal(undone.lowEffort,beforeSave.lowEffort);
+        assert.equal(undone.lowEffortRate,0);
+        await record({id:'C17',scope:'delay-undo',width,mode:strategy.value,before:beforeSave,committed,undone});
         await verifyMirror(before);
         assert.equal(writes.length,count+2);
         await record({id:'A29',scope:'delay-and-undo',width,mode:strategy.value,
@@ -190,6 +224,7 @@ export async function checkDalatDelay({p,baseURL,record,shot}, {trip,read}, fixt
       await verifyMirror(before,true);
       const count=writes.length;
       assert.equal(coffee.time,locked.expect.lockedTime);
+      const beforeLocked=await totals();
       await open(locked.input);
       const reports=[];
       for(const strategy of strategies){
@@ -207,6 +242,12 @@ export async function checkDalatDelay({p,baseURL,record,shot}, {trip,read}, fixt
         assert.equal(writes.length-count,locked.expect.writesBeforeChoice);
       }
       await cancel(state,count);
+      const dismissed=await totals();
+      assert.equal(dismissed.started,beforeLocked.started+1);
+      assert.equal(dismissed.abandoned,beforeLocked.abandoned+1);
+      assert.equal(dismissed.cancelled,beforeLocked.cancelled);
+      assert.equal(dismissed.completed,beforeLocked.completed);
+      await record({id:'C17',scope:'delay-dismiss',width,before:beforeLocked,dismissed});
       await record({id:'A29',scope:'locked',width,reports,revision,lockedTime:coffee.time,
         writeCount:writes.length-count,secondTabReopened:true});
       assert.ok(reports.every(r=>r.shortage && r.maximum),'Explain the 35-minute shortfall and the 25-minute maximum in both modes');

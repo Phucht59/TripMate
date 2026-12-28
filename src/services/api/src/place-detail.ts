@@ -1,5 +1,6 @@
 import {placeEvidence} from '@tripmate/api-contract/social';
 import {visitorPin} from '@tripmate/api-contract/admin';
+import {usesFirebaseEmulators} from '../lib/firebase-admin.mjs';
 import {pinLeads} from './landmarks.ts';
 import {matchesVenueName,venueScore} from './venue-search.ts';
 import {currentIdeas,edition,editionEnabled,storyPhoto} from './disc/edition.ts';
@@ -13,8 +14,31 @@ const sourceNote = z.object({
   idea:z.string().max(100).optional(), subject: z.string(), text: z.string(), source: z.url(), checkedAt: z.iso.date(),
 });
 const note = sourceNote.extend({id:z.string(),topic:z.string().optional(),scope:z.enum(['area','here']).optional(),
+  venues:z.array(z.object({name:z.string(),placeId:z.string().optional(),noteId:z.string().optional()})).optional(),
   photoSrc:z.string().optional(),revision:z.number().int().optional(),mention:z.string().optional()});
 export type VisitorNote=z.infer<typeof note>;
+// A name in an article can refer to another approved note. Only link an
+// actual venue when it has a unique exact name in the visible local catalog.
+export function withVenues(item:VisitorNote,parent:Place,places:ReadonlyMap<string,Place>=catalog):VisitorNote{
+  if(!item.idea || item.topic!=='Cà phê' || item.scope!=='area' ||
+    process.env.VITE_TRIPMATE_COMPANION!=='on' || !usesFirebaseEmulators() ||
+    process.env.GCLOUD_PROJECT!=='demo-tripmate-foundation' || process.env.VERCEL || process.env.TRIPMATE_ENV==='production')return item;
+  const normalize=(name:string)=>name.trim().normalize('NFC').toLocaleLowerCase('vi');
+  const options=item.options?.length?item.options:
+    normalize(item.idea).startsWith(normalize(item.subject)+',')?[{name:item.subject,id:item.id}]:[];
+  if(!options.length)return item;
+  const notes=notesFor(parent.id);
+  const venues=options.map(({name,id})=>{
+    const label=normalize(name);
+    const matching=[...places.values()].filter(p=>p.id!==parent.id && p.category===item.topic &&
+      p.destination===parent.destination && p.region===parent.region && normalize(p.name)===label && discoverable(p));
+    if(matching.length===1 && matching[0].coordinates)return {name,placeId:matching[0].id};
+    const article=notes.find(n=>n.id===id && n.topic===item.topic && (normalize(n.subject)===label ||
+      normalize(n.subject).startsWith(label+' ')));
+    return {name,...(article && {noteId:article.id})};
+  });
+  return {...item,venues};
+}
 export const discoverySchema = placeSchema.extend({
   entrance:visitorPin.optional(),canonical:z.string().optional(),
   lead:z.string().optional(), match:note.optional(),
@@ -192,13 +216,19 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
     const scope=intent.locations[0];
     const rows=[...places.values()].filter(p=>discoverable(p) && (!scope || p.destination===scope) &&
       (!destination || destination===p.destination || destination===p.region));
-    const anchors=rows.filter(p=>{
+    // Resolve a full landmark name before removing area words. A city can
+    // be part of the venue itself, including in a local-language alias.
+    const [before,after]=travelText(input).split(/\bgan\b/).map(part=>part.trim());
+    const exact=after ? rows.filter(p=>[p.name,...p.aliases??[]].some(name=>travelText(name)===after)) : [];
+    if(exact.length>1)return [];
+    const anchors=exact.length ? exact : rows.filter(p=>{
       const name=travelText(p.name);
       return intent.subject===name || intent.subject.endsWith(' '+name);
     }).sort((a,b)=>b.name.length-a.name.length);
     if(!anchors.length || anchors.length>1 && travelText(anchors[0].name)===travelText(anchors[1].name))return [];
     const anchor=anchors[0];
-    const subject=intent.subject.slice(0,-travelText(anchor.name).length).trim();
+    const subject=exact.length ? tripIntent(before,rows.map(p=>p.destination)).subject
+      : intent.subject.slice(0,-travelText(anchor.name).length).trim();
     const local={...intent,near:false,subject,locations:[anchor.destination]};
     for(const place of rows){
       if(place.id===anchor.id || place.destination!==anchor.destination || venueScore(place,local,subject)===undefined)continue;
@@ -250,7 +280,7 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
       const mention=!primary && index>=0?words.slice(index,index+length).join(' '):undefined;
       return [{note:mention?{...n,mention}:n,priority:dedicated?-1:exact?0:primary?1:2}];
     }).sort((a,b)=>a.priority-b.priority || a.note.id.localeCompare(b.note.id)):[];
-    const match=candidates[0]?.note;
+    const match=candidates.length?withVenues(candidates[0].note,place,places):undefined;
     if(!direct && !match)continue;
     const equals=(value:string)=>!!includeNotes && !!key && searchText(value).replaceAll(' ','')===key;
     const exact=[place.name,...place.aliases??[]].some(equals);
@@ -261,13 +291,13 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
   return hits.sort((a,b)=>a.priority-b.priority || a.value.id.localeCompare(b.value.id)).map(hit=>hit.value);
 }
 
-export function placeDetail(place: Place): z.infer<typeof detailSchema> {
+export function placeDetail(place: Place,visible:ReadonlyMap<string,Place>=catalog): z.infer<typeof detailSchema> {
   if (process.env.TRIPMATE_VISITOR_NOTES === 'off') return place;
   const sameArea = [...catalog.values()].filter(other => discoverable(other) && other.id !== place.id &&
     other.destination === place.destination && other.region === place.region)
     .sort((a,b) => proximity(place,a) - proximity(place,b) || a.id.localeCompare(b.id))
     .slice(0,3).map(({id, name}) => ({id, name}));
-  const notes=notesFor(place.id);
+  const notes=notesFor(place.id).map(item=>withVenues(item,place,visible));
   const gallery=process.env.TRIPMATE_PLACE_GALLERY==='off'?[]:placeGallery(place.id,editionEnabled()).filter(image=>!editionEnabled() || !image.noteId ||
     notes.some(n=>n.id===image.noteId && n.photoSrc===image.src));
   return { ...place,gallery,lead:leads.get(place.id)??pinLeads.get(place.id),notes,sameArea };

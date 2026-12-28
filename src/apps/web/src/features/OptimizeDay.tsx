@@ -4,6 +4,7 @@ import { ClockNotice } from './SlotNotice';
 import { localClockIssue } from '@tripmate/api-contract';
 import { Modal } from '@/components/tripmate/Controls';
 import { useTranslate } from '@/lib/language';
+import { companionEnabled } from '@/lib/companion';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import { operationKey } from '@/lib/api';
 import { modeName, travelTime } from './driving';
@@ -52,6 +53,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
     return ()=>{controller.abort();clearTimeout(timer);};
   },[day,exit,attempt,missing,stale,locked,manual,prior]);
   const duration=(s:number)=>s?travelTime(s,document.documentElement.lang):'0 '+t('phút');
+  const estimateDuration=(s:number)=>(companionEnabled?'≈ ':'')+duration(s);
   const issue=(stop:TimedVisit)=>stop.timezone?localClockIssue(stop.timezone,stop.date,stop.time):undefined;
   const gap=result?.stops.some(row=>issue(row)==='gap');
   const apply=async()=>{
@@ -63,6 +65,8 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
   const changed=result?.stops.filter(row=>row.time!==day.find(s=>s.stopId===row.stopId)?.time).length ?? 0;
   const delta=result?Math.round(result.before/60)-Math.round(result.after/60):0;
   const conflict=result && result.failed>=0?result.stops[result.failed]:undefined;
+  const fixedPair=companionEnabled && day.length===2 && result && !result.improved && !conflict && !result.issue;
+  const en=document.documentElement.lang==='en';
   return <Modal className="tm-optimize" title={t('Tối ưu lịch trình')} busy={saving} close={close}
     footer={<>
       {!!changed && result?.improved && !dirty && !stale && <span className="tm-rescheduled">{changed} {t('hoạt động đổi giờ',changed)}</span>}
@@ -111,10 +115,13 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
       </p>}
       {!dirty && !result.issue && <div className="tm-order-gain" data-conflict={!!conflict} role="status"><Clock3 size={19}/><div>
         <strong>{conflict?conflict.title+' · '+t(conflict.visit?.windows?.length===0?'Đóng cả ngày':'Chưa xếp được giờ phù hợp'):
-          result.matrixFailed || manual.size?t(result.improved?'Đề xuất giờ ghé phù hợp':'Giữ lịch hiện tại'):delta>0?t('Tiết kiệm khoảng')+' '+duration(delta*60):t(result.improved?'Đề xuất giờ ghé phù hợp':'Chưa tìm thấy tuyến nhanh hơn.')}</strong>
+          fixedPair || result.matrixFailed || manual.size?t(result.improved?'Đề xuất giờ ghé phù hợp':'Giữ lịch hiện tại'):delta>0?t('Tiết kiệm khoảng')+' '+duration(delta*60):t(result.improved?'Đề xuất giờ ghé phù hợp':'Chưa tìm thấy tuyến nhanh hơn.')}</strong>
         {conflict?<span>{t('Kiểm tra giờ mở cửa, thời lượng và các giờ đã khóa.')}</span>:<>
-          <span>{t('Di chuyển')} · {duration(result.before)}{delta!==0?' → '+duration(result.after):''}</span>
-          {exit && <span>{t('Đã tính cả chặng đến')} {exit.title} · {exit.day} · {duration(result.legs[day.length-1])}{manual.has(day.length)?' · '+t('Thời gian tự nhập'):''}</span>}
+          {fixedPair && <span>{day.every(stop=>locked.has(stop.stopId))
+            ? (en?'Both appointments are locked, so the two stops cannot be swapped.':'Không thể đảo hai điểm vì cả hai giờ hẹn đã khóa.')
+            : (en?'Swapping the two stops would reverse the start and destination.':'Đảo hai điểm sẽ đổi cả điểm đi và điểm đến.')}</span>}
+          <span>{t('Di chuyển')} · {estimateDuration(result.before)}{delta!==0?' → '+estimateDuration(result.after):''}</span>
+          {exit && <span>{t('Đã tính cả chặng đến')} {exit.title} · {exit.day} · {estimateDuration(result.legs[day.length-1])}{manual.has(day.length)?' · '+t('Thời gian tự nhập'):''}</span>}
           <span>{t('Tham quan')} · {duration(day.reduce((n,s)=>n+stay(s),0)*60)}
             {result.wait>0?' · '+t('Chờ mở cửa')+' '+duration(result.wait*60):''}</span>
         </>}
@@ -144,7 +151,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
             {routeGuard && i===day.length-1 && <small>{t('Giữ điểm cuối')}</small>}
             {manual.has(i) && <small>{t('Thời gian tự nhập')}</small>}
             {row.timeLocked && <small>{t('Đã cố định giờ')}</small>}
-            <small>{i?t(modeName[modes[i]])+' · '+duration(result.legs[i-1]):t('Điểm xuất phát')}</small>
+            <small>{i?t(modeName[modes[i]])+' · '+estimateDuration(result.legs[i-1]):t('Điểm xuất phát')}</small>
             <small>{row.visit?stay(row)+' '+t('phút'):t('Tạm tính 60 phút')}</small>
             <small>{hoursText(row.visit) || t('Chưa rõ giờ mở cửa')}</small>
             {item.wait>0 && <small>{t('Chờ mở cửa')} · {duration(item.wait*60)}</small>}</div>

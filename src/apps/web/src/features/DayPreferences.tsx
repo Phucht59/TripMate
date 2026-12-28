@@ -19,7 +19,9 @@ export function useDayPreferences(tripId:string,revision:number,canEdit:boolean,
   const {data,refresh,adopt,error}=useResource<Preferences>(path,undefined,false,revision);
   const generation=useSession(s=>s.generation);
   const scope=useMemo(()=>({path,generation}),[path,generation]);
-  const [requested,request]=useState<{scope:typeof scope;day:string;version:string;globalAsk:boolean}>();
+  // A one-off request belongs only to this visit, even on a return to the same day.
+  const visit=useMemo(()=>({scope,day,globalAsk}),[scope,day,globalAsk]);
+  const [requested,request]=useState<{visit:typeof visit;version:string}>();
   const [problem,report]=useState<{scope:typeof scope;conflict:boolean}>();
   // Never send the preference or identity to a second tab. Recheck its own
   // membership and current preferences when that tab is visible again.
@@ -49,14 +51,12 @@ export function useDayPreferences(tripId:string,revision:number,canEdit:boolean,
   const askOnly=globalAsk || !!data?.askOnly;
   const resting=!!day && !!data?.rest.includes(day);
   const muted=!!day && !!data?.muted.includes(day);
-  const asked=!!day && requested?.scope===scope && requested.day===day &&
-    requested.version===data?.version && requested.globalAsk===globalAsk;
-  useEffect(()=>{request(undefined)},[scope,day,globalAsk]);
+  const asked=!!day && requested?.visit===visit && requested.version===data?.version;
   const suggest=!enabled || !!data && !resting && (asked || (!muted && !askOnly));
   return {en,enabled,day,globalAsk,askOnly,muted,resting,suggest,asked,data,error,
     problem:problem?.scope===scope?problem:undefined,busy:save.pending,
     retry:()=>{report(undefined);refresh()},
-    showOnce:()=>{if(day && data)request({scope,day,version:data.version,globalAsk})},
+    showOnce:()=>{if(day && data)request({visit,version:data.version})},
     change:(value:Change)=>void save.run(value)};
 }
 

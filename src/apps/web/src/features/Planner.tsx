@@ -15,6 +15,7 @@ import {DayPreferenceMenu,DayPreferenceStatus,RestDay,useDayPreferences} from '.
 import {DataSuggestions} from './DataSuggestions';
 import {Alternative} from './Alternative';
 import {DelayDay} from './DelayDay';
+import type {IntentTask} from './assistant/intentCounter';
 import {DayAssistant} from './assistant/SmartPlanner';
 import type {PauseDraft} from './assistant/itineraryAdvice';
 import {copyModes} from '@/lib/guidePlan';
@@ -27,10 +28,13 @@ import { CalendarEditor } from './CalendarEditor';
 import {clock as timeLabel} from './visitTiming';
 import { minuteOfDay, maxTripDays, lastTripDate } from '@tripmate/api-contract';
 import { onlineMaps } from '@/lib/mapServices';
+import { companionEnabled } from '@/lib/companion';
 import { reviewEnabled, budgetStatus } from './dayReview';
 import { DayReview } from './DayReviewPanel';
 import { VisitFields, hoursText } from './VisitFields';
 import { ClockNotice, SlotNotice } from './SlotNotice';
+import { ClockChoice, occurrenceLabel, repeatedTimes } from './ClockChoice';
+import {compareTripTime} from './todayTiming';
 import { inspectSlot, localClockIssue, visitPlan, type VisitPlan } from '@tripmate/api-contract';
 import { PinPicker } from './PinPicker';
 import { OptimizeDay } from './OptimizeDay';
@@ -46,7 +50,7 @@ import { useLanguage, useTranslate } from '@/lib/language';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { searchText } from '@tripmate/api-contract/search';
 import { createPortal } from 'react-dom';
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDownUp, ArrowRight, Search, RefreshCw, Clock3, CloudRain, TimerReset, SlidersHorizontal, Flag, Car, Footprints, Motorbike, ChevronDown, StickyNote, MapPinPlus, Route, Lightbulb, MapPin, Layers, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, LockKeyholeOpen, Undo2, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
 import type { z } from 'zod';
@@ -214,6 +218,7 @@ function ConflictVersion({ title, fields, version }: { title: string; fields: Co
 
 function stopFields(stop: Stop | undefined, privateNote: string): PlannerFields {
   return {
+    occurrence:stop?.occurrence,
     priority:!!stop?.priority, visit:stop?.visit, title: stop?.title ?? '', time: stop?.time ?? '', date: stop?.date ?? '',
     dayIndex: stop?.date ? '' : stop?.dayIndex?.toString() ?? '',
     placeId: stop?.placeId ?? '', location: stop?.location ?? '', coordinates:stop?.coordinates, privateNote, sharedNote: stop?.sharedNote ?? '',
@@ -234,6 +239,8 @@ function rebaseStop(draft: PlannerDraft, latest: PlannerFields, useLatestNote: b
     ...((useLatestNote || draft.privateNote === base.privateNote) && { privateNote: latest.privateNote }),
     ...(JSON.stringify(draft.visit)===JSON.stringify(base.visit) && {visit:latest.visit}),
     ...(draft.time === base.time && { time: latest.time }),
+    ...(draft.time===base.time && draft.date===base.date && draft.occurrence===base.occurrence &&
+      {occurrence:latest.occurrence}),
     ...(sameMode && draft.date === base.date && draft.dayIndex === base.dayIndex &&
       { date: latest.date, dayIndex: latest.dayIndex }),
     ...(draft.placeId === base.placeId && draft.location === base.location && String(draft.coordinates)===String(base.coordinates) &&
@@ -309,24 +316,29 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
   const removed = !!draft.base && !existing;
   const [deleteId] = useState(operationKey);
   const [attempt, setAttempt] = useState('');
-  const change = (fields: Partial<typeof draft>) => setPlanner(draft.tripId, { inspector: { ...draft, operationId: operationKey(), ...fields } }, draft.operationId);
+  const change = (fields: Partial<typeof draft>) => setPlanner(draft.tripId, { inspector: { ...draft, operationId: operationKey(),
+    ...(((fields.time!==undefined && fields.time!==draft.time) || (fields.date!==undefined && fields.date!==draft.date)) && {occurrence:undefined}),
+    ...fields } }, draft.operationId);
   const address = useAddressField(draft.location ?? '', location => change({ location, placeId: '', coordinates:parsePin(location) }));
   const locked=!!newer?.timeLocked;
-  const changedLock=locked && (draft.time!==newer.time || (draft.date || null)!==newer.date ||
+  const changedLock=locked && (draft.time!==newer.time || draft.occurrence!==newer.occurrence || (draft.date || null)!==newer.date ||
     (!draft.date && Number(draft.dayIndex)!==newer.dayIndex) || (draft.visit?.minutes??60)!==(newer.visit?.minutes??60));
   const check=inspectSlot(data.activities,{...draft,id:draft.activityId,dayIndex:Number(draft.dayIndex)||null},data.trip.timezone);
   const finishMinute=draft.time ? minuteOfDay(draft.time)+(draft.visit?.minutes??60) : 0;
   const gap=check.clockIssue==='gap' && (newer?.time!==draft.time || newer?.date!==draft.date);
+  const options=companionEnabled && check.clockIssue==='repeated' ? repeatedTimes(data.trip.timezone,draft.date,draft.time) : [];
+  const needsOccurrence=options.length>1 && !locked && !options.some(instant=>instant===draft.occurrence);
   const visits=newer?.placeId===draft.placeId?[]:visitsFor(data.activities,draft.placeId,draft.activityId);
   const repeated=visits[0];
   const [acceptedVisit,acceptVisit]=useState('');
   const visitToken=JSON.stringify([data.trip.revision,draft.activityId,repeated?.id]);
-  const invalidFields = (!!repeated && acceptedVisit!==visitToken) || changedLock || gap || (!draft.placeId && address.excess > 0) || !visitPlan.optional().safeParse(draft.visit).success;
+  const invalidFields = (!!repeated && acceptedVisit!==visitToken) || changedLock || gap || needsOccurrence || (!draft.placeId && address.excess > 0) || !visitPlan.optional().safeParse(draft.visit).success;
   const apply = useMutation(async (action: 'save-stop' | 'remove-stop') => {
     const base = { stopId: draft.activityId, operationId: action === 'remove-stop' ? deleteId : draft.operationId, baseRevision: draft.baseRevision };
     const input: TripMutation = action === 'remove-stop' ? { action, ...base } : {
       action, ...base, repeatOf:repeated?.id, privateNote: draft.privateNote,
       fields: {
+        ...(options.length>1 && draft.occurrence!==undefined && {occurrence:draft.occurrence}),
         ...(!!draft.priority!==!!draft.base?.priority && {priority:draft.priority}),
         ...(draft.visit && {visit:draft.visit}), title: draft.title, time: draft.time || null, date: draft.date || null, placeId: draft.placeId || null, ...(!draft.placeId && address.label && {location:address.label,...(draft.coordinates && {coordinates:draft.coordinates})}),
         dayIndex: Number(draft.dayIndex) || null, sharedNote: draft.sharedNote,
@@ -444,11 +456,11 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
       {locked && <div className="tm-locked-notice" role="status">
         <LockKeyhole size={16}/> {t('Mở khóa giờ trên lịch chung trước khi thay đổi.')}
         {changedLock && <button type="button" className="tm-inline-action" onClick={()=>change({
-          date:newer.date??'',time:newer.time??'',dayIndex:newer.date?'':String(newer.dayIndex),
+          date:newer.date??'',time:newer.time??'',dayIndex:newer.date?'':String(newer.dayIndex),occurrence:newer.occurrence,
           visit:{...draft.visit,minutes:newer.visit?.minutes??60},
         })}>{t('Dùng giờ đã khóa')} · {newer.time}</button>}
       </div>}
-      <DayRail visit={draft.visit} title={draft.title} setTime={time=>change({time})} data={data} time={draft.time} exclude={draft.activityId} disabled={locked}
+      <DayRail visit={draft.visit} title={draft.title} setTime={time=>change({time})} data={data} time={draft.time} occurrence={draft.occurrence} exclude={draft.activityId} disabled={locked}
         day={data.trip.startDate && draft.date ? 1+(Date.parse(draft.date)-Date.parse(data.trip.startDate))/86400000 : Number(draft.dayIndex)}
         choose={(n,date)=>change({date,dayIndex:date || !n?'':String(n),...(!n && {time:''})})}
         dateField={data.trip.startDate ? <label>{t("Ngày đi")}<input type="date" disabled={locked} value={draft.date} min={data.trip.startDate} max={limit ?? undefined}
@@ -463,7 +475,11 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
       {!needsDay && finishMinute>=1440 && !gap && <small className="tm-overnight" role="status">
         {t('Sang ngày sau')} · {timeLabel(finishMinute-1440)}{!draft.visit && ' · '+t('Tạm tính 60 phút')}
       </small>}
-      {!needsDay && <SlotNotice check={check} change={time=>change({time})} disabled={locked || apply.pending}/>}
+      {!needsDay && options.length>1 && (!locked || draft.occurrence!==undefined) &&
+        <ClockChoice zone={data.trip.timezone} date={draft.date} time={draft.time} options={options}
+          value={draft.occurrence} change={occurrence=>change({occurrence})} locked={locked || apply.pending}/>}
+      {!needsDay && <SlotNotice check={options.length>1 && (!locked || draft.occurrence!==undefined) ? {...check,clockIssue:undefined} : check}
+        change={time=>change({time})} disabled={locked || apply.pending}/>}
       {newer?.editorial && <Link className="tm-inline-action" to={'/places/'+newer.editorial.place+'?note='+newer.editorial.note}>
         {t('Xem gợi ý gốc')} · {newer.title}
       </Link>}
@@ -750,7 +766,7 @@ export function PlannerPage() {
   }, [focused, days.length, role]);
   const inspectorOpen = inspector?.tripId === trip.id && canEdit;
   const photos = new Map(places.data?.items.map(place => [place.id, place]));
-  const ordered=days.flatMap(([,stops])=>[...stops].sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')));
+  const ordered=days.flatMap(([,stops])=>[...stops].sort(compareTripTime));
   const pinFor=(stop:Stop):MapPlace|undefined=>{
     if(stop.placeId)return photos.get(stop.placeId);
     if(!hasCoordinates(stop.coordinates))return;
@@ -779,7 +795,8 @@ export function PlannerPage() {
   const now=focused===today
     ? new Intl.DateTimeFormat('en-GB',{timeZone:trip.timezone,hourCycle:'h23',hour:'2-digit',minute:'2-digit'}).format(clock)
     : undefined;
-  const upcoming=now && dayStops.find(stop=>stop.time && stop.time>=now);
+  const upcoming=now && dayStops.find(stop=>stop.occurrence!==undefined ?
+    stop.occurrence>=Math.floor(clock.getTime()/60000)*60000 : stop.time && stop.time>=now);
   const timedStops=dayStops.flatMap(item=>item.time?[item.time]:[]);
   const ticket=!inspectorOpen && !compactStops && timedStops.length>=2;
   const dayDestination=dayStops.map(stop=>stop.placeId && photos.get(stop.placeId)?.destination).find(Boolean) || trip.destination || '';
@@ -801,9 +818,38 @@ export function PlannerPage() {
   const hasPin=(stops:Stop[],id:string)=>stops.some(stop=>pinFor(stop)?.id===id);
   const activePin=routePlaces.find(place=>place.id===focusPin && hasPin(currentStops,place.id))
     ?? ordered.filter(stop=>currentStops.includes(stop)).map(pinFor).find(place=>place && hasCoordinates(place.coordinates));
+  // Link only this mounted planner's acknowledged delay to a real undo.
+  // No trip, stop or operation identifiers enter the QA totals.
+  const delayQA=useMemo(()=>{
+    if(!companionEnabled || !trip.id || !actor)return;
+    const requests=new WeakMap<object,IntentTask>();
+    let last:{revision:number;task:IntentTask}|undefined;
+    return {requests,
+      saved(revision:number,task:IntentTask){last={revision,task}},
+      undone(revision:number){
+        if(last && last.revision===revision){
+          last.task.undo();
+          last=undefined;
+        }
+      },
+    };
+  },[trip.id,actor]);
   const send = useMutation(async (value: TripMutation) => {
-    try{return await applyTrip(trip.id,value,true);}
+    const task=delayQA?.requests.get(value);
+    const attempt=task?.attempt();
+    try{
+      const receipt=await applyTrip(trip.id,value,true);
+      if(receipt?.status==='confirmed' && receipt.operationId===value.operationId){
+        attempt?.confirmed();
+        if(task && receipt.revision)delayQA?.saved(receipt.revision,task);
+        if(value.action==='undo-order')delayQA?.undone(value.baseRevision);
+      }else if(receipt?.status==='rejected')attempt?.failed();
+      else attempt?.waiting();
+      return receipt;
+    }
     catch(error){
+      if(error instanceof TripMateError && error.status>=400 && error.status<500 && error.status!==408)attempt?.failed();
+      else attempt?.waiting();
       if(error instanceof TripMateError && error.status===409)refresh();
       throw error;
     }
@@ -991,7 +1037,7 @@ export function PlannerPage() {
           {!sections.length && <Empty>{t("Chưa có hoạt động.")}</Empty>}
           {sections.map(([day, items], i) => <section key={day} className="tm-card tm-reader-day">
             <h2><CalendarDays aria-hidden="true" />{day === 'Ý tưởng chưa xếp lịch' ? t(day) : day.startsWith('Ngày') ? dayLabel(day) : `${t('Ngày')} ${i + 1} — ${dayLabel(day)}`}</h2>
-            <div className="tm-plan-line">{[...items].sort((a,b) => (a.time || '99').localeCompare(b.time || '99')).map(stop => {
+            <div className="tm-plan-line">{[...items].sort(compareTripTime).map(stop => {
               const place = places.data?.items.find(entry => entry.id === stop.placeId);
               return <article key={stop.id} className="tm-plan-node" aria-current={stop === requested ? 'location' : undefined}
                 tabIndex={stop === requested ? -1 : undefined}>
@@ -1214,7 +1260,7 @@ export function PlannerPage() {
     <section ref={timeline} className="tm-stack tm-plan-timeline">
       <DayPreferenceStatus controls={dayPrefs}/>
         {currentStops.map(stop => {
-          const clashes = inspectSlot(activities,stop).overlaps.filter(({item}) => !currentStops.includes(item) || stop.id < item.id);
+          const clashes = inspectSlot(activities,stop,trip.timezone).overlaps.filter(({item}) => !currentStops.includes(item) || stop.id < item.id);
           if (!clashes.length) return null;
           const {item,minutes} = clashes.reduce((a,b)=>a.minutes>=b.minutes?a:b);
           return <p className="tm-overlap tm-plan-conflict" key={stop.id} role="status">
@@ -1301,10 +1347,12 @@ export function PlannerPage() {
           const canLocate=!inspectorOpen && waypoint && hasCoordinates(waypoint.coordinates) && !!overview;
           const showLock=!!stop.time && canEdit && (wide || !!stop.timeLocked || expandedDay===focused);
           return <div key={stop.id} className="tm-plan-step" data-clock={!!stop.time} data-upcoming={stop===upcoming || undefined}>
-            <ClockNotice issue={localClockIssue(trip.timezone,stop.date,stop.time)}/>
+            {companionEnabled && stop.occurrence!==undefined && stop.date && stop.time ?
+              <small className="tm-clock-notice">{stop.time} · {occurrenceLabel(stop.date,stop.time,stop.occurrence)}</small> :
+              <ClockNotice issue={localClockIssue(trip.timezone,stop.date,stop.time)}/>}
             {!stop.time && (!i || sorted[i-1].time) && <h4 className="tm-muted">{t("Chưa xếp giờ")}</h4>}
             {leg?.road && <div className="tm-transfer"><Icon size={16} aria-hidden="true"/>
-              {t(modeName[mode])} · {distance(leg.road.meters,lang)} · {travelTime(leg.road.seconds,lang)}
+              {t(modeName[mode])} · {distance(leg.road.meters,lang)} · {companionEnabled?'≈ ':''}{travelTime(leg.road.seconds,lang)}
             </div>}
             <div className="tm-plan-node" data-timed={showLock} data-mapped={canLocate || undefined}><StopRow tripId={trip.id} stop={stop} upcoming={upcoming===stop} linked={stop === requested}
               photo={compactStops || sorted[i-1]?.placeId===stop.placeId ? undefined : place?.photo} metadata={place && (stop.title!==place.name?place.name:place.destination+' · '+t(place.category))}
@@ -1394,7 +1442,8 @@ export function PlannerPage() {
           setParams(next,{replace:true,state:routeState});
         }
       }}
-      save={async value=>{
+      save={async (value,task)=>{
+        if(task)delayQA?.requests.set(value,task);
         const done=await send.run(value);
         if(done)refresh();
         return !!done;

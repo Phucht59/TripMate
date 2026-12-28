@@ -20,7 +20,7 @@ import {catalogCover} from './catalog-covers.ts';
 import {catalog} from '../catalog.ts';
 import {placeGallery} from '../place-gallery.ts';
 import {edition,editionEnabled,ideaKey} from './edition.ts';
-import {discoverySchema,discoverPlaces,notesFor} from '../place-detail.ts';
+import {discoverySchema,discoverPlaces,notesFor,withVenues} from '../place-detail.ts';
 import {attachedPhoto,currentPhotos,enabled,hosted,live,itemRef,permitted,revision,sourceRef} from './outbox.ts';
 import {audience,current,type Control} from './limits.ts';
 import {type Display,profileWithHistory,totals,type Pointer} from './learning.ts';
@@ -177,7 +177,7 @@ export function editorial(input:Input,source?:ReturnType<typeof catalogView>){
       const credit=match.photoSrc?placeGallery(id,true).find(photo=>photo.src===match.photoSrc && photo.noteId===match.id)?.credit:undefined;
       // Keep the parent identity in the payload. Notes never inherit its pin,
       // hero photo, opening hours, admission, or a claim of a verified visit.
-      rows.set(ideaKey(id,match.id),{id,name,destination,region,category,checkedAt:match.checkedAt,match,
+      rows.set(ideaKey(id,match.id),{id,name,destination,region,category,checkedAt:match.checkedAt,match:withVenues(match,place,source),
         photo:match.photoSrc??'',photoCredit:credit??place.photoCredit,coordinates:null,hours:null,admission:null});
     }
   }

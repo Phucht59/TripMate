@@ -1,9 +1,26 @@
 import {expect,it} from 'vitest';
-import {orderNotices} from './noticePriority';
+import {orderNotices,quietNow} from './noticePriority';
 
 type Entry=Parameters<typeof orderNotices>[0][number];
 const now=new Date('2026-05-29T02:00:00Z');
 const date='2026-05-29';
+
+it('respects recipient-local quiet windows including across midnight',()=>{
+  const at=(h:number,m=0)=>new Date(2026,0,1,h,m);
+  expect([at(21,29),at(21,30),at(0),at(8,29),at(8,30)].map(t=>quietNow(t,'21:30','08:30')))
+    .toEqual([false,true,true,true,false]);
+  expect(quietNow(at(12),'12:00','12:30')).toBe(true);
+  expect(quietNow(at(8),'09:00','09:00')).toBe(true);
+});
+
+it('does not prioritize stale tasks on wake and keeps history and schedule changes accessible',()=>{
+  const rows=[task('expired','2026-05-28'),task('today',date),event('new')];
+  const select=(quiet:boolean,history=false)=>orderNotices(rows,now,'09:00',{quiet,history});
+  expect(select(true).map(r=>r.item.id)).toEqual(['new']);
+  expect(select(false).map(r=>r.item.id)).toEqual(['new','today']);
+  expect(select(true,true).map(r=>r.priority)).toEqual(['schedule',undefined,undefined]);
+  expect(select(false,true).map(r=>r.priority)).toEqual(['schedule','task',undefined]);
+});
 const event=(id:string,tripId='river',time='09:15',zone='Asia/Ho_Chi_Minh'):Entry=>({
   id,href:'/trips/'+tripId+'/planner?stop='+id,read:false,type:'schedule',label:'',createdAt:1,
   schedule:{tripId,title:'Weekend',date,time,zone},

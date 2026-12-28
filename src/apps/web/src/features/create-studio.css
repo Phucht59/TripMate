@@ -169,6 +169,8 @@ dialog.tm-dialog-composer .tm-composer-form .tm-location-hint .tm-inline-action{
 dialog.tm-dialog-composer .tm-dialog-body .tm-draft-preview{padding:18px var(--studio-pad);gap:12px}
 dialog.tm-dialog-composer .tm-dialog-body .tm-draft-preview .tm-preview-audience{font-size:.84rem;color:var(--studio-muted)}
 dialog.tm-dialog-composer .tm-draft-preview .tm-roll figure{border-radius:11px}
+dialog.tm-dialog-composer .tm-preview-album{display:grid;gap:4px;margin:0 var(--studio-pad) 16px;padding-top:12px;border-top:1px solid var(--tm-fine-line);overflow-wrap:anywhere}
+dialog.tm-dialog-composer .tm-preview-album small{color:var(--studio-muted);font-size:.875rem;line-height:1.45}
 .tm-dialog-composer .tm-roll.tm-order-roll[data-empty=true] label.tm-add-image{min-height:clamp(9rem,25dvh,15rem);background:var(--tm-mist);color:var(--tm-ink-primary);font-size:1rem}
 .tm-dialog-composer .tm-add-image small{font-weight:400;color:var(--tm-ink-secondary)}
 @media(max-width:767px){

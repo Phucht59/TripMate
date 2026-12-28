@@ -2,6 +2,7 @@ import {useRef,useState} from 'react';
 import {delayIntent,delayedDay,adjustDelay,delayAdjustment} from '@tripmate/api-contract/journey';
 import {Link,useOutletContext} from 'react-router-dom';
 import {companionEnabled} from '@/lib/companion';
+import {useIntent,type IntentTask} from './assistant/intentCounter';
 import {clock} from './visitTiming';
 import {localClockValue,minuteOfDay} from '@tripmate/api-contract';
 import {Modal,Message} from '@/components/tripmate/Controls';
@@ -33,9 +34,10 @@ const problems={
 const options={shorten:'Rút ngắn',swap:'Đổi chỗ với điểm sau',skip:'Đưa về Ý tưởng',later:'Chuyển sang ngày sau'};
 type DelayWrite=Extract<TripMutation,{action:'delay-day'}>;
 type Props={tripTitle?:string;rows:Stop[];endDate:string|null;zone:string;revision:number;initial?:string;minutesHint?:number;close:()=>void;
-  save:(value:DelayWrite)=>Promise<boolean>;busy:boolean;error?:Error;refreshing:boolean};
+  save:(value:DelayWrite,task?:IntentTask)=>Promise<boolean>;busy:boolean;error?:Error;refreshing:boolean};
 export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHint,close,save,busy,error,refreshing}:Props){
   const t=useTranslate();
+  const qa=useIntent('delay');
   const context=useOutletContext<{planUpdating?:boolean;retryPlan?:()=>void}|null>();
   const en=useLanguage(s=>s.language==='en');
   const [base,review]=useState(()=>({rows,revision,zone,endDate,now:Date.now()}));
@@ -69,6 +71,7 @@ export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHi
   const date=anchor?.date?.split('-').reverse().join('/')??
     (anchor?.dayIndex?t('Ngày')+' '+anchor.dayIndex:undefined);
   const chooseChange=(opt:Change)=>{
+    qa.begin();
     choose(opt.kind);
     change(opt.id);
     if(opt.kind==='shorten')shorten(String(opt.minutes));
@@ -92,13 +95,13 @@ export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHi
     }),
   ]:[];
   return <Modal sheet title={t('Tính lại khi trễ')} busy={busy} close={close}>
-    <form className="tm-form tm-delay-day" onSubmit={async event=>{
+    <form className="tm-form tm-delay-day" onChange={qa.change} onBlurCapture={qa.blur} onSubmit={async event=>{
       event.preventDefault();
       if(blocked || !changes || !input)return;
       const expected=projected.map(({id},i)=>({id,time:changes.times[i]}));
       const key=JSON.stringify([base.revision,input,expected]);
       if(attempt.current?.key!==key)attempt.current={key,id:operationKey()};
-      if(await save({action:'delay-day',baseRevision:base.revision,intent:input,expected,operationId:attempt.current.id}))close();
+      if(await save({action:'delay-day',baseRevision:base.revision,intent:input,expected,operationId:attempt.current.id},qa.begin()))close();
     }}>
       {companionEnabled && <strong><bdi>{tripTitle}</bdi>{tripTitle && date?' · ':''}{date}</strong>}
       <small>{base.zone} · {t('Áp dụng cho lịch chung. Giữ giờ khóa và vé có khung giờ cố định.')}</small>
@@ -121,7 +124,7 @@ export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHi
         t('Dùng số phút bạn nhập, không phải thời gian đo trên đường. Cùng vị trí tính 0 phút.')}</small>
       <div className="tm-actions" role="group" aria-label={t('Cách dời giờ')}>
         {(['absorb','shift'] as const).map(value=><button className="tm-chip" type="button" key={value}
-          aria-pressed={strategy===value} disabled={busy} onClick={()=>pick(value)}>
+          aria-pressed={strategy===value} disabled={busy} onClick={()=>{qa.begin();pick(value)}}>
           {t(value==='absorb'?'Tận dụng giờ trống':'Dời cả phần sau')}
         </button>)}
       </div>
@@ -207,7 +210,10 @@ export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHi
         <button type="button" className="tm-inline-action" onClick={context.retryPlan}>{t('Thử lại')}</button>
       </div>}
       <button className="tm-button tm-primary" disabled={blocked}>{t(adjustment?'Xác nhận đổi lịch':'Xác nhận dời giờ')}{changes && !stale?' · '+count:''}</button>
-      {companionEnabled && <button type="button" className="tm-inline-action" disabled={busy} onClick={close}>
+      {companionEnabled && <button type="button" className="tm-inline-action" disabled={busy} onClick={()=>{
+        qa.begin()?.cancel();
+        close();
+      }}>
         {en?'Keep the current schedule':'Giữ lịch cũ'}
       </button>}
     </form>

@@ -71,6 +71,7 @@ const deliberatelyEmpty = {
   'hidden-changed':'Danh sách bài ẩn vừa thay đổi. Tải lại để xem.',
   'day-tools-disabled': 'Tạm thời chưa thể sắp xếp hoặc sao chép ngày.',
   'clock-gap': 'Giờ này không tồn tại ở múi giờ chuyến đi. Hãy chọn giờ khác.',
+  'clock-choice': 'Giờ này xuất hiện hai lần. Mở hoạt động để chọn lần giờ hoặc chọn giờ khác.',
   'stop-time-locked': 'Mở khóa giờ trên lịch chung trước khi thay đổi.',
   'priority-disabled': 'Tạm thời chưa thể thêm ưu tiên mới.',
   'lock-disabled': 'Tạm thời chưa thể khóa giờ mới.',

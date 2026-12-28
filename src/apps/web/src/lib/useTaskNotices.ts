@@ -13,14 +13,14 @@ function subscribe(sync:()=>void){
 }
 const volatileTimes=new Map<string,string>();
 const clock=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
-function readTime(key:string){
+function readTime(key:string,defaultValue='09:00'){
   const fallback=volatileTimes.get(key);
   if(fallback)return fallback;
   try{
     const time=localStorage.getItem(key);
     if(time && clock.test(time))return time;
   }catch{/* Device settings may be unavailable in private browsing. */}
-  return '09:00';
+  return defaultValue;
 }
 
 export function useTaskNotices(){
@@ -35,12 +35,22 @@ export function useTaskNotices(){
   }
   const timeKey=key+':time';
   const time=useSyncExternalStore(subscribe,()=>readTime(timeKey));
-  function reschedule(value:string){
-    if(!uid || uid!==useSession.getState().user?.uid || !clock.test(value))return;
-    try{
-      localStorage.setItem(timeKey,value);volatileTimes.delete(timeKey);
-    }catch{volatileTimes.set(timeKey,value)}
+  const quietKey=key+':quiet';
+  const quiet=useSyncExternalStore(subscribe,()=>isMuted(quietKey));
+  const start=useSyncExternalStore(subscribe,()=>readTime(quietKey+':start','22:00'));
+  const end=useSyncExternalStore(subscribe,()=>readTime(quietKey+':end','07:00'));
+  function setQuiet(value:boolean){
+    if(!uid || uid!==useSession.getState().user?.uid)return;
+    setMute(quietKey,value);
     window.dispatchEvent(new Event('tripmate:task-preference'));
   }
-  return {enabled,change,time,reschedule};
+  function reschedule(value:string,part?:'start'|'end'){
+    if(!uid || uid!==useSession.getState().user?.uid || !clock.test(value))return;
+    const setting=part?quietKey+':'+part:timeKey;
+    try{
+      localStorage.setItem(setting,value);volatileTimes.delete(setting);
+    }catch{volatileTimes.set(setting,value)}
+    window.dispatchEvent(new Event('tripmate:task-preference'));
+  }
+  return {enabled,change,time,reschedule,quiet,start,end,setQuiet};
 }

@@ -2,15 +2,16 @@ import { inspectSlot, type VisitPlan, maxTripDays } from '@tripmate/api-contract
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLanguage, useTranslate } from '@/lib/language';
 import type { TripResult } from './journey';
+import { compareTripTime } from './todayTiming';
 
 type Props = {
-  dateField?:ReactNode; visit?: VisitPlan;
+  dateField?:ReactNode; visit?: VisitPlan; occurrence?: number;
   data:TripResult; day:number; time:string; exclude?:string; disabled:boolean;
   title:string; setTime:(time:string)=>void;
   choose:(n:number,date:string)=>void;
 };
 
-export function DayRail({data,day,time,exclude,disabled,choose,title,setTime,dateField,visit}:Props) {
+export function DayRail({data,day,time,occurrence,exclude,disabled,choose,title,setTime,dateField,visit}:Props) {
   const t = useTranslate();
   const lang = useLanguage(state=>state.language);
   const { startDate:start,endDate:end } = data.trip;
@@ -21,14 +22,15 @@ export function DayRail({data,day,time,exclude,disabled,choose,title,setTime,dat
   const [times,showTimes]=useState(false);
   const selected = day>=1 && day<=span ? day : 0;
   const timeline = selected ? data.activities.filter(row=>row.id!==exclude && (start ? row.date===date(day) : row.dayIndex===day))
-    .sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')) : [];
-  const conflicts = new Set(inspectSlot(timeline,{time, date:start && selected ? date(day) : null,dayIndex:day,visit}).overlaps.map(o=>o.item.id));
+    .sort(compareTripTime) : [];
+  const slot={time, date:start && selected ? date(day) : null,dayIndex:day,visit,occurrence};
+  const conflicts = new Set(inspectSlot(timeline,slot,data.trip.timezone).overlaps.map(o=>o.item.id));
   const compact=!!dateField;
   const original=data.activities.find(item=>item.id===exclude);
   const showPreview=!original || !selected || original.time!==time || (start ? original.date!==date(selected) : original.dayIndex!==selected) ||
-    (original.visit?.minutes??60)!==(visit?.minutes??60);
+    original.occurrence!==occurrence || (original.visit?.minutes??60)!==(visit?.minutes??60);
   const preview=useRef<HTMLLIElement>(null);
-  const insertion=time ? timeline.filter(row=>row.time && row.time<time).length : -1;
+  const insertion=time ? timeline.filter(row=>row.time && compareTripTime(row,slot)<0).length : -1;
   const rows=timeline.map(row=>({id:row.id,time:row.time,title:row.title,draft:false}));
   if (insertion>=0 && selected) rows.splice(insertion,0,{id:'',time,title:title.trim() || t('Hoạt động'),draft:true});
   const visible=compact ? rows.slice(Math.max(0,insertion-1),insertion<0?2:insertion+2) : rows;
