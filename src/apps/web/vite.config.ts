@@ -82,7 +82,12 @@ export default defineConfig(({mode})=>({
             { name: 'icons', test: /[\\/]lucide-react[\\/].*[\\/]icons[\\/]/, minShareCount: 2 },
             // These tiny modules are already statically imported by the navigation shell.
             // Keep one request when several lazy screens need them too.
-            { name: 'navigation', test: /[\\/](muteKey|useTaskNotices|socialAccess|savedSignal)\.tsx?$/, includeDependenciesRecursively: false },
+            { name: 'navigation', test: /[\\/](muteKey|useTaskNotices|socialAccess|savedSignal|returnSignals|ActionMenu|cityPlans|photoDigest)\.tsx?$/, includeDependenciesRecursively: false },
+            // Load the small shared controls in families. Avoid a separate
+            // round trip per field before the first Community card can render.
+            { name: 'placeSearch', test: /[\\/](world|WorldSearch|useAddressField|DestinationMatches)\.tsx?$/, includeDependenciesRecursively: false },
+            { name: 'feedOptions', test: /[\\/](CommunityLearning|ContentReport|DiscoveryChoices|Distribution|FeedSafety|GuideFacts)\.tsx?$/, includeDependenciesRecursively: false },
+            { name: 'dayControls', test: /[\\/](DayRail|useTripClock)\.tsx?$/, includeDependenciesRecursively: false },
             // Shared save/heart state belongs to the media chunk. Pulling it from PostCard
             // creates a static cycle from the app entry through the lazy post route.
             { name: 'media', test: /[\\/](PrivatePhoto|visiblePhoto|useNearTile|useSharedAction|SaveButton|media)\.tsx?$/, includeDependenciesRecursively: false },
