@@ -121,6 +121,9 @@ export async function checkNear({p,record,shot},width){
       await p.waitForTimeout(350);
       await inspect();
       assert(await landmark.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      const fourth=p.locator('.tm-moment[data-nearby]').nth(3);
+      const nav=p.locator('.tm-mobile-bottom');
+      assert((await fourth.evaluate(el=>el.getBoundingClientRect().bottom))<=(await nav.evaluate(el=>el.getBoundingClientRect().top))+1);
       await shot(p,'dalat-near-dark-320');
       await p.setViewportSize({width:390,height:844});
     }

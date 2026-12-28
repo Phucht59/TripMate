@@ -221,6 +221,16 @@ export async function checkPlaces({p,record,shot,baseURL},width){
       assert.equal(new URL(await card.locator('.tm-visit-evidence a').getAttribute('href')).hostname,host);
       assert.equal(await card.locator('[data-field] a').count(),0);
     }
+    const headers=sheet.locator('.tm-compare-head');
+    assert.deepEqual(await headers.locator('strong').allTextContents(),['Cà phê Tùng','100 Roofs Cafe']);
+    const rects=await headers.evaluateAll(rows=>rows.map(row=>{
+      const rect=el=>el.getBoundingClientRect();
+      const choice=rect(row.querySelector('select')),detail=rect(row.querySelector('a'));
+      return {x:choice.x,y:choice.y,minTarget:Math.min(choice.width,choice.height,detail.width,detail.height),gap:detail.left-choice.right};
+    }));
+    assert(rects.every(r=>r.minTarget>=43.5 && r.gap>=0),JSON.stringify(rects));
+    assert(width>767 ? rects[1].x>rects[0].x && Math.abs(rects[1].y-rects[0].y)<1 :
+      rects[1].y>rects[0].y && Math.abs(rects[1].x-rects[0].x)<1,JSON.stringify(rects));
     await capture(cards.first(),'coffee');
     assert.equal(details.length,beforeInput,'editing a time or price should not fetch the same details again');
     await cards.first().getByRole('link',{name:'Xem hỏi đáp tại đây'}).click();

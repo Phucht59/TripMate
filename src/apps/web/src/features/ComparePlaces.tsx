@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowUpRight,MapPin,Plus,Scale,Route} from 'lucide-react';
+import {ArrowUpRight,ChevronDown,MapPin,Plus,Scale,Route} from 'lucide-react';
 import {Modal} from '@/components/tripmate/Controls';
 import type {CatalogPlace} from '@/components/tripmate/PlacePicker';
 import {hasCoordinates} from '@/lib/placeCoordinates';
@@ -40,9 +40,12 @@ export function ComparePlaces({places,focus,add}:{
     <button type="button" aria-haspopup="dialog" aria-label={t('So sánh')} title={t('So sánh')} onClick={()=>show(true)}><Scale size={18} aria-hidden/><span>{t('So sánh')}</span></button>
     {mapNotice}
     {open && <Modal sheet title={t('So sánh địa điểm')} close={()=>show(false)} className="tm-compare-sheet">
-      <p role="status"><Route size={20} aria-hidden="true"/>{t('Cách nhau khoảng')} {distance(metres(a.coordinates,b.coordinates),document.documentElement.lang)} {t('theo đường thẳng')}</p>
+      <div className="tm-compare-distance">
+        <Route size={21} aria-hidden="true"/>
+        <strong role="status">{distance(metres(a.coordinates,b.coordinates),document.documentElement.lang)} {t('theo đường thẳng')}</strong>
+        {companionEnabled && <small>{en?'Travel time is unknown.':'Chưa có thời gian di chuyển'}</small>}
+      </div>
       {companionEnabled && <>
-        <small className="tm-over-water">{en?'Travel time is unknown.':'Chưa có thời gian di chuyển.'}</small>
         <div className="tm-compare-criteria">
           <label>{en?'Arrival (local time)':'Giờ ghé (giờ địa phương)'}
             <input type="time" value={arrival} onChange={event=>setArrival(event.currentTarget.value)}/>
@@ -56,22 +59,27 @@ export function ComparePlaces({places,focus,add}:{
       </>}
       {[a,b].some(pin=>(pin.destination==='Hạ Long' && pin.category==='Thiên nhiên') || /(?:vịnh|đảo|làng chài|bến tàu|du thuyền|kayak)/iu.test([pin.name,...pin.aliases??[]].join(' '))) &&
         <small className="tm-over-water">{t('Nếu đi đường thủy, hãy kiểm tra bến, tuyến và giờ tàu trước khi xếp lịch.')}</small>}
-      {[a,b].map((p,i)=><section key={i}>
-        <label>{t('Địa điểm')} {i+1}
-          <select value={p.id} onChange={e=>choose(i?[a.id,e.target.value]:[e.target.value,b.id])}>
-            {pins.map(pin=><option key={pin.id} value={pin.id} disabled={pin.id===(i?a:b).id}>{pin.name} · {pin.destination}</option>)}
-          </select>
-        </label>
-        <Link to={'/places/'+p.id} state={{fromExplore:true}}>
-          <img src={p.photo} alt=""/><span><strong>{p.name}</strong>{p.destination} · {t(p.category)}</span><ArrowUpRight size={18}/>
-        </Link>
+      <div className="tm-compare-pair">{[a,b].map((p,i)=><section key={i}>
+        <div className="tm-compare-head">
+          <label>
+            {p.photo && <img src={p.photo} alt=""/>}
+            <span aria-hidden="true"><strong>{p.name}</strong><small>{p.destination} · {t(p.category)}</small></span>
+            <ChevronDown size={17} aria-hidden="true"/>
+            <select value={p.id} aria-label={t('Địa điểm')+' '+(i+1)} onChange={e=>choose(i?[a.id,e.target.value]:[e.target.value,b.id])}>
+              {pins.map(pin=><option key={pin.id} value={pin.id} disabled={pin.id===(i?a:b).id}>{pin.name} · {pin.destination}</option>)}
+            </select>
+          </label>
+          <Link to={'/places/'+p.id} state={{fromExplore:true}} aria-label={(en?'View ':'Xem ')+p.name} title={p.name}>
+            <ArrowUpRight size={20} aria-hidden="true"/>
+          </Link>
+        </div>
         {p.lead && !p.nearby && <p>{p.lead}</p>}
         {companionEnabled && <CompareEvidence key={p.id} id={p.id} arrival={arrival} limit={limit}/>}
         <div className="tm-actions">
           <button type="button" className="tm-button" onClick={()=>{show(false);focus(p.id)}}><MapPin size={16}/>{t('Xem bản đồ')}</button>
           {add && <button type="button" className="tm-button" onClick={()=>{show(false);add(p)}}><Plus size={16}/>{t('Thêm vào chuyến đi')}</button>}
         </div>
-      </section>)}
+      </section>)}</div>
     </Modal>}
   </div>;
 }
