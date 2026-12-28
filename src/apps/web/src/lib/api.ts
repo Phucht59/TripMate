@@ -284,7 +284,7 @@ export function endpoint(path: string, query: Record<string, string | number | u
 // mutation refresh or permission check always goes to the server.
 type Read = { controller: AbortController; result: Promise<unknown>; readers: number };
 const simultaneous = new Map<string, Read>();
-function readResource<T>(path: string, signal: AbortSignal) {
+export function readResource<T>(path: string, signal: AbortSignal) {
   const generation = useSession.getState().generation;
   signal.throwIfAborted();
   const key = generation + ':' + path;

@@ -1,3 +1,4 @@
+import {companionEnabled} from '@/lib/companion';
 import {useRef,useState} from 'react';
 import type {z} from 'zod';
 import {allocateExpense,refundAllocation,costAllocation,currencyCode,currencyDigits,expenseCategories,plannedExpense,
@@ -13,6 +14,7 @@ type Item=z.infer<typeof expense>;
 type Overview=z.infer<typeof expensesOverview>;
 type Body=z.infer<typeof plannedExpense>;
 type Amounts=Record<string,string>;
+type Access='read'|'manage'|'revoked'|'closed'|'unavailable';
 
 function Lines({allocation,total,currency,names,refund,pending}:{
   refund?:boolean;pending?:boolean;
@@ -50,17 +52,35 @@ export function SplitExpense({trip,overview,item,close,saved}:{
   const [invalid,setInvalid]=useState('');
   const names=new Map(overview.members.map(person=>[person.uid,person.name]));
   const path='/v1/trips/'+trip.trip.id+'/finance/expenses';
-  const canRefund=!!item && !item.refundOf && !!overview.finance && overview.canManage && trip.trip.state==='OPEN';
+  // This endpoint handles advanced splits, deposits and refunds. A member
+  // without the separate grant can still inspect a recorded allocation.
+  const canManage=trip.role!=='VIEWER' && !!overview.finance && overview.canManage && trip.trip.state==='OPEN';
+  const [access,setAccess]=useState<Access>(item && !canManage?'read':'manage');
+  const writable=access==='manage' && canManage;
+  const canRefund=writable && !!item && !item.refundOf;
   const remaining=useResource<z.infer<typeof refundable>>(canRefund?path+'/'+item.id:null);
   const save=useMutation(async(body:Body)=>{
+    if(!writable)return;
     const result=await api<{id:string}>(path,{method:'POST',generation,body});
     if(result && useSession.getState().generation===generation)saved();
     return result;
   },review);
+  // An old confirmation must not become actionable again after a re-grant.
+  // Keep the refusal even when disabling the remaining-balance query clears its error.
+  const failure=save.error??remaining.error;
+  if(access==='manage'){
+    if(trip.trip.state!=='OPEN' || (failure instanceof TripMateError && failure.code==='trip-closed'))setAccess('closed');
+    else if(!canManage || (failure instanceof TripMateError && failure.status===403))setAccess('revoked');
+    else if(failure instanceof TripMateError && failure.status===404)setAccess('unavailable');
+  }
+  const notice=access==='closed'?t('Chuyến đi đã đóng.'):
+    access==='revoked'?t('Vai trò của bạn không có quyền thực hiện thao tác này.'):
+    access==='unavailable'?t('Nội dung này hiện không khả dụng.'):'';
   const currency=currencyCode.safeParse(code).success?code:'VND';
   const digits=currencyDigits(currency);
   const total=parseMinor(raw,digits,lang);
-  const paid=Object.entries(payments).filter(([,value])=>value!=='').map(([uid,value])=>({uid,minorAmount:parseMinor(value,digits,lang)}));
+  const noAdvance=(raw:string)=>raw==='' || (companionEnabled && raw.trim()==='0');
+  const paid=Object.entries(payments).filter(([,value])=>!noAdvance(value)).map(([uid,value])=>({uid,minorAmount:parseMinor(value,digits,lang)}));
   const selected=overview.members.filter(member=>!excluded.includes(member.uid));
   const split=selected.map(({uid})=>({uid,minorAmount:method==='equal'?1:parseMinor(weights[uid]??'',method==='parts'?0:method==='percent'?2:digits,lang)}));
   const allocation=costAllocation.safeParse({paid,weights:split,method});
@@ -73,12 +93,13 @@ export function SplitExpense({trip,overview,item,close,saved}:{
     t('Đã chia')+' '+showUnits(assigned)+' / '+showUnits(target)+(assigned===target?'':' · '+t(assigned<target?'Còn thiếu':'Vượt')+' '+showUnits(Math.abs(assigned-target))):'';
   const methods={equal:t('Chia đều'),parts:t('Theo phần'),percent:t('Theo tỷ lệ %'),exact:t('Số tiền cụ thể')};
   const similar=save.error instanceof TripMateError && save.error.code==='possible-activity-payment' && review?.kind==='purchase';
-  const stale=!similar && save.error instanceof TripMateError && [403,404,409].includes(save.error.status);
+  const stale=!similar && save.error instanceof TripMateError && save.error.status===409;
   const current=item?.allocation;
   const refund=review && review.kind!=='purchase' && remaining.data && review.expected===remaining.data.version && total<=remaining.data.amount
     ? refundAllocation(remaining.data,total) : null;
   const name=(id:string)=>names.get(id)??t('Thành viên cũ');
   function preview(f:FormData){
+    if(!writable)return;
     const note=String(f.get('note')??'').trim();
     if(!note || !total || currency!==code)return setInvalid(t('Kiểm tra tên khoản, mã tiền và số tiền.'));
     if(!item && paid.some(row=>!row.minorAmount))return setInvalid(t('Kiểm tra tiền ứng từng người. Để trống nếu không ứng.'));
@@ -100,7 +121,11 @@ export function SplitExpense({trip,overview,item,close,saved}:{
   }
   const activity=trip.activities.find(stop=>stop.id===item?.activityId);
   return <Modal title={item?.note??t('Chia khoản chi chung')} close={close} busy={save.pending} className="tm-split-dialog">
-    {review && <div className="tm-stack">
+    {notice && <div className="tm-stack">
+      <p role="alert">{notice}</p>
+      <button type="button" className="tm-text-button" disabled={save.pending} onClick={close}>{t('Quay lại')}</button>
+    </div>}
+    {writable && review && <div className="tm-stack">
       <h3>{review.note} · {money(total,currency,true)}</h3>
       {(deposit || held) && <strong>{held?(applying?t('Chi từ cọc'):t('Nhận lại cọc')):t('Đặt cọc')}</strong>}
       {item?.funded && <strong>{t('Hoàn vào quỹ chung')}</strong>}
@@ -117,7 +142,7 @@ export function SplitExpense({trip,overview,item,close,saved}:{
           review.kind==='purchase'?t('Ghi vào sổ chung'):t('Xác nhận ghi hoàn')}</button>}
       <button type="button" className="tm-text-button" disabled={save.pending} onClick={()=>{setReview(undefined);if(stale)remaining.refresh();}}>{t('Quay lại')}</button>
     </div>}
-    <div hidden={!!review}>
+    <div hidden={writable && !!review}>
       {item && current && <div className="tm-stack">
         <strong>{item.deposit && (held?t('Đặt cọc'):item.deposit==='returned'?t('Nhận lại cọc'):t('Chi từ cọc'))+' · '}{item.funded && t('Quỹ chung')+' · '}{item.refundOf?t('Khoản hoàn'):methods[current.method]} · {money(item.originalAmount,currency)}</strong>
         {activity && <span>{activity.title}</span>}
@@ -127,7 +152,7 @@ export function SplitExpense({trip,overview,item,close,saved}:{
         {held && <p>{t('Chỉ phần cọc chuyển thành chi phí mới tính vào tổng chi và cân đối nhóm.')}</p>}
         {remaining.data && <strong>{held?t('Cọc chờ xử lý'):t('Có thể hoàn')} · {money(remaining.data.amount,currency,true)}</strong>}
       </div>}
-      {(!item || (remaining.data && remaining.data.amount>0)) && <form className="tm-form" onChange={()=>setInvalid('')} onSubmit={event=>{
+      {writable && (!item || (remaining.data && remaining.data.amount>0)) && <form className="tm-form" onChange={()=>setInvalid('')} onSubmit={event=>{
         event.preventDefault();preview(new FormData(event.currentTarget));
       }}>
         {held && <label>{t('Xử lý cọc')}<select name="disposition" value={applying?'apply':'release'} onChange={e=>setApplying(e.target.value==='apply')}>
@@ -153,7 +178,7 @@ export function SplitExpense({trip,overview,item,close,saved}:{
           <small>{t('Để trống người không ứng tiền.')}</small>
           {overview.members.map(person=><label className="tm-share-entry" key={person.uid}>
             <bdi>{person.name}</bdi><input name={'pay-'+person.uid} inputMode="decimal" value={payments[person.uid]??''}
-              aria-invalid={payments[person.uid] && !parseMinor(payments[person.uid],digits,lang)?true:undefined}
+              aria-invalid={payments[person.uid] && !noAdvance(payments[person.uid]) && !parseMinor(payments[person.uid],digits,lang)?true:undefined}
               onChange={event=>setPayments({...payments,[person.uid]:event.target.value})}/>
           </label>)}
           <label>{t('Cách chia')}<select name="method" value={method} onChange={event=>{setMethod(event.target.value as Allocation['method']);setWeights({});}}>

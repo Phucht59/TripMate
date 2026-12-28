@@ -1,4 +1,7 @@
 import { noticeLink } from '@/lib/noticeReturn';
+import { companionEnabled } from '@/lib/companion';
+import { HelpMenu } from '@/features/assistant/HelpMenu';
+import { LedgerHelpProvider } from '@/features/assistant/ledgerHelp';
 import '../../create-menu.css';
 import './dock.css';
 import {useComposeLink} from './composeMotion';
@@ -355,7 +358,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       document.removeEventListener('keydown', escape);
     };
   }, [createOpen,trigger]);
-  return (
+  const shell = (
     <div className="tm-shell" data-overlay={overlay} data-community={community || undefined}
       data-side={compact ? 'compact' : 'full'}>
       <a className="tm-skip-link" href="#main-content">{t("Đến nội dung chính")}</a>
@@ -371,7 +374,9 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
         </nav>
         <div id="tm-shortcuts">
           <NavItem tooltip item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>
-          {[5,6,8,9].map(i=><NavItem tooltip key={i} item={navigation[i]}/>)}
+          {[5,6,8].map(i=><NavItem tooltip key={i} item={navigation[i]}/>)}
+          {companionEnabled && desktop && !overlay && <HelpMenu sidebar/>}
+          <NavItem tooltip item={navigation[9]}/>
         </div>
       </header>
       {!tripWorkspace && !/^\/(places|guides|u)\/[^/]+$/.test(pathname) && <header className="tm-mobile-utility">
@@ -379,6 +384,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
         <nav aria-label={t("Truy cập nhanh")}>
           {user && <NavLink to="/today" className="tm-nav-link tm-today-shortcut">{t("Hôm nay")}</NavLink>}
           {([4, 6, 5] as const).map(index => <NavItem key={index} item={navigation[index]} />)}
+          {companionEnabled && !desktop && !overlay && <HelpMenu/>}
         </nav>
       </header>}
       {sameVisit && <div ref={panelRef} id="tm-create-actions" className="tm-create-popover tm-static-panel" role="region" aria-label={t("Tạo nội dung")}
@@ -402,4 +408,5 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       </div>
     </div>
   );
+  return companionEnabled ? <LedgerHelpProvider>{shell}</LedgerHelpProvider> : shell;
 }

@@ -1,3 +1,8 @@
+import {companionEnabled} from '@/lib/companion';
+import {LedgerHelpTarget,rememberExpense} from './assistant/ledgerHelp';
+import {BudgetSuggestion} from './assistant/BudgetSuggestion';
+import {dropPrivateDraft,readPrivateDraft,rememberPrivateDraft} from '@/state/personalDrafts';
+import {abbreviatedVnd,privateExpenseText} from './assistant/companionInput';
 import {DataSuggestions} from './DataSuggestions';
 import {ExpenseReport} from './ExpenseReport';
 import {PersonalBalance} from './PersonalBalance';
@@ -51,7 +56,10 @@ function ExpenseAmount({ amount, currency, locked, onChange, budget = false }: {
   const invalid = vnd && !validVnd && (attempted || !!amount);
   return <label className="tm-expense-amount-field">{t("Số tiền")}
     <span className="tm-expense-amount-entry">
-      <MoneyInput amount={amount} currency={currency} onChange={onChange} nativeDecimal
+      <MoneyInput amount={amount} currency={currency} onChange={value=>{
+        const abbreviated=companionEnabled && vnd && !budget?abbreviatedVnd(value):undefined;
+        onChange(abbreviated===undefined?value:String(abbreviated));
+      }} nativeDecimal
         disabled={locked} name={vnd?'vnd-display':'amount'} aria-label={t("Số tiền")}
         onInvalid={()=>setAttempted(true)} title={vnd?help:undefined} error={vnd&&!validVnd?help:''}
         aria-invalid={invalid || undefined} data-initial-focus required />
@@ -68,6 +76,7 @@ function BudgetFields({initial, pending}: { initial: Overview['budget']; pending
   const [amount, setAmount] = useState(initial?.amount.toString() ?? '');
   const currencies = Intl.supportedValuesOf('currency');
   return <>
+    {companionEnabled && currency==='VND' && <BudgetSuggestion pending={pending} applyBudget={setAmount}/>}
     <ExpenseAmount budget locked={pending} amount={amount} currency={currency} onChange={setAmount}/>
     <label>{t("Tiền tệ")}
       <select disabled={pending} name="currency" value={currency} onChange={event => {
@@ -189,6 +198,34 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const [currency, setCurrency] = useState(initial?.currency ?? 'VND');
   const [amount, setAmount] = useState(String(initial?.originalAmount ?? ''));
   const [problem,setProblem] = useState('');
+  const [phrase,setPhrase]=useState('');
+  const tripId=data.trip.id;
+  const canKeep=companionEnabled && !existing && !draft && !retry;
+  const [offer,setOffer]=useState(()=>canKeep && !!readPrivateDraft(tripId,generation));
+  function resumeDraft(keep:boolean){
+    const prior=readPrivateDraft(tripId,generation);
+    if(keep && prior){
+      setVisibility('private');
+      setAmount(prior.amount);
+      setNote(prior.note);
+      setCategory(prior.category);
+      setCurrency(prior.currency);
+      setOptionsMounted(true);
+    }else dropPrivateDraft(tripId);
+    setOffer(false);
+  }
+  const quick=companionEnabled && !existing && !retry && currency==='VND';
+  const hasPhrase=quick && !!phrase.trim();
+  const unclear=hasPhrase && !privateExpenseText(phrase);
+  function interpret(raw:string){
+    setPhrase(raw);
+    const result=privateExpenseText(raw);
+    if(!result)return;
+    setVisibility(result.visibility);
+    setAmount(String(result.amount));
+    setNote(result.note);
+    setOptionsMounted(true);
+  }
   const formId = useId();
   // A shared quick entry must identify the recipients even with options collapsed.
   useLayoutEffect(() => {
@@ -216,10 +253,17 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const missingShare = remainingMembers.length !== splitWith.length;
   const missingMember = checkPeople && !!roster && (missingPayer || missingShare);
   const unavailable = !retry && summary.error instanceof TripMateError && [401, 403, 404].includes(summary.error.status);
+  useLayoutEffect(()=>{
+    if(!canKeep)return;
+    if(unavailable){dropPrivateDraft(tripId);return}
+    if(offer)return;
+    if(visibility!=='private')dropPrivateDraft(tripId);
+    else rememberPrivateDraft(tripId,generation,{amount,note,category,currency});
+  },[canKeep,unavailable,offer,tripId,generation,visibility,amount,note,category,currency]);
   const restrictedPayer = checkPeople && roster?.canManage === false && !!payer && payer !== uid;
   // Restored selections can outlive membership. Keep receipt retries intact.
   const waitingForRoster = checkPeople && !roster?.members.length;
-  const cannotSave = emptySelection || missingMember || restrictedPayer || waitingForRoster || unavailable;
+  const cannotSave = unclear || (hasPhrase && visibility!=='private') || emptySelection || missingMember || restrictedPayer || waitingForRoster || unavailable;
   const repairLabel = missingPayer
     ? noneRemain ? t("Tôi trả và chịu toàn bộ khoản chi")
       : missingShare ? t("Tôi trả, chỉ chia cho người còn lại") : t("Đổi người trả thành tôi")
@@ -250,6 +294,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       if(receipt.operationId!==body.operationId || receipt.status!=='confirmed'){
         throw new TripMateError(503,'authority-unavailable');
       }
+      if (companionEnabled) rememberExpense({uid,generation,tripId,operationId:body.operationId,visibility:body.visibility},receipt);
       clear();
       return true;
     };
@@ -262,10 +307,12 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         }
       } else {
         const state = useWorkspace.getState();
+        if(canKeep)dropPrivateDraft(tripId);
         state.update('pendingExpenses', { ...state.pendingExpenses, [key]: { body, tripId: data.trip.id, createdAt: Date.now() } });
       }
       try {
-        await api('/v1/trips/' + data.trip.id + '/expenses', { method: 'POST', body, generation });
+        const result = await api<{id:string;operationId:string}>('/v1/trips/' + data.trip.id + '/expenses', { method: 'POST', body, generation });
+        if (companionEnabled && result) rememberExpense({uid,generation,tripId,operationId:body.operationId,visibility:body.visibility},result);
         clear();
         return true;
       } catch (error) {
@@ -323,7 +370,18 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   },[duplicate,action.error]);
   const locked = !!retry || action.pending;
   const payerName = payer && payer !== uid ? selected(payer)?.name ?? t('Thành viên') : null;
-  return <Modal title={existing ? t("Sửa khoản chi") : t("Ghi nhanh chi phí")} sheet className="tm-dialog-expense" close={() => { if (!action.pending) close(); }}
+  if(offer && canKeep && !unavailable)return <Modal title={t('Khoản chi chưa gửi')} sheet className="tm-dialog-expense" close={close}>
+    <p>{t('Bạn đang ghi chi riêng cho chuyến')} <strong>{data.trip.title}</strong>.</p>
+    <div className="tm-actions">
+      <button type="button" className="tm-button tm-primary" onClick={()=>resumeDraft(true)}>{t('Tiếp tục nhập')}</button>
+      <button type="button" className="tm-button" onClick={()=>resumeDraft(false)}>{t('Bỏ nháp')}</button>
+    </div>
+  </Modal>;
+  return <Modal title={existing ? t("Sửa khoản chi") : t("Ghi nhanh chi phí")} sheet className="tm-dialog-expense" close={() => {
+    if(action.pending)return;
+    if(canKeep)dropPrivateDraft(tripId);
+    close();
+  }}
     footer={!conflict && <button form={formId} className="tm-button tm-primary" disabled={action.pending || cannotSave}>
       {emptySelection ? t("Chọn người để chia") : action.pending ? t(checking ? "Đang kiểm tra…" : "Đang lưu…") : retry ? t("Kiểm tra & thử lại") : t("Lưu khoản chi")}
       {!solo && !emptySelection && checkPeople && !action.pending && !cannotSave && !!splitCount && (group || customSplit) && <span className="tm-save-count"> · {t('Chia {n} người',splitCount).replace('{n}',String(splitCount))}</span>}
@@ -357,7 +415,13 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
     }}>
       {showTrip && <small className="tm-muted">{data.trip.title}</small>}
       {retry && (!action.pending || checking) && <p className="tm-muted" role="status">{t("Chưa xác nhận khoản chi. Kiểm tra trước khi ghi thêm.")}</p>}
-      <ExpenseAmount locked={locked} amount={amount} currency={currency} onChange={setAmount} />
+      {quick && <label className="tm-quick-private">{t('Ghi nhanh chi riêng')}
+        <input aria-label={t('Ghi nhanh chi riêng')} placeholder={t('55k cà phê riêng mình')}
+          value={phrase} maxLength={240} disabled={locked} autoComplete="off" onChange={e=>interpret(e.target.value)}/>
+        {unclear && <small role="status">{t('Thêm số tiền, nội dung và “riêng mình” hoặc xóa câu này để nhập tay.')}</small>}
+        {hasPhrase && !unclear && <small role="status">{data.trip.title} · {note} · {t('Chỉ mình tôi')}</small>}
+      </label>}
+      <ExpenseAmount locked={locked} amount={amount} currency={currency} onChange={value=>{setPhrase('');setAmount(value)}} />
       {emptySelection && <small role="alert">{t('Chọn ít nhất một người hoặc chuyển về Cả nhóm.')}</small>}
       {group && checkPeople && !emptySelection && !missingMember && !restrictedPayer && roster && <small className="tm-muted">
         {t('Người trả')} · {selected(payer || uid)?.name ?? t('Tôi')} · {currency}<br/>
@@ -380,9 +444,9 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
           solo ? t('Tôi trả') + ' · ' + currency :
           `${payerName ? payerName + ' ' + t('trả') : t('Tôi trả')} · ${splitCount ? t('Chia {n} người', splitCount).replace('{n}',String(splitCount)) : t('Đang kiểm tra…')}`}</small></summary>
         {optionsMounted && <div className="tm-form">
-          <label>{t("Tiền tệ gốc")}<input disabled={locked} name="currency" value={currency} onChange={event => setCurrency(event.target.value.toUpperCase())} minLength={3} maxLength={3}
+          <label>{t("Tiền tệ gốc")}<input disabled={locked} name="currency" value={currency} onChange={event => {setPhrase('');setCurrency(event.target.value.toUpperCase())}} minLength={3} maxLength={3}
             pattern="[A-Z]{3}" autoCapitalize="characters" required /></label>
-          <label>{t("Ghi chú")}<input disabled={locked} name="note" maxLength={200} value={note} onChange={event=>setNote(event.target.value)} /></label>
+          <label>{t("Ghi chú")}<input disabled={locked} name="note" maxLength={200} value={note} onChange={event=>{setPhrase('');setNote(event.target.value)}} /></label>
           {!solo && (group || customSplit) && roster && visibility === 'shared' && <>
             {roster?.canManage && <label>{t("Người trả")}<select disabled={locked} name="payer" value={payer || uid} onChange={event => setPayer(event.target.value)}>
               <option value={uid}>{t("Tôi")}</option>
@@ -404,7 +468,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         </div>}
       </details>
       <label className="tm-check tm-expense-private"><input type="checkbox" checked={visibility === 'private'} disabled={locked || Boolean(existing)}
-            onChange={event => setVisibility(event.target.checked ? 'private' : 'shared')} /> {t("Chỉ mình tôi")}</label>
+            onChange={event => {setPhrase('');setVisibility(event.target.checked ? 'private' : 'shared')}} /> {t("Chỉ mình tôi")}</label>
       {waitingForRoster && summary.loading && <small role="status">{t("Đang tải…")}</small>}
       {restrictedPayer && !missingMember && <div role="alert">
         <p>{t("Bạn chỉ có thể ghi khoản chi do mình trả.")}</p>
@@ -451,7 +515,7 @@ export function QuickExpense({ data, afterSave, children, className, overview, d
   const pending = useWorkspace(state => Boolean(state.pendingExpenses[expenseKey(uid, data.trip.id)]));
   const [open, setOpen] = useState(false);
   // Keep the form mounted while Activity reconnects the toolbar ref.
-  const trigger = <button className={className} type="button" aria-haspopup="dialog" title={pending ? t("Kiểm tra khoản chi") : undefined} onClick={() => { setOpen(true); onOpenChange?.(true); }}>
+  const trigger = <button className={className} type="button" aria-haspopup="dialog" data-expense-check={companionEnabled && pending || undefined} title={pending ? t("Kiểm tra khoản chi") : undefined} onClick={() => { setOpen(true); onOpenChange?.(true); }}>
       {pending ? <><Clock3 size={18} aria-hidden="true" /><span>{t("Kiểm tra khoản chi")}</span></> : children}
     </button>;
   return <>
@@ -718,6 +782,9 @@ function Ledger({visit}: {visit:string}) {
   </QuickExpense>;
   return <div className="tm-stack">
     <h2 className="sr-only">{t("Chi phí")}</h2>
+    {companionEnabled && uid && <LedgerHelpTarget scope={{uid,generation,tripId:data.trip.id}}
+      visibility={visibility} list={list} loaded={!!entries.data} failed={!!entries.error || !!overview.error}
+      select={next => { setPosition(undefined); setExpenseKind(''); setVisibility(next); }}/>}
     {open && add}
     <Message error={overview.error ?? entries.error} retry={reload} />
     <div className="tm-ledger-scope tm-segments" role="group" aria-label={t("Phạm vi chi phí")}>

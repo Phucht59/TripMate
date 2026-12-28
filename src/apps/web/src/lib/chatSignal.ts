@@ -119,7 +119,7 @@ export async function watchTripGrant(tripId: string, role: string, uid: string, 
     }, changed);
 }
 
-export async function watchDecisions(tripId: string, role: string, uid: string, changed: (revision: number, decision?: string) => void, failed: () => void) {
+export async function watchDecisions(tripId: string, role: string, uid: string, changed: (revision: number, decision?: string) => void, failed: () => void, includeFirst=false) {
   const {db, onSnapshot, doc} = await signalStore();
   let previous: string | undefined;
   // A grant can change without any write to the trip itself. Listening to
@@ -132,7 +132,7 @@ export async function watchDecisions(tripId: string, role: string, uid: string, 
     const row = snapshot.data();
     if (!row || typeof row.revision !== 'number' || (role === 'OWNER' && row.ownerUid !== uid)) return failed();
     const version = JSON.stringify([row.revision, row.decisionVersion]);
-    if (previous !== version && (previous || row.decisionVersion)) {
+    if (previous !== version && (includeFirst || previous || row.decisionVersion)) {
       // Never suppress the initial snapshot after subscribing again.
       changed(row.revision, previous && typeof row.decisionVersion === 'string' ? row.decisionVersion : undefined);
     }

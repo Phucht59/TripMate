@@ -1,3 +1,6 @@
+import {companionEnabled} from '@/lib/companion';
+import {readResource} from '@/lib/api';
+import {retryPlanCheck} from './assistant/retryPlanCheck';
 import {useTripClock} from './useTripClock';
 import {availableTimes} from './availableTimes';
 import {VisitConsent} from './VisitConsent';
@@ -61,6 +64,14 @@ function tripAnchor(schedule?: Schedule) {
   return schedule && {id:schedule.id, depth:schedule.depth, atEnd:false};
 }
 export type StopDraft = { schedule?: Schedule; day: string; time: string };
+
+function checkPlan(path:string, signal:AbortSignal){
+  const generation=useSession.getState().generation;
+  return retryPlanCheck(()=>readResource<TripResult>(path,signal),signal,
+    error=>error instanceof TripMateError && error.retryable &&
+      [502,503,504].includes(error.status) && !error.retryAfterSeconds,
+    ()=>useSession.getState().generation===generation && navigator.onLine && !document.hidden);
+}
 
 export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrigin, draft, onSuspend, onAdded }: {
   onAdded?: (result: { title: string; suggested: boolean; target: string }) => void;
@@ -146,7 +157,8 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   const needsDay = !proposing && !previous && (!!previousDay || !!outside || (!day && !!time));
   const timed = !!trip && !hidden && !proposing && !previous && !needsDay && !!day && !!time;
   const matchPin=!!trip && !hidden && !previous && !proposing && !!(place.id || place.fromMap || place.idea);
-  const plan = useResource<TripResult>(timed || matchPin ? '/v1/trips/'+tripId : null);
+  const plan = useResource<TripResult>(timed || matchPin ? '/v1/trips/'+tripId : null,
+    companionEnabled ? checkPlan : undefined);
   const verified = plan.data && plan.data.role === selected?.role && plan.data.trip.revision === trip?.revision;
   // Do not fetch a plan for speculative timing. Only use an already verified revision.
   const mayOffer=!!(trip && verified && matchPin && !needsDay && day && !time && !changedMode && !schedule?.conflict);

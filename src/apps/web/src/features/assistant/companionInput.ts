@@ -1,0 +1,41 @@
+// Deliberately narrow grammar. A suggestion is data for a form, never
+// permission to change a trip, invite someone or record a transaction.
+export function abbreviatedVnd(raw:string){
+  const match=/^([1-9]\d{0,6})(?:,(\d{1,2}))?\s*(k|nghìn|ngàn|triệu|tr)$/iu.exec(raw.trim());
+  if(!match)return;
+  const power=/^(?:triệu|tr)$/iu.test(match[3])?6:3;
+  const value=Number(match[1]+(match[2]??'').padEnd(power,'0'));
+  if(Number.isSafeInteger(value) && value<=1_000_000_000)return value;
+}
+
+export function privateExpenseText(raw:string){
+  if(raw.length>240 || /[\r\n]/.test(raw))return;
+  const phrase=raw.normalize('NFC').trim().replace(/\s+/g,' ');
+  const match=/^(\d+(?:,\d+)?\s*(?:k|nghìn|ngàn|triệu|tr)) (.+?) (?:riêng (?:mình|tôi)|chỉ mình tôi)$/iu.exec(phrase);
+  if(!match)return;
+  const amount=abbreviatedVnd(match[1]);
+  const note=match[2];
+  if(!amount || note.length>200 || /[0-9₫$€]|(?:^| )(?:nhóm|chia|chung|usd|eur|vnd|gửi|mời|xóa)(?: |$)/iu.test(note))return;
+  return {amount,note,visibility:'private' as const,currency:'VND' as const};
+}
+
+export function budgetText(raw:string,decision?:'each'|'total'){
+  if(raw.length>240 || /[\r\n]/.test(raw))return;
+  const phrase=raw.normalize('NFC').trim().replace(/\s+/g,' ');
+  // Do not infer dates, people or intent from an arbitrary description.
+  const trip=/^(?:tụi mình |bọn mình )?([1-9]\d?) (?:người|đứa), đi ([\p{L} .'-]{2,80}?) cuối tuần(?: này)?, mỗi (?:người|đứa) (\d+(?:,\d+)?\s*(?:k|nghìn|ngàn|triệu|tr))(, đi ít thôi)?[.!]?$/iu.exec(phrase);
+  if(trip){
+    const people=Number(trip[1]),amount=abbreviatedVnd(trip[3]);
+    if(!amount || people*amount>1_000_000_000)return;
+    return {people,amount,totalVND:people*amount,mode:'each' as const,destination:trip[2],
+      weekend:true,light:!!trip[4],priceOfMissingItems:null};
+  }
+  const match=/^([1-9]\d?) (?:người|đứa)[, ]+([1-9]\d*(?:,\d+)?\s*(?:k|nghìn|ngàn|triệu|tr))(?: (mỗi người|một người|cả nhóm|tổng cộng))?(?:, ([\p{L} .'-]{2,80}))?$/iu.exec(phrase);
+  if(!match)return;
+  const people=Number(match[1]),amount=abbreviatedVnd(match[2]);
+  if(!amount)return;
+  const mode=match[3]?(/người$/iu.test(match[3])?'each':'total'):decision;
+  const totalVND=mode==='each'?amount*people:mode==='total'?amount:null;
+  if(totalVND!==null && totalVND>1_000_000_000)return;
+  return {people,amount,totalVND,mode,destination:match[4],priceOfMissingItems:null};
+}
