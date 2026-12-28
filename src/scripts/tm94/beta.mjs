@@ -43,6 +43,13 @@ export async function run({p,record,shot,login,browser,f,baseURL}){
        const proceed=card.getByRole('link',{name:'Đăng nhập để tiếp tục'});
        await proceed.waitFor();
        await card.locator('img').evaluate(img=>img.decode());
+       assert.equal(await card.count(),1);
+       const heading=card.getByRole('heading',{name:'Trải nghiệm thử TripMate',exact:true});
+       assert(await heading.evaluate(n=>{
+         const bounds=n.getBoundingClientRect();
+         return bounds.top>=0 && bounds.bottom<innerHeight &&
+            n.contains(document.elementFromPoint(bounds.left+10,bounds.top+bounds.height/2));
+       }));
        assert(await proceed.evaluate(n=>n.getBoundingClientRect().bottom<innerHeight-65));
        assert.equal(await tab.locator('.tm-privacy-actions').count(),0);
        assert.equal(await card.getByRole('button',{name:'Tham gia thử nghiệm'}).count(),0);

@@ -44,7 +44,8 @@ export function SettingsLayout({ title, children }: { title: string; children: R
         {user && <Link to="/settings/privacy#reports"><Flag size={19} />{t("Báo cáo vi phạm")}</Link>}
       </nav>
     </aside>
-    <div className="tm-screen-body tm-settings-content tm-stack">
+    {/* Native fragment navigation must keep the invitation title in view. */}
+    <div id={invitation?'beta':undefined} className="tm-screen-body tm-settings-content tm-stack">
       {detail && <header><Link className="tm-inline-action tm-settings-back" to="/settings"><ArrowLeft size={16} />{t("Cài đặt")}</Link><h1>{title}</h1></header>}
       {location.pathname==='/settings/notifications' && user && <Link className="tm-inline-action" to="/notifications" {...noticeLink(location,'settings')}><Bell size={19}/>{t("Mở hộp thông báo")}</Link>}
       {children}

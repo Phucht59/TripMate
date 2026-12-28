@@ -40,7 +40,7 @@ export function PublicBeta({dedicated=false}:{dedicated?:boolean}){
   const selected=chosen && data?.used.includes(chosen)?chosen:data?.used[0];
   const score=data?.ratings.find(row=>row.module===selected)?.score;
   const label=en?'TripMate public beta':'Trải nghiệm thử TripMate';
-  return <section id="beta" className="tm-stack" data-invitation={dedicated} aria-label={label}>
+  return <section id={dedicated?undefined:'beta'} className="tm-stack tm-beta" data-invitation={dedicated} aria-label={label}>
     {!dedicated && <h2>{label}</h2>}
     {dedicated && !data?.joined && <div className="tm-beta-photo">
       <img src="/assets/catalog/hoi-an-evening.webp" alt="" />
