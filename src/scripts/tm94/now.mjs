@@ -89,7 +89,11 @@ export async function run({p,login,record,shot,wait}){
   assert.equal(await p.locator('.tm-review-next').getAttribute('href'),'/trips/'+id+'/planner?stop=train');
   assert.equal(await p.locator('.tm-skip-today').count(),1);
   await shot(p,'evening-1440');await p.setViewportSize({width:390,height:844});await wait(220);
-  assert.match(await p.locator('#tm-today-visit-help').innerText(),/Chỉ bạn thấy.*hết ngày/);
+  const help=p.locator('#tm-today-visit-help');
+  await help.waitFor({state:'visible'});
+  assert.equal(await button('Đã đến').getAttribute('aria-describedby'),'tm-today-visit-help');
+  assert.match(await help.innerText(),/Đã đến.*chỉ hiện hôm nay, riêng bạn/);
+  assert.match(await help.innerText(),/Hoàn tất.*kỷ niệm riêng/);
   assert.deepEqual((await privateOf(owner)).visited,['lake']);assert.ok(!(await privateOf(owner)).skipped?.length);
   await shot(p,'evening-390');
   await record({id:'TM-070',clock:'19:00',overdue:'08:00',visited:'09:15',tomorrow:'07:00',automaticWrites:0});
@@ -147,7 +151,10 @@ export async function run({p,login,record,shot,wait}){
   assert.equal(await notice.count(),1);await shot(tab,'notice');await notice.locator('a').click();
   await tab.waitForURL('**/planner?stop=meal');
   const linked=tab.locator('.tm-plan-row[aria-current=location]');await linked.waitFor();
-  assert.match(await linked.innerText(),/Ăn sáng ở chợ/);assert.match(await linked.innerText(),/08:15 → 09:15/);
+  const detail=await linked.innerText();
+  assert.match(detail,/Ăn sáng ở chợ/);
+  assert.match(detail,/Giờ cũ 08:15\. Giờ mới 09:15\./);
+  assert.match(detail,/Trước đó 08:15/);
   await shot(tab,'linked');
   await record({id:'TM-075',from:'08:15',to:'09:15',replayed:true,revisions:1,history:1,accessible:true,notice:1,linked:true});
  }catch(e){await shot(tab,'failure');throw e}finally{await member.tab.context().close()}
