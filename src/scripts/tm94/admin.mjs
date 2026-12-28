@@ -7,6 +7,7 @@ import {verifyContent} from './content.mjs';
 import {verifyAtlas} from './atlas.mjs';
 import {reportAndMerge,verifyModeration} from './moderation.mjs';
 import {verifyRoles} from './admin-roles.mjs';
+import {assertReviewTrial,verifyReviewModeration} from './dalat-review-admin.mjs';
 import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {provision} from './provision.mjs';
@@ -18,8 +19,11 @@ async function verify(tab,button){
   assert.equal(response.status(),200);
   await tab.getByRole('button',{name:'Khóa phiên'}).waitFor();
 }
-export async function run({p,f,login,shot,record,wait,mail,advanceOtp}){
+export async function run({p,f,login,shot,record,wait,mail,advanceOtp,baseURL}){
+  const reviews=process.env.TRIPMATE_TM94_FOCUS==='reviews';
+  if(reviews)assertReviewTrial(p,baseURL);
   const db=await provision(f);
+  if(reviews)return verifyReviewModeration({p,baseURL,login,verify,db,shot,record});
   if(manualAdmin())return openAdminPreview({p,login,verify,postId:f.photoPostId});
   let tab=p;
   try{

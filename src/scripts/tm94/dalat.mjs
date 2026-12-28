@@ -11,6 +11,8 @@ import {checkDalatSplit} from './dalat-split.mjs';
 import {checkReport} from './dalat-report.mjs';
 import {checkDalatRace} from './dalat-race.mjs';
 import {checkRest} from './dalat-rest.mjs';
+import {checkPrepare} from './dalat-prepare.mjs';
+import {checkEffort} from './dalat-effort.mjs';
 import {checkHelp} from './dalat-help.mjs';
 import {checkUndated} from './dalat-undated.mjs';
 import {checkTasks} from './dalat-tasks.mjs';
@@ -417,7 +419,7 @@ export async function run(env){
   const focus=process.env.TRIPMATE_DALAT_ONLY;
   const finance=[['C02',checkBudget],['C05',checkDraft],['A30',checkDalatRace],['A32',checkReport],
     ['A33',(ctx,width)=>checkDalatSplit(ctx,fixture,width)],['A34',checkDalatRoles]];
-  const daily=[['A22',checkUndated],['A25',checkRest],['route',checkRoute],
+  const daily=[['A22',checkUndated],['A25',checkRest],['C03-prepare',checkPrepare],['route',checkRoute],
     ['A35',checkTasks],['C08',checkPlainText],['C13',checkHelp]];
   const explore=[['A15',checkVenues],['C09',checkNear],['A14',checkPlaces],['A37',checkToday]];
   const community=[['C19',checkRollback],['A07',checkShell],['A13',checkFilters],['A18',checkPlacePosts],
@@ -427,7 +429,8 @@ export async function run(env){
   const social=[['A01',checkGroups],['C12',checkClock],['A05',checkFlip],['A06',checkComments]];
   const sharing=[['A36',checkNotices],['A08',checkPostDraft],['A09',checkStory]];
   const stories=[['A17',checkReviews],['A39',checkMemories],['A20',checkCopyGuide],['A40',checkGuidePrivacy]];
-  const groups={finance,daily,explore,community,library,social,load,sharing,stories};
+  const effort=[['steps',checkEffort]];
+  const groups={finance,daily,explore,community,library,social,load,sharing,stories,effort};
   const checks=Object.entries(groups).flatMap(([group,items])=>items.map(([id,run])=>[id,run,group]));
   if(focus)assert(['journey',...Object.keys(groups),...checks.map(([code])=>code)].includes(focus),'Invalid subset');
   for(const width of [1440,390]){

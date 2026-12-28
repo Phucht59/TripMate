@@ -12597,6 +12597,58 @@
                               "enum": [
                                 true
                               ]
+                            },
+                            "sources": {
+                              "type": "array",
+                              "items": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "catalog"
+                                        ]
+                                      },
+                                      "link": {
+                                        "type": "string",
+                                        "format": "uri"
+                                      },
+                                      "checkedAt": {
+                                        "type": "string",
+                                        "format": "date"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "link",
+                                      "checkedAt"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "editorial"
+                                        ]
+                                      },
+                                      "checkedAt": {
+                                        "type": "string",
+                                        "format": "date"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "checkedAt"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
                             }
                           },
                           "required": [
@@ -28531,6 +28583,13 @@
                         ]
                       },
                       "maxItems": 366
+                    },
+                    "prepareThrough": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -28628,6 +28687,25 @@
                             "type": "string",
                             "enum": [
                               "askOnly"
+                            ]
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "enabled"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "prepare"
                             ]
                           },
                           "enabled": {
@@ -28779,6 +28857,13 @@
                         ]
                       },
                       "maxItems": 366
+                    },
+                    "prepareThrough": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
                     }
                   },
                   "required": [

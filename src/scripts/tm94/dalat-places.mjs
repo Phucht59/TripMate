@@ -259,6 +259,59 @@ export async function checkPlaces({p,record,shot,baseURL},width){
     assert.deepEqual(writes,[]);
     await record({id:'A16',width,missingPlace:bay,expiredPlace:museum,checkedAt:'2026-12-27',
       simulatedDate:'2027-07-01',expiredHidden:true,sourcesRetained:true,writes:0});
+
+    // Feed two synthetic publications through the real atlas projection. No
+    // admin login, persistent edits or call to the venue are needed here.
+    assert.equal(process.env.VITE_TRIPMATE_COMPANION,'on');
+    const {publicPlace,revisedPlace}=await import('../../services/api/src/admin/atlas.ts');
+    const {placeDetail,detailSchema}=await import('../../services/api/src/place-detail.ts');
+    const now=Date.parse(fixture.asOf);
+    await p.clock.setFixedTime(new Date(now));
+    const atlas=new Map();
+    const publish=async (expectedRevision,reference,checkedAt)=>{
+      const patch=await revisedPlace(null,null,atlas,museum,{
+        expectedRevision,fact:{field:'hours',value:'10:00 – 16:00'},source:{reference,checkedAt},
+      },now);
+      atlas.set(museum,patch);
+      const response=detailSchema.parse(placeDetail(publicPlace(atlas,museum,now)));
+      assert.doesNotMatch(JSON.stringify(response),/INTERNAL-HOURS|confirmedHours|reference"/);
+      return response;
+    };
+    let payload=await publish(0,'INTERNAL-HOURS-A','2026-12-27');
+    assert.equal(payload.hours,null);
+    assert.deepEqual(payload.evidence.hours.sources.map(s=>s.kind),['catalog','editorial']);
+    const endpoint=url=>url.origin===baseURL && url.pathname==='/v1/places/'+museum;
+    const serve=route=>route.fulfill({json:payload});
+    await p.route(endpoint,serve);
+    try{
+      await p.goto('/places/'+museum+'?chapter=practical');
+      const row=facts.locator('[data-field=hours]');
+      await row.locator('[data-hour-source=editorial]').waitFor();
+      assert.equal(await row.getAttribute('data-state'),'disputed');
+      assert.match(await row.innerText(),/Chưa xác nhận · Hai nguồn ghi giờ khác nhau/);
+      assert.equal(await row.locator('[data-hour-source]').count(),2);
+      assert.match(await row.locator('[data-hour-source=catalog] a').getAttribute('href'),/^https:\/\/travel\.quangninh\.gov\.vn\//);
+      assert.match(await row.locator('[data-hour-source=editorial]').innerText(),/Ban biên tập TripMate · Kiểm tra 27\/12\/2026/);
+      assert.match(await facts.innerText(),/40\.000 ₫/);
+      const summary=p.locator('.tm-story-head .tm-visit-brief');
+      assert.match(await summary.innerText(),/Chưa xác nhận giờ mở cửa/);
+      await practical.locator('.tm-visit-details>summary').click();
+      const visible=await practical.locator('.tm-practical-ticket').innerText();
+      assert.doesNotMatch(visible+await summary.innerText(),/08:00|10:00|INTERNAL-HOURS/);
+      await capture(facts,'conflicting-hours');
+      payload=await publish(1,'INTERNAL-HOURS-B','2026-12-28');
+      assert.equal(payload.hours,'10:00 – 16:00');
+      await p.reload();
+      await facts.locator('[data-field=hours][data-state=checked]').waitFor();
+      assert.equal(await row.locator('[data-hour-source]').count(),0);
+      assert.match(await row.innerText(),/10:00 – 16:00/);
+      assert.match(await row.innerText(),/Ban biên tập TripMate · Kiểm tra 28\/12\/2026/);
+      assert.doesNotMatch(await row.innerText(),/08:00|Chưa xác nhận/);
+      await capture(facts,'confirmed-hours');
+      assert.deepEqual(writes,[]);
+      await record({id:'C15-hours',width,fixture:'in-memory atlas',sources:['catalog','editorial'],
+        conflict:'disputed',confirmed:'2026-12-28',feeUnaffected:true,writes:0});
+    }finally{await p.unroute(endpoint,serve);}
   }finally{
     p.off('request',observe);
     await p.clock.setFixedTime(new Date());

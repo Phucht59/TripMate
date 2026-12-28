@@ -31,3 +31,13 @@ it('keeps a place abbreviation but never fills a second sentence into the destin
   expect(budgetText('4 người, 1,5 triệu, TP. Hồ Chí Minh.')?.destination).toBe('TP. Hồ Chí Minh');
   expect(budgetText('4 người, đi Đà Lạt. Mời cả nhóm cuối tuần, mỗi người 1 triệu')).toBeUndefined();
 });
+
+
+it('accepts the localized examples without committing a scope or a recipient',()=>{
+  expect(budgetText('4 people, 1.5 million, Đà Lạt')).toMatchObject({people:4,destination:'Đà Lạt',amount:1500000,totalVND:null});
+  expect(budgetText('4 people, 1.5 million each')?.totalVND).toBe(6000000);
+  expect(budgetText('4 people, 800k each')?.totalVND).toBe(3200000);
+  expect(privateExpenseText('55k coffee just for me')).toMatchObject({amount:55000,note:'coffee',visibility:'private'});
+  expect(privateExpenseText('55k split coffee just for me')).toBeUndefined();
+  expect(budgetText('4 people, 1.5 million each, send. Invite me')).toBeUndefined();
+});

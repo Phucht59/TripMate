@@ -11,7 +11,7 @@ export type WeekendInput={
 export type WeekendDraft={suggested?:import('./ManualAgenda').Agenda;place:CatalogPlace;query:WeekendInput;days:number;limit:number;min:number;max:number;missing:string[]};
 export type WeekendResult=WeekendDraft & {place:Destination;distance:number;saved:boolean;visited:boolean};
 
-function kilometers(a:[number,number],b:[number,number]){
+export function kilometers(a:[number,number],b:[number,number]){
   const rad=Math.PI/180;
   const h=Math.sin((a[0]-b[0])*rad/2)**2+
     Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin((a[1]-b[1])*rad/2)**2;

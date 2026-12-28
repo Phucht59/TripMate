@@ -120,6 +120,8 @@ function PlaceEssentials({place,preview}:{place:Place;preview?:()=>void}){
       <strong>{preview && value.length>52?action:value}</strong>
     </span>;
   });
+  if(preview && facts?.hours.state==='disputed')details.unshift(
+    <span key="hours-conflict"><Clock3 size={17} aria-hidden/><strong>{en?'Opening hours unconfirmed':'Chưa xác nhận giờ mở cửa'}</strong></span>);
   if(facts && preview && !details.length)return <button type="button" className="tm-visit-summary" onClick={preview}>
     <span><Clock3 size={17} aria-hidden/><strong>{en?'Hours and admission unconfirmed':'Chưa xác nhận giờ mở cửa và phí vào cửa'}</strong></span>
     <ChevronRight size={17} aria-hidden/>

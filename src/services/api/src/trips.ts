@@ -739,6 +739,9 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
       summary.revision += 1;
       const window = scheduleWindow(summary, activities);
       tx.set(ref, { ...summary, ownerUid: access.ownerUid,
+        // A second edit restoring the same dates must not restore earlier consent.
+        ...(input.action==='dates' && (trip.endDate!==summary.endDate || trip.startDate!==summary.startDate ||
+          trip.timezone!==summary.timezone) && {prepareEpoch:summary.revision}),
         ...((window || trip.scheduleWindow) && { scheduleWindow: window }),
         ...(input.action === 'remove-stop' && { hasRetiredStops: true }) }, { merge: true });
       writePlan(ref, tx, summary, activities,priorOrder);

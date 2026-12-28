@@ -7,11 +7,12 @@ import {useSession} from '@/lib/session';
 import {useAskOnly} from './assistant/useAskOnly';
 import './dayPreferences.css';
 
-type Preferences={version:string;askOnly:boolean;rest:string[];muted:string[]};
-type Change={kind:'askOnly';enabled:boolean}|{kind:'rest'|'muted';day:string;enabled:boolean}|{kind:'reset'};
+type Preferences={version:string;askOnly:boolean;rest:string[];muted:string[];prepareThrough?:string|null};
+type Change={kind:'askOnly'|'prepare';enabled:boolean}|{kind:'rest'|'muted';day:string;enabled:boolean}|{kind:'reset'};
 type Controls=ReturnType<typeof useDayPreferences>;
 
-export function useDayPreferences(tripId:string,revision:number,canEdit:boolean,day:string|undefined,recheck:()=>void){
+export function useDayPreferences(tripId:string,revision:number,canEdit:boolean,day:string|undefined,recheck:()=>void,
+  windowDates?:{end?:string|null;today:string}){
   const en=useLanguage(s=>s.language==='en');
   const globalAsk=useAskOnly();
   const enabled=companionEnabled && canEdit;
@@ -53,7 +54,11 @@ export function useDayPreferences(tripId:string,revision:number,canEdit:boolean,
   const muted=!!day && !!data?.muted.includes(day);
   const asked=!!day && requested?.visit===visit && requested.version===data?.version;
   const suggest=!enabled || !!data && !resting && (asked || (!muted && !askOnly));
-  return {en,enabled,day,globalAsk,askOnly,muted,resting,suggest,asked,data,error,
+  const through=windowDates?.end && windowDates.end>=windowDates.today ? windowDates.end : null;
+  const prepare=!!(enabled && through && day && windowDates && day>=windowDates.today && day<=through &&
+    data?.prepareThrough===through && !askOnly && !muted && !resting && !error &&
+    !save.pending && problem?.scope!==scope);
+  return {en,enabled,day,globalAsk,askOnly,muted,resting,suggest,asked,data,error,through,prepare,
     problem:problem?.scope===scope?problem:undefined,busy:save.pending,
     retry:()=>{report(undefined);refresh()},
     showOnce:()=>{if(day && data)request({visit,version:data.version})},
@@ -69,6 +74,17 @@ export function DayPreferenceMenu({controls:c}:{controls:Controls}){
       {data.askOnly ? (en?'Resume tips for this trip':'Bật lại gợi ý chuyến này') :
         (en?'Only when I ask on this trip':'Chỉ khi tôi hỏi trong chuyến này')}
     </button>}
+    {(data.prepareThrough || (c.through && !c.askOnly && !c.resting && !c.error && !c.problem)) &&
+      <button type="button" disabled={busy} aria-pressed={!!data.prepareThrough}
+        aria-label={data.prepareThrough ? (en?'Stop preparing':'Dừng chuẩn bị') : (en?'Prepare for me':'Chuẩn bị giúp tôi')}
+        aria-describedby="tm-prepare-about" onClick={()=>c.change({kind:'prepare',enabled:!data.prepareThrough})}>
+        <span>{data.prepareThrough ? (en?'Stop preparing':'Dừng chuẩn bị') : (en?'Prepare for me':'Chuẩn bị giúp tôi')}
+          <small id="tm-prepare-about" className="tm-prepare-about">
+            {c.globalAsk ? (en?'Paused on this device':'Đang tạm dừng trên máy này') :
+              (en?'Private drafts from saved places through ':'Nháp riêng từ điểm đã lưu đến ')+
+              (data.prepareThrough || c.through)?.split('-').reverse().join('/')}
+          </small></span>
+      </button>}
     {day && !c.resting && (!c.askOnly || c.muted) && <button type="button" disabled={busy}
       onClick={()=>c.change({kind:'muted',day,enabled:!c.muted})}>
       {c.muted?(en?'Unmute this day':'Bỏ ẩn gợi ý ngày này'):(en?'Mute tips for this day':'Đừng nhắc ngày này')}
@@ -76,7 +92,7 @@ export function DayPreferenceMenu({controls:c}:{controls:Controls}){
     {day && c.resting && <button type="button" disabled={busy} onClick={()=>c.change({kind:'rest',day,enabled:false})}>
       {en?'Remove rest day':'Bỏ đánh dấu ngày nghỉ'}
     </button>}
-    {(data.rest.length>0 || data.muted.length>0 || data.askOnly) && <button type="button" disabled={busy} onClick={()=>{
+    {(data.rest.length>0 || data.muted.length>0 || data.askOnly || data.prepareThrough) && <button type="button" disabled={busy} onClick={()=>{
       if(window.confirm(en?'Reset your rest days and suggestion preferences for this trip?':'Bỏ đánh dấu ngày nghỉ và đặt lại gợi ý riêng của bạn cho chuyến này?'))
         c.change({kind:'reset'});
     }}>{en?'Reset my day preferences':'Đặt lại tùy chọn ngày của tôi'}</button>}

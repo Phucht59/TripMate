@@ -21,3 +21,12 @@
   overflow-wrap:anywhere;
 }
 .tm-main .tm-agenda .tm-private-day button:hover {text-decoration:underline;text-underline-offset:4px}
+.tm-prepare-about {display:block;white-space:normal;line-height:1.35;margin-top:3px;font-size:.82rem;font-weight:400;color:var(--tm-ink-secondary)}
+.tm-private-backup {background:var(--tm-mist);color:var(--tm-ink-primary);border-radius:0 0 20px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding:10px 16px}
+.tm-private-backup span {flex:1 1 14rem;line-height:1.45;overflow-wrap:anywhere;font-size:.9rem}
+.tm-private-backup svg {display:inline-block;vertical-align:-2px;margin-right:6px}
+.tm-main .tm-agenda .tm-day-start .tm-private-backup button {color:var(--tm-teal);text-decoration:underline;text-underline-offset:.22em;background:none;min-height:44px;font-size:.9rem;font-weight:600;padding:0}
+
+
+.tm-main .tm-itinerary-page.tm-agenda .tm-day-start .tm-day-choice:has(.tm-private-backup) {background:var(--tm-mist)}
+.tm-main .tm-itinerary-page.tm-agenda .tm-day-start .tm-day-choice:has(.tm-private-backup) button.tm-start-saved {border-radius:20px 20px 0 0;background:linear-gradient(135deg,#447474,#182d31)}

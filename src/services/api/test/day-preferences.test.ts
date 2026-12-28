@@ -5,7 +5,7 @@ import {registerDayPreferences} from '../src/day-preferences.ts';
 import {ApiError,type ApiEnv,type ApiScope} from '../src/http.ts';
 
 const root='beta2Trips/dalat',first='2027-01-02',second='2027-01-03',third='2027-01-04';
-const trip={ownerUid:'mai',state:'OPEN',revision:7,startDate:first,endDate:third};
+const trip={ownerUid:'mai',state:'OPEN',revision:7,startDate:first,endDate:third,timezone:'Asia/Ho_Chi_Minh'};
 const plan={revision:7,activities:[{date:first}]};
 const grant=root+'/grants/linh';
 function fixture(){
@@ -49,7 +49,127 @@ beforeEach(()=>{
   vi.stubEnv('VERCEL',undefined);
   vi.stubEnv('TRIPMATE_ENV',undefined);
 });
-afterEach(()=>vi.unstubAllEnvs());
+afterEach(()=>{
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+const prepare={kind:'prepare',enabled:true};
+const stop={kind:'prepare',enabled:false};
+const beforeTrip=()=>vi.spyOn(Date,'now').mockReturnValue(Date.parse('2027-01-01T12:00:00Z'));
+
+it('preparation is opt-in per grant, idempotent and independent of rest, muting and shared revision',async()=>{
+  beforeTrip();
+  const {request,edit,rows}=fixture();
+  const initial=await request('linh');
+  expect(initial).toMatchObject({prepareThrough:null,askOnly:false});
+  const muted=await request('linh',edit(initial.version,{kind:'muted',enabled:true,day:second}));
+  const body=edit(muted.version,prepare);
+  const enabled=await request('linh',body);
+  expect(enabled).toMatchObject({status:200,prepareThrough:third,muted:[second]});
+  expect(await request('linh',body)).toEqual(enabled);
+  expect(await request()).toMatchObject({prepareThrough:null});
+  expect((await request('mai',edit(enabled.version,stop))).status).toBe(409);
+  rows.set(root,{...trip,revision:8});
+  expect(await request('linh')).toEqual(enabled);
+  expect((await request('linh',edit(enabled.version,stop))).status).toBe(409);
+  expect(await request('linh',edit(enabled.version,stop,8))).toMatchObject({
+    status:200,askOnly:false,prepareThrough:null,muted:[second],
+  });
+  expect((await request('linh',body)).status).toBe(409);
+  expect(rows.get(root)).toEqual({...trip,revision:8});
+  expect(rows.get(root+'/plans/current')).toEqual(plan);
+});
+
+it('ask-only and reset revoke preparation and returning to ordinary suggestions never opts back in',async()=>{
+  beforeTrip();
+  const {request,edit}=fixture();
+  const enabled=await request('mai',edit((await request()).version,prepare));
+  const quiet=await request('mai',edit(enabled.version,{kind:'askOnly',enabled:true}));
+  expect(quiet).toMatchObject({askOnly:true,prepareThrough:null});
+  expect(await request('mai',edit(quiet.version,prepare))).toMatchObject({status:409,code:'conflict'});
+  const normal=await request('mai',edit(quiet.version,{kind:'askOnly',enabled:false}));
+  expect(normal).toMatchObject({askOnly:false,prepareThrough:null});
+  const again=await request('mai',edit(normal.version,prepare));
+  expect(await request('mai',edit(again.version,{kind:'reset'}))).toMatchObject({
+    status:200,askOnly:false,prepareThrough:null,rest:[],muted:[],
+  });
+});
+
+it.each([
+  ['Asia/Ho_Chi_Minh','2027-01-04T17:00:00Z'],
+  ['America/Los_Angeles','2027-01-05T08:00:00Z'],
+])('expires at midnight after the last local day in %s',async(timezone,midnight)=>{
+  const clock=beforeTrip();
+  const {request,edit,rows}=fixture();
+  rows.set(root,{...trip,timezone});
+  const body=edit((await request()).version,prepare);
+  clock.mockReturnValue(Date.parse(midnight)-1);
+  const enabled=await request('mai',body);
+  expect(enabled).toMatchObject({status:200,prepareThrough:third});
+  clock.mockReturnValue(Date.parse(midnight));
+  const disabled=await request();
+  expect(disabled).toMatchObject({status:200,prepareThrough:null});
+  expect(disabled.version).not.toBe(enabled.version);
+  expect(rows.get('beta2Accounts/mai/dayPreferences/dalat')?.prepareThrough).toBeNull();
+  expect(await request()).toEqual(disabled);
+  expect((await request('mai',body)).status).toBe(409);
+  expect(await request('mai',edit(disabled.version,prepare))).toMatchObject({status:422,code:'prepare-unavailable'});
+  expect(await request('mai',edit(disabled.version,stop))).toMatchObject({status:200,prepareThrough:null});
+});
+
+it('revokes preparation even if dates were restored before the next visit',async()=>{
+  beforeTrip();
+  const {request,edit,rows}=fixture();
+  const initial=await request();
+  const enabled=await request('mai',edit(initial.version,prepare));
+  expect(enabled).toMatchObject({prepareThrough:third});
+  rows.set(root,{...trip,revision:9,prepareEpoch:9});
+  const cleared=await request();
+  expect(cleared).toMatchObject({prepareThrough:null});
+  expect((await request('mai',edit(enabled.version,prepare,9))).status).toBe(409);
+  await request('mai',edit(cleared.version,prepare,9));
+  rows.set(root,{...trip,revision:10,prepareEpoch:9});
+  expect(await request()).toMatchObject({prepareThrough:third});
+});
+
+it.each([second,'2027-01-06',null])('changing the fixed end to %s cannot extend or revive a previous consent',async endDate=>{
+  beforeTrip();
+  const {request,edit,rows}=fixture();
+  const body=edit((await request()).version,prepare);
+  await request('mai',body);
+  rows.set(root,{...trip,revision:8,endDate});
+  expect((await request('mai',body)).status).toBe(409);
+  expect(rows.get('beta2Accounts/mai/dayPreferences/dalat')?.prepareThrough).toBeNull();
+  rows.set(root,{...trip,revision:9});
+  const cleared=await request();
+  expect(cleared).toMatchObject({prepareThrough:null});
+  expect(await request('mai',edit(cleared.version,prepare,9))).toMatchObject({status:200,prepareThrough:third});
+});
+
+it.each([
+  {endDate:null,scheduleWindow:{revision:7,throughDay:third}},
+  {automaticEnd:true},{startDate:null},{endDate:'2027-01-01'},{timezone:'Missing/Zone'},{timezone:undefined},
+])('declines inferred, missing or invalid windows %j',async invalid=>{
+  beforeTrip();
+  const {request,edit,rows}=fixture();
+  rows.set(root,{...trip,...invalid});
+  const {version}=await request();
+  expect(await request('mai',edit(version,prepare))).toMatchObject({status:422,code:'prepare-unavailable'});
+  expect(await request('mai',edit(version,stop))).toMatchObject({status:200,prepareThrough:null});
+});
+
+it('never accepts a client expiration or restores consent on a new grant',async()=>{
+  beforeTrip();
+  const {request,edit,rows}=fixture();
+  const {version}=await request('linh');
+  expect((await request('linh',edit(version,{...prepare,prepareThrough:'2032-01-01'}))).status).toBe(400);
+  const enabled=await request('linh',edit(version,prepare));
+  expect(enabled).toMatchObject({status:200,prepareThrough:third});
+  rows.set(grant,{role:'EDITOR',state:'ACTIVE',epoch:2});
+  expect(await request('linh')).toMatchObject({prepareThrough:null});
+  expect((await request('linh',edit(enabled.version,prepare))).status).toBe(409);
+});
 
 it('A25 marks an explicit empty day without touching the group plan or another editor',async()=>{
   const {request,edit,rows}=fixture();

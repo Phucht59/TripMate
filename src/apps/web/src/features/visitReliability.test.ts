@@ -43,6 +43,21 @@ it('A16 and C15 keep stale and disputed sources but suppress their values indepe
     .toMatchObject({openAtArrival:'unknown',withinBudget:'within'});
 });
 
+it('C15 never infers open or closed from a cached schedule when two sources disagree',()=>{
+  const disputed:NonNullable<VisitSource['evidence']>={
+    hours:{checkedAt:null,disputed:true,sources:[
+      {kind:'catalog',...fresh},{kind:'editorial',checkedAt:'2026-12-28'},
+    ]},coordinates:fresh,admission:fresh,
+  };
+  for(const arrival of ['09:15','21:00']){
+    expect(compare({evidence:disputed},arrival)).toMatchObject({
+      openAtArrival:'unknown',hours:{value:null,state:'disputed'},withinBudget:'within',
+    });
+  }
+  const resolved={...disputed,hours:{editorial:true as const,checkedAt:'2026-12-28'}};
+  expect(compare({evidence:resolved})).toMatchObject({openAtArrival:'inside',hours:{state:'checked'}});
+});
+
 it('A16 rejects missing, unsafe and future sources even when map evidence is current',()=>{
   for(const hours of [{checkedAt:null},{...fresh,link:'data:text/plain,hello'},{...fresh,link:'https://user@example.org'},
     {...fresh,checkedAt:'2027-01-01'}]){

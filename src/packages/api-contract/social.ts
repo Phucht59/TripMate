@@ -98,7 +98,16 @@ export const visitorEvidence=z.object({
   link:z.url().optional(),editorial:z.literal(true).optional(),checkedAt:z.iso.date().nullable(),
   disputed:z.literal(true).optional(),
 });
-export const placeEvidence=z.object({hours:visitorEvidence,admission:visitorEvidence,coordinates:visitorEvidence,entrance:visitorEvidence.optional()});
+// Only the approved visitor URL and the editorial check date are public.
+// A second source does not expose the reviewer's reference or case record.
+const hoursSource=z.discriminatedUnion('kind',[
+  z.strictObject({kind:z.literal('catalog'),link:z.url({protocol:/^https$/}),checkedAt:z.iso.date()}),
+  z.strictObject({kind:z.literal('editorial'),checkedAt:z.iso.date()}),
+]);
+export const placeEvidence=z.object({
+  hours:visitorEvidence.extend({sources:z.array(hoursSource).length(2).optional()}),
+  admission:visitorEvidence,coordinates:visitorEvidence,entrance:visitorEvidence.optional(),
+});
 export const reviewChange = placeReviewInput.extend({ baseUpdatedAt: z.number().int().nonnegative().nullable().optional() });
 export const placeReview = placeReviewInput.extend({ mine:z.literal(true).optional(), author, id: entityId, updatedAt: z.number().int() });
 export const audience = z.enum(['public', 'members']);

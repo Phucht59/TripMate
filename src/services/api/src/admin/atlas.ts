@@ -3,6 +3,9 @@ import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {z} from 'zod';
 import {entityId} from '@tripmate/api-contract';
 import {visitorPin,factSource,placeStatus,type PlaceStatus,type PlaceChange} from '@tripmate/api-contract/admin';
+import type {placeEvidence} from '@tripmate/api-contract/social';
+import {usesFirebaseEmulators} from '../../lib/firebase-admin.mjs';
+import {digest} from '../digest.ts';
 import {catalog,type Place} from '../catalog.ts';
 import {coordinateChecks} from '../landmarks.ts';
 import {ApiError} from '../http.ts';
@@ -11,6 +14,7 @@ import {adminEnabled} from './access.ts';
 const patch=z.object({
   revision:z.number().int().nonnegative(),needsCheck:z.boolean().optional(),canonical:entityId.optional(),
   name:z.string().optional(),hours:z.string().optional(),admission:z.string().optional(),
+  confirmedHours:z.string().regex(/^[a-f0-9]{64}$/).optional(),
   entrance:visitorPin.optional(),attraction:visitorPin.optional(),
   facts:z.record(z.string(),factSource),
 });
@@ -69,8 +73,35 @@ function fieldEvidence(base:Place,change:Patch|undefined,field:string){
   const mapCheck=field==='coordinates' ? coordinateChecks.get(base.id) : undefined;
   return {ref,link,checkedAt:ref?.checkedAt??(hasValue?base.checkedAt:mapCheck??null),visitor};
 }
+function companionHours(){
+  return process.env.VITE_TRIPMATE_COMPANION==='on' && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation'
+    && !process.env.VERCEL && process.env.TRIPMATE_ENV!=='production' && usesFirebaseEmulators();
+}
+const normalized=(value:string)=>value.normalize('NFC').trim().replace(/\s+/gu,' ').replace(/\s*[-–—]\s*/gu,'-');
+const current=(stamp:string,now:number)=>{
+  const date=Date.parse(stamp+'T00:00:00+07:00');
+  return date<=now && now-date<=180*86400000;
+};
+// Bind a confirmation to both versions. A revised catalog source, even
+// for the same place, must be compared again on the next read.
+function confirmation(base:Place,change:Patch){
+  const ref=change.facts.hours;
+  return digest([base.id,base.visitorSource,base.checkedAt,base.hours,change.hours,ref?.checkedAt,ref?.reference]);
+}
+function conflictingHours(base:Place,change:Patch|undefined,now:number){
+  if(!companionHours() || !change?.hours?.trim() || !change.facts.hours || !base.hours?.trim() ||
+    !base.visitorSource || !base.checkedAt || !current(base.checkedAt,now) || !current(change.facts.hours.checkedAt,now) ||
+    normalized(base.hours)===normalized(change.hours) || change.confirmedHours===confirmation(base,change))return;
+  let url:URL;
+  try{url=new URL(base.visitorSource);}catch{return;}
+  if(url.protocol!=='https:' || url.username || url.password)return;
+  return [
+    {kind:'catalog' as const,link:url.href,checkedAt:base.checkedAt},
+    {kind:'editorial' as const,checkedAt:change.facts.hours.checkedAt},
+  ];
+}
 // Do not publish staff case codes, free text or the identity of the verifier.
-export function publicEvidence(atlas:Atlas,id:string){
+export function publicEvidence(atlas:Atlas,id:string,now=Date.now()):z.infer<typeof placeEvidence>{
   const canonical=canonicalId(atlas,id);
   const base=catalog.get(canonical)!;
   const change=atlas.get(canonical);
@@ -82,8 +113,14 @@ export function publicEvidence(atlas:Atlas,id:string){
       ...(!visitor && change?.needsCheck && {disputed:true as const}),
     };
   };
-  return {hours:fact('hours'),admission:fact('admission'),coordinates:fact('coordinates'),
+  const sources=conflictingHours(base,change,now);
+  const hours=sources?{disputed:true as const,checkedAt:null,sources}:fact('hours');
+  return {hours,admission:fact('admission'),coordinates:fact('coordinates'),
     ...(change?.entrance && {entrance:fact('entrance')})};
+}
+export function publicPlace(atlas:Atlas,id:string,now=Date.now()){
+  const place=currentPlace(atlas,id),evidence=publicEvidence(atlas,id,now);
+  return {...place,hours:evidence.hours.disputed?null:place.hours,evidence};
 }
 export function catalogView(atlas:Atlas,includeAliases=false){
   if(!atlas.size)return catalog;
@@ -120,11 +157,11 @@ export function statusOf(atlas:Atlas,id:string,now=Date.now()):PlaceStatus{
   return placeStatus.parse({...place,revision:atlas.get(id)?.revision??0,issues,facts});
 }
 
-export async function revisedPlace(db:Firestore,tx:Transaction,atlas:Atlas,id:string,change:PlaceChange):Promise<Patch>{
+export async function revisedPlace(db:Firestore,tx:Transaction,atlas:Atlas,id:string,change:PlaceChange,now=Date.now()):Promise<Patch>{
   const {fact,expectedRevision,source}=change;
-  const before=atlas.get(id)??{revision:0,facts:{}};
+  const before:Patch=atlas.get(id)??{revision:0,facts:{}};
   if(before.revision!==expectedRevision)throw new ApiError(409,'place-changed',{currentRevision:before.revision});
-  if(Date.parse(source.checkedAt)>Date.now()+7*3600000)throw new ApiError(422,'source-date');
+  if(Date.parse(source.checkedAt)>now+7*3600000)throw new ApiError(422,'source-date');
   const next:Patch={...before,revision:expectedRevision+1,facts:{...before.facts}};
   if(fact.field==='undo'){
     if(fact.revision!==expectedRevision)throw new ApiError(409,'place-changed');
@@ -150,6 +187,18 @@ export async function revisedPlace(db:Firestore,tx:Transaction,atlas:Atlas,id:st
   }else{
     next[fact.field]=fact.value;
     next.facts[fact.field]=source;
+    if(fact.field==='hours' && companionHours()){
+      delete next.confirmedHours;
+      const base=catalog.get(id);
+      // A single newer entry is not a resolution. A subsequent approved
+      // check must agree, cite another reference and postdate both sources.
+      if(base?.checkedAt && before.hours && before.facts.hours &&
+        conflictingHours(base,{...before,confirmedHours:undefined},now) && normalized(fact.value)===normalized(before.hours) &&
+        source.reference!==before.facts.hours.reference &&
+        source.checkedAt>before.facts.hours.checkedAt && source.checkedAt>base.checkedAt){
+        next.confirmedHours=confirmation(base,next);
+      }
+    }
   }
   return next;
 }

@@ -219,7 +219,10 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
     // Resolve a full landmark name before removing area words. A city can
     // be part of the venue itself, including in a local-language alias.
     const [before,after]=travelText(input).split(/\bgan\b/).map(part=>part.trim());
-    const exact=after ? rows.filter(p=>[p.name,...p.aliases??[]].some(name=>travelText(name)===after)) : [];
+    // A cafe can list the nearby lake as a search alias. A canonical
+    // landmark wins over such mentions, and ambiguous aliases fail closed.
+    const named=after ? rows.filter(p=>travelText(p.name)===after) : [];
+    const exact=named.length || !after ? named : rows.filter(p=>p.aliases?.some(name=>travelText(name)===after));
     if(exact.length>1)return [];
     const anchors=exact.length ? exact : rows.filter(p=>{
       const name=travelText(p.name);

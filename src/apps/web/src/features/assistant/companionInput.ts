@@ -11,11 +11,11 @@ export function abbreviatedVnd(raw:string){
 export function privateExpenseText(raw:string){
   if(raw.length>240 || /[\r\n]/.test(raw))return;
   const phrase=raw.normalize('NFC').trim().replace(/\s+/g,' ');
-  const match=/^(\d+(?:,\d+)?\s*(?:k|nghìn|ngàn|triệu|tr)) (.+?) (?:riêng (?:mình|tôi)|chỉ mình tôi)$/iu.exec(phrase);
+  const match=/^(\d+(?:,\d+)?\s*(?:k|nghìn|ngàn|triệu|tr)) (.+?) (?:riêng (?:mình|tôi)|chỉ mình tôi|just for me)$/iu.exec(phrase);
   if(!match)return;
   const amount=abbreviatedVnd(match[1]);
   const note=match[2];
-  if(!amount || note.length>200 || /[0-9₫$€]|(?:^| )(?:nhóm|chia|chung|usd|eur|vnd|gửi|mời|xóa)(?: |$)/iu.test(note))return;
+  if(!amount || note.length>200 || /[0-9₫$€]|(?:^| )(?:nhóm|chia|chung|usd|eur|vnd|gửi|mời|xóa|group|split|share|send|invite|delete)(?: |$)/iu.test(note))return;
   return {amount,note,visibility:'private' as const,currency:'VND' as const};
 }
 
@@ -28,7 +28,11 @@ function placeOnly(value:string){
 
 export function budgetText(raw:string,decision?:'each'|'total'){
   if(raw.length>240 || /[\r\n]/.test(raw))return;
-  const phrase=raw.normalize('NFC').trim().replace(/\s+/g,' ');
+  const normalized=raw.normalize('NFC').trim().replace(/\s+/g,' ');
+  const phrase=normalized.replace(/^([1-9]\d?) people, (\d+(?:\.\d{1,2})?)\s*(k|million)( each| total)?(?=, |$)/iu,
+    (_,count:string,value:string,unit:string,scope?:string)=>
+      count+' người, '+value.replace('.',',')+(unit.toLowerCase()==='k'?'k':' triệu')+
+        (scope?.toLowerCase()===' each'?' mỗi người':scope?' cả nhóm':''));
   // Do not infer dates, people or intent from an arbitrary description.
   const trip=/^(?:tụi mình |bọn mình )?([1-9]\d?) (?:người|đứa), đi ([\p{L} .'-]{2,80}?) cuối tuần(?: này)?, mỗi (?:người|đứa) (\d+(?:,\d+)?\s*(?:k|nghìn|ngàn|triệu|tr))(, đi ít thôi)?[.!]?$/iu.exec(phrase);
   if(trip){
