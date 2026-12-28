@@ -62,6 +62,8 @@ export async function run({p,browser,baseURL,record,shot}){
             await img.decode();
             await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
             const style=getComputedStyle(img);
+            if(img.parentElement.querySelector('.tm-photo-tone') || style.filter!=='none')
+              throw new Error('First photo should paint once, without a blurred duplicate');
             if(img.getAttribute('fetchpriority')!=='high' || img.loading!=='eager' ||
                style.animationName.includes('tm-photo-arrive') || Number(style.opacity)<.99)
               throw new Error('Lead photo was deferred or faded');
