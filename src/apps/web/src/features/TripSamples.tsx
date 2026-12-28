@@ -1,3 +1,4 @@
+import {cardPhotos,compactPhoto} from './catalogPreview';
 import {Link} from 'react-router-dom';
 import {useState} from 'react';
 import {ActionMenu} from '@/components/tripmate/ActionMenu';
@@ -66,10 +67,6 @@ export function SampleTimeline({sample}:{sample:Sample}){
     <li key={day+time}><time>{time}</time><span>{sample.stops[i-1]?.[0]!==day && <small>{t('Ngày')} {day}</small>}
       {pin?<Link state={{fromExplore:true}} to={'/places/'+pin}>{title}<ArrowUpRight size={16}/></Link>:<strong>{title}</strong>} <small>{minutes} {t('phút')}</small></span></li>)}</ol>;
 }
-const cardPhotos:Record<string,string>={danang:'son-tra',dalat:'da-lat',hue:'dai-noi',hoian:'hoi-an',hanoi:'hoa-lo',phuquoc:'bai-sao',saigon:'dinh-doc-lap'};
-const compactPhoto=(pin:string)=>Object.values(cardPhotos).includes(pin)
-  ? '/assets/catalog/cards/'+pin+'.webp' : '/assets/catalog/'+pin+'-thumb.webp';
-
 export function SampleCard({sample=defaultSample,compact=false,budget}:{sample?:Sample;compact?:boolean;budget?:number}){
   const t=useTranslate();
   const [open,setOpen]=useState(false);

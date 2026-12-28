@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import {firstAlbumAccept,leadFeedRepresentation,feedPhotoRepresentation} from '@tripmate/api-contract/social';
 
 // Exercise the real login, reader, card and image decoder. Only the opening
-// post and its media response are synthetic. Times include two paint frames
+// post, media and shelf entries are synthetic. Times include two paint frames
 // and do not represent production storage latency.
 export async function run({p,browser,baseURL,record,shot}){
   const image=await readFile(new URL('../../apps/web/public/assets/catalog/bai-sao.webp',import.meta.url));
@@ -13,6 +13,13 @@ export async function run({p,browser,baseURL,record,shot}){
     author:{displayName:'Minh Anh',handle:'minh_anh'},createdAt:Date.now(),canDelete:false,
     mediaIds:['cover-photo-001'],placeIds:[],heartCount:0,hearted:false,trip:null,feedHint:'recent'};
   const feed={items:[post],nextCursor:null};
+  const catalog='/assets/catalog/';
+  const places=['bai-sao','da-lat','dai-noi','ha-long'].map(id=>({
+    id,name:id,destination:id,category:'Thiên nhiên',photo:catalog+id+'.webp',
+  }));
+  const guides=['hoi-an','dinh-doc-lap'].map(id=>({
+    id,title:id,handle:'minh_anh',days:2,cover:catalog+id+'.webp',
+  }));
   const text={...post,id:'cover-text-001',kind:'status',mediaIds:[],body:'Chào cả nhà!',purpose:'question'};
   const afterText={...feed,items:[text,post]};
   const photoPath='/v1/posts/'+post.id+'/media/'+post.mediaIds[0];
@@ -28,6 +35,8 @@ export async function run({p,browser,baseURL,record,shot}){
       await tab.route('**/v1/**',async route=>{
         const req=route.request(),url=new URL(req.url());
         if(req.method()!=='GET')return route.fallback();
+        if(url.pathname==='/v1/places')return route.fulfill({headers,json:{items:places,nextCursor:null}});
+        if(url.pathname==='/v1/guides')return route.fulfill({headers,json:{items:guides}});
         if(url.pathname===photoPath){
           media++;
           return route.fulfill({headers,contentType:feedPhotoRepresentation,body:image});
@@ -72,6 +81,20 @@ export async function run({p,browser,baseURL,record,shot}){
           });
           const ms=Math.round(performance.now()-start);
           await tab.waitForTimeout(300);
+          if(mode==='attached' && width===1440){
+            const covers=tab.locator('.tm-community-rail :is(.tm-rail-thumb,.tm-guide-teaser img)');
+            // A signed-in reader can get matching people in place of the directory.
+            await covers.nth(member?1:5).waitFor();
+            const urls=await covers.evaluateAll(async list=>{
+              await Promise.all(list.map(img=>img.decode()));
+              return list.map(img=>[new URL(img.currentSrc).pathname,img.naturalWidth>=img.clientWidth &&
+                img.naturalHeight>=img.clientHeight,img.fetchPriority]);
+            });
+            const expected=['hoi-an','cards/dinh-doc-lap'];
+            if(!member || urls.length>2)expected.push('cards/bai-sao','cards/da-lat','cards/dai-noi','ha-long-thumb');
+            assert.deepEqual(urls.map(row=>row[0]),expected.map(name=>catalog+name+'.webp'));
+            assert(urls.every(([,fits,priority])=>fits && priority==='low'));
+          }
           const result={member,width,mode,ms,requests,media,dimensions};
           await record(result);
           if(mode==='attached')await shot(tab,(member?'member-':'guest-')+width);
