@@ -54,10 +54,10 @@ export async function readLeadingPage(response: Response, generation: number, si
       if(index!==-1)return text;
     }
   }
-  async function image(){
-    const header=/^(feed|original) ([1-9]\d{0,6})$/.exec(await line(18));
-    if(!header)return;
-    const size=Number(header[2]);
+  async function image(index:number){
+    const header=/^(feed|original)(?:@([1-9]\d?))? ([1-9]\d{0,6})$/.exec(await line(19));
+    if(!header || Number(header[2]??0)!==index)return;
+    const size=Number(header[3]);
     if(size<20 || size>limit)return;
     const bytes=new Uint8Array(size);
     let received=0;
@@ -84,8 +84,12 @@ export async function readLeadingPage(response: Response, generation: number, si
     cancel();
     throw error;
   }
-  const post=(page?.openingFeed??page)?.items?.[0];
-  const media=post?.mediaIds?.[0];
+  // Capture the row from the JSON before the client applies its own sort.
+  // The optional index in the binary frame must agree with that same row.
+  const items=(page?.openingFeed??page)?.items;
+  const index=Array.isArray(items)?items.findIndex(item=>item?.mediaIds?.length):-1;
+  const post=index<0?undefined:items[index];
+  const media=Array.isArray(post?.mediaIds)?post.mediaIds[0]:undefined;
   if(signal.aborted || document.hidden || post?.kind!=='photo'||post.visibility!=='public'||post.groupId ||
      typeof post.id!=='string'||typeof media!=='string'||!media){
     cancel();
@@ -104,7 +108,7 @@ export async function readLeadingPage(response: Response, generation: number, si
   signal.addEventListener('abort',release,options);
   document.addEventListener('visibilitychange',release,options);
   window.addEventListener('pagehide',release,options);
-  const file=image().catch(()=>undefined).finally(cancel);
+  const file=image(index).catch(()=>undefined).finally(cancel);
   transfers.set(post,{path:'/v1/posts/'+post.id+'/media/'+media,generation,file,active,release});
   return page;
 }

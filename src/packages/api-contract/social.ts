@@ -402,6 +402,7 @@ export const postRepresentation = 'application/vnd.tripmate.post+json';
 export const tilePhotoRepresentation = 'image/webp;variant=tile';
 export const feedPhotoRepresentation = 'image/webp;variant=feed';
 export const leadFeedRepresentation = 'application/vnd.tripmate.feed-photo';
+export const firstAlbumAccept = leadFeedRepresentation + ';album=first';
 export const photoCheckRepresentation = 'application/vnd.tripmate.photo-check+json';
 export const photoCheck = z.object({
   bytes: z.number().int().positive(),

@@ -232,6 +232,27 @@ function communitySource() {
   return params.has('groupId') ? 'group:' + params.get('groupId') : params.get('feed') || 'for-you';
 }
 
+// Let the cover paint before rasterizing its blurred letterbox. Use only the
+// adjacent image's live URL and cancel both the listener and frame on removal.
+function paintCoverTone(layer: HTMLSpanElement | null) {
+  const photo = layer?.nextElementSibling;
+  if (!layer || !(photo instanceof HTMLImageElement)) return;
+  let frame: number | undefined;
+  const loaded = () => {
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (photo.isConnected && photo.naturalWidth) layer.style.backgroundImage = 'url("' + photo.src + '")';
+      });
+    });
+  };
+  if (photo.complete) loaded();
+  else photo.addEventListener('load', loaded, { once: true });
+  return () => {
+    photo.removeEventListener('load', loaded);
+    if (frame !== undefined) cancelAnimationFrame(frame);
+  };
+}
+
 export function PrivatePhoto({ feedEntry, tile, ambient, storyPortrait, feedPriority, onFreshRead, openingFile, path, alt, onOpen, publicPost: shareable = false, onReady, onUnavailable, onDenied, retryable, chatCheck, album }: { feedEntry?: object; tile?: boolean; ambient?: boolean; storyPortrait?: boolean; feedPriority?: RequestPriority; onFreshRead?: () => void; openingFile?: (path: string, generation: number) => Blob | undefined; album?: Album; chatCheck?: number; onOpen?: () => void; onDenied?: () => void; retryable?: boolean; onReady?: () => void; onUnavailable?: () => void; path: string; alt: string; publicPost?: boolean }) {
   const t = useTranslate();
   const generation = useSession(state => state.generation);
@@ -473,10 +494,11 @@ export function PrivatePhoto({ feedEntry, tile, ambient, storyPortrait, feedPrio
     // The leading feed image has already passed the viewport check. A second
     // lazy-load gate can stall its local blob while waiting for another frame.
     const eager = opening || initialPriority === 'high' || storyPortrait;
+    const cover = initialPriority === 'high' && !!initialEntry;
     const displayedSource=upgrade?.from === image.source ? upgrade.source : image.source;
     const photo = <img ref={opening ? displayed : element => {
       if (element && image.tile) return markSource(element, path, generation, image.tile.file, image.tile.refresh);
-    }} src={displayedSource} alt={alt} loading={eager ? 'eager' : 'lazy'} onLoad={event => {
+    }} src={displayedSource} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchPriority={cover ? 'high' : undefined} onLoad={event => {
       if (publicPost) {
         const entry = mounted.get(generation + ':' + path);
         const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
@@ -491,6 +513,12 @@ export function PrivatePhoto({ feedEntry, tile, ambient, storyPortrait, feedPrio
       setImage({ source: null, generation, path });
       onUnavailable?.();
     }} />;
+    // Older posts can discover their aspect ratio at load. Reserve the same
+    // React slot for the sharp image so adding a tone cannot remount it.
+    if (cover) return <>
+      {ambient && <span key={displayedSource} ref={paintCoverTone} aria-hidden="true" className="tm-photo-tone" />}
+      {photo}
+    </>;
     if (ambient) return <>
       <span aria-hidden="true" className="tm-photo-tone" style={{backgroundImage:'url("'+displayedSource+'")'}}/>
       {photo}

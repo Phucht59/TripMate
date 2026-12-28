@@ -1160,7 +1160,11 @@ export function CommunityPage() {
       if (resource.error instanceof TripMateError && resource.error.status === 503) resource.refresh();
     }
   }
-  const firstAlbum = feed.items.find(item => item.mediaIds.length)?.id;
+  const firstAlbumIndex = feed.items.findIndex(item => item.mediaIds.length);
+  const firstAlbum = feed.items[firstAlbumIndex]?.id;
+  // Keep the opening posts together. On a short feed the trip suggestions
+  // and daily prompt can otherwise push the first photo below the fold.
+  const afterOpening = firstAlbumIndex > 0 && firstAlbumIndex <= 2 ? firstAlbumIndex : 0;
   const accessError = pages.denied ? pages.failure : board.error;
   if (groupId && accessError instanceof TripMateError && [401, 403, 404].includes(accessError.status)) {
     // Keep the bookmark mounted at the same position. Unmounting here
@@ -1274,7 +1278,7 @@ export function CommunityPage() {
         </section>}
         {!pages.denied && feed.items.map((item, index) => <div key={item.id} className="tm-feed-entry">
           <FeedPost placePreview={taggedPlaces.loading ? 'pending' : 'ready'} feedRefresh={refreshFeed} item={item} places={taggedPlaces.data?.items ?? noPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
-          {index===0 && mode==='for-you' && !feed.error && !pages.searching &&
+          {index===afterOpening && mode==='for-you' && !feed.error && !pages.searching &&
             ((ownOnly && feed.cursor) || (!ownOnly && !feed.cursor && feed.items.length<=2)) && <section className="tm-sparse-feed" data-own={ownOnly}>
               {ownOnly ? <p>{t(feed.cursor?'Các bài vừa tải đều do bạn đăng.':'Hiện chỉ có bài của bạn trong bảng tin.')}</p>
                 : <CommunityTrips signedIn={!!user}/>}
@@ -1282,12 +1286,12 @@ export function CommunityPage() {
                 ? <button type="button" className="tm-inline-action" onClick={ownQuestion}>{t('Hỏi kinh nghiệm du lịch')}<ChevronRight size={16} aria-hidden="true"/></button>
                 : <Link className="tm-inline-action" to="/explore">{t('Khám phá thêm điểm đến')} <ChevronRight size={16}/></Link>}
             </section>}
-          {mode==='for-you' && index === 0 && user && !ownOnly && !hasDraft && !restoring && !draftGroup &&
+          {mode==='for-you' && index === afterOpening && user && !ownOnly && !hasDraft && !restoring && !draftGroup &&
             <button type="button" className="tm-daily-question" onClick={()=>open('status',false,true)}>
               <span><small>{t('Chuyện hôm nay')}</small><strong>{question}</strong></span>
               <Pencil size={19} aria-hidden="true"/>
             </button>}
-          {index === Math.min(1, feed.items.length - 1) && guideShelf}
+          {index === Math.min(Math.max(1, afterOpening), feed.items.length - 1) && guideShelf}
         </div>)}
         {!pages.denied && !pages.searching && feed.cursor && <div className="tm-result-next"
           role={feed.more.error ? "alert" : undefined}>

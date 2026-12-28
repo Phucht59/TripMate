@@ -9412,7 +9412,7 @@
                 "schema": {
                   "type": "string",
                   "format": "binary",
-                  "description": "Exact Accept on an unfiltered first For You page only. One UTF-8 JSON line (LF), optionally followed by \"feed N\" or \"original N\" (ASCII, LF) and exactly N WebP bytes, up to 1 MiB. A missing image falls back to the authorized media route."
+                  "description": "Exact Accept on an unfiltered first For You page only. One UTF-8 JSON line (LF), optionally followed by \"feed N\" or \"original N\" (ASCII, LF) and exactly N WebP bytes, up to 1 MiB. Only Accept application/vnd.tripmate.feed-photo;album=first also permits \"feed@I N\" or \"original@I N\" when the first row with media is at zero-based index I > 0. A missing image falls back to the authorized media route."
                 }
               }
             }
@@ -13873,7 +13873,7 @@
                 "schema": {
                   "type": "string",
                   "format": "binary",
-                  "description": "Exact Accept on an unfiltered first For You page only. One UTF-8 JSON line (LF), optionally followed by \"feed N\" or \"original N\" (ASCII, LF) and exactly N WebP bytes, up to 1 MiB. A missing image falls back to the authorized media route."
+                  "description": "Exact Accept on an unfiltered first For You page only. One UTF-8 JSON line (LF), optionally followed by \"feed N\" or \"original N\" (ASCII, LF) and exactly N WebP bytes, up to 1 MiB. Only Accept application/vnd.tripmate.feed-photo;album=first also permits \"feed@I N\" or \"original@I N\" when the first row with media is at zero-based index I > 0. A missing image falls back to the authorized media route."
                 }
               }
             }

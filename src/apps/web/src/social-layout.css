@@ -277,7 +277,7 @@
 }
 @media(prefers-reduced-motion:no-preference){
   .tm-main .tm-plan-timeline .tm-plan-node .tm-plan-row:active {background:var(--journey-foam)}
-  .tm-main .tm-community .tm-feed .tm-photo-story img {animation:tm-photo-arrive var(--tm-motion-standard) var(--tm-ease-standard)}
+  .tm-main .tm-community .tm-feed .tm-photo-story img:not([fetchpriority=high]) {animation:tm-photo-arrive var(--tm-motion-standard) var(--tm-ease-standard)}
   @keyframes tm-photo-arrive {from{opacity:.7}to{opacity:1}}
 }
 

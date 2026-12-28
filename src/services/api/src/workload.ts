@@ -21,6 +21,7 @@ export function windowTotals(){
     requests:0,
     http:{} as Partial<Record<ReturnType<typeof area>,ReturnType<typeof sample>>>,
     pages:{batches:0,references:0,reused:0,errors:0},
+    covers:{served:0,hits:0,fileWaits:0,lookupMs:0,fileMs:0,checkMs:0,bytes:0},
     pool:{hits:0,misses:0,queries:0,returned:0,fallbacks:0},
     jobs:{batches:0,examined:0,failed:0,deferred:0,inferences:0,bytes:0,reused:0,coalesced:0,wakeErrors:0},
   };
@@ -58,6 +59,19 @@ export function workloadWindow(emit:(summary:Totals & {event:string;windowSecond
       if(!ok)totals.pages.errors++;
     },
     reuse(){totals.pages.reused++},
+    // Headers have already gone out. Count aggregate work behind the
+    // initial JSON frame, without a post, viewer, URL or other label.
+    cover(hit:boolean,waited:boolean,lookupMs:number,fileMs:number,checkMs:number,bytes:number){
+      if(![lookupMs,fileMs,checkMs,bytes].every(n=>Number.isFinite(n) && n>=0))return;
+      const row=totals.covers;
+      row.served++;
+      if(hit)row.hits++;
+      if(waited)row.fileWaits++;
+      row.lookupMs+=Math.round(lookupMs);
+      row.fileMs+=Math.round(fileMs);
+      row.checkMs+=Math.round(checkMs);
+      row.bytes+=bytes;
+    },
     pool(hit:boolean){
       if(hit)totals.pool.hits++;
       else totals.pool.misses++;

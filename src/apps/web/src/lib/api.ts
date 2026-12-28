@@ -3,7 +3,7 @@ import './schema-runtime';
 import { takeDiscoveryStart } from './discoveryStart';
 import { openingFeedPath, takeGuestFeed } from './communityStart';
 import { previewFiles as feedPhotos, readLeadingPage, wantsLeadPhoto } from './leadPhoto';
-import { leadFeedRepresentation } from '@tripmate/api-contract/social';
+import { firstAlbumAccept } from '@tripmate/api-contract/social';
 import { bookmarkRepresentation, heartState, shelfRepresentation } from '@tripmate/api-contract/social';
 import { messageHeadRepresentation, shortcutRepresentation, storyPortraitRepresentation } from '@tripmate/api-contract/connection';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -170,7 +170,7 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
     signal.throwIfAborted();
     const headers = new Headers();
     if(options.exportId && path.startsWith('/v1/account/export?'))headers.set('X-TripMate-Export',options.exportId);
-    if (!options.method && !options.binary && wantsLeadPhoto(path)) headers.set('Accept',leadFeedRepresentation);
+    if (!options.method && !options.binary && wantsLeadPhoto(path)) headers.set('Accept',firstAlbumAccept);
     if (options.guidePreview && path === '/v1/guides') headers.set('Accept', shelfRepresentation);
     if (options.bookmarkOnly && !options.method) headers.set('Accept', bookmarkRepresentation);
     else if (options.messageHead) headers.set('Accept', messageHeadRepresentation);

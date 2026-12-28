@@ -12,7 +12,7 @@
   const controller = new AbortController();
   const events = new AbortController();
   const result = fetch(new URL(path, api), {
-    headers:{Accept:'application/vnd.tripmate.feed-photo'},
+    headers:{Accept:'application/vnd.tripmate.feed-photo;album=first'},
     credentials:'omit', referrerPolicy:'no-referrer', redirect:'error',
     cache:'no-store', signal:controller.signal, priority:'high',
   }).catch(() => null);

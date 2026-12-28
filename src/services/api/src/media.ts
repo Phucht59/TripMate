@@ -1,4 +1,5 @@
 import type { Sharp } from 'sharp';
+import { regionalPreview } from './regional-preview.ts';
 import { createHash, createPrivateKey, randomBytes, sign } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
@@ -340,9 +341,20 @@ export async function readAttachedMedia(db: Firestore, mediaId: string, postId: 
   return { bytes, waited: recheck, fileStart, preview: version && await version.file };
 }
 
-export function rememberPublishedAlbum(db: Firestore, postId: string, assets: Awaited<ReturnType<typeof mediaForPost>>) {
-  for (const { ref, file, identity } of assets) {
-    if (file) void reusePublicFile(db, ref.id, postId, identity, () => Promise.resolve({ bytes: file }));
+export function rememberPublishedAlbum(db: Firestore, postId: string, assets: Awaited<ReturnType<typeof mediaForPost>>, prepareCover=false) {
+  for (const asset of assets) {
+    const {ref,file,identity,size}=asset;
+    if (!file) continue;
+    const entry=reusePublicFile(db, ref.id, postId, identity, () => Promise.resolve({ bytes: file, size }));
+    // Only the first validated attachment of a committed public photo.
+    // Do not fetch it again or queue up encodes behind active readers.
+    if (!prepareCover || asset!==assets[0] || file.length<feedMinimum || !needsResize(size) ||
+        encoding>=2 || entry.preview || process.env.TRIPMATE_LEAD_PHOTO==='off') continue;
+    const slot=regionalPreview(postId,ref.id,identity);
+    if (!slot?.prepare) continue;
+    encoding++;
+    entry.preview=trackPreview(feedVersion(file));
+    slot.prepare(entry.preview.file);
   }
 }
 

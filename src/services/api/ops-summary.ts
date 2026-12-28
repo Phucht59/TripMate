@@ -14,6 +14,7 @@ const record=z.object({
   requests:count,latencyUpperMs:z.array(count).refine(row=>row.join()===buckets.join()),
   http:z.partialRecord(z.enum(components),sample),
   pages:shape(counters.pages),pool:shape(counters.pool),jobs:shape(counters.jobs),
+  covers:shape(counters.covers).optional(),
 }).refine(row=>Object.values(row.http).reduce((n,m)=>n+m.calls,0)===row.requests);
 
 function parse(text:string){
@@ -61,11 +62,13 @@ export async function summarize(lines:AsyncIterable<string>|Iterable<string>){
     add(total.pages,value.pages);
     add(total.pool,value.pool);
     add(total.jobs,value.jobs);
+    if(value.covers)add(total.covers,value.covers);
   }
-  const {requests,pages,pool,jobs}=total;
+  const {requests,pages,pool,jobs,covers}=total;
   const http=Object.fromEntries(Object.entries(total.http).map(([key,{latency,...row}])=>
     [key,{...row,errorRatio:ratio(row.errors,row.calls),p50Ms:percentile(latency,50),p95Ms:percentile(latency,95)}]));
-  return {windows,invalid,requests,http,pages,pool:{...pool,hitRatio:ratio(pool.hits,pool.hits+pool.misses)},jobs};
+  return {windows,invalid,requests,http,pages,pool:{...pool,hitRatio:ratio(pool.hits,pool.hits+pool.misses)},jobs,
+    covers:{...covers,hitRatio:ratio(covers.hits,covers.served)}};
 }
 
 if(process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url){

@@ -7,8 +7,15 @@ type Runtime={
   waitUntil:(work:Promise<unknown>)=>void;
 };
 type Source={bytes:number;sha256:string};
-type Preview={read:()=>Promise<Buffer|undefined>;save:(image:Buffer)=>void};
-const ttl=360, limit=192*1024;
+type Preview={
+  read:()=>Promise<Buffer|undefined>;
+  save:(image:Buffer)=>void;
+  prepare?:(image:Promise<Buffer|undefined>)=>void;
+};
+// Only ciphertext can outlive the six-minute local file budget. A hit
+// never renews its expiry and never substitutes for an audience check.
+const localTtl=360, regionalTtl=3600, limit=192*1024;
+export const fastCover=()=>process.env.TRIPMATE_FAST_COVER!=='off';
 const hot=new Map<string,{expires:number;image:Buffer}>();
 
 // Production only. No new credentials for the storage provider. Missing or
@@ -31,34 +38,44 @@ export function previewSlot(runtime:Runtime,key:Buffer,scope:string,postId:strin
   if(!Number.isSafeInteger(source.bytes) || source.bytes<40*1024 || !/^[0-9a-f]{64}$/.test(source.sha256))return;
   const id=createHash('sha256').update(key).update(JSON.stringify(
     ['lead-feed-webp-v1',scope,postId,mediaId,source.bytes,source.sha256])).digest('hex');
+  const fast=fastCover();
+  const ttl=fast?regionalTtl:localTtl;
   const cache=runtime.getCache();
   const now=Date.now();
   for(const [name,entry] of hot)if(entry.expires<=now)hot.delete(name);
   const remember=(image:Buffer,expires:number)=>{
     if(hot.size>=16)hot.delete(hot.keys().next().value!);
-    hot.set(id,{image,expires});
+    hot.set(id,{image,expires:Math.min(expires,Date.now()+localTtl*1000)});
     return image;
   };
   let missed=false;
-  return {
+  const slot:Preview={
     async read(){
       const local=hot.get(id);
       if(local && local.expires>Date.now())return local.image;
       let timer:ReturnType<typeof setTimeout>|undefined;
       try{
-        const raw=await Promise.race([cache.get(id),new Promise<undefined>(resolve=>{
+        // A bounded lookup can finish after we have started the origin
+        // fetch. Still accept a definite miss before the verified file
+        // arrives. Never write on a timeout or a failed read alone.
+        const lookup=cache.get(id).then(value=>{
+          if(value===null)missed=true;
+          return value;
+        });
+        const raw=await Promise.race([lookup,new Promise<undefined>(resolve=>{
           timer=setTimeout(()=>resolve(undefined),160);
         })]);
-        missed=raw===null;
         if(typeof raw!=='string' || raw.length>4*Math.ceil((limit+36)/3))return;
         const data=Buffer.from(raw,'base64');
         if(data.length<56 || data.length>limit+36)return;
         const expires=data.readDoubleBE(0);
-        if(!Number.isSafeInteger(expires) || expires<=Date.now() || expires>now+ttl*1000)return;
+        if(!Number.isSafeInteger(expires) || expires>now+ttl*1000)return;
         const cipher=createDecipheriv('aes-256-gcm',key,data.subarray(8,20));
         cipher.setAAD(Buffer.concat([Buffer.from(id),data.subarray(0,8)]));
         cipher.setAuthTag(data.subarray(20,36));
         const image=Buffer.concat([cipher.update(data.subarray(36)),cipher.final()]);
+        // Provider TTL may be a little later than our hard cutoff.
+        if(expires<=Date.now()){missed=true;return}
         return remember(image,expires);
       }catch{return}finally{clearTimeout(timer)}
     },
@@ -79,4 +96,16 @@ export function previewSlot(runtime:Runtime,key:Buffer,scope:string,postId:strin
       }catch{/* A failed cache write cannot prevent the response. */}
     },
   };
+  if(fast)slot.prepare=image=>{
+    // A publication is already committed. Never hold its receipt for the
+    // optional derivative, or retain the original in the shared cache.
+    try{
+      runtime.waitUntil((async()=>{
+        if(await slot.read())return;
+        const bytes=await image;
+        if(bytes)slot.save(bytes);
+      })().catch(()=>{}));
+    }catch{/* Hosting without background tasks can populate on first read. */}
+  };
+  return slot;
 }

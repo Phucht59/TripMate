@@ -8,7 +8,8 @@ import {enabled as discEnabled,hosted,schedule,scheduleThread} from './disc/outb
 import {discoverPosts} from './discovery.ts';
 import {createWriteTurn} from './write-turn.ts';
 import {rankFeed,rankedFeed} from './feed-ranking.ts';
-import {regionalPreview} from './regional-preview.ts';
+import {fastCover,regionalPreview} from './regional-preview.ts';
+import {workload} from './workload.ts';
 import {feedResponses,leadStream,requestLead,type LeadPhoto} from './lead-photo.ts';
 import {leadFeedRepresentation} from '@tripmate/api-contract/social';
 import {isEditorial,recommendationWidth,restoreDepth} from './recommendation/community-window.ts';
@@ -612,26 +613,42 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
       new Map(visible.map(({id,row})=>[id,String(row.uid)])),width,followedIds);
     // Bind the loader only after all audience, moderation and attachment
     // checks. The page reader already holds this exact attachment's metadata.
-    const first=items[0];
-    if(lead && !cursor && !options.restore && first?.kind==='photo' && first.visibility==='public' && !first.groupId){
+    // Match the feed's first album, without skipping a restricted album to
+    // preload an unrelated one. Legacy readers only understand row zero.
+    const index=lead?.firstAlbum?items.findIndex(item=>item.mediaIds.length):0;
+    const first=items[index];
+    // Past two text entries the album is likely below the fold. Leave
+    // those rows to the normal viewport loader on short visits.
+    if(lead && index<=2 && !cursor && !options.restore && first?.kind==='photo' && first.visibility==='public' && !first.groupId){
       const postId=first.id,mediaId=first.mediaIds[0];
       const original=visible.find(doc=>doc.id===postId)?.row;
       if(mediaId && original?.visibility==='public' && original.groupId===undefined && original.mediaIds?.[0]===mediaId){
+        lead.index=index;
         lead.load=async stop=>{
           stop.throwIfAborted();
           const identity=await attachedMediaMetadata(store,mediaId,postId,relationships);
+          const started=performance.now();
           const slot=regionalPreview(postId,mediaId,identity);
           const preview=await slot?.read();
+          const lookedUp=performance.now();
           stop.throwIfAborted();
           if(preview){
             await recheckPhoto(store,uid,postId,mediaId,original,identity,true);
+            stop.throwIfAborted();
+            workload?.cover(true,false,lookedUp-started,0,performance.now()-lookedUp,preview.length);
             return {preview};
           }
           const file=await readAttachedMedia(store,mediaId,postId,relationships,true,true);
+          const loaded=performance.now();
           stop.throwIfAborted();
           await recheckPhoto(store,uid,postId,mediaId,original,file.bytes,true);
           stop.throwIfAborted();
-          if(file.waited && file.preview)slot?.save(file.preview);
+          workload?.cover(false,file.waited,lookedUp-started,loaded-lookedUp,performance.now()-loaded,
+            (file.preview??file.bytes).length);
+          // A previous regional lookup may have timed out while a verified
+          // local file became ready. Repair only after a fresh grant and
+          // a definite cache miss (checked inside save).
+          if(file.preview && (file.waited || fastCover()))slot?.save(file.preview);
           return file;
         };
       }
@@ -857,7 +874,8 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       tx.create(intent, { id, digest: digest(input), createdAt: now });
       return id;
     });
-    if (publicAlbum && result === id) rememberPublishedAlbum(store, id, assets);
+    if (publicAlbum && result === id) rememberPublishedAlbum(store, id, assets,
+      input.kind==='photo' && !input.albumTripId && !input.guideId);
     return c.json({ id: result }, 200);
   });
   app.openapi(createRoute({

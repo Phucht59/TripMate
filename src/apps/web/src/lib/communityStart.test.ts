@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {afterEach,expect,it,vi} from 'vitest';
+import {firstAlbumAccept} from '@tripmate/api-contract/social';
 import {readFeedPage} from './api';
 import {openingFeedPath,settleGuestFeed} from './communityStart';
 
@@ -40,7 +41,7 @@ it('starts before React and transfers one anonymous request to the first reader'
   const [url,options]=test.fetch.mock.calls[0];
   expect(url.pathname+url.search).toBe(openingFeedPath);
   expect(options).toMatchObject({cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
-  expect(options.headers).toEqual({Accept:'application/vnd.tripmate.feed-photo'});
+  expect(options.headers).toEqual({Accept:firstAlbumAccept});
   settleGuestFeed(false);
   await expect(visit()).resolves.toEqual(page);
   expect(window.tripmateGuestFeed).toBeUndefined();

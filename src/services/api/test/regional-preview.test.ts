@@ -29,7 +29,7 @@ it('returns exactly the same bytes on another instance without storing identifie
   expect(runtime.waitUntil).toHaveBeenCalledTimes(1);
   const [id,data,options]=set.mock.calls[0];
   expect(id).toMatch(/^[a-f0-9]{64}$/);
-  expect(options.ttl).toBe(360);
+  expect(options.ttl).toBe(3600);
   expect(Buffer.from(data,'base64').includes(image.subarray(0,30))).toBe(false);
   expect(await slot().read()).toEqual(image);
   expect(get).toHaveBeenCalledTimes(1);
@@ -59,6 +59,14 @@ it('rejects corrupted data and expired entries even if the provider keeps them',
   get.mockResolvedValue(data);
   vi.advanceTimersByTime(359999);
   expect((await slot().read())?.equals(image)).toBe(true);
+  vi.advanceTimersByTime(1);
+  // Expiring the local entry must cause a regional lookup, not an
+  // origin read. The last hit never extends the authenticated cutoff.
+  get.mockClear();
+  expect((await slot().read())?.equals(image)).toBe(true);
+  expect(get).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(3600000-360000-1);
+  expect((await other(runtime,key,'prod','post-a','photo-a',source)!.read())?.equals(image)).toBe(true);
   vi.advanceTimersByTime(1);
   expect(await slot().read()).toBeUndefined();
   expect(await other(runtime,key,'prod','post-a','photo-a',source)!.read()).toBeUndefined();
@@ -90,4 +98,36 @@ it('skips large copies, invalid metadata, and environments without a production 
   vi.stubEnv('TRIPMATE_PREVIEW_KEY',key.toString('hex'));
   vi.stubEnv('VERCEL_ENV','preview');
   expect(regionalPreview('post','media',source)).toBeUndefined();
+});
+
+it('accepts a late definite miss before the origin returns, only once across racing requests',async()=>{
+  vi.useFakeTimers();
+  const {image,get,set,slot}=fixture();
+  get.mockImplementation(()=>new Promise(resolve=>setTimeout(()=>resolve(null),210)));
+  const first=slot(),second=slot();
+  const pending=Promise.all([first.read(),second.read()]);
+  await vi.advanceTimersByTimeAsync(160);
+  expect(await pending).toEqual([undefined,undefined]);
+  expect(set).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(50);
+  first.save(image);
+  second.save(image);
+  expect(set).toHaveBeenCalledTimes(1);
+});
+
+it('prepares asynchronously without waiting for a reader and keeps the old six-minute switch',async()=>{
+  const {image,runtime,slot,set}=fixture();
+  let finish!:(value:Buffer)=>void;
+  slot().prepare!(new Promise(resolve=>{finish=resolve}));
+  expect(set).not.toHaveBeenCalled();
+  finish(image);
+  await runtime.waitUntil.mock.calls[0][0];
+  expect(set).toHaveBeenCalledTimes(1);
+  expect((await slot().read())?.equals(image)).toBe(true);
+  vi.stubEnv('TRIPMATE_FAST_COVER','off');
+  const old=fixture(),entry=old.slot();
+  expect(entry.prepare).toBeUndefined();
+  await entry.read();
+  entry.save(old.image);
+  expect(old.set.mock.calls[0][2].ttl).toBe(360);
 });

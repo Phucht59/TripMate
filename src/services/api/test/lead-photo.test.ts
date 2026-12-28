@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import type {DocumentData} from 'firebase-admin/firestore';
 import sharp from 'sharp';
-import {leadFeedRepresentation,feedPhotoRepresentation} from '@tripmate/api-contract/social';
+import {firstAlbumAccept,leadFeedRepresentation,feedPhotoRepresentation} from '@tripmate/api-contract/social';
 import {createAuthority} from '../index.ts';
 import {leadStream} from '../src/lead-photo.ts';
 import * as regional from '../src/regional-preview.ts';
@@ -69,6 +69,56 @@ function fixture(){
   const app=createAuthority({publicBrowsing:true,admin:admin as unknown as NonNullable<Parameters<typeof createAuthority>[0]>['admin']});
   return {app,data,reads,getFile,release};
 }
+
+function textFirst(){
+  const setup=fixture();
+  setup.data.set('beta2Posts/text',{uid:'linh',visibility:'public',kind:'status',body:'Chào cả nhà!',
+    createdAt:Date.now(),mediaIds:[],placeIds:[]});
+  return setup;
+}
+
+it.each([[feed,false],[feed,true],[account,true]] as const)('attaches the first album after text with explicit opt-in on %s (member %s)',async(path,signed)=>{
+  const {app,getFile,release}=textFirst();
+  const headers=signed?auth:{};
+  const legacy=await app.request(path,{headers:{...headers,accept}});
+  expect(legacy.headers.get('content-type')).toContain('application/json');
+  const page=await legacy.json();
+  const rows=(page.openingFeed??page).items;
+  expect(rows.map((row:{id:string})=>row.id)).toEqual(['text','first']);
+  expect(getFile).not.toHaveBeenCalled();
+  const response=await app.request(path,{headers:{...headers,accept:firstAlbumAccept}});
+  expect(response.headers.get('content-type')).toBe(accept);
+  const reader=response.body!.getReader();
+  expect(Buffer.from((await reader.read()).value!).toString()).toBe(JSON.stringify(page)+'\n');
+  release();
+  expect(Buffer.from((await reader.read()).value!).toString()).toBe('feed@1 '+preview.length+'\n');
+  expect(Buffer.from((await reader.read()).value!).equals(preview)).toBe(true);
+  expect((await reader.read()).done).toBe(true);
+  expect(getFile).toHaveBeenCalledTimes(1);
+});
+
+it('does not skip a restricted first album to attach a later public one',async()=>{
+  const {app,data,getFile}=textFirst();
+  data.set('beta2Accounts/mai/following/linh',{});
+  data.set('beta2Posts/restricted',{uid:'linh',visibility:'followers',kind:'photo',body:'Bạn bè',
+    createdAt:Date.now()-1000,mediaIds:['private'],placeIds:[]});
+  data.set('beta2Media/private',{...data.get(mediaPath),postId:'restricted'});
+  const response=await app.request(account,{headers:{...auth,accept:firstAlbumAccept}});
+  expect(response.headers.get('content-type')).toContain('application/json');
+  expect((await response.json()).openingFeed.items.map((row:{id:string})=>row.id)).toEqual(['text','restricted','first']);
+  expect(getFile).not.toHaveBeenCalled();
+});
+
+it('rechecks a later first album even if the visitor was allowed at ranking time',async()=>{
+  const {app,data,release}=textFirst();
+  const response=await app.request(account,{headers:{...auth,accept:firstAlbumAccept}});
+  expect(response.headers.get('content-type')).toBe(accept);
+  const reader=response.body!.getReader();
+  expect((await reader.read()).done).toBe(false);
+  data.set('beta2Accounts/linh/blocks/mai',{});
+  release();
+  expect((await reader.read()).done).toBe(true);
+});
 
 it.each([[feed,false],[feed,true],[account,true]] as const)('streams %s (member %s) before storage and reuses identical image bytes',async(path,signed)=>{
   const {app,reads,release,getFile}=fixture();
@@ -182,6 +232,31 @@ it.each([false,true])('writes the storage derivative only after rechecking a reg
     expect(save.mock.calls[0][0].equals(image)).toBe(true);
     expect(save.mock.results[0].value).toBe(2);
   }
+});
+
+it('repairs an explicit regional miss from a ready file without another origin download',async()=>{
+  const {app,release,getFile,reads}=fixture();
+  const check=vi.fn(async()=>undefined);
+  const save=vi.fn(()=>reads.filter(path=>path===mediaPath).length);
+  const cache=vi.spyOn(regional,'regionalPreview').mockReturnValue(undefined);
+  release();
+  const open=async()=>Buffer.from(await (await app.request(feed,{headers:{accept}})).arrayBuffer());
+  const first=await open();
+  cache.mockReturnValue({read:check,save});
+  reads.length=0;
+  expect((await open()).equals(first)).toBe(true);
+  expect(getFile).toHaveBeenCalledTimes(1);
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(save.mock.results[0].value).toBe(2);
+});
+
+it('avoids transferring a distant photo behind three text posts',async()=>{
+  const {app,data,getFile}=textFirst();
+  for(const id of ['newer','latest'])data.set('beta2Posts/'+id,{...data.get('beta2Posts/text')});
+  const response=await app.request(feed,{headers:{accept:firstAlbumAccept}});
+  expect(response.headers.get('content-type')).toContain('application/json');
+  expect((await response.json()).items).toHaveLength(4);
+  expect(getFile).not.toHaveBeenCalled();
 });
 
 it('returns normal JSON for filters, cursor, disabled, non-public, and nonspecific Accept',async()=>{

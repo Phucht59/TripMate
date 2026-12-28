@@ -3,6 +3,21 @@ import {workloadWindow} from '../src/workload.ts';
 import {summarize} from '../ops-summary.ts';
 
 describe('Operational counters',()=>{
+  it('summarizes cover costs without discarding older windows or logging requests',async()=>{
+    let now=0;
+    const lines:string[]=[];
+    const meter=workloadWindow(row=>lines.push(JSON.stringify(row)),()=>now);
+    meter.cover(true,false,7.5,0,31,100000);
+    meter.cover(false,true,159,807,40,100000);
+    meter.cover(false,false,NaN,10,1,1);
+    now=60001;
+    meter.http('/v1/community',200,100);
+    const old=JSON.parse(lines[0]);
+    delete old.covers;
+    const report=await summarize([...lines,JSON.stringify(old)]);
+    expect(report).toMatchObject({windows:2,invalid:0,
+      covers:{served:2,hits:1,hitRatio:.5,fileWaits:1,lookupMs:167,fileMs:807,checkMs:71,bytes:200000}});
+  });
   it('counts coarse errors, latency, batched reads, public lookups and jobs without identifiers',()=>{
     let now=0;
     const logs=vi.fn();

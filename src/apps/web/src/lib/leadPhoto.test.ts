@@ -61,6 +61,33 @@ it.each(['hide','abort','group','followers','legacy'])('never hands over a bundl
   expect(await takeLeadPhoto(result.items[0],path,2,new AbortController().signal)).toBeUndefined();
 });
 
+it.each(['feed','original'])('binds the indexed %s after text to the same item even on a client reorder',async kind=>{
+  const {signal}=new AbortController();
+  const text={kind:'status',id:'text',mediaIds:[]};
+  const other={...item,id:'other',mediaIds:['photo2']};
+  const feed={items:[text,item,other]};
+  const payload=kind==='feed'?feed:{openingFeed:feed};
+  const frame=new Blob([JSON.stringify(payload)+'\n'+kind+'@1 '+bytes.length+'\n',bytes]);
+  const result=await readLeadingPage(new Response(frame,header),3,signal);
+  const rows=(result.openingFeed??result).items;
+  const [first,second,third]=rows;
+  rows.unshift(rows.pop());
+  expect(await takeLeadPhoto(first,path,3,signal)).toBeUndefined();
+  expect(await takeLeadPhoto(third,path,3,signal)).toBeUndefined();
+  const file=await takeLeadPhoto(second,path,3,signal);
+  expect(previewFiles.has(file!)).toBe(kind==='feed');
+  expect(Buffer.from(await file!.arrayBuffer()).equals(bytes)).toBe(true);
+});
+
+it.each(['feed','feed@0','original@2','feed@01','feed@-1','original@99'])('rejects a wrong or missing album index %s after text',async prefix=>{
+  const {signal}=new AbortController();
+  const payload={items:[{kind:'status',id:'text',mediaIds:[]},item,{...item,id:'other'}]};
+  const frame=new Blob([JSON.stringify(payload)+'\n'+prefix+' '+bytes.length+'\n',bytes]);
+  const result=await readLeadingPage(new Response(frame,header),3,signal);
+  expect(result).toEqual(payload);
+  for(const row of result.items)expect(await takeLeadPhoto(row,path,3,signal)).toBeUndefined();
+});
+
 it('does not send a request for an attachment for pagination, another surface or data saver',()=>{
   const feed='/v1/community?mode=for-you';
   expect(wantsLeadPhoto(feed)).toBe(true);
