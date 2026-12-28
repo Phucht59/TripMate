@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
 import {ownerOf} from './trip-fixture.mjs';
 import {call} from '../m6-pilot.mjs';
 
@@ -90,7 +91,49 @@ export async function checkNear({p,record,shot},width){
       assert(geometry.overflow<=1 && geometry.clear && geometry.minTarget>=43.5,JSON.stringify(geometry));
       return geometry;
     };
+    // Measure the backdrop under the actual caption box with an all-white
+    // source. This also catches a missing gradient on multi-line captions.
+    const backdrop=async()=>{
+      const overlay=await p.addStyleTag({content:`
+        .tm-vicinity-origin {background:white!important}
+        .tm-vicinity-origin :is(img,strong,small) {visibility:hidden!important}
+      `});
+      try{
+        const data=await landmark.locator('.tm-vicinity-origin a>span').screenshot();
+        const pixels=await sharp(data).removeAlpha().raw().toBuffer();
+        const linear=v=>v<=10?v/3294.6:((v/255+.055)/1.055)**2.4;
+        let peak=0;
+        for(let i=0;i<pixels.length;i+=3)peak=Math.max(peak,
+          .2126*linear(pixels[i])+.7152*linear(pixels[i+1])+.0722*linear(pixels[i+2]));
+        const ratio=1.05/(peak+.05);
+        assert(ratio>=4.5,'Caption against a bright photo: '+ratio);
+        return Number(ratio.toFixed(2));
+      }finally{await overlay.evaluate(el=>el.remove())}
+    };
     const layout=await inspect();
+    const summary=p.locator('.tm-search-scope');
+    const checkScope=async()=>{
+      assert.equal(await field.inputValue(),term);
+      assert.equal(await summary.isVisible(),width===390);
+      if(width!==390)return;
+      assert.deepEqual(await summary.locator('span').allTextContents(),['cà phê','Đà Lạt']);
+      assert(await summary.locator('span').evaluateAll(parts=>parts.every(el=>el.scrollWidth<=el.clientWidth+1)));
+      assert(await summary.evaluate(el=>{
+        const term=el.firstElementChild.getBoundingClientRect();
+        const city=el.lastElementChild.getBoundingClientRect();
+        const pin=el.querySelector('svg').getBoundingClientRect();
+        return Math.abs((term.top+term.bottom-city.top-city.bottom)/2)<2 &&
+          Math.abs((pin.top+pin.bottom-city.top-city.bottom)/2)<3 && city.height<25;
+      }),'The pin and city should share the search baseline');
+      assert(!await landmark.locator('.tm-origin-city').isVisible());
+      await field.click();
+      assert(!await summary.isVisible());
+      assert.equal(await field.inputValue(),term);
+      assert.equal(await field.evaluate(el=>getComputedStyle(el).opacity),'1');
+      await field.press('Enter');
+      await summary.waitFor();
+    };
+    await checkScope();
     const compare=landmark.getByRole('button',{name:'So sánh',exact:true});
     const other=p.locator('.tm-other-sources');
     const optional=other.locator('summary');
@@ -106,6 +149,7 @@ export async function checkNear({p,record,shot},width){
     assert.equal(await landmark.locator('.tm-vicinity-origin a').getAttribute('href'),'/places/dalat-palace');
     assert.equal(await landmark.locator('.tm-vicinity-row img, .tm-compass-rose').count(),0);
     await shot(p,'dalat-near-'+width);
+    const brightContrast=[await backdrop()];
     const hero=await photo.boundingBox();
     const list=await p.locator('.tm-vicinity-list').boundingBox();
     assert(width===390 ? list.y>=hero.y+hero.height-1 : list.x>=hero.x+hero.width-1);
@@ -133,8 +177,10 @@ export async function checkNear({p,record,shot},width){
       await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
       await p.waitForTimeout(350);
       await inspect();
+      await checkScope();
       assert(await landmark.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await shot(p,'dalat-near-dark-320');
+      brightContrast.push(await backdrop());
       await fits();
       await p.setViewportSize({width:390,height:844});
     }
@@ -147,9 +193,10 @@ export async function checkNear({p,record,shot},width){
     assert.equal(await landmark.locator('.tm-vicinity-row').count(),items.length);
     await landmark.getByRole('button',{name:/Bỏ mốc tìm kiếm/}).click();
     assert.equal(await field.inputValue(),'cà phê');
+    assert.equal(await summary.count(),0);
     await landmark.waitFor({state:'hidden'});
     assert.equal(await p.evaluate(()=>window.locationRequests),0);
-    await record({id:'C09',width,anchor,permission:'denied',places:items.length,straightLine:true,layout,coverFallback:true,comparison:true,externalLookups:outgoing,removedAnchor:true,locationRequests:0});
+    await record({id:'C09',width,anchor,permission:'denied',places:items.length,straightLine:true,layout,brightContrast,compactQuery:width===390,coverFallback:true,comparison:true,externalLookups:outgoing,removedAnchor:true,locationRequests:0});
   }finally{
     await probe.context().clearPermissions();
     await probe.close();

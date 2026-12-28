@@ -225,6 +225,26 @@
   grid-auto-rows:auto;align-items:start;row-gap:0;
 }
 .tm-main .tm-discover-page .tm-explore-search input[type=search]:not(:focus) {text-overflow:ellipsis}
+.tm-search-scope {display:none}
+@media (max-width:519px) {
+  /* Keep one native search control with the complete value and selection.
+     The label is a read-only summary until the user focuses the input. */
+  .tm-main .tm-discover-page .tm-search-field:has(.tm-search-scope):not(:focus-within) {
+    position:relative;
+    & .tm-search-scope {
+      display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;flex:1;
+      font-size:1rem;font-weight:480;color:var(--tm-ink-primary);pointer-events:none;
+    }
+    & .tm-search-scope span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    & .tm-search-scope span:last-child {
+      max-width:55%;font-size:.94rem;line-height:1.4;font-weight:480;color:var(--tm-ink-secondary);
+      & svg {display:inline-block;vertical-align:-.12em;margin-right:4px}
+    }
+    & input[type=search] {position:absolute;inset:0;width:100%;height:100%;opacity:0}
+    & input[type=search]::-webkit-search-cancel-button {display:none}
+  }
+  .tm-discover-page:has(.tm-search-scope):not(:has(.tm-search-field:focus-within)) .tm-origin-city {display:none}
+}
 @container (max-width:38rem) {
   .tm-main .tm-discovery-content .tm-moments[data-lookup][data-nearby-only] {gap:0}
   .tm-main .tm-discovery-content .tm-moments[data-lookup] .tm-moment[data-nearby] {
@@ -279,8 +299,14 @@
   }
   &[data-cover=true] .tm-vicinity-origin {
     display:grid;grid-template-columns:1fr;border-radius:20px;overflow:hidden;color:white;
-    & img,&::after {position:absolute;inset:0;height:100%;width:100%;object-fit:cover;object-position:50% 17%;pointer-events:none;z-index:-2}
-    &::after {content:'';background:linear-gradient(180deg,transparent 12%,#06102414 30%,#04102abe 78%,#030d1be0);z-index:-1}
+    & img {position:absolute;inset:0;height:100%;width:100%;object-fit:cover;object-position:50% 17%;pointer-events:none;z-index:-2}
+    /* Tie contrast to the caption, even when a name wraps or text is enlarged. */
+    & a>span {position:relative}
+    & a>span::before {
+      content:'';position:absolute;inset:calc(-1 * var(--fade)) -32px -32px;z-index:-1;pointer-events:none;
+      --fade:clamp(58px,18vw,110px);
+      background:linear-gradient(180deg,transparent,#05112330 calc(var(--fade) * .42),#041023a3 var(--fade),#020c1be0);
+    }
     & a {min-height:clamp(145px,41vw,214px);padding:50px 18px 16px}
     & a:focus-visible {outline:3px solid white;outline-offset:-6px}
     & button {position:absolute;right:4px;top:4px}
@@ -330,7 +356,6 @@
       & strong {font-size:clamp(1.8rem,3.1cqi,2.45rem);max-width:17ch}
       & small {font-size:1rem;margin-top:10px}
       & button {top:10px;right:10px}
-      &::after {background:linear-gradient(transparent 26%,#00112622 42%,#021127cb 90%)}
     }
     & .tm-vicinity-title {min-height:58px;border-bottom:1px solid var(--tm-fine-line)}
     & .tm-vicinity-title h2 {font-size:1.48rem}

@@ -455,7 +455,14 @@ export function ExplorePage() {
   }
   const nearbyGroup=!!landmark && scoped.length>0 && scoped.every(p=>p.nearby && hasCoordinates(p.coordinates));
   const around=nearbyGroup && !mapOpen && !dynamic && !localPosts.length && !localGuides.length;
-  const clearOrigin=()=>changeFilter({query:query.normalize('NFC').split(/(?:^|\s)g(?:ầ|a)n\s/iu)[0].trim()});
+  const [subject,originText,extraOrigin]=query.normalize('NFC').split(/(?:^|\s)g(?:ầ|a)n\s/iu);
+  const clearOrigin=()=>changeFilter({query:subject.trim()});
+  // On a narrow screen the full landmark is already the results heading.
+  // Only abbreviate an exact match, never a partial or ambiguous query.
+  const scope=around && landmark && subject.trim() && originText && extraOrigin===undefined &&
+    searchText(originText)===searchText(landmark) &&
+    scoped.every(place=>place.destination===scoped[0].destination && place.nearby?.anchor===landmark)
+    ? scoped[0].destination : undefined;
   const worldwide=showWorld && <WorldSearch query={draft.query} compact onCities={setCities}
     activePin={mapOpen?selectedPin:undefined} onMap={place=>{
       setBounds(undefined);setZoom(0);focusPlace(place.id);
@@ -475,6 +482,9 @@ export function ExplorePage() {
       {state?.withdrawn && <p role="status">{t("Đã thu hồi hướng dẫn.")}</p>}
       <div className="tm-explore-search">
         <label className="tm-search-field"><Search size={20} aria-hidden="true" />
+          {scope && <span className="tm-search-scope" aria-hidden="true">
+            <span>{subject.trim()}</span><span><MapPin size={14}/>{scope}</span>
+          </span>}
           <input type="search" spellCheck={false} aria-label={t("Tìm kiếm trên TripMate")} placeholder={!wide && filter === 'Tất cả' ? t("Tìm nơi, món ăn…") : filter === 'Bài viết' ? t("Tìm trong bài viết…") : filter === 'Cẩm nang' ? t("Tìm cẩm nang…") : filter === 'Tất cả' ? t(!mapOpen?'Tìm điểm đến, món ăn, trải nghiệm':'Tìm nơi, món ăn…') : t("Tìm địa điểm…")} maxLength={100}
             enterKeyHint="search" autoComplete="off" onFocus={()=>setTyping(true)}
             onBlur={event=>{if(!event.relatedTarget?.closest('.tm-search-ideas'))setTyping(false)}}

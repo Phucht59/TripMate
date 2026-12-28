@@ -204,7 +204,7 @@ function NearbyResults({origin,places,focus,add,clearOrigin,compare}:{
   const [failed,setFailed]=useState(false);
   const source=origin.origin;
   const cover=source && !failed && Object.hasOwn(dimensions,source.photo) ? source.photo : undefined;
-  const caption=<span><strong>{origin.anchor}</strong><small>{places[0].destination} · {t('Bán kính 2 km')}</small></span>;
+  const caption=<span><strong>{origin.anchor}</strong><small><span className="tm-origin-city">{places[0].destination} · </span>{t('Bán kính 2 km')}</small></span>;
   const cafes=places.every(place=>place.category==='Cà phê');
   const title=places.length+' '+t(cafes?'quán cà phê':'địa điểm',places.length);
   return <section className="tm-search-landmark tm-vicinity" data-cover={!!cover} aria-label={origin.anchor}>
