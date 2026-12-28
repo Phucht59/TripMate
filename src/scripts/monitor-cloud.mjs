@@ -11,10 +11,17 @@ const web=stg?'https://tripmate-stg-518b6.web.app':'https://heytripmate.me';
 const api=stg?'https://tripmate-stg-api-518b6.vercel.app':'https://api.heytripmate.me';
 const deployed=options.includes('--deployed-contract');
 const postShell=options.includes('--post-shell');
+const apiPin=options.filter(flag=>flag.startsWith('--api-release='));
 if(options.length){
-  assert(options.every(flag=>['--deployed-contract','--post-shell'].includes(flag)));
+  assert(options.every(flag=>['--deployed-contract','--post-shell'].includes(flag) || /^--api-release=[0-9a-f]{40}$/.test(flag)));
   assert.match(expected,/^[0-9a-f]{40}$/);
+  assert(apiPin.length<=1);
 }
+// A web-only release may retain its existing API. Require both exact SHAs
+// and verify the server and contract trees before accepting this pairing.
+const expectedApi=apiPin.length?apiPin[0].slice('--api-release='.length):expected;
+if(apiPin.length)execFileSync('git',['diff','--exit-code','--quiet',expectedApi,expected,'--',
+  ':(top)src/services/api',':(top)src/packages/api-contract',':(top)src/firebase',':(top)src/supabase']);
 const contract=JSON.parse(deployed
   ?execFileSync('git',['show',expected+':src/packages/api-contract/openapi.json'],{encoding:'utf8',maxBuffer:8*1024*1024})
   :await readFile('packages/api-contract/openapi.json','utf8'));
@@ -107,7 +114,7 @@ if(postShell)tests['Asset lifetime and fresh shell']=async()=>{
   for (const path of ['/','/explore','/community','/release.json']) {
     const r=await probe(web,path);
     const cache=r.headers.get('cache-control')??'';
-    if(path==='/' || path==='/explore'){
+    if(path==='/' || path==='/explore' || path==='/community'){
       for(const directive of ['public','max-age=0','s-maxage=300','must-revalidate'])assert(cache.split(/,\s*/).includes(directive),path+' '+cache);
     }else assert.match(cache,/no-cache/);
     if(path!=='/')continue;
@@ -132,7 +139,7 @@ if(postShell)tests['Direct post preload and CSP']=async()=>{
   const scripts=policy.split(';').map(s=>s.trim()).find(s=>s.startsWith('script-src '));
   const inline=[...body.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   if(!inline.length){
-    const path=body.match(/<script async src="(\/assets\/language-[a-f0-9]{16}\.js)"><\/script>/)?.[1];
+    const path=body.match(/<script async src="(\/assets\/language-[a-f0-9]{16}\.js)" blocking="render" fetchpriority="high"><\/script>/)?.[1];
     assert(path);
     const hint=await (await probe(web,path)).text();
     assert.equal(path,'/assets/language-'+createHash('sha256').update(hint).digest('hex').slice(0,16)+'.js');
@@ -143,8 +150,9 @@ if(postShell)tests['Direct post preload and CSP']=async()=>{
   }
 };
 const checkRelease=()=>check('Matched release',async()=>{
-  assert(release.api && release.api===release.web);
-  if(expected)assert.equal(release.api,expected);
+  assert(release.api && release.web);
+  if(expected)assert.equal(release.web,expected);
+  assert.equal(release.api,expectedApi || release.web);
 });
 if(options.length){
   for(const name of ['Hosting release','API readiness']){

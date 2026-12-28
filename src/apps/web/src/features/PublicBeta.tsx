@@ -1,4 +1,6 @@
 import {useEffect,useState} from 'react';
+import {Link} from 'react-router-dom';
+import './public-beta.css';
 import type {z} from 'zod';
 import type {betaReport,BetaState} from '@tripmate/api-contract/social';
 import {usedModule} from '@/lib/betaEvents';
@@ -15,11 +17,12 @@ const names:Record<Module,[string,string]>={
   profile:['Hồ sơ','Profile'],passport:['Hộ chiếu','Passport'],stories:['Khoảnh khắc','Moments'],inbox:['Tin nhắn','Messages'],
   notifications:['Thông báo','Notifications'],settings:['Cài đặt','Settings'],saved:['Đã lưu','Saved'],
 };
-export function PublicBeta(){
+export function PublicBeta({dedicated=false}:{dedicated?:boolean}){
   const en=useLanguage(s=>s.language==='en');
   const generation=useSession(s=>s.generation);
+  const member=useSession(s=>Boolean(s.verified && s.user));
   const state=useBeta();
-  const data=state.generation===generation?state.data:undefined;
+  const data=member && state.generation===generation?state.data:undefined;
   useEffect(()=>{if(data?.joined)usedModule('settings')},[data?.joined]);
   const [chosen,choose]=useState<Module>();
   const [status,notify]=useState('');
@@ -33,19 +36,28 @@ export function PublicBeta(){
     if(request.action==='rate')notify(en?'Rating saved.':'Đã lưu đánh giá.');
     if(request.action==='join')notify(en?'Thank you for joining.':'Cảm ơn bạn đã tham gia.');
   };
-  if(data?.ineligible)return null;
+  if(data?.ineligible)return dedicated?<p role="status">{en?'This account is not eligible to join or submit ratings.':'Tài khoản này không thể tham gia hoặc chấm điểm thử nghiệm.'}</p>:null;
   const selected=chosen && data?.used.includes(chosen)?chosen:data?.used[0];
   const score=data?.ratings.find(row=>row.module===selected)?.score;
   const label=en?'TripMate public beta':'Trải nghiệm thử TripMate';
-  return <section id="beta" className="tm-stack" aria-label={label}>
-    <h2>{label}</h2>
+  return <section id="beta" className="tm-stack" data-invitation={dedicated} aria-label={label}>
+    {!dedicated && <h2>{label}</h2>}
+    {dedicated && !data?.joined && <div className="tm-beta-photo">
+      <img src="/assets/catalog/hoi-an-evening.webp" alt="" />
+      <span>Hội An</span>
+    </div>}
     <div className="tm-stack tm-card">
-      <p>{en?'Try TripMate for 30 days and rate the features you use. Participation is optional.':
-        'Dùng thử trong 30 ngày và chấm điểm từng tính năng bạn đã dùng. Bạn có thể tham gia hoặc rút lại bất cứ lúc nào.'}</p>
+      {!data?.joined && <p>{en?'Try TripMate for 30 days. Plan a trip, save a place or make a postcard, then rate the features you used. Joining is optional.':
+        'Trong 30 ngày, bạn có thể thử lên lịch, lưu địa điểm hoặc làm bưu thiếp rồi chấm điểm từng tính năng đã dùng. Tham gia hoàn toàn tự nguyện.'}</p>}
       <small className="tm-muted">{en?
-        'Your account stores participation dates, days active, areas used, ratings, and whether you saved or planned a place within 30 minutes of seeing it in For You. No text, photos or location IDs are sent to this study. Leaving deletes these results.':
-        'Tài khoản lưu thời hạn tham gia, ngày quay lại, mục đã dùng, điểm bạn chấm và việc lưu hoặc thêm một địa điểm vào lịch trong 30 phút sau khi thấy trên Dành cho bạn. Không gửi nội dung, ảnh hay mã địa điểm cho khảo sát. Rời chương trình sẽ xóa kết quả của bạn.'}</small>
-      <Message error={state.error??update.error} loading={!data && !state.error} retry={()=>void reloadBeta()}/>
+        'The study records participation dates, active days, features used, ratings and whether you saved or scheduled a place within 30 minutes of seeing it in For You. It receives no post text, photos or place IDs. Leaving deletes your results.':
+        'Khảo sát lưu thời hạn tham gia, ngày quay lại, mục đã dùng, điểm bạn chấm và việc lưu hoặc thêm địa điểm vào lịch trong 30 phút sau khi xem trên Dành cho bạn. Khảo sát không nhận nội dung bài, ảnh hay mã địa điểm. Bạn có thể rời bất cứ lúc nào để xóa kết quả.'}</small>
+      {!member ? <>
+        <Link to="/auth" state={{returnTo:'/settings/privacy#beta'}} className="tm-button tm-primary">
+          {en?'Sign in to continue':'Đăng nhập để tiếp tục'}
+        </Link>
+        <small className="tm-muted">{en?'You decide whether to join after signing in.':'Sau khi đăng nhập, bạn vẫn có thể chọn tham gia hoặc bỏ qua.'}</small>
+      </>:<Message error={state.error??update.error} loading={!data && !state.error} retry={()=>void reloadBeta()}/>}
       {data && (data.joined && data.expires ? <>
         <strong>{en?'Participating until ':'Đang tham gia đến '}{new Date(data.expires).toLocaleDateString(en?'en-GB':'vi-VN')}</strong>
         {selected?<form className="tm-form" onSubmit={event=>{

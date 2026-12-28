@@ -28,7 +28,10 @@ for (const page of ['index','auth','workspace','community','explore','place']) {
   await writeFile(join(dir,'public',file),code);
   // Run the tiny public-entry check before the app module even in WebKit.
   const mode=page==='index'||page==='auth'?'defer':'async';
-  await writeFile(path,html.replace(tag,'<script '+mode+' src="/'+file+'" blocking="render"></script>'));
+  // This script checks guest eligibility before requesting the feed. Prioritize
+  // the check itself, never a speculative request for posts.
+  const priority=page==='community'?' fetchpriority="high"':'';
+  await writeFile(path,html.replace(tag,'<script '+mode+' src="/'+file+'" blocking="render"'+priority+'></script>'));
 }
 const scripts=live.match(/script-src [^;]+/)[0];
 const approved=policy.value.replace(/script-src [^;]+/,scripts);

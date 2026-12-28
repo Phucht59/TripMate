@@ -99,7 +99,9 @@ for (const [page,feature] of [['community','Community'], ['explore','Explore'], 
     ...[...modules].map(file => '<link rel="modulepreload" crossorigin href="/'+file+'">'),
     ...[...sheets].map(file => '<link rel="preload" as="style" crossorigin href="/'+file+'">'),
   ].join('\n    ');
-  const direct = shell.replace('<script type="module"',early+'<script type="module"');
+  const entryShellHtml = page === 'community' && existingPolicy
+    ? shell.replace('blocking="render"', 'blocking="render" fetchpriority="high"') : shell;
+  const direct = entryShellHtml.replace('<script type="module"',early+'<script type="module"');
   await writeFile(join(out,page+'.html'),direct.replace('</head>','  '+hints+'\n  </head>'));
 }
 for (const path of ['privacy.html','data-deletion.html','data-deletion.js']) {
@@ -120,7 +122,7 @@ hosting.headers.push({
 });
 // These public, static entry points have no account data. Browsers must
 // revalidate. Hosting can serve them at the edge between deploys.
-for (const source of ['/', '/auth', '/explore', '/search']) {
+for (const source of ['/', '/auth', '/explore', '/search', '/community']) {
   hosting.headers.push({source,headers:[
     {key:'Cache-Control',value:'public, max-age=0, s-maxage=300, must-revalidate'},
   ]});

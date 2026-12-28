@@ -27,6 +27,8 @@ export function SettingsLayout({ title, children }: { title: string; children: R
   const user = useSession(state => state.verified ? state.user : null);
   const location=useLocation();
   const detail = location.pathname !== '/settings';
+  const invitation = location.pathname==='/settings/privacy' && location.hash==='#beta';
+  const PrivacyLink=invitation?Link:NavLink;
   const tasks=useTaskNotices();
   const ineligible=useBeta(s=>s.data?.ineligible);
   const lang=useLanguage(s=>s.language);
@@ -36,11 +38,10 @@ export function SettingsLayout({ title, children }: { title: string; children: R
       {!detail && <h1 className="tm-settings-nav-title">{title}</h1>}
       <nav aria-label={t("Mục cài đặt")}>
         <NavLink to="/settings" end><Palette size={19} /><span>{t("Giao diện và tài khoản")}<small aria-hidden>{t(themes.find(([id])=>id===theme)?.[1]??'Hệ thống')} · {lang==='vi'?'Tiếng Việt':'English'}</small></span></NavLink>
-        <NavLink to="/settings/privacy"><ShieldCheck size={19} /><span>{t("Quyền riêng tư và dữ liệu")}<small aria-hidden>{t('Kỷ niệm riêng tư mặc định')}</small></span></NavLink>
-        {user && <>
-        <NavLink to="/settings/notifications"><BellRing size={19}/><span>{t("Chọn thông báo muốn nhận")}<small aria-hidden>{tasks.enabled?t('Nhắc việc nhóm')+' · '+tasks.time:t('Đã tắt nhắc việc nhóm')}</small></span></NavLink>
-        {!ineligible && <Link to="/settings/privacy#beta"><MessageSquareHeart size={19}/><span>{lang==='en'?'TripMate public beta':'Trải nghiệm thử TripMate'}<small>{lang==='en'?'Opt in and rate features':'Tham gia và góp ý từng tính năng'}</small></span></Link>}
-        <Link to="/settings/privacy#reports"><Flag size={19} />{t("Báo cáo vi phạm")}</Link></>}
+        <PrivacyLink to="/settings/privacy"><ShieldCheck size={19} /><span>{t("Quyền riêng tư và dữ liệu")}<small aria-hidden>{t('Kỷ niệm riêng tư mặc định')}</small></span></PrivacyLink>
+        {user && <NavLink to="/settings/notifications"><BellRing size={19}/><span>{t("Chọn thông báo muốn nhận")}<small aria-hidden>{tasks.enabled?t('Nhắc việc nhóm')+' · '+tasks.time:t('Đã tắt nhắc việc nhóm')}</small></span></NavLink>}
+        {(!user || !ineligible) && <Link to="/settings/privacy#beta" aria-current={invitation?'page':undefined}><MessageSquareHeart size={19}/><span>{lang==='en'?'TripMate public beta':'Trải nghiệm thử TripMate'}<small>{lang==='en'?'Opt in and rate features':'Tham gia và góp ý từng tính năng'}</small></span></Link>}
+        {user && <Link to="/settings/privacy#reports"><Flag size={19} />{t("Báo cáo vi phạm")}</Link>}
       </nav>
     </aside>
     <div className="tm-screen-body tm-settings-content tm-stack">

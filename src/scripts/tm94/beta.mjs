@@ -3,7 +3,7 @@ import {call} from '../m6-pilot.mjs';
 import {ownerOf} from './trip-fixture.mjs';
 import {getFirebaseAdmin,usesFirebaseEmulators} from '../../services/api/lib/firebase-admin.mjs';
 
-export async function run({p,record,shot,login}){
+export async function run({p,record,shot,login,browser,f,baseURL}){
  assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
  assert(usesFirebaseEmulators());
  const owner=await ownerOf(p), reviewer=await login(3), other=await login(6);
@@ -24,6 +24,44 @@ export async function run({p,record,shot,login}){
    assert.equal((await call(reviewer,path)).ineligible,true);
    await call(reviewer,path,{action:'join',version:'initial'},'POST',403);
    assert.equal((await call(reviewer,stats)).participants,0);
+   // Reproduce opening a shared link in a clean browser. Signing in must
+   // restore the exact section and must never implicitly enroll the visitor.
+   for(const width of [390,1440]){
+     const mobile=width<700;
+     const guest=await browser.newContext({baseURL,ignoreHTTPSErrors:true,isMobile:mobile,hasTouch:mobile,
+       viewport:{width,height:mobile?844:900},locale:'vi-VN',colorScheme:mobile?'light':'dark'});
+     try{
+       const tab=await guest.newPage();
+       tab.setDefaultTimeout(15000);
+       const actions=[];
+       tab.on('pageerror',e=>errors.push(e.message));
+       tab.on('request',req=>{
+         if(new URL(req.url()).pathname===path)actions.push(req.method());
+       });
+       await tab.goto('/settings/privacy#beta');
+       const card=tab.locator('#beta');
+       const proceed=card.getByRole('link',{name:'Đăng nhập để tiếp tục'});
+       await proceed.waitFor();
+       await card.locator('img').evaluate(img=>img.decode());
+       assert(await proceed.evaluate(n=>n.getBoundingClientRect().bottom<innerHeight-65));
+       assert.equal(await tab.locator('.tm-privacy-actions').count(),0);
+       assert.equal(await card.getByRole('button',{name:'Tham gia thử nghiệm'}).count(),0);
+       await shot(tab,'guest-'+width);
+       assert.deepEqual(actions,[]);
+       await proceed.click();
+       await tab.locator('[name=email]').fill(f.accounts[0]);
+       await tab.locator('[name=password]').fill(f.password);
+       await tab.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+       await tab.waitForURL('**/settings/privacy#beta');
+       const consent=card.getByRole('button',{name:'Tham gia thử nghiệm'});
+       await consent.waitFor();
+       assert(await consent.evaluate(n=>n.getBoundingClientRect().bottom<innerHeight-65));
+       assert(actions.includes('GET') && actions.every(method=>method==='GET'));
+       assert(!(await call(owner,path)).joined);
+       await shot(tab,'signed-'+width);
+       await record({width,guestInvite:true,returnToBeta:true,automaticEnrollment:false});
+     }finally{await guest.close()}
+   }
    for(const width of [390,1440]){
      await p.setViewportSize({width,height:width===390?844:900});
      await p.emulateMedia({colorScheme:width===390?'light':'dark'});
@@ -34,7 +72,8 @@ export async function run({p,record,shot,login}){
      const initial=await call(owner,path);
      assert(!initial.joined);
      await call(owner,path,{action:'visit',version:initial.version,module:'community'},'POST',409);
-     await join.scrollIntoViewIfNeeded();await snapshot('entry-'+width);
+     await snapshot('entry-'+width);
+     assert(await join.evaluate(n=>n.getBoundingClientRect().bottom<innerHeight-65));
      await join.click();
      await box.getByText('Cảm ơn bạn đã tham gia.').waitFor();
      const state=await call(owner,path);

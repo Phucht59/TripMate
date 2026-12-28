@@ -64,6 +64,18 @@ function BlockList({ expanded }: { expanded: boolean }) {
 }
 
 export function PrivacyPage() {
+  const {hash}=useLocation();
+  const en=useLanguage(s=>s.language==='en');
+  // A beta invitation has a stable destination before and after sign-in.
+  // Don't load deletion, block list or report data for this visit.
+  if(hash==='#beta')return <SettingsLayout title={en?'TripMate public beta':'Trải nghiệm thử TripMate'}>
+    <PublicBeta dedicated/>
+    <Link className="tm-inline-action" to="/settings/privacy">{en?'Privacy and data':'Quyền riêng tư và dữ liệu'}</Link>
+  </SettingsLayout>;
+  return <PrivacySettings/>;
+}
+
+function PrivacySettings() {
   const t = useTranslate();
   const user = useSession(state => state.verified ? state.user : null);
   const ready = user !== null;
@@ -74,7 +86,7 @@ export function PrivacyPage() {
   const reportTarget=params.get(reportType)??'';
   const en=useLanguage(s=>s.language==='en');
   useEffect(() => {
-    if (hash==='#beta' || hash==='#community-learning' || hash==='#posting-status' || hash === '#reports' || hash === '#blocks' || hash==='#hidden-posts') document.getElementById(hash.slice(1))?.scrollIntoView();
+    if (hash==='#community-learning' || hash==='#posting-status' || hash === '#reports' || hash === '#blocks' || hash==='#hidden-posts') document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [ready, hash, key]);
   const state = useResource<{ status: DeletionState;requestCode?:string }>(ready ? '/v1/account/deletion' : null);
   const [reported, setReported] = useState<ReportResult>();

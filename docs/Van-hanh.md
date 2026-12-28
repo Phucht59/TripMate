@@ -57,6 +57,8 @@ Trong thư mục `src`, chạy `./scripts/tm94/check.ps1 -Suite beta` để ki�
 
 ## Kiểm tra và quay lại
 
+Từ `src`, chạy `node scripts/monitor-cloud.mjs prod <SHA_WEB> --deployed-contract --post-shell` với mã commit đầy đủ. Khi chỉ phát hành web, thêm `--api-release=<SHA_API>` để đối chiếu hai mã đã dự kiến. Công cụ từ chối cặp phiên bản nếu mã API, hợp đồng, Firebase hoặc Supabase khác nhau. Chỉ HTML tĩnh của Cộng đồng được lưu tại CDN trong 5 phút. Phản hồi API vẫn yêu cầu `no-store`.
+
 Thử API tương thích với giao diện đang chạy trước khi chuyển tên miền API. Kiểm tra lại từ web thử nghiệm rồi mới phát hành web. Đối chiếu [phiên bản web](https://heytripmate.me/release.json) và [trạng thái API](https://api.heytripmate.me/api/health) với hai bản dự kiến. Mở một phiên mới để thử bảng tin, tìm địa điểm và tải lại liên kết chi tiết. Dùng tài khoản thử riêng để kiểm tra quyền.
 
 Nếu có lỗi, xác định phiên bản bị ảnh hưởng, kiểm tra tương thích dữ liệu rồi khôi phục bản web hoặc API đã xác minh. Thông thường có thể quay lại web trước khi API mới vẫn đọc được yêu cầu cũ. Quay lại mã không phục hồi dữ liệu. Kiểm tra bản sao lưu và diễn tập phục hồi trên môi trường tách biệt trước khi chuyển đổi dữ liệu thật.
