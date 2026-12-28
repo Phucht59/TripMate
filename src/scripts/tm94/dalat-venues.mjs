@@ -90,13 +90,37 @@ export async function checkNear({p,record,shot},width){
       return geometry;
     };
     const layout=await inspect();
+    const compare=landmark.getByRole('button',{name:'So sánh',exact:true});
+    const other=p.locator('.tm-other-sources');
+    const optional=other.locator('summary');
+    const openMap=other.getByRole('button',{name:'Tìm trên bản đồ',exact:true});
+    await optional.waitFor({state:'attached'});
+    assert(!await openMap.isVisible());
+    assert(!await p.locator('.tm-understood').count());
+    assert.equal(await p.locator('.tm-filter-line .tm-data-suggest').count(),1);
+    await compare.waitFor();
     await shot(p,'dalat-near-'+width);
+    await compare.click();
+    await p.getByRole('dialog',{name:'So sánh địa điểm'}).waitFor();
+    await p.keyboard.press('Escape');
+    await p.getByRole('dialog',{name:'So sánh địa điểm'}).waitFor({state:'hidden'});
+    let outgoing=0;
+    p.on('request',req=>{if(new URL(req.url()).pathname.endsWith('/world/landmarks'))outgoing++});
+    await optional.click();
+    await openMap.waitFor();
+    await other.getByText(/Photon/).waitFor();
+    await optional.click();
+    assert(!await openMap.isVisible());
+    assert.equal(outgoing,0);
+    await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     if(width===390){
-      assert(layout.top<400);
+      assert(layout.top<280);
+      await p.locator('.tm-explore-search').scrollIntoViewIfNeeded();
       await p.setViewportSize({width:320,height:700});
       await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
       await p.waitForTimeout(350);
       await inspect();
+      assert(await landmark.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await shot(p,'dalat-near-dark-320');
       await p.setViewportSize({width:390,height:844});
     }
@@ -104,7 +128,7 @@ export async function checkNear({p,record,shot},width){
     assert.equal(await field.inputValue(),'cà phê');
     await landmark.waitFor({state:'hidden'});
     assert.equal(await p.evaluate(()=>window.locationRequests),0);
-    await record({id:'C09',width,anchor,permission:'denied',places:items.length,straightLine:true,layout,removedAnchor:true,locationRequests:0});
+    await record({id:'C09',width,anchor,permission:'denied',places:items.length,straightLine:true,layout,comparison:true,externalLookups:outgoing,removedAnchor:true,locationRequests:0});
   }finally{
     await probe.context().clearPermissions();
     await probe.close();

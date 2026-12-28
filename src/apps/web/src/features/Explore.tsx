@@ -453,7 +453,14 @@ export function ExplorePage() {
     toggleMap(true);
     requestAnimationFrame(()=>document.querySelector('.tm-discover-page .tm-atlas')?.scrollIntoView({block:'nearest'}));
   }
-  return <section onClickCapture={rememberLink} className="tm-screen tm-discover-page" data-atlas={mapped && mapOpen} data-compact-map={compactMap}>
+  const nearbyGroup=!!landmark && scoped.length>0 && scoped.every(p=>p.nearby && hasCoordinates(p.coordinates));
+  const worldwide=showWorld && <WorldSearch query={draft.query} compact onCities={setCities}
+    activePin={mapOpen?selectedPin:undefined} onMap={place=>{
+      setBounds(undefined);setZoom(0);focusPlace(place.id);
+    }}/>;
+  const compare=searching && !dynamic && !settling && !hidden && !choicesBlocked && !choices.query.loading &&
+    <ComparePlaces key={'compare:'+query} places={scoped} focus={focusPlace} add={signedIn?planPin:undefined}/>;
+  return <section onClickCapture={rememberLink} className="tm-screen tm-discover-page" data-searching={!!draft.query.trim() || undefined} data-atlas={mapped && mapOpen} data-compact-map={compactMap}>
     <header className="tm-page-header tm-explore-header"><h1>{t("Khám phá")}</h1>
       {filter!=='Bài viết' && filter!=='Cẩm nang' && <button disabled={!mapped && !mapOpen} type="button" className="tm-atlas-toggle" aria-label={t(mapOpen?'Ẩn bản đồ':'Xem bản đồ')} aria-expanded={mapOpen} onClick={()=>toggleMap(!mapOpen)}>
         <MapIcon size={18}/><span>{t(mapOpen?'Ẩn bản đồ':'Xem bản đồ')}</span>
@@ -462,8 +469,7 @@ export function ExplorePage() {
           aria-label={expanded ? t("Thu gọn bộ lọc") : t("Xem tất cả bộ lọc")} aria-description={filterCount?t("Đã chọn")+" "+filterCount:undefined} onClick={() => {setShowChoices(false);setExpanded(!expanded)}}>
           <SlidersHorizontal size={18} aria-hidden="true"/>{wide && t("Bộ lọc")}{filterCount>0 && <span className="tm-condition-count">{filterCount}</span>}
         </button>
-      {!hidden && !choicesBlocked && (dynamic || !mapOpen && (filter==='Tất cả' || filter==='Địa điểm')) &&
-        <DataSuggestions query={draft.query}/>}
+      {dynamic && !hidden && !choicesBlocked && <DataSuggestions query={draft.query}/>}
       {state?.withdrawn && <p role="status">{t("Đã thu hồi hướng dẫn.")}</p>}
       <div className="tm-explore-search">
         <label className="tm-search-field"><Search size={20} aria-hidden="true" />
@@ -532,6 +538,8 @@ export function ExplorePage() {
             }}><span className="tm-selection" aria-hidden="true"/><FilterIcon className="tm-filter-symbol" size={17} aria-hidden="true"/>{t(name)}</button>;
           })}
         </div>
+        {!dynamic && !mapOpen && !choicesBlocked && !hidden && (filter==='Tất cả' || filter==='Địa điểm') &&
+          <DataSuggestions query={draft.query}/>}
         {dynamic && !feedTopic && !hidden && !choicesBlocked && <button className="tm-refresh-order" type="button"
           aria-label={t(stream.loading?'Đang tải…':'Làm mới gợi ý')} title={t('Làm mới gợi ý')}
           disabled={stream.loading || stream.more.pending} aria-busy={stream.loading} onClick={refreshStream}>
@@ -610,8 +618,11 @@ export function ExplorePage() {
           <circle cx="20" cy="15" r="2.9" fill="currentColor"/>
           <path d="M14 30q6 2 12 0" strokeLinecap="round"/>
         </svg>
-        <div><strong>{landmark}</strong><small>{t('Bán kính 2 km')}</small></div>
-        <button type="button" aria-label={t('Bỏ mốc tìm kiếm')+' · '+landmark}
+        <div className="tm-landmark-name"><strong>{landmark}</strong><small>
+          {nearbyGroup && <>{scoped.length} {t('địa điểm')} · </>}{t('Bán kính 2 km')}
+        </small></div>
+        {nearbyGroup && compare}
+        <button type="button" className="tm-clear-landmark" aria-label={t('Bỏ mốc tìm kiếm')+' · '+landmark}
           onClick={()=>changeFilter({query:query.normalize('NFC').split(/(?:^|\s)g(?:ầ|a)n\s/iu)[0].trim()})}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="m5 5 10 10M5 15 15 5"/></svg>
         </button>
@@ -657,8 +668,7 @@ export function ExplorePage() {
         (scoped.length>0 || localGuides.length>0 || localPosts.length>0) &&
         (result.loading || guides.loading || posts.loading || (searching && places.loading)) &&
         <small role="status" className="tm-muted">{t('Đang tìm thêm kết quả…')}</small>}
-      {searching && !dynamic && !settling && !hidden && !choicesBlocked && !choices.query.loading &&
-        <ComparePlaces key={'compare:'+query} places={scoped} focus={focusPlace} add={signedIn?planPin:undefined}/>}
+      {!nearbyGroup && compare}
       {hidden || choicesBlocked ? null : settling || choices.query.loading || ((result.loading || guides.loading || posts.loading || (searching && places.loading)) &&
           (dynamic || (!scoped.length && !localGuides.length && !localPosts.length)))
         ? <div className="tm-discovery-wait" aria-label={t("Đang tải…")} role="status">{Array.from({length:10},(_,i)=><span key={i}/>)}</div>
@@ -666,10 +676,10 @@ export function ExplorePage() {
             c.kind==='guide'?localGuides.includes(c.value):scoped.includes(c.value)):undefined} explain={c=>explain(c.display)} reasons={reasons} places={scoped} guides={localGuides} posts={localPosts} pin={mapOpen ? selectedPin : undefined}
             focusPin={focusPlace} add={signedIn ? planPin : undefined} searching={!!area || searching || mapOpen || filter!=='Tất cả'} query={query} reloadPosts={posts.refresh}/>}
       {!hidden && !choicesBlocked && !settling && ranked.some(p=>p.id.startsWith("vn-")) && <MapCredits/>}
-      {showWorld && <WorldSearch query={draft.query} compact onCities={setCities}
-        activePin={mapOpen?selectedPin:undefined} onMap={place=>{
-          setBounds(undefined);setZoom(0);focusPlace(place.id);
-        }}/>}
+      {worldwide && (nearbyGroup ? <details key={query} className="tm-other-sources">
+        <summary><MapIcon size={17} aria-hidden/>{t('Tìm thêm trên bản đồ')}</summary>
+        {worldwide}
+      </details>:worldwide)}
       {filter !== 'Cẩm nang' && filter !== 'Bài viết' && <section className="tm-stack">
         <Message error={allFailed?undefined:result.error} retry={result.refresh} />
         {!area && !worldPin && result.data && !settling && !matches.length && !result.cursor && <DestinationMatches query={interest || intentSearch ? '' : query} area={draft.destination} fallback={

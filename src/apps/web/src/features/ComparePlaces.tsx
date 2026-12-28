@@ -37,7 +37,7 @@ export function ComparePlaces({places,focus,add}:{
   const b=pins.find(p=>p.id!==a.id && p.id===chosen[1])??pins.find(p=>p.id!==a.id)!;
   return <div className="tm-pin-count">
     <span>{pins.length} {t('điểm có ghim')}</span>
-    <button type="button" aria-haspopup="dialog" onClick={()=>show(true)}><Scale size={17}/>{t('So sánh')}</button>
+    <button type="button" aria-haspopup="dialog" aria-label={t('So sánh')} title={t('So sánh')} onClick={()=>show(true)}><Scale size={18} aria-hidden/><span>{t('So sánh')}</span></button>
     {mapNotice}
     {open && <Modal sheet title={t('So sánh địa điểm')} close={()=>show(false)} className="tm-compare-sheet">
       <p role="status"><Route size={20} aria-hidden="true"/>{t('Cách nhau khoảng')} {distance(metres(a.coordinates,b.coordinates),document.documentElement.lang)} {t('theo đường thẳng')}</p>

@@ -27,6 +27,7 @@ export const english: Readonly<Record<string, string>> = {
   "Điền điểm đến":"Use destination",
   "Điền số tiền":"Use amount",
   "Bán kính 2 km":"2 km radius",
+  "Tìm thêm trên bản đồ":"Find more on the map",
   "Bỏ mốc tìm kiếm":"Remove search landmark",
   "Dịch vụ dữ liệu của TripMate đã đạt giới hạn. Vui lòng thử lại sau.": "TripMate has temporarily reached its data service limit. Please try again later.",
   "Xem chuyến mẫu": "Preview a sample trip",
