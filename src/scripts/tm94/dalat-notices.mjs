@@ -57,10 +57,15 @@ export async function checkNotices({p:main,login,record,shot,baseURL},width){
     assert.equal(await p.locator('[name=quietEnd]').inputValue(),'08:30');
     assert.equal(await p.evaluate(()=>new Date().getHours()),23);
     await p.goto(path);
-    await p.getByText('Đang trong giờ yên lặng. Xem việc nhóm trong Tất cả.',{exact:true}).waitFor();
+    const resting=p.locator('.tm-resting-notices');
+    await resting.getByText('Giờ yên lặng',{exact:true}).waitFor();
+    assert.deepEqual(await resting.locator('time').allTextContents(),['21:30','08:30']);
     assert.equal(await link(p).count(),0);
     await shot(p,'dalat-quiet-'+width);
-    await p.goto(path+'&mode=all');
+    const history=resting.getByRole('button',{name:'Xem lịch sử nhắc việc',exact:true});
+    assert(await history.evaluate(el=>el.getBoundingClientRect().height>=44));
+    await history.click();
+    await p.waitForURL(url=>url.searchParams.get('mode')==='all' && url.searchParams.get('type')==='schedule');
     await row(p,expired).waitFor();
     assert.equal(await link(p).count(),2);
     assert.equal(await p.locator('[data-priority=task]').count(),0);
@@ -81,7 +86,8 @@ export async function checkNotices({p:main,login,record,shot,baseURL},width){
     await p.bringToFront();
     await row(p,active).waitFor({state:'detached'});
     await p.reload();
-    await p.getByText('Việc quá hạn vẫn có trong Tất cả.',{exact:true}).waitFor();
+    await resting.getByText('Việc đã quá hạn',{exact:true}).waitFor();
+    assert.equal(await resting.locator('time').count(),0);
     assert.equal(await link(p).count(),0);
     assert.equal((await readTasks()).length,1);
     await record({id:'A36',width,received:1,declinedNext:403,repeatTasks:0,quiet:0,missedInMorning:0,activeInMorning:1,afterRead:0,devices:1,tabs:2});

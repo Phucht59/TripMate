@@ -217,6 +217,8 @@ export function NotificationsPage() {
   const modes = useRef<HTMLDivElement>(null);
   useSelectionSlide(modes, mode);
   usePanelMotion(list, mode + ':' + filter, 'notices');
+  const tasksInHistory=companionEnabled && mode==='unread' && !rows.length &&
+    visible.some(item=>item.taskId && (filter==='all'||item.type===filter));
   const content = <div className="tm-notice-list tm-stack">
     <div className="tm-actions tm-page-with-actions">
       <div ref={modes} className="tm-segments tm-theme-options tm-notice-mode" role="group" aria-label={t("Trạng thái thông báo")}>
@@ -239,15 +241,25 @@ export function NotificationsPage() {
     </div>
     {disconnected && <p role="status">{t('Mất kết nối')}</p>}
     <Message loading={notices.loading} error={notices.error} retry={notices.refresh} />
-    {!disconnected && notices.data && !notices.loading && !notices.error && !more.error && !cursor && !rows.length && <Empty><span>{t(
-      companionEnabled && visible.some(item=>item.taskId && (filter==='all'||item.type===filter)) ?
-        (quiet?'Đang trong giờ yên lặng. Xem việc nhóm trong Tất cả.':'Việc quá hạn vẫn có trong Tất cả.') :
+    {!disconnected && notices.data && !notices.loading && !notices.error && !more.error && !cursor && !rows.length &&
+      (tasksInHistory ? <div className="tm-resting-notices">
+        <div role="status">
+          {quiet ? <svg aria-hidden="true" width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M26 6A17 17 0 1 0 42 29 17 17 0 0 1 26 6Z" fill="currentColor" fillOpacity=".12" strokeWidth="1.8"/>
+            <path d="m34 9 1.4 4.6L40 15l-4.6 1.4L34 21l-1.4-4.6L28 15l4.6-1.4L34 9Z" fill="currentColor"/>
+            <path d="M14 39h18M19 43h8" strokeWidth="1.6"/>
+          </svg> : <CalendarDays aria-hidden="true" size={28}/>}
+          <strong>{t(quiet?'Giờ yên lặng':'Việc đã quá hạn')}</strong>
+          {quiet && <span><time>{tasks.start}</time> – <time>{tasks.end}</time></span>}
+        </div>
+        <button type="button" onClick={()=>change('mode','all')}>{t('Xem lịch sử nhắc việc')}<ChevronLeft size={16} aria-hidden="true"/></button>
+      </div> : <Empty><span>{t(
       notices.items.some(item=>filter==='all'||item.type===filter) ? 'Chỉ còn thông báo đã tắt trên thiết bị này.' :
       filter !== 'all' ? "Chưa có thông báo trong nhóm này." :
       mode === 'unread' ? 'Bạn đã đọc hết thông báo.' : 'Bạn chưa có thông báo.')}</span>
       {filter!=='all' ? <button type="button" className="tm-text-button" onClick={()=>change('type','all')}>{t('Xem mọi loại thông báo')}</button> :
         mode==='unread' && <button type="button" className="tm-text-button" onClick={()=>change('mode','all')}>{t('Xem lịch sử thông báo')}</button>}
-    </Empty>}
+    </Empty>)}
     {rows.length > 0 && <div ref={list} className="tm-notice-items">
       {rows.map((item,index) => {
         const key = JSON.stringify([generation,item.id,item.version]);
