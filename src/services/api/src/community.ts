@@ -8,6 +8,7 @@ import {enabled as discEnabled,hosted,schedule,scheduleThread} from './disc/outb
 import {discoverPosts} from './discovery.ts';
 import {createWriteTurn} from './write-turn.ts';
 import {rankFeed,rankedFeed} from './feed-ranking.ts';
+import {regionalPreview} from './regional-preview.ts';
 import {feedResponses,leadStream,requestLead,type LeadPhoto} from './lead-photo.ts';
 import {leadFeedRepresentation} from '@tripmate/api-contract/social';
 import {isEditorial,recommendationWidth,restoreDepth} from './recommendation/community-window.ts';
@@ -396,7 +397,7 @@ const communityQuery = resumeQuery.extend({ questions:z.literal('1').optional(),
 // A slow storage read cannot extend the lifetime of an earlier permission.
 // Both the regular image route and the first feed image use the same gate.
 async function recheckPhoto(store:Firestore,uid:string|undefined,postId:string,mediaId:string,
-  original:FirebaseFirestore.DocumentData,bytes:Buffer){
+  original:FirebaseFirestore.DocumentData,expected:Buffer|{sha256:string;bytes:number},first=false){
   const fresh=pageReader(store);
   const [parent,identity,allowed]=await Promise.all([
     fresh.get(store.doc('beta2Posts/'+postId)),
@@ -407,7 +408,9 @@ async function recheckPhoto(store:Firestore,uid:string|undefined,postId:string,m
   const current=parent.data();
   if(!allowed || !current || current.withdrawn || current.moderationUntil>Date.now() || current.uid!==original.uid ||
     current.visibility!==original.visibility || current.groupId!==original.groupId ||
-    !current.mediaIds?.includes(mediaId) || !matchesAsset(bytes,identity))throw new ApiError(404,'unavailable');
+    !current.mediaIds?.includes(mediaId) || (first && (current.kind!=='photo'||current.mediaIds[0]!==mediaId)) ||
+    (Buffer.isBuffer(expected) ? !matchesAsset(expected,identity) :
+      expected.bytes!==identity.bytes || expected.sha256!==identity.sha256))throw new ApiError(404,'unavailable');
 }
 
 export async function readCommunityPage(store: Firestore, uid: string | undefined, options: z.infer<typeof communityQuery>, signal?: AbortSignal, board?: FirebaseFirestore.DocumentSnapshot, lead?:LeadPhoto) {
@@ -616,9 +619,19 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
       if(mediaId && original?.visibility==='public' && original.groupId===undefined && original.mediaIds?.[0]===mediaId){
         lead.load=async stop=>{
           stop.throwIfAborted();
+          const identity=await attachedMediaMetadata(store,mediaId,postId,relationships);
+          const slot=regionalPreview(postId,mediaId,identity);
+          const preview=await slot?.read();
+          stop.throwIfAborted();
+          if(preview){
+            await recheckPhoto(store,uid,postId,mediaId,original,identity,true);
+            return {preview};
+          }
           const file=await readAttachedMedia(store,mediaId,postId,relationships,true,true);
           stop.throwIfAborted();
-          if(file.waited)await recheckPhoto(store,uid,postId,mediaId,original,file.bytes);
+          await recheckPhoto(store,uid,postId,mediaId,original,file.bytes,true);
+          stop.throwIfAborted();
+          if(file.waited && file.preview)slot?.save(file.preview);
           return file;
         };
       }

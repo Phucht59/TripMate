@@ -2,11 +2,14 @@ import {afterEach,expect,it,vi} from 'vitest';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import type {DocumentData} from 'firebase-admin/firestore';
+import sharp from 'sharp';
 import {leadFeedRepresentation,feedPhotoRepresentation} from '@tripmate/api-contract/social';
 import {createAuthority} from '../index.ts';
 import {leadStream} from '../src/lead-photo.ts';
+import * as regional from '../src/regional-preview.ts';
 
 afterEach(()=>{
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -18,6 +21,8 @@ const auth={authorization:'Bearer '+'a'.repeat(100)};
 const accept=leadFeedRepresentation;
 const mediaPath='beta2Media/image';
 const file=await readFile(new URL('../../../apps/web/public/assets/catalog/ha-long.webp',import.meta.url));
+const preview=await sharp(file).resize({width:840,height:1200,fit:'inside',withoutEnlargement:true})
+  .webp({quality:77,effort:1}).toBuffer();
 
 function fixture(){
   vi.stubEnv('TRIPMATE_LEAD_PHOTO','on');
@@ -109,8 +114,79 @@ it.each([
   expect((await reader.read()).done).toBe(true);
 });
 
+async function pendingRegional(){
+  const fixtureData=fixture();
+  const {app,reads}=fixtureData;
+  let finish!:(value:Buffer|undefined)=>void;
+  const pending=new Promise<Buffer|undefined>(resolve=>{finish=resolve});
+  const read=vi.fn(()=>pending);
+  const save=vi.fn((bytes:Buffer)=>bytes.length && reads.filter(path=>path===mediaPath).length);
+  const cache=vi.spyOn(regional,'regionalPreview').mockReturnValue({read,save});
+  const response=await app.request(account,{headers:{...auth,accept}});
+  expect(response.headers.get('content-type')).toBe(accept);
+  const reader=response.body!.getReader();
+  const line=Buffer.from((await reader.read()).value!).toString();
+  expect(JSON.parse(line).openingFeed.items[0].mediaIds).toEqual(['image']);
+  await vi.waitFor(()=>expect(read).toHaveBeenCalledTimes(1));
+  expect(cache).toHaveBeenCalledWith('first','image',expect.objectContaining({
+    bytes:file.length,sha256:createHash('sha256').update(file).digest('hex'),
+  }));
+  expect(reads.filter(path=>path===mediaPath)).toHaveLength(1);
+  return {...fixtureData,finish,save,reader};
+}
+
+it('serves a regional preview to an eligible member only after a fresh access check',async()=>{
+  const {finish,save,reader,reads,getFile}=await pendingRegional();
+  const start=reads.length;
+  finish(preview);
+  expect(Buffer.from((await reader.read()).value!).toString()).toBe('feed '+preview.length+'\n');
+  expect(Buffer.from((await reader.read()).value!).equals(preview)).toBe(true);
+  expect((await reader.read()).done).toBe(true);
+  expect(reads.slice(start)).toEqual(expect.arrayContaining([
+    'beta2Posts/first',mediaPath,'members/mai','members/linh',
+    'beta2Accounts/linh/blocks/mai','beta2Accounts/mai/blocks/linh',
+  ]));
+  expect(getFile).not.toHaveBeenCalled();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['beta2Posts/first',{visibility:'followers'}],['beta2Posts/first',{mediaIds:['other','image']}],
+  ['beta2Posts/first',{withdrawn:true}],['members/mai',{enabled:false}],['beta2Accounts/linh/blocks/mai',{}],
+  [mediaPath,{retiring:true}],[mediaPath,{sha256:'f'.repeat(64)}],
+] as const)('discards a regional hit on concurrent changes at %s %j',async(path,change)=>{
+  const {data,finish,save,reader,getFile}=await pendingRegional();
+  data.set(path,{...data.get(path),...change});
+  finish(preview);
+  expect((await reader.read()).done).toBe(true);
+  expect(getFile).not.toHaveBeenCalled();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it.each([false,true])('writes the storage derivative only after rechecking a regional miss (revoked %s)',async revoked=>{
+  const {data,finish,release,save,reader,getFile}=await pendingRegional();
+  finish(undefined);
+  await vi.waitFor(()=>expect(getFile).toHaveBeenCalledTimes(1));
+  expect(save).not.toHaveBeenCalled();
+  if(revoked)data.set('beta2Accounts/mai/blocks/linh',{});
+  release();
+  if(revoked){
+    expect((await reader.read()).done).toBe(true);
+    expect(save).not.toHaveBeenCalled();
+  }else{
+    const header=Buffer.from((await reader.read()).value!).toString();
+    const image=Buffer.from((await reader.read()).value!);
+    expect(header).toBe('feed '+image.length+'\n');
+    expect((await reader.read()).done).toBe(true);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0][0].equals(image)).toBe(true);
+    expect(save.mock.results[0].value).toBe(2);
+  }
+});
+
 it('returns normal JSON for filters, cursor, disabled, non-public, and nonspecific Accept',async()=>{
   const {app,data,getFile}=fixture();
+  const cache=vi.spyOn(regional,'regionalPreview').mockReturnValue(undefined);
   async function json(path:string,variant=accept){
     const response=await app.request(path,{headers:{...auth,accept:variant}});
     expect(response.status).toBe(200);
@@ -127,6 +203,7 @@ it('returns normal JSON for filters, cursor, disabled, non-public, and nonspecif
   vi.stubEnv('TRIPMATE_LEAD_PHOTO','off');
   await json(feed);
   expect(getFile).not.toHaveBeenCalled();
+  expect(cache).not.toHaveBeenCalled();
 });
 
 it('keeps work bounded after cancellation until the pending reads finish',async()=>{

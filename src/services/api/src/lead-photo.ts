@@ -2,7 +2,7 @@ import {z} from '@hono/zod-openapi';
 import {leadFeedRepresentation} from '@tripmate/api-contract/social';
 import {responses} from './http.ts';
 
-type LeadImage={bytes:Buffer;preview?:Buffer};
+type LeadImage={bytes:Buffer;preview?:Buffer}|{bytes?:never;preview:Buffer};
 export type LeadPhoto={load?:(signal:AbortSignal)=>Promise<LeadImage>};
 
 export function feedResponses<S extends z.ZodType>(schema:S,description:string){
@@ -47,7 +47,7 @@ export function leadStream(value:unknown,lead:LeadPhoto|undefined,signal:AbortSi
         try{
           const {bytes,preview}=await load(stop.signal);
           const image=preview??bytes;
-          if(stop.signal.aborted || !image.length || image.length>1024*1024)return;
+          if(stop.signal.aborted || !image?.length || image.length>1024*1024)return;
           controller.enqueue(Buffer.from((preview?'feed ':'original ')+image.length+'\n'));
           controller.enqueue(image);
         }catch{
