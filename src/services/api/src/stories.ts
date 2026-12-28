@@ -138,17 +138,17 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
   }), async c => {
     const store = db();
     const uid = c.get('actor').uid;
-    const page = await readPage(store.collection('beta2Stories'), c.req.valid('query').cursor);
-    // The query supplies ordering and paths only. Recheck the live rows
-    // alongside the unique author and block documents for this request.
-    const reader = pageReader(store);
-    const now = Date.now();
-    const candidates = page.rows.filter(doc => !doc.get('withdrawn') && doc.get('expiresAt') > now);
-    const owners = candidates.map(doc => doc.get('uid'));
-    const [rows, authors] = await Promise.all([
-      reader.getAll(...candidates.map(doc => doc.ref)),
-      enabledAuthors(store, owners, uid, reader),
-    ]);
+    const {cursor} = c.req.valid('query');
+    // The ordered rows, accounts and both block directions share one snapshot.
+    // Reuse the query rows directly and recheck the clock after authorization.
+    const {page, rows, owners, authors} = await store.runTransaction(async tx => {
+      const page = await readPage(store.collection('beta2Stories'), cursor, undefined, tx);
+      const now = Date.now();
+      const rows = page.rows.filter(doc => !doc.get('withdrawn') && doc.get('expiresAt') > now);
+      const owners = rows.map(doc => doc.get('uid'));
+      const authors = await enabledAuthors(store, owners, uid, pageReader(tx));
+      return {page, rows, owners, authors};
+    }, {readOnly: true});
     const items = rows.flatMap((doc, index) => {
       const row = doc.data();
       const author = authors[index];

@@ -39,6 +39,12 @@ Get-Content -LiteralPath .local/ops.jsonl | node services/api/ops-summary.ts
 
 Các lần đăng liên tiếp trên cùng tiến trình được gộp vào tối đa hai lượt xử lý trong một đợt. Tác vụ còn lại giữ nguyên trong Firestore. Khi lần đánh thức tự động thất bại, tiến trình có thể thử lại sau 30 giây nếu có lượt truy cập mới và chưa có tiến trình khác nhận việc. Mốc hoàn tất quét dữ liệu cũ được nhớ tối đa một giờ trên mỗi tiến trình. Bảo trì theo lịch và thao tác bảo trì có quyền quản trị luôn kiểm tra lại mốc.
 
+## Hạn mức đọc Firestore
+
+Từ thư mục `src`, dùng `npm run quota:check -- --live-firestore` trước khi kiểm tra tên miền chính. Công cụ dùng phiên Firebase CLI có quyền đọc Cloud Monitoring của dự án chính. Kết quả ước tính số tài liệu đã đọc, ghi và xóa kể từ nửa đêm theo giờ Thái Bình Dương. Số liệu có độ trễ và có thể khác số tính phí. Mã thoát 2 cảnh báo khi chỉ số đạt 70% hạn mức miễn phí. Xem [hạn mức và giờ đặt lại](https://firebase.google.com/docs/firestore/pricing).
+
+Khi gần hết hạn mức, ưu tiên kiểm thử trên bộ giả lập. Khi dịch vụ trả mã 8, API tạm ngừng đọc lại danh sách tương ứng trong tối đa 30 giây trên từng tiến trình. Mốc này là khoảng chờ giữa các lần thử. Nếu hạn mức ngày đã cạn, cần đợi kỳ tiếp theo và kiểm tra lại bằng một lượt mở bảng tin. Trong lúc gián đoạn, web có lịch mẫu từ bộ địa điểm đi kèm. Không dùng bản sao dữ liệu cá nhân hay tự phát lại thao tác ghi.
+
 ## Thử nghiệm công khai
 
 Người dùng đăng nhập có thể tham gia ở [Cài đặt → Trải nghiệm thử TripMate](https://heytripmate.me/settings/privacy#beta). Học sở thích trong Cộng đồng là một lựa chọn riêng, mặc định tắt. Người xét duyệt và tài khoản biên tập không tham gia chấm điểm. Kết quả chỉ xuất hiện ở [trang xét duyệt](https://heytripmate.me/settings/discovery-review) dưới dạng tổng hợp. Người tham gia có thể xuất dữ liệu của chính mình hoặc rời chương trình để xóa kết quả.

@@ -1,4 +1,5 @@
 export const english: Readonly<Record<string, string>> = {
+  "Dịch vụ dữ liệu của TripMate đã đạt giới hạn. Vui lòng thử lại sau.": "TripMate has temporarily reached its data service limit. Please try again later.",
   "Xem chuyến mẫu": "Preview a sample trip",
   "Đổi ảnh": "Change photo",
   "Viết chú thích…": "Write a caption…",

@@ -69,7 +69,8 @@ export async function verifyRanking({p,c,out,login,wait,go,data}){
     data.metrics.push({width,overflow});assert(overflow<2);
   }
   if(capture){await writeFile(out+'before.json',JSON.stringify(stats,null,2));return;}
-  const width=process.env.TRIPMATE_COMMUNITY_RANKING==='off'?20:40;
+  const legacy=process.env.TRIPMATE_COMMUNITY_RANKING==='off';
+  const width=legacy?20:24;
   assert.equal(short.length,width-7);assert.equal(top.length,13);assert.equal(stats.adjacentRepeats,0);
   assert.equal(page.nextCursor,id(width-1));
   assert(!short.some(r=>r.id>=13 && r.id<=19));
@@ -90,6 +91,14 @@ export async function verifyRanking({p,c,out,login,wait,go,data}){
   const alternate=await read(feed,starter.headers);
   assert(!alternate.items.some(row=>row.feedHint==='saved' && row.placeIds.includes('ha-long')));
   const guest=await read(feed,{});assert(!guest.items.some(row=>row.feedHint==='saved'));
+  if(!legacy){
+    assert.equal(guest.items.length,8);
+    assert.equal(guest.nextCursor,id(7));
+    const guest2=await read(feed+'&cursor='+guest.nextCursor,{});
+    const guestRestore=await read(feed+'&restore=1',{});
+    assert.deepEqual(guestRestore.items.map(row=>row.id),[...guest.items,...guest2.items].map(row=>row.id));
+    assert.equal(guestRestore.nextCursor,guest2.nextCursor);
+  }
   const selectedId=id(short[0].id);
   const card=p.locator('.tm-post[data-feed-id="'+selectedId+'"]');
   const menu=()=>card.getByLabel('Tùy chọn bài viết',{exact:true}).click();

@@ -71,10 +71,13 @@ async function openingPage(store: FirebaseFirestore.Firestore, uid: string) {
   const deadline = new Promise<undefined>(resolve => {
     controller.signal.addEventListener('abort', () => resolve(undefined), { once: true });
   });
-  const timeout = setTimeout(() => controller.abort(), 800);
+  const timeout = setTimeout(() => controller.abort(), 1450);
   try {
     return await Promise.race([deadline, readCommunityPage(store, uid, { mode: 'for-you' }, controller.signal)]);
-  } catch {
+  } catch(error) {
+    // Keep the authenticated account available but don't immediately
+    // repeat the same expensive read when capacity is exhausted.
+    if(error && typeof error==='object' && 'code' in error && error.code===8)return 'busy' as const;
     return undefined;
   } finally {
     clearTimeout(timeout);
@@ -86,7 +89,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
   app.openapi(createRoute({
     method: 'get', path: '/v1/account', middleware: [verified] as const, security: bearer,
     request: { query: z.object({ feed: z.literal('for-you').optional() }) },
-    responses: responses(account.extend({ openingFeed: pageOf(post).optional() }), 'Signed-in account with optional first feed for active members'),
+    responses: responses(account.extend({ openingFeed: pageOf(post).optional(),openingFeedBusy:z.literal(true).optional() }), 'Signed-in account with optional first feed for active members'),
   }), async c => {
     const actor = c.get('actor');
     const snapshot = c.get('accountSnapshot') ?? await db().doc(`beta2Accounts/${actor.uid}`).get();
@@ -96,7 +99,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     // that exception to read even a single feed document.
     const openingFeed = current && c.get('activeMember') && c.req.valid('query').feed === 'for-you'
       ? await openingPage(db(), actor.uid) : undefined;
-    return c.json({ email: actor.email ?? null, profile: current, openingFeed,
+    return c.json({ email: actor.email ?? null, profile: current, ...(openingFeed==='busy'?{openingFeedBusy:true as const}:{openingFeed}),
       ...(current && profileMap() && {profileMap:true as const}),
       ...(data?.automaticHandle === true && { canChooseHandle: true }) }, 200);
   });

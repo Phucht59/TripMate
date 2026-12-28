@@ -16,16 +16,21 @@ function entry(index:number,extras:Partial<FeedPost> & {editorial?:true}={}){
 
 describe('For You window and permission boundaries',()=>{
   afterEach(()=>vi.unstubAllEnvs());
-  it('enlarges only ranked personal windows and limits restored reads to 100',()=>{
+  it('bounds ranked windows separately for guests and members, with at most 5 raw pages and 100 posts per read',()=>{
     vi.stubEnv('TRIPMATE_COMMUNITY_RANKING','on');
-    expect(recommendationWidth({mode:'for-you'},true)).toBe(40);
-    expect(recommendationWidth({mode:'for-you'},false)).toBe(20);
-    for(const extra of [{mode:'following'},{mode:'private'},{mode:'discovery'},{groupId:'board'},{handle:'one'},{placeId:'tag'},{albumTripId:'album'}])
-      expect(recommendationWidth({mode:'for-you',...extra},true)).toBe(20);
-    expect([1,2,3,4].map(n=>restoreDepth(40,n))).toEqual([1,0,0,0]);
+    expect(recommendationWidth({mode:'for-you'},true,false)).toBe(8);
+    expect(recommendationWidth({mode:'for-you'},true,true)).toBe(24);
+    for(const member of [false,true]){
+      expect(recommendationWidth({mode:'for-you'},false,member)).toBe(20);
+      for(const extra of [{mode:'following'},{mode:'private'},{mode:'discovery'},{groupId:'board'},{handle:'one'},{placeId:'tag'},{albumTripId:'album'}])
+        expect(recommendationWidth({mode:'for-you',...extra},true,member)).toBe(20);
+    }
+    expect([1,2,3,4,5].map(n=>restoreDepth(24,n))).toEqual([1,2,3,0,0]);
+    expect([1,2,3,4,5].map(n=>restoreDepth(8,n))).toEqual([1,2,3,4,0]);
     expect(restoreDepth(20,4)).toBe(4);
     vi.stubEnv('TRIPMATE_COMMUNITY_RANKING','off');
-    expect(recommendationWidth({mode:'for-you'},true)).toBe(20);
+    expect(recommendationWidth({mode:'for-you'},true,false)).toBe(20);
+    expect(recommendationWidth({mode:'for-you'},true,true)).toBe(20);
   });
 
   it('promotes a late real contribution over a full raw page of editorial stories and retains every eligible ID',()=>{

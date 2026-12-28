@@ -74,7 +74,9 @@ export async function rankFeed(db:Firestore,reader:PageReader,uid:string|undefin
     return row;
   }));
   signal?.throwIfAborted();
-  const weighted=width>pageSize;
+  // The smaller anonymous window and the member window both use M9.
+  // A standard page is the explicit rollback to the original ranker.
+  const weighted=width!==pageSize;
   const profile=weighted && account?reader.get(account.collection('settings').doc('community')):undefined;
   const requests=Array.from({length:Math.ceil(rows.length/width)},async (_,i)=>{
     const window=rows.slice(i*width,(i+1)*width);

@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import {arrangePage,type FeedPost} from '../src/feed-ranking.ts';
-import {mixWindow} from '../src/recommendation/community-window.ts';
+import {mixWindow,recommendationWidth} from '../src/recommendation/community-window.ts';
 import {accumulate,affinity} from '../src/recommendation/interests.ts';
 
 // A reproducible offline comparison only. These samples have no connection
@@ -65,15 +65,19 @@ function measure(totals:ReturnType<typeof stats>,rows:FeedPost[],targets:Set<str
 
 it('reduces repetition and improves top-ten intent matches on the same eligible posts',()=>{
   const totals={old20:stats(),old40:stats(),m9:stats(),m9OptIn:stats()};
+  const width=recommendationWidth({mode:'for-you'},true,true);
   for(const profile of profiles)for(let seed=0;seed<samples;seed++){
     const {rows,interests,targets}=fixture(profile,seed);
     const first=arrangePage(rows.slice(0,20),saved,now,following);
     const second=arrangePage(rows.slice(20),saved,now,following);
+    // Use the deployed member window and a partial final page. Count
+    // transitions across cursor boundaries as well as within pages.
+    const windows=[rows.slice(0,width),rows.slice(width)];
     const runs={
       old20:first.concat(second),
       old40:arrangePage(rows,saved,now,following),
-      m9:mixWindow(rows,{now,saved,following}),
-      m9OptIn:mixWindow(rows,{now,saved,following,interests}),
+      m9:windows.flatMap(page=>mixWindow(page,{now,saved,following})),
+      m9OptIn:windows.flatMap(page=>mixWindow(page,{now,saved,following,interests})),
     };
     const ids=rows.map(row=>row.id).sort();
     for(const key of Object.keys(runs) as (keyof typeof runs)[]){
@@ -83,7 +87,7 @@ it('reduces repetition and improves top-ten intent matches on the same eligible 
   }
   const windows=profiles.length*samples;
   if(process.env.REPORT_COMMUNITY_BENCHMARK==='1')console.info(JSON.stringify({
-    windows,posts:windows*perWindow,transitions:windows*(perWindow-1),topSlots:windows*top,totals,
+    windows,width,posts:windows*perWindow,transitions:windows*(perWindow-1),topSlots:windows*top,totals,
   }));
   for(const run of [totals.m9,totals.m9OptIn]){
     expect(run.author).toBeLessThan(totals.old20.author);

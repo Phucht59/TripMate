@@ -9394,6 +9394,12 @@
                         "items",
                         "nextCursor"
                       ]
+                    },
+                    "openingFeedBusy": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     }
                   },
                   "required": [

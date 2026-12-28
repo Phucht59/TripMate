@@ -1,3 +1,4 @@
+import {ServiceDelay} from '@/components/tripmate/ServiceDelay';
 import {useBetaActivity} from './lib/useBeta';
 import {ChevronLeft} from 'lucide-react';
 import {useNavigate} from 'react-router-dom';
@@ -16,7 +17,7 @@ import { AdaptiveShell, CreateLinks } from '@/components/tripmate/AdaptiveShell'
 import { SettingsLayout, ThemePicker, NotificationSettings } from '@/components/tripmate/SettingsLayout';
 import { usePreferences, useWorkspace } from '@/state/workspace';
 import { Message, Modal } from '@/components/tripmate/Controls';
-import { api, useResource } from '@/lib/api';
+import { api, useResource, TripMateError } from '@/lib/api';
 import { prepareDirectPost } from '@/lib/postOpen';
 import { useSocialAccessSignals } from '@/lib/socialAccess';
 import { useSession } from '@/lib/session';
@@ -155,10 +156,10 @@ function Settings() {
 async function loadAccount(path: string, signal: AbortSignal, entry?: ReturnType<typeof createFeedEntry>) {
   const generation = useSession.getState().generation;
   const offer = entry?.start();
-  const { profile: current, openingFeed } = await api<{ profile: DisplayProfile | null; openingFeed?: FirstFeed }>(
+  const { profile: current, openingFeed, openingFeedBusy } = await api<{ profile: DisplayProfile | null; openingFeed?: FirstFeed; openingFeedBusy?: true }>(
     entry ? path + '?feed=for-you' : path, { signal, generation });
   if (current !== null) {
-    if (!signal.aborted) offer?.(openingFeed);
+    if (!signal.aborted) offer?.(openingFeed,openingFeedBusy);
     return { profile: current };
   }
   const profile = await api<DisplayProfile>('/v1/account/onboarding', { method: 'POST', body: { automatic: true }, signal });
@@ -260,9 +261,11 @@ function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
   if (!ready) return <Screen title="TripMate"><Message loading /></Screen>;
   if (requireUser && user && !verified) return <Navigate to="/auth/otp" state={state} replace />;
   if (requireUser && !user) return <Navigate to="/auth" state={state} replace />;
-  if (account.loading) return <Screen title="TripMate"><Message loading /></Screen>;
+  if (account.loading) return <Screen title="TripMate"><Message loading /><ServiceDelay member/></Screen>;
   if (account.error && pathname !== '/settings/privacy') return <Screen title="TripMate">
     <Message error={account.error} retry={account.refresh} />
+    {account.error instanceof TripMateError && account.error.status===503 &&
+      <ServiceDelay member failed/>}
     <button type="button" className="tm-button" onClick={() => void signOutAccount()}>{t("Đổi tài khoản")}</button>
   </Screen>;
   return requireUser ? <Outlet key={generation} />

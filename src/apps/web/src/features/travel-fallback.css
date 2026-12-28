@@ -1,0 +1,24 @@
+.tm-travel-fallback{display:grid;gap:.85rem;width:min(100%,34rem);min-width:0;margin:1.15rem auto 2rem;text-align:left;color:var(--tm-ink)}
+.tm-travel-fallback header,.tm-travel-fallback .tm-fallback-days,.tm-travel-fallback .tm-inline-action,.tm-fallback-cover span{display:flex;align-items:center;gap:.4rem}
+.tm-travel-fallback header{justify-content:space-between;flex-wrap:wrap}
+.tm-travel-fallback select,.tm-travel-fallback .tm-fallback-days button{font:inherit;color:inherit;background:transparent;border:0;padding:0 .65rem;min-height:44px;font-weight:550}
+.tm-travel-fallback select{border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:1.4rem;max-width:100%}
+.tm-fallback-cover{display:grid;place-items:end start;position:relative;overflow:hidden;border-radius:1rem;isolation:isolate;background:#14332e;aspect-ratio:2.3;min-height:9rem;padding:1rem;color:white}
+.tm-fallback-cover img,.tm-fallback-cover::after{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;z-index:-2}
+.tm-fallback-cover::after{content:"";z-index:-1;background:linear-gradient(transparent 0%,rgb(0 10 16/.76))}
+.tm-fallback-cover span{font-size:.85rem}
+.tm-fallback-cover h2{font-size:clamp(1.27rem,4vw,1.55rem);margin:.2rem 0 0;color:white}
+.tm-travel-fallback .tm-fallback-days{flex-wrap:wrap;gap:.15rem;border-bottom:1px solid color-mix(in srgb,currentColor 15%,transparent)}
+.tm-travel-fallback .tm-fallback-days button{border-bottom:2px solid transparent;font-size:.9rem}
+.tm-travel-fallback .tm-fallback-days [aria-pressed=true]{border-color:var(--tm-accent-ink);color:var(--tm-accent-ink)}
+.tm-travel-fallback ol{padding:0;margin:0;display:grid;gap:.85rem}
+.tm-travel-fallback li{display:grid;grid-template-columns:4rem 1fr;line-height:1.45}
+.tm-travel-fallback time{font-variant-numeric:tabular-nums;font-weight:600}
+.tm-travel-fallback small{display:block;line-height:1.55;color:var(--tm-ink-secondary)}
+.tm-travel-fallback .tm-inline-action{justify-self:start;min-height:44px}
+.tm-travel-fallback textarea{min-height:9rem;width:100%}
+@media(max-width:700px){
+  .tm-feed .tm-travel-fallback{width:min(calc(100% - 2rem),34rem)}
+  .tm-feed-page .tm-feed .tm-feed-recovery{margin-inline:1rem}
+  .tm-travel-fallback .tm-inline-action{color:var(--tm-accent-ink);font-size:.93rem}
+}

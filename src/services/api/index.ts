@@ -1,6 +1,7 @@
 import {registerInsights} from './src/admin/insights.ts';
 import {observeApi,registerOperations} from './src/admin/operations.ts';
 import {workload} from './src/workload.ts';
+import {firestorePressure} from './src/firestore-pressure.ts';
 import {registerSupport} from './src/admin/support.ts';
 import {registerDataRequests,trackDeletion} from './src/admin/privacy.ts';
 import {registerRanking} from './src/admin/ranking.ts';
@@ -80,11 +81,21 @@ function validMemberClaims(claims: DecodedIdToken) {
     providers.has(claims.firebase?.sign_in_provider);
 }
 
-export function verifyIdToken(admin: typeof getFirebaseAdmin, access: 'member' | 'enroll' | 'identity' | 'postReader' = 'member'): MiddlewareHandler<Env> {
+function firestoreBusy(c: Context<Env>, retryAfterSeconds: number) {
+  c.header('Retry-After', String(retryAfterSeconds));
+  return problem(c, 503, 'firestore-busy', {retryAfterSeconds});
+}
+
+export function verifyIdToken(
+  admin: typeof getFirebaseAdmin,
+  access: 'member' | 'enroll' | 'identity' | 'postReader' = 'member',
+  delay?: (method: string, path: string) => number,
+): MiddlewareHandler<Env> {
   return async (c, next) => {
     const bearer = /^Bearer ([A-Za-z0-9_.-]{80,4096})$/.exec(c.req.header('authorization') ?? '');
     if (!bearer) return problem(c, 401, 'sign-in-required');
     const {auth, db, projectId} = admin();
+    const backoff = delay?.(c.req.method, c.req.path) ?? 0;
     const started = performance.now();
     const postId = access === 'postReader' && c.req.method === 'GET'
       ? entityId.safeParse(c.req.param('postId')).data : undefined;
@@ -96,7 +107,7 @@ export function verifyIdToken(admin: typeof getFirebaseAdmin, access: 'member' |
     let pending: ReturnType<typeof postBatch> | undefined;
     let membershipRead: Promise<FirebaseFirestore.DocumentSnapshot> | undefined;
     try {
-      if (postId || (!boardId && access === 'member' && c.req.method === 'GET')) {
+      if (!backoff && (postId || (!boardId && access === 'member' && c.req.method === 'GET'))) {
         // Verify the signed Firebase identity before issuing any database read.
         // Overlap only request-local metadata, never storage, handlers or writes.
         const identity = await auth.verifyIdToken(bearer[1], false);
@@ -133,6 +144,8 @@ export function verifyIdToken(admin: typeof getFirebaseAdmin, access: 'member' |
         : problem(c, 503, 'authority-unavailable');
     }
     if (!validMemberClaims(claims)) return problem(c, 403, 'account-unavailable');
+    // Revocation and identity still take precedence. Skip even the speculative member read.
+    if (backoff) return firestoreBusy(c, backoff);
     if (access !== 'identity') {
       const ref = db.doc('members/' + claims.uid);
       const verified = performance.now();
@@ -202,6 +215,7 @@ export function createAuthority({
   storiesEnabled = process.env.TRIPMATE_STORIES_ENABLED === 'true',
 }: Dependencies = {}) {
   const allowedOrigins = new Set(origins);
+  const pressure = firestorePressure();
   const app = new OpenAPIHono<Env>({defaultHook: (result, c) => {
     if (!result.success) return problem(c, 422, 'invalid-request', {
       field: validationField(result.error.issues[0]?.path[0], result.target),
@@ -276,6 +290,8 @@ export function createAuthority({
       console.error(JSON.stringify({event: 'authority-error', requestId: c.get('requestId'), reason,
         code: /^(?:[0-9]{1,3}|ENOENT|ECONNRESET|ETIMEDOUT|ERR_MODULE_NOT_FOUND)$/.test(value) ? value : 'unknown'}));
     }
+    const delay = pressure.record(c.req.method, c.req.path, error);
+    if (delay) return firestoreBusy(c, delay);
     return problem(c, 503, 'authority-unavailable');
   });
 
@@ -328,9 +344,12 @@ export function createAuthority({
     }), c => handleOtp(c, action as OtpAction, c.req.valid('json')));
   }
 
-  const memberOnly = verifyIdToken(admin);
-  const browse: MiddlewareHandler<Env> = (c, next) =>
-    publicBrowsing && !c.req.header('authorization') ? next() : memberOnly(c, next);
+  const memberOnly = verifyIdToken(admin, 'member', pressure.seconds);
+  const browse: MiddlewareHandler<Env> = async (c, next) => {
+    if (!publicBrowsing || c.req.header('authorization')) return memberOnly(c, next);
+    const delay = pressure.seconds(c.req.method, c.req.path);
+    return delay ? firestoreBusy(c, delay) : next();
+  };
   const scope = {
     app, db: () => admin().db, member: memberOnly, browse,
     verified: verifyIdToken(admin, 'enroll'), activeIdentity: verifyIdToken(admin, 'identity'),

@@ -1,3 +1,4 @@
+import {ServiceDelay} from '@/components/tripmate/ServiceDelay';
 import {useBeta} from '@/lib/useBeta';
 import {viewedPlaces} from '@/lib/betaEvents';
 import {useCommunityLearning} from './CommunityLearning';
@@ -1237,7 +1238,7 @@ export function CommunityPage() {
         {user && !following && <SortStatus/>}
         {following && <FollowingDiscovery watch={watch} emptyFeed={emptyFeed} railPlaces={rail?suggestions:undefined} ask={ask}/>}
         {unavailable && !feed.refreshing ? <div role="alert" className="tm-feed-recovery">
-          <p>{t("Chưa tải được bảng tin.")}</p>
+          <p>{t(feed.error instanceof TripMateError && feed.error.code==='firestore-busy'?feed.error.message:"Chưa tải được bảng tin.")}</p>
           <button type="button" className="tm-inline-action" onClick={retryFeed}>
             <RotateCw size={16} aria-hidden />{t("Kiểm tra & thử lại")}
           </button>
@@ -1246,6 +1247,8 @@ export function CommunityPage() {
           <span>{t("Đang tải…")}</span>
         </div> : <Message loading={!watch.open && (pages.searching || (feed.refreshing && !!feed.error))}
           error={pages.denied ? pages.failure : feed.error} retry={retryFeed} />}
+        {(unavailable || feed.loading) && !feed.items.length && !following &&
+          <ServiceDelay member={!!user} failed={unavailable}/>}
         {feed.data && !feed.items.length && feed.cursor && !pages.searching && !pages.failure &&
           <Empty>{t("Chưa có bài phù hợp trên trang này.")}</Empty>}
         {inspiration && <>

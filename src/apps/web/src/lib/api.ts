@@ -23,6 +23,7 @@ const deliberatelyEmpty = {
   'onboarding-required': 'Hoàn tất hồ sơ trước khi tiếp tục.',
   'unavailable': 'Nội dung này hiện không khả dụng.',
   'authority-unavailable': 'Chưa thể kết nối. Hãy kiểm tra và thử lại.',
+  'firestore-busy': 'Dịch vụ dữ liệu của TripMate đã đạt giới hạn. Vui lòng thử lại sau.',
   'media-unavailable': 'Tính năng tải ảnh hiện chưa khả dụng.',
   'duplicate-memory-photo':'Ảnh đã có trong kỷ niệm này. Hãy bỏ bản trùng trước khi lưu.',
   'media-format': 'Ảnh tải lên chưa được xác nhận. Hãy thử lại với ảnh này.',

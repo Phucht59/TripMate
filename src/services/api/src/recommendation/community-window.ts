@@ -10,16 +10,19 @@ export const isEditorial=(uid:string)=>/^tm-ed-v1-[a-f0-9]{20}$/.test(uid);
 // Return every eligible member of a raw window before moving the boundary.
 // A partial window is a valid response after visibility and media checks.
 // No caller can push unrelated views (profile, groups, following) above 20.
-export function recommendationWidth(options:Request,ranked:boolean){
+export function recommendationWidth(options:Request,ranked:boolean,signedIn:boolean){
   const personal=options.mode==='for-you' && !options.handle && !options.placeId &&
     !options.groupId && !options.albumTripId;
-  return ranked && personal && process.env.TRIPMATE_COMMUNITY_RANKING!=='off'?pageSize*2:pageSize;
+  if(!ranked || !personal || process.env.TRIPMATE_COMMUNITY_RANKING==='off')return pageSize;
+  // Guests have no saved/followed/learned context. Bound their initial
+  // author and attachment checks while still mixing diverse contributions.
+  return signedIn?24:8;
 }
 
 export function restoreDepth(width:number,extra:number){
   // Existing clients replay by cursor when restore metadata is omitted.
   // Bound a request at 100 raw posts, even for a five-page Back action.
-  return width*(1+extra)<=5*pageSize?extra:0;
+  return extra>=0 && extra<=4 && width*(1+extra)<=100?extra:0;
 }
 
 export type Preferences={

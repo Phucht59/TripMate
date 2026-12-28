@@ -416,7 +416,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   const authors = following && new Set(following);
   // Keep the 20-row fan-out bound for multi-query following feeds.
   // The client replays cursors when the response omits restoredPages.
-  const width=recommendationWidth(options,rankedFeed());
+  const width=recommendationWidth(options,rankedFeed(),!!uid);
   const extra = !cursor && sources.length === 1 ? restoreDepth(width,Number(options.restore??0)) : 0;
   const limit = width * (1 + extra);
   if(mode==='discovery' && discEnabled()){
@@ -523,7 +523,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   // On a guest recommendation page the media metadata has no viewer
   // dependency. Queue it with the author checks in the same per-request
   // batch. rankFeed still checks attachment, removal and ownership.
-  const guestPhotos=!uid && width>pageSize && !extra ? visible.flatMap(({row})=>
+  const guestPhotos=!uid && width!==pageSize && !extra ? visible.flatMap(({row})=>
     row.visibility==='public' && row.kind==='photo' && Array.isArray(row.mediaIds)
       ? row.mediaIds.slice(0,5).filter(id=>entityId.safeParse(id).success).map(id=>store.doc('beta2Media/'+id)) : []) : [];
   const [snapshots, cards, labels] = await Promise.all([

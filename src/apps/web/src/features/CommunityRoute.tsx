@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { endpoint, readFeedPage, usePaged, type Page } from '@/lib/api';
+import { TripMateError, endpoint, readFeedPage, usePaged, type Page } from '@/lib/api';
 import { usePageHidden, useDisconnected } from '@/lib/pageVisibility';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
@@ -11,7 +11,7 @@ import type { Post } from './PostCard';
 // Take it once, and never keep a copy on the account object.
 export type FirstFeed = Page<Post>;
 export function createFeedEntry() {
-  let pending: { generation: number; page?: Page<Post> } | undefined;
+  let pending: { generation: number; page?: Page<Post>; busy?: boolean } | undefined;
   const listeners = new Set<() => void>();
   const snapshot = () => pending?.generation === useSession.getState().generation && !document.hidden ? pending?.page : undefined;
   function discard() {
@@ -29,17 +29,20 @@ export function createFeedEntry() {
       discard();
       const entry = { generation: useSession.getState().generation };
       pending = entry;
-      return (page?: Page<Post>) => {
+      return (page?: Page<Post>,busy?:boolean) => {
         if (pending !== entry || document.hidden) return;
         pending.page = page;
+        pending.busy = busy;
         for (const notify of listeners) notify();
       };
     },
     discard,
     take() {
       const page = snapshot();
+      const busy=pending?.busy && pending.generation===useSession.getState().generation && !document.hidden;
       // The adopting reader publishes this same page as its next result.
       pending = undefined;
+      if(busy)throw new TripMateError(503,'firestore-busy',undefined,30);
       return page;
     },
   };
