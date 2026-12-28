@@ -91,6 +91,24 @@ async function exploreAndSave({p,record,shot},owner,fixture,width){
     });
     assert(layout.clear && layout.targets>=43.5,JSON.stringify(layout));
   }
+  const cityPins=p.locator('.tm-moments[data-one-city] .tm-moment[data-kind=place][data-note=false] .tm-location-link');
+  const targets=await cityPins.evaluateAll(list=>list.map(btn=>{
+    const r=btn.getBoundingClientRect();
+    const save=btn.parentElement.querySelector('.tm-save-action')?.getBoundingClientRect();
+    return {name:btn.getAttribute('aria-label'),size:Math.min(r.width,r.height),compact:getComputedStyle(btn).fontSize==='0px',
+      clear:!save || r.right<=save.left+1 || r.top>=save.bottom-1};
+  }));
+  assert(targets.length>1 && targets.every(t=>t.name.includes('Đà Lạt') && t.size>=43.5 && t.compact && t.clear),JSON.stringify(targets.slice(0,5)));
+  if(width===1440){
+    const rows=await cityPins.evaluateAll(pins=>pins.map(btn=>{
+      const item=btn.closest('article');
+      const save=item.querySelector('.tm-save-action');
+      const mid=el=>el.getBoundingClientRect().y+el.getBoundingClientRect().height/2;
+      return {top:item.getBoundingClientRect().top,offset:item.dataset.illustrated==='false' && save?Math.abs(mid(save.querySelector('svg'))-mid(btn.querySelector('svg'))):0};
+    }));
+    assert(rows.slice(4,8).every(r=>Math.abs(r.top-rows[4].top)<1),JSON.stringify(rows));
+    assert(rows.every(r=>r.offset<1),JSON.stringify(rows));
+  }
   const sample=p.locator('.tm-discovery-content .tm-sample-open').first();
   const sampleStart=await sample.locator('time').innerText();
   assert.equal(await sample.locator('img').count(),0);
@@ -101,7 +119,7 @@ async function exploreAndSave({p,record,shot},owner,fixture,width){
   assert.equal(await times.locator('li time').first().innerText(),sampleStart);
   await p.keyboard.press('Escape');
   await times.waitFor({state:'hidden'});
-  await record({id:'A12',width,terms:3,sameCanonicalPlaces:true,count:ids.length,sampleStart});
+  await record({id:'A12',width,terms:3,sameCanonicalPlaces:true,count:ids.length,sampleStart,compactPins:targets.length});
   const savePlace=async (id,expected)=>{
     await card(id).click();
     await p.waitForURL(url=>url.pathname==='/places/'+id);

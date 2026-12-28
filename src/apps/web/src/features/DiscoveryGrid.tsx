@@ -16,7 +16,7 @@ import { useNearTile } from '@/lib/useNearTile';
 import { useTranslate } from '@/lib/language';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { useWorkspace } from '@/state/workspace';
-import { matchesSearch } from '@tripmate/api-contract/search';
+import { matchesSearch,searchText } from '@tripmate/api-contract/search';
 import { storyUrl } from './PlaceStory';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import { SaveButton } from '@/components/tripmate/SaveButton';
@@ -103,11 +103,11 @@ function EditorsSelection({places,focus,suggestions,explain}:{explain?:Props['ex
 // Keep DOM order for tabbing and Back. Read every inner box before writing
 // any row span. Writing inside a ResizeObserver callback can resize sibling
 // tracks before WebKit has delivered the rest of the batch.
-function useGridLayout(order:string) {
+function useGridLayout(order?:string) {
   const grid=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
     if (!grid.current) return;
-    if(order==='nearby'){
+    if(order===undefined){
       for(const item of grid.current.querySelectorAll<HTMLElement>(':scope > .tm-moment'))item.style.gridRowEnd='';
       return;
     }
@@ -159,7 +159,16 @@ export function DiscoveryGrid(props:Props) {
   // Appending another page must not remove a guide cover already on screen.
   const covers = new Set([...albumCovers,...feature.map(place=>place.photo)]);
   const nearbyOnly=!!props.query && cards.length>1 && cards.every(card=>card.kind==='place' && card.value.nearby);
-  const grid=useGridLayout(nearbyOnly?'nearby':cards.map(card=>card.kind+':'+(props.suggestions?(card as Suggestion).id:card.value.id)).join('|'));
+  // Only omit repeated city text if the exact query identifies every result.
+  // Map controls always retain the place and city in their accessible name.
+  const city=props.searching && props.query && searchText(props.query);
+  const oneCity=!!city && props.places.length>1 && props.places.every(place=>
+    !place.nearby && searchText(place.destination)===city);
+  const rows=oneCity && cards.every(card=>card.kind==='place' && !card.value.match);
+  // A city directory uses native row sizing. A long name expands the entire
+  // row, without a masonry measurement or an offset on the next result.
+  const grid=useGridLayout(nearbyOnly || rows?undefined:
+    cards.map(card=>card.kind+':'+(props.suggestions?(card as Suggestion).id:card.value.id)).join('|'));
   if (!cards.length) return null;
   const single=props.places.length===1 && props.searching;
   const destination=single && cards.length===1 && !props.pin && !props.places[0].match?props.places[0]:undefined;
@@ -172,7 +181,7 @@ export function DiscoveryGrid(props:Props) {
   </>;
   return <>{!!feature.length && <EditorsSelection explain={props.explain} suggestions={props.suggestions} places={feature} focus={props.focusPin}/>}
     {offer && feature[0]?.id===offer.anchor && plan}
-    <div ref={grid} className="tm-moments" data-nearby-only={nearbyOnly || undefined} data-edition={editionUI} data-lookup={props.searching && !props.suggestions || undefined} data-opening={openingStory && !!props.suggestions} data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
+    <div ref={grid} className="tm-moments" data-one-city={oneCity || undefined} data-city-rows={rows || undefined} data-nearby-only={nearbyOnly || undefined} data-edition={editionUI} data-lookup={props.searching && !props.suggestions || undefined} data-opening={openingStory && !!props.suggestions} data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
     {cards.map((card,index)=>{
       const place=card.kind==='place'?card.value:undefined;
       const thumbnail=place?.feature && place.feature.noteId===place.match?.id?place.feature.thumbnail:undefined;
