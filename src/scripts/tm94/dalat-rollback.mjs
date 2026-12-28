@@ -67,7 +67,7 @@ export async function checkRollback({p,baseURL,shot,record},width){
   const old=await p.context().newPage();
   old.setDefaultTimeout(13000);
   await old.setViewportSize(p.viewportSize());
-  let optional=0;
+  let optional=0,oldAssets=0;
   old.on('request',req=>{if(req.url()===baseURL+endpoint)optional++});
   try{
     process.env.VITE_TRIPMATE_COMPANION='off';
@@ -84,7 +84,8 @@ export async function checkRollback({p,baseURL,shot,record},width){
     const assets=await openPrevious(old,path,baseURL);
     await rows(old).filter({hasText:updated}).waitFor();
     assert.equal(await rows(old).locator('time.tm-tabular-nums').first().innerText(),'08:00');
-    assert(assets.count>0);
+    oldAssets=assets.count;
+    assert(oldAssets>0);
     assert.equal(optional,0);
     await shot(old,'dalat-old-web-'+width);
   }finally{
@@ -94,5 +95,5 @@ export async function checkRollback({p,baseURL,shot,record},width){
   assert.deepEqual(await prefs(),version);
   await p.reload();
   await rows(p).filter({hasText:updated}).waitFor();
-  await record({id:'C19',width,release,oldAssets:assets.count,disabledRead:404,disabledWrite:404,draftKept:true,revisionDelta:1,privateChoiceRestored:true});
+  await record({id:'C19',width,release,oldAssets,disabledRead:404,disabledWrite:404,draftKept:true,revisionDelta:1,privateChoiceRestored:true});
 }

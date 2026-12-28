@@ -33,6 +33,7 @@ import {checkCopyGuide,checkGuidePrivacy} from './dalat-guides.mjs';
 import {checkReviews,checkMemories} from './dalat-memories.mjs';
 import {checkClock} from './dalat-clock.mjs';
 import {checkShell} from './dalat-shell.mjs';
+import {checkZoom} from './dalat-zoom.mjs';
 
 const local='https://127.0.0.1:4173';
 const coffeeId='vn-ca-phe-tung',lakeId='da-lat';
@@ -115,7 +116,20 @@ async function exploreAndSave({p,record,shot},owner,fixture,width){
 async function createFromSaved({p,record,shot},owner,fixture,width){
   const [lake]=fixture.trip.day1;
   const weekend=fixture.cases.find(c=>c.id==='weekend').expect;
-  const list=async()=> (await call(owner,'/v1/trips')).items.map(v=>v.id);
+  // The combined scenarios intentionally create more than one page of trips.
+  const list=async()=>{
+    const ids=[],seen=new Set();
+    let cursor;
+    do{
+      assert(!seen.has(cursor),'Trip directory cursor repeated');
+      seen.add(cursor);
+      const page=await call(owner,'/v1/trips'+(cursor?'?cursor='+encodeURIComponent(cursor):''));
+      ids.push(...page.items.map(row=>row.id));
+      cursor=page.nextCursor;
+    }while(cursor);
+    assert.equal(new Set(ids).size,ids.length);
+    return ids;
+  };
   const initial=await list();
   await p.goto('/saved');
   await byName(p,'Chọn điểm dừng').click();
@@ -353,7 +367,7 @@ async function checkBudget({p,shot,record},width){
     await p.goto('/trips/new');
     const form=p.locator('.tm-companion-budget');
     await form.locator('summary').click();
-    const phrase=form.locator('input');
+    const phrase=form.getByRole('textbox',{name:'Số người và ngân sách'});
     await phrase.fill('4 người, 1,5 triệu, Đà Lạt');
     await byName(form,'Mỗi người').waitFor();
     assert.doesNotMatch(await form.innerText(),/6\.000\.000/);
@@ -379,7 +393,7 @@ async function checkPlainText({p,record,shot},width){
   await form.locator('summary').click();
   const destination=p.locator('[name=destination]');
   await destination.fill('Đà Lạt');
-  const field=form.locator('input');
+  const field=form.getByRole('textbox',{name:'Số người và ngân sách'});
   const leak=[];
   const marker='CongViecNoiBo';
   const inspect=req=>{
@@ -409,6 +423,8 @@ async function checkPlainText({p,record,shot},width){
 
 export async function run(env){
   localOnly(env);
+  if(process.env.TRIPMATE_DALAT_ONLY==='speech')return (await import('./speech.mjs')).run(env);
+  if(process.env.TRIPMATE_DALAT_ONLY==='android')return (await import('./dalat-android.mjs')).checkAndroid(env);
   const fixture=JSON.parse(await readFile(new URL('./fixtures/companion.json',import.meta.url),'utf8'));
   const follow=[
     ['A29','./dalat-delay.mjs','checkDalatDelay'],
@@ -430,9 +446,11 @@ export async function run(env){
   const sharing=[['A36',checkNotices],['A08',checkPostDraft],['A09',checkStory]];
   const stories=[['A17',checkReviews],['A39',checkMemories],['A20',checkCopyGuide],['A40',checkGuidePrivacy]];
   const effort=[['steps',checkEffort]];
-  const groups={finance,daily,explore,community,library,social,load,sharing,stories,effort};
+  const access=[['C14-zoom',checkZoom]];
+  const groups={finance,daily,explore,community,library,social,load,sharing,stories,effort,access};
   const checks=Object.entries(groups).flatMap(([group,items])=>items.map(([id,run])=>[id,run,group]));
-  if(focus)assert(['journey',...Object.keys(groups),...checks.map(([code])=>code)].includes(focus),'Invalid subset');
+  const layout=focus==='layout';
+  if(focus)assert(['journey','layout',...Object.keys(groups),...checks.map(([code])=>code)].includes(focus),'Invalid subset');
   for(const width of [1440,390]){
     const p=width===1440?env.p:(await env.login(8)).tab;
     const tabErrors=[];
@@ -444,7 +462,7 @@ export async function run(env){
     let stage='openDalat';
     try{
       for(const [id,check,group] of checks){
-        if(focus && focus!==group && focus!==id)continue;
+        if(layout ? !['C02','C08','C03-prepare','C14-zoom','C19'].includes(id) : focus && focus!==group && focus!==id)continue;
         try{
           await check(ctx,width);
         }catch(err){

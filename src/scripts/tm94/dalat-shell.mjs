@@ -49,7 +49,7 @@ async function target(locator,{focus=false,outline=false}={}){
   return data;
 }
 
-async function inspectBar(p,width){
+export async function inspectBar(p,width){
   const selector=width>=1024?'.tm-topbar':'.tm-mobile-utility,.tm-mobile-bottom';
   const bars=p.locator(selector);
   const actions=bars.locator('a:visible, button:visible');
@@ -65,7 +65,7 @@ async function inspectBar(p,width){
     minHeight:Math.floor(Math.min(...sizes.map(t=>t.height)))};
 }
 
-async function inspectMenu(p,width,percent,shot){
+export async function inspectMenu(p,width,percent,shot,short=true){
   const trigger=p.locator('[data-create-trigger]:visible');
   const menu=p.locator('#tm-create-actions:not([inert])');
   const links=menu.locator('a');
@@ -140,7 +140,7 @@ async function inspectMenu(p,width,percent,shot){
   const outside=width>=1024?p.locator('.tm-topbar a[href="/trips"]'):p.locator('.tm-mobile-bottom a[href="/trips"]');
   await outside.click();
   await returned();
-  if(width===390 && percent===200){
+  if(short && width===390 && percent===200){
     const original=p.viewportSize();
     await key('Enter');
     await menu.waitFor();

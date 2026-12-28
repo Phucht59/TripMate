@@ -100,7 +100,7 @@ export async function checkPrepare({p:primary,login,baseURL,shot,record},width){
       const box=element.getBoundingClientRect();
       return box.left>=-1 && box.right<=innerWidth+1 && document.documentElement.scrollWidth<=innerWidth+1;
     }));
-    const contrast=await choice.locator('.tm-private-backup').evaluate(box=>{
+    const readContrast=()=>choice.locator('.tm-private-backup').evaluate(box=>{
       const canvas=document.createElement('canvas').getContext('2d');
       const light=color=>{
         canvas.fillStyle=color;
@@ -110,14 +110,30 @@ export async function checkPrepare({p:primary,login,baseURL,shot,record},width){
         return .2126*r+.7152*g+.0722*b+.05;
       };
       const bg=light(getComputedStyle(box).backgroundColor);
-      return Array.from(box.querySelectorAll('span,button'),el=>{
+      return Array.from(box.querySelectorAll('small,strong,span,button'),el=>{
         const ink=light(getComputedStyle(el).color);
         return Math.round(100*Math.max(ink,bg)/Math.min(ink,bg))/100;
       });
     });
-    assert.equal(contrast.length,2);
+    const contrast=await readContrast();
+    assert.equal(contrast.length,4);
     assert.ok(contrast.every(ratio=>ratio>=4.5),'Backup text contrast: '+contrast);
     await shot(p,'dalat-prepare-ready-'+width);
+    await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+    await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+    const darkContrast=await readContrast();
+    assert.ok(darkContrast.every(ratio=>ratio>=4.5),'Backup dark contrast: '+darkContrast);
+    const dimensions=p.viewportSize();
+    if(width===390)await p.setViewportSize({width:320,height:640});
+    await draft.scrollIntoViewIfNeeded();
+    assert.ok(await draft.evaluate(el=>{
+      const box=el.getBoundingClientRect();
+      return box.height>=44 && box.left>=-1 && box.right<=innerWidth+1 && document.documentElement.scrollWidth<=innerWidth+1;
+    }),'Draft trigger must remain visible at the narrowest width');
+    await shot(p,'dalat-prepare-night-'+width);
+    await p.setViewportSize(dimensions);
+    await p.emulateMedia({colorScheme:'light',reducedMotion:'no-preference'});
+    await p.waitForFunction(()=>document.documentElement.dataset.theme==='light');
     await draft.click();
     await editor.waitFor();
     const main=await editor.locator('.tm-writing-title input').inputValue();
@@ -169,7 +185,7 @@ export async function checkPrepare({p:primary,login,baseURL,shot,record},width){
     assert.equal((await prefs()).prepareThrough,null);
     assert.deepEqual((await plan.read()).activities,[]);
     assert.deepEqual(errors,[]);
-    await record({id:'C03-prepare',width,startDate,endDate,preparedThrough:endDate,savedPair:true,contrast,calendarRestoredConsentExpired:true,
+    await record({id:'C03-prepare',width,startDate,endDate,preparedThrough:endDate,savedPair:true,contrast,darkContrast,calendarRestoredConsentExpired:true,
       privateBackup:true,groupNoteEmpty:true,openedAfterReload:true,disabledAfterReload:true,
       resetAfterReload:true,scheduleWrites:scheduleWrites.length});
   }catch(error){

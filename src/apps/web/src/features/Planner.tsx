@@ -3,6 +3,8 @@ import {recordReturn,checkReturn} from '@/lib/returnSignals';
 import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import '../itinerary.css';
 import './dayAgenda.css';
+import './dayPostcard.css';
+import {DayPostmark} from './DayPostmark';
 import {DayLandscape} from './DayLandscape';
 import {CoverPalette,DayTicket} from './DayTicket';
 import {readInk,rememberInk} from './dayCover';
@@ -131,7 +133,7 @@ function DayStartPlace({scope,places,used,destination,suggest,automatic,prepare,
         <Plus size={18} aria-hidden/>
       </button>)}
       {!results.length && <p role="status">{en?'No matches. Use Add activity to enter a name manually.':'Chưa tìm thấy. Chọn Thêm hoạt động để tự nhập tên.'}</p>}
-    </div> : automatic && !saved.loading && place && <div className="tm-day-choice">
+    </div> : automatic && !saved.loading && place && <div className="tm-day-choice" data-stationery={companionEnabled||undefined}>
     <button type="button" className="tm-schedule-idea tm-start-saved" data-photo={!!place.photo} onClick={()=>{recordReturn('opened');pick(place,true);}}
       aria-label={t('Thêm hoạt động')+' · '+place.name+' · '+title}>
       {place.photo && <img key={place.id} src={place.photo} alt="" loading="lazy" width={480} height={245}/>}
@@ -142,9 +144,16 @@ function DayStartPlace({scope,places,used,destination,suggest,automatic,prepare,
       onClick={()=>useWorkspace.setState(s=>({dayIdeas:{...s.dayIdeas,[scope]:options[(index+1)%options.length].id}}))}>
       <RefreshCw size={15} aria-hidden/>{en?'Another place':'Gợi ý khác'}
     </button>}
-    {backup && <div className="tm-private-backup">
-      <span><LockKeyhole size={14} aria-hidden/>{backup.summary}</span>
-      <button type="button" onClick={()=>pick(place,true,backup.note)}>{en?'View private draft':'Xem bản nháp riêng'}</button>
+    {backup && <div className="tm-private-backup" key={backup.place.id}>
+      <DayPostmark/>
+      <div className="tm-postcard-copy">
+        <small><LockKeyhole size={13} aria-hidden/>{en?'Your backup':'Dự phòng riêng'}</small>
+        <strong>{backup.place.name}</strong>
+        <span>{backup.distance} {en?'in a straight line':'đường thẳng'}</span>
+      </div>
+      <button type="button" onClick={()=>pick(place,true,backup.note)}>
+        {en?'View private draft':'Xem bản nháp riêng'}<ArrowRight size={17} aria-hidden/>
+      </button>
     </div>}
     </div>}
   </div>;
@@ -523,7 +532,7 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
       <VisitFields applyWindow={!draft.date && !draft.dayIndex?undefined:(visit,time)=>change({visit,...(time && {time})})} locked={locked} time={draft.time} visit={draft.visit} change={visit=>change({visit})}/>
       <details className="tm-stop-field">
         <summary><StickyNote size={18}/>{t('Ghi chú')}<span>{draft.sharedNote && draft.privateNote?t('Chung và riêng'):draft.privateNote?t('Chỉ mình tôi'):draft.sharedNote?t('Cả nhóm'):t('Thêm ghi chú')}</span><ChevronDown size={17}/></summary>
-      <div className="tm-plan-notes">
+      <div className="tm-plan-notes" data-letter={companionEnabled && personal || undefined}>
         <div className="tm-segments tm-theme-options" role="group" aria-label={t("Phạm vi ghi chú")}>
           <button type="button" aria-pressed={!personal} onClick={() => setPersonal(false)}>{t("Cả nhóm")}</button>
           <button type="button" aria-pressed={personal} onClick={() => setPersonal(true)}><LockKeyhole size={14} aria-hidden="true" /> {t("Chỉ mình tôi")}</button>
@@ -1163,7 +1172,8 @@ export function PlannerPage() {
       </details>}
       </div>
   </>;
-  return <div className="tm-stack tm-plan-layout tm-itinerary-page tm-agenda" data-condensed={compactStops}>
+  return <div className="tm-stack tm-plan-layout tm-itinerary-page tm-agenda" data-condensed={compactStops}
+    data-journal={companionEnabled||undefined}>
     {!inspectorOpen && wide && overview}
     {trip.source && <p className="tm-muted">{t("Từ cẩm nang")} <Link to={`/guides/${trip.source.guideId}?version=${trip.source.version}`}>{trip.source.title}</Link> · @{trip.source.author} {t("· V")}{trip.source.version}</p>}
     {data.copyPreferences && <p className="tm-muted tm-copy-assumptions">

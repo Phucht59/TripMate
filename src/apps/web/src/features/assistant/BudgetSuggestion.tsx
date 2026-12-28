@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import './travelNotes.css';
 import {useTranslate} from '@/lib/language';
 import {budgetText} from './companionInput';
 import {localDate} from '../journey';
@@ -19,11 +20,19 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
   const period=budget?.weekend && zone?weekendRange(localDate(zone),0):undefined;
   const display=(day:string)=>day.split('-').reverse().join('/');
   return <details className="tm-companion-budget">
-    <summary>{t(applyPlan?'Lên kế hoạch bằng một câu':'Tính ngân sách nhóm')}</summary>
+    <summary>
+      <svg viewBox="0 0 34 26" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+        <path d="M6 18C8 12 10 6 16 8s-4 16 4 13q6-2 7-11" strokeDasharray="2 3"/>
+        <circle cx="5" cy="21" r="2.5"/><path d="M23 6 32 2l-4 9-1-4Z" strokeLinejoin="round" fill="currentColor"/>
+      </svg>
+      {t(applyPlan?'Lên kế hoạch bằng một câu':'Tính ngân sách nhóm')}
+    </summary>
     <div className="tm-stack">
       <label>{t('Số người và ngân sách')}
-        <input autoComplete="off" value={text} disabled={pending} maxLength={240}
-          onKeyDown={e=>{if(e.key==='Enter')e.preventDefault()}}
+        <textarea rows={2} autoComplete="off" value={text} disabled={pending} maxLength={240}
+          enterKeyHint="done" onKeyDown={event=>{
+            if(event.key==='Enter' && !event.nativeEvent.isComposing){event.preventDefault();event.currentTarget.blur()}
+          }}
           placeholder={t(applyPlan?'4 người, 1,5 triệu, Đà Lạt':'4 người, 1,5 triệu mỗi người')}
           onChange={e=>{setText(e.target.value);select(undefined);mark(false)}}/>
       </label>
@@ -40,7 +49,7 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
           </div>
         </div>}
         {budget.totalVND!==null && <>
-          <strong role="status">{t('Ngân sách nhóm')} · {money(budget.totalVND,'VND')}</strong>
+          <strong role="status"><span>{t('Ngân sách nhóm')}</span> <b>{money(budget.totalVND,'VND')}</b></strong>
           <small>{t('Đây là mức bạn đặt. Chưa có giá cho từng hoạt động.')}</small>
           {budget.light && <small>{t('Để đi thong thả, hãy bắt đầu với hai điểm gần nhau trong một ngày.')}</small>}
           {applyPlan && budget.destination && <button type="button" className="tm-button" disabled={pending}

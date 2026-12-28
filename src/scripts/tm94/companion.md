@@ -1,0 +1,98 @@
+# Thử Companion trong môi trường tách biệt
+
+Thư mục chạy là `src`. Dùng Node 24, PowerShell 7, Edge, JDK 21, Git và tar. Cần có mã web gốc `ce670ce83185d3f577765a71f942a0047b317a49` trong kho Git để kiểm tra ứng dụng cũ. Cài các gói từ hai tệp khóa của dự án nếu máy chưa có. Không đưa khóa dịch vụ hay tài khoản thật vào phiên này.
+
+## Thiết lập
+
+```powershell
+npm.cmd ci
+npm.cmd --prefix firebase ci
+$env:TRIPMATE_RUN_KIND='canonical-ephemeral'
+$env:METADATA_SERVER_DETECTION='none'
+$env:FIREBASE_CLI_DISABLE_UPDATE_CHECK='true'
+$env:CI='true'
+$env:TRIPMATE_TWO_PARTY_FINANCE='on'
+$env:TRIPMATE_DALAT_ONLY=$null
+./scripts/tm94/check.ps1 -Suite dalat
+```
+
+Bỏ qua hai lệnh cài nếu đã có đúng các gói. Nếu dùng JDK trong `.local/toolchains/jdk21`, `preview-m5.ps1` tự tìm nó. Khi chạy trực tiếp bộ hồi quy bên dưới cần có Java 21 trên PATH. Chỉ chạy từng bộ một vì dùng chung cổng. Bộ thử tạo tài khoản và chuyến tổng hợp trong dự án `demo-tripmate-foundation`, Auth 19829, Firestore 19830 và web HTTPS 4173 trên máy cục bộ. Trình thử từ chối địa chỉ khác. Không chạy bộ thử với một cơ sở dữ liệu cần giữ lại.
+
+Cờ Companion chỉ có hiệu lực khi đồng thời có đúng dự án giả lập, địa chỉ Auth giả lập và `VITE_TRIPMATE_COMPANION=on`. Máy chủ kiểm tra riêng môi trường và quyền mỗi người. Bộ dalat bật cờ này, dữ liệu ngoại tuyến và xác nhận tiền hai bên, tắt nhận diện ảnh. Không có mô hình bên ngoài. Ngày chuẩn ở [dữ liệu thử](./fixtures/companion.json) là 28/12/2026, 16 giờ 05 theo Asia/Ho_Chi_Minh. Hành trình chính đi ngày 02–03/01/2027. Kiểm tra hiệu lực quyền dùng ngày thực tại nơi đi và ngày kết thúc cố định trong tương lai. Các kịch bản New York và Tokyo tự đặt đồng hồ. Thời gian di chuyển, thời tiết và dữ liệu nguồn mâu thuẫn là đầu vào kiểm thử.
+
+## Chạy từng phần
+
+```powershell
+$env:TRIPMATE_DALAT_ONLY='journey'
+./scripts/tm94/check.ps1 -Suite dalat
+Copy-Item .local/tm94/dalat/results.json .local/tm94/journey-proof.json
+$env:TRIPMATE_DALAT_ONLY='C03-prepare'
+./scripts/tm94/check.ps1 -Suite dalat -ReuseWeb
+$env:TRIPMATE_DALAT_ONLY=$null
+$env:TRIPMATE_TM94_FOCUS='reviews'
+./scripts/tm94/check.ps1 -Suite admin
+$env:TRIPMATE_TM94_FOCUS=$null
+./scripts/tm94/check.ps1 -Suite speech
+```
+
+`-ReuseWeb` chỉ dùng ngay sau khi dựng đúng loại web và chưa sửa web hoặc cấu hình dựng. Mỗi lần chạy thay kết quả mới nhất tại `.local/tm94/<bộ>/results.json`. Giữ bản sao trước khi chạy lại. Đối chiếu mã kiểm tra, kích thước và các giá trị sau ghi với mã thoát của tiến trình. Một dòng chưa ghi trạng thái không đủ để kết luận khi tiến trình thất bại. Không đưa ảnh, hồ sơ trình duyệt hay tệp giả lập vào Git.
+
+| Giá trị TRIPMATE_DALAT_ONLY | Điều cần kiểm tra |
+|---|---|
+| journey | Tìm da lat, lưu, tạo lịch, trùng giờ, thẻ thứ hai, báo trễ linh hoạt và có khóa, sổ riêng, ngoại tuyến. Gây lỗi đọc tùy chọn và thử lại ghi sau mất phản hồi. |
+| finance | Ngân sách chưa rõ đơn vị, nháp đúng chuyến, bản cũ, CSV theo tiền tệ, chia dư, cọc và quyền. |
+| daily | Ngày linh hoạt, nghỉ, chuẩn bị riêng, tuyến, phân việc, trợ giúp. |
+| explore | Tên thật và tên khác, vị trí, so hai quán, nguồn giờ, Hôm nay. |
+| community, library, social | Chạy riêng từng tên. Lùi bản, điều hướng, bảng tin và nguồn, bộ sưu tập, nhóm, múi giờ và vị trí ảnh. |
+| sharing, stories | Chạy riêng từng tên. Tin chờ, giờ yên lặng, nháp, kho tin, đánh giá, kỷ niệm, cẩm nang. |
+| load | Đo 32 lượt đọc tuần tự cho mỗi API và quy mô. Ghi riêng số khóa, lệnh truy vấn, tài liệu trả về và byte JSON. |
+| effort | Cùng khoản 55k có ghi chú, so sánh với web gốc. Một cặp cho mỗi chiều rộng. |
+| layout | Thử dự toán, dữ liệu nhập, bưu thiếp riêng, khôi phục và phóng to trang. |
+| speech | Kiểm tra thông báo trợ năng với Companion bật, dùng giọng Việt cài trên Windows. |
+| access | Thử phóng to 200% trong hồ sơ Edge tạm. Tiện ích cục bộ chỉ điều chỉnh độ phóng to trong hồ sơ này. |
+| C19 | Tắt máy chủ Companion khi đang sửa và đọc lịch bằng web cũ lấy từ Git. |
+
+Có thể chỉ định một mã đầu nhóm như A14, A25 hoặc C03-prepare trong [danh sách kiểm thử](./dalat.mjs). A17 ở bộ dalat kiểm tra phía người dùng. Bộ admin chạy riêng qua HTTPS localhost dùng hai nhân viên giả lập và khóa xác thực ảo. Bộ speech kiểm tra bàn phím và giọng đọc thử từ cây trợ năng Edge khi Companion tắt. Nghe tệp `.local/tm94/speech/reader.wav` và phân biệt với trình đọc màn hình hệ điều hành.
+
+## Kiểm tra mã và hồi quy
+
+```powershell
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd --workspace services/api run openapi -- --check
+npm.cmd --workspace services/api run build
+git diff --check
+node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --only auth,firestore --project demo-tripmate-foundation --config firebase/afterglow-social-emulator.json "node scripts/tm94/verify-emulators.mjs && npm.cmd test"
+```
+
+## Dữ liệu và khôi phục
+
+Không cần sửa hàng loạt chuyến cũ. Tùy chọn ngày nằm trong `beta2Accounts/{uid}/dayPreferences/{tripId}`. Bản ghi vắng mặt tương ứng chưa cấp quyền chuẩn bị. Phiên bản và phạm vi quyền được kiểm ở máy chủ. Trường nội bộ `prepareEpoch` thay đổi theo lần sửa lịch ngày hoặc múi giờ để quyền cũ không sống lại. Ý tưởng dự phòng chỉ tính trong bộ nhớ từ điểm đã lưu, còn quyền và chưa dùng. Chỉ khi người dùng mở và lưu mới dùng luồng ghi thông thường. Không có hàng đợi gửi tin hoặc sửa lịch tự động.
+
+Khi cần lùi, ngừng cờ Companion ở máy chủ, tắt cờ khi dựng lại web hoặc dùng web đã kiểm chứng ce670ce8 với API tương thích. Đọc lại cùng chuyến, phiên bản, giờ khóa, ghi chú riêng và hai sổ. Không xóa bản ghi mới hoặc tự phát lại yêu cầu đang chờ. Nếu có mất nháp, trùng khoản, sai quyền hoặc đổi lịch không xác nhận thì dừng phát hành và lưu bằng chứng đã loại dữ liệu riêng. Việc tắt cờ chỉ tắt tính năng phụ thuộc cờ. Các sửa lỗi nền trong nhánh thử cần lùi đúng phiên bản mã khi muốn tắt hoàn toàn.
+
+
+## Bàn phím Android và TalkBack
+
+Bài thử Android là tùy chọn riêng. Cần SDK tại ANDROID_HOME, trình giả lập, Java, ảnh hệ thống Android 35 có Chrome, TalkBack và bàn phím. Trên máy đang thử, thiết bị riêng nằm dưới `.local/tm94/qa-avd`. Chỉ tạo thiết bị trống khi chưa có và cổng 5584 đang rảnh. Không dùng hồ sơ Android của người dùng. Không chạy chung với bộ giả lập Firebase khác.
+
+```powershell
+$env:ANDROID_AVD_HOME=(New-Item -ItemType Directory -Path '.local/tm94/qa-avd' -Force).FullName
+$env:Path="$env:ANDROID_HOME/platform-tools;$env:ANDROID_HOME/emulator;"+$env:Path
+if(!(Test-Path -LiteralPath "$env:ANDROID_AVD_HOME/TripMate_Pixel_API35.ini")){
+  'no' | & "$env:ANDROID_HOME/cmdline-tools/latest/bin/avdmanager.bat" create avd -n TripMate_Pixel_API35 -k "system-images;android-35;google_apis;x86_64" -d pixel_6
+}
+Start-Process -FilePath "$env:ANDROID_HOME/emulator/emulator.exe" -WindowStyle Hidden -ArgumentList @('-avd','TripMate_Pixel_API35','-port','5584','-no-snapshot','-no-window','-no-audio','-gpu','swiftshader_indirect','-cores','2','-memory','2048','-no-boot-anim','-camera-back','none','-camera-front','none')
+adb -s emulator-5584 wait-for-device
+adb -s emulator-5584 shell getprop sys.boot_completed
+```
+
+Đợi trạng thái khởi động bằng 1. Đối chiếu đường dẫn từ `adb -s emulator-5584 emu avd path`. Bài thử từ chối máy không đúng đường dẫn, tên, trạng thái trợ năng ban đầu hoặc cổng đang dùng. Mở trình duyệt riêng, tạm nối cổng HTTPS, bật TalkBack trong lúc thử rồi khôi phục, không thay đổi thiết lập hệ điều hành máy tính.
+
+```powershell
+$env:TRIPMATE_DALAT_ONLY='android'
+./scripts/tm94/check.ps1 -Suite dalat
+$env:TRIPMATE_DALAT_ONLY=$null
+```
+
+Khi đã xong, xác nhận lại đúng máy thử vừa khởi động trước khi chạy `adb -s emulator-5584 emu kill`. Ảnh chụp và nút trong cây trợ năng không xác nhận được cách phát âm của TalkBack. Máy ảo này không phát loa.

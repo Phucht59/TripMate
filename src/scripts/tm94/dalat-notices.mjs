@@ -7,7 +7,8 @@ export async function checkNotices({p:main,login,record,shot,baseURL},width){
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
   assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
   assert.equal(baseURL,'https://127.0.0.1:4173');
-  const host=await login(7);
+  // Account 7 must not gain another departure before the mobile Today check.
+  const host=await login(9);
   const {trip,date,read}=await newPlan(host);
   const index=width===390?5:6;
   const reader=await joinPlan(host,login,trip,index,'COMPANION');

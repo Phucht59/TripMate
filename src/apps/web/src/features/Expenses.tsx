@@ -826,7 +826,7 @@ function Ledger({visit}: {visit:string}) {
             aria-pressed={expenseKind === kind} onClick={() => setExpenseKind(kind)}>{t(kind)}</button>)}
         </div>
         <Message error={entries.more.error} loading={entries.loading} />
-        {entries.data && <section className="tm-ledger tm-spend-card" data-shared={shared} data-empty={emptyLedger} aria-live="polite">
+        {entries.data && <section className="tm-ledger tm-spend-card" data-receipt={companionEnabled||undefined} data-shared={shared} data-empty={emptyLedger} aria-live="polite">
           <h3>{shared ? <Users size={18}/> : <LockKeyhole size={18}/>}{shared ? t("Đã chi chung") : t("Đã chi riêng")}{expenseKind && ' · ' + t(expenseKind)}</h3>
           <strong>{amounts.map(([code, amount]) => money(amount, code, true)).join(' · ') || (!entries.items.length && !entries.cursor && !entries.error?t('Chưa có khoản chi'):'—')}</strong>
           {entries.cursor && <small className="tm-muted"><span>{t("Đã tải một phần")}</span> · {t(fullTotal ? "Tổng gồm cả các khoản chưa tải" : "Tạm tính các khoản đã tải")}</small>}

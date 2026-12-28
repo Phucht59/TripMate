@@ -44,5 +44,5 @@ export function nearbyBackup(first:CatalogPlace | undefined, choices:readonly Ca
   const distance=km<0.1 ? '< 100 m' : km.toLocaleString(en?'en':'vi',{maximumFractionDigits:1})+' km';
   const summary=(en?'Backup: ':'Dự phòng · ')+next.name+' · '+distance+(en?' straight line':' đường thẳng');
   const note=summary+'\n'+(en?'Check opening hours and directions.':'Kiểm tra giờ mở cửa và đường đi.');
-  return {place:next,summary,note};
+  return {place:next,distance,note};
 }
