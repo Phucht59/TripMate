@@ -135,10 +135,21 @@ function rememberPublicPaths(store: Firestore, id: string, uid: string, heart: b
   hints.set(store, entries);
 }
 
-// A single response has one visitor. Deduplicate account and block documents
-// only inside that read, retaining a separate heart document for every post.
+// One request, one account. Read only matching IDs instead of paying for every
+// missing edge. Never treat a rejected query as an empty result.
+async function matchingIds(store:Firestore,uid:string,kind:'blocks'|'hearts'|'following'|'hiddenPosts',values:string[]){
+  const ids=[...new Set(values)];
+  if(!ids.length)return new Set<string>();
+  const collection=store.collection(`beta2Accounts/${uid}/${kind}`);
+  const pages=await Promise.all(Array.from({length:Math.ceil(ids.length/30)},async (_,i)=>{
+    const snapshot=await collection.where(FieldPath.documentId(),'in',ids.slice(i*30,i*30+30)).select().get();
+    return snapshot.docs.map(doc=>doc.id);
+  }));
+  return new Set(pages.flat());
+}
+
 async function authorSnapshots(store: Firestore, requests: {uid: string; heartId?: string}[],
-  visitor: string | undefined, reader: BatchReader): Promise<(AuthorSnapshot | null)[]> {
+  visitor: string | undefined, reader: BatchReader, sparse=false): Promise<(AuthorSnapshot | null)[]> {
   if (!requests.length) return [];
   const refs = new Map<string, FirebaseFirestore.DocumentReference>();
   const plans = requests.map(({uid, heartId}) => {
@@ -146,14 +157,28 @@ async function authorSnapshots(store: Firestore, requests: {uid: string; heartId
     for (const ref of plan.refs) refs.set(ref.path, ref);
     return plan;
   });
-  const docs = await reader.getAll(...refs.values());
+  // Only the viewer's own collections can be queried in bulk. Incoming
+  // blocks stay in the normal author batch, and both directions are required.
+  const presence=new Map<string,boolean>();
+  const lookups:Promise<void>[]=[];
+  if(visitor && sparse)for(const kind of ['blocks','hearts'] as const){
+    const prefix=`beta2Accounts/${visitor}/${kind}/`;
+    const group=[...refs.values()].filter(ref=>ref.path.startsWith(prefix));
+    if(group.length<2)continue;
+    for(const ref of group)refs.delete(ref.path);
+    lookups.push(matchingIds(store,visitor,kind,group.map(ref=>ref.id)).then(found=>{
+      for(const ref of group)presence.set(ref.path,found.has(ref.id));
+    }));
+  }
+  const [docs]=await Promise.all([reader.getAll(...refs.values()),...lookups]);
   const byPath = new Map(docs.map(doc => [doc.ref.path, doc]));
+  const exists=(path:string)=>presence.get(path)??byPath.get(path)?.exists;
   return plans.map(({account, member, blocks, heart}) => {
-    if (blocks.some(ref => byPath.get(ref.path)?.exists !== false)) return null;
+    if (blocks.some(ref => exists(ref.path) !== false)) return null;
     const row = byPath.get(member.path)?.data();
     const author = postAuthor.safeParse(byPath.get(account.path)?.data());
     if (!author.success || row?.enabled !== true || row.status === 'disabling') return null;
-    return {author: author.data, hearted: Boolean(heart && byPath.get(heart.path)?.exists)};
+    return {author: author.data, hearted: Boolean(heart && exists(heart.path))};
   });
 }
 
@@ -272,11 +297,13 @@ async function mentionRecipients(store: Firestore, tx: Transaction, uid: string,
   return new Set(targets.filter((v): v is string => Boolean(v)));
 }
 
-export async function postVisible(store: Firestore, reader: BatchReader, row: FirebaseFirestore.DocumentData, visitor?: string) {
+export async function postVisible(store: Firestore, reader: BatchReader, row: FirebaseFirestore.DocumentData, visitor?: string,
+  checked?:{visitor:string;following:ReadonlySet<string>}) {
   if (row.withdrawn === true || row.moderationUntil>Date.now()) return false;
   if (row.groupId !== undefined) return row.visibility === 'private' && inDiscussion(store, reader, row.groupId, visitor);
   if (row.visibility === 'public' || visitor === row.uid) return true;
   if (!visitor || !['followers', 'members'].includes(row.visibility)) return false;
+  if(checked?.visitor===visitor)return checked.following.has(row.uid);
   const [follow] = await reader.getAll(store.doc(`beta2Accounts/${visitor}/following/${row.uid}`));
   return follow.exists;
 }
@@ -493,16 +520,14 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   }
   // Hide only on personal timelines. A bookmark, direct link or profile
   // still checks its own visibility rules. Query just this page's IDs.
-  const dismissed=new Set<string>();
-  if(uid && !albumTripId && !profileHandle && (!placeId || mode==='discovery') && mode!=='private'){
-    const hidden=store.collection('beta2Accounts/'+uid+'/hiddenPosts');
-    const ids=eligible.map(doc=>doc.id);
-    await Promise.all(Array.from({length:Math.ceil(ids.length/30)},async (_,i)=>{
-      const found=await hidden.where(FieldPath.documentId(),'in',ids.slice(i*30,i*30+30)).select().get();
-      found.docs.forEach(doc=>dismissed.add(doc.id));
-    }));
-    signal?.throwIfAborted();
-  }
+  const personalized=rankedFeed() && mode==='for-you' && !groupId && !albumTripId && !profileHandle && !placeId;
+  const [dismissed,followedIds]=await Promise.all([
+    uid && !albumTripId && !profileHandle && (!placeId || mode==='discovery') && mode!=='private'
+      ? matchingIds(store,uid,'hiddenPosts',eligible.map(doc=>doc.id)):new Set<string>(),
+    uid && personalized?matchingIds(store,uid,'following',eligible.flatMap(({row})=>row.uid===uid?[]:[row.uid])):undefined,
+  ]);
+  signal?.throwIfAborted();
+  const checked=uid && followedIds?{visitor:uid,following:followedIds}:undefined;
   const candidates = await Promise.all(eligible.map(async doc => {
     if (dismissed.has(doc.id)) return null;
     const {row} = doc;
@@ -514,7 +539,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     if (groupId && row.groupId === groupId && row.visibility === 'private' && !row.withdrawn && !(row.moderationUntil>Date.now())) {
       return doc;
     }
-    return await postVisible(store, relationships, row, uid) ? doc : null;
+    return await postVisible(store, relationships, row, uid, checked) ? doc : null;
   }));
   signal?.throwIfAborted();
   const visible = candidates.filter(doc => doc !== null);
@@ -529,7 +554,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   const [snapshots, cards, labels] = await Promise.all([
     authorSnapshots(store, visible.map(({id,row}) => ({
       uid: row.uid, heartId: row.heartCount ? id : undefined,
-    })), uid, relationships),
+    })), uid, relationships, personalized),
     Promise.all(visible.map(({row}) => {
       return row.guideId ? readGuideCard(store, row.guideId, uid, undefined, row.guideVersion, relationships) : null;
     })),
@@ -557,12 +582,12 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
       items.push(...discoverPosts(window,options));
     }
   }
-  if(rankedFeed() && mode==='for-you' && !groupId && !albumTripId && !profileHandle && !placeId){
+  if(personalized){
     // The first filter already removed some rows. Restore empty positions
     // so scrolling and multi-page Back rank identical sets per raw cursor.
     const byId=new Map(items.map(item=>[item.id,item]));
     items=await rankFeed(store,relationships,uid,rows.map(row=>byId.get(row.id)??null),signal,
-      new Map(visible.map(({id,row})=>[id,String(row.uid)])),width);
+      new Map(visible.map(({id,row})=>[id,String(row.uid)])),width,followedIds);
   }
   return { items, nextCursor, ...(restoredPages && { restoredPages }) };
 }

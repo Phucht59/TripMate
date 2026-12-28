@@ -1,6 +1,6 @@
 import {FieldPath,FieldValue,type Firestore,type Transaction} from 'firebase-admin/firestore';
-import {pageReader} from './page-reader.ts';
-import {resolveTripAccess} from './trip-access.ts';
+import {pageReader,type PageReader} from './page-reader.ts';
+import {activeTripGrants,resolveTripAccess,scheduleThroughDay} from './trip-access.ts';
 
 type Window={startDate?:string|null;endDate?:string|null};
 type Stop={date?:string|null};
@@ -18,15 +18,15 @@ export function tripPointer(id:string,trip?:Window,stops:Stop[]=[]){
   return {id,fromDay,throughDay};
 }
 
-export async function pointerForMember(db:Firestore,tx:Transaction,id:string,trip?:Window){
+export async function pointerForMember(db:Firestore,reader:Pick<PageReader,'get'>,id:string,trip?:Window){
   if(!todayIndex() || !trip?.startDate || trip.endDate)return tripPointer(id,trip);
-  const plan=await tx.get(db.doc('beta2Trips/'+id+'/plans/current'));
+  const throughDay=scheduleThroughDay(trip);
+  if(throughDay)return {id,fromDay:trip.startDate,throughDay};
+  const plan=await reader.get(db.doc('beta2Trips/'+id+'/plans/current'));
   return tripPointer(id,trip,plan.get('activities')??[]);
 }
 
-export async function directoryReaders(db:Firestore,tx:Transaction,id:string,owner:string){
-  if(!todayIndex())return [];
-  const active=await tx.get(db.collection('beta2Trips/'+id+'/grants').where('state','==','ACTIVE').limit(20));
+export function directoryReaders(owner:string,active:Awaited<ReturnType<typeof activeTripGrants>>){
   return [owner,...active.docs.filter(doc=>['EDITOR','COMPANION'].includes(doc.get('role'))).map(doc=>doc.id)];
 }
 
@@ -88,7 +88,7 @@ export async function indexLegacyCalendar(db:Firestore,uid:string){
       if(row.get('fromDay') && row.get('throughDay'))return;
       const access=await resolveTripAccess(db,reader,uid,row.id);
       if(!access || access.role==='VIEWER'||!access.trip.startDate)return;
-      return pointerForMember(db,tx,row.id,access.trip);
+      return pointerForMember(db,reader,row.id,access.trip);
     }));
     for(const hint of updates)if(hint)writePointer(db,tx,hint.id,uid,hint);
     const more=rows.size===batch;

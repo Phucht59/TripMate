@@ -33,12 +33,12 @@ export function responseEvidence(buckets:Buckets|undefined,now:number){
     return conversion({views:n.views,kept:n.converted-n.planned,planned:n.planned});
   });
   const direct=(rates[0]+rates[1])/2;
-  return {n:all.views,conversion:direct-Math.max(0,direct-.42)*(1-burstFactor(buckets,now)),
+  return {n:all.views,conversion:direct-Math.max(0,direct-.42)*(1-burstFactor(buckets,now,all.converted)),
     engagement:all.views?rate(independentOpens(buckets,now),all.views,.2):null};
 }
 
 // Only reduce a positive lift. No public accusation, no exclusion, no changes to counts.
-export function burstFactor(buckets:Buckets|undefined,now:number){
+export function burstFactor(buckets:Buckets|undefined,now:number,total=totals(buckets,now).converted){
   let exchange=0;
   const minutes=new Map<number,number>();
   for(const [id,bucket] of Object.entries(buckets??{})){
@@ -49,7 +49,6 @@ export function burstFactor(buckets:Buckets|undefined,now:number){
       if(at<=now && at>now-lifetime)minutes.set(at,(minutes.get(at)??0)+n);
     }
   }
-  const total=totals(buckets,now).converted;
   const reciprocal=exchange>=3 && total>0 && exchangeEnabled()?1-.5*Math.min(1,exchange/total):1;
   if(total<12)return reciprocal;
   const peaks=new Map<number,number>();
@@ -71,7 +70,14 @@ export function burstFactor(buckets:Buckets|undefined,now:number){
 // Bounded, leave-one-out history in the already selected public sample.
 // New contributors start neutral. Ignore other authors and future activity.
 type Sample={id?:string;owner?:string;kind?:string;createdAt?:number;fingerprint?:string;buckets?:Buckets};
-export function contributorPrior(item:Sample,rows:Sample[],now:number){
+function contribution(r:Sample,now:number){
+  const stats=totals(r.buckets,now);
+  if(stats.views<5)return null;
+  const value=rate(stats.converted,stats.views,.05,40);
+  const lift=Math.max(-.25,Math.min(.25,(value-.05)*3));
+  return lift>0?lift*burstFactor(r.buckets,now,stats.converted):lift;
+}
+export function contributorPrior(item:Sample,rows:Sample[],now:number,cache?:Map<Sample,number|null>){
   const seen=new Set<string>();
   let n=0,repeats=0,signal=0;
   for(const r of rows){
@@ -80,11 +86,15 @@ export function contributorPrior(item:Sample,rows:Sample[],now:number){
     const fingerprint=r.fingerprint??r.id;
     if(seen.has(fingerprint) || item.fingerprint===fingerprint){repeats++;continue}
     seen.add(fingerprint);
-    const stats=totals(r.buckets,now);
-    if(stats.views<5)continue;
-    const value=rate(stats.converted,stats.views,.05,40);
-    const lift=Math.max(-.25,Math.min(.25,(value-.05)*3));
-    signal+=lift>0?lift*burstFactor(r.buckets,now):lift;
+    // Only the historical row's contribution is invariant. Eligibility,
+    // duplicate detection and support still depend on the current item.
+    let lift=cache?.get(r);
+    if(lift===undefined){
+      lift=contribution(r,now);
+      cache?.set(r,lift);
+    }
+    if(lift===null)continue;
+    signal+=lift;
     n++;
   }
   return Math.max(.25,Math.min(.75,.5+signal/(n+3)-Math.min(.12,Math.max(0,repeats-1)*.04)));

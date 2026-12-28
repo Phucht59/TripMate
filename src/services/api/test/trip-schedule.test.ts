@@ -20,6 +20,7 @@ function fixture() {
     [personal, {ownerUid:'mai',stopNotes:{walk:'Riêng'}}],
   ]);
   const reads: string[] = [];
+  let rosterReads=0;
   const writes = new Map<string, DocumentData>();
   const doc = (path:string) => ({path, collection:(name:string)=>collection(path+'/'+name)});
   const collection = (path:string) => ({
@@ -27,20 +28,49 @@ function fixture() {
   });
   const snapshot = (path:string) => {
     reads.push(path);
-    return {ref:doc(path),id:path.split('/').at(-1),exists:rows.has(path),data:()=>rows.get(path)};
+    return {ref:doc(path),id:path.split('/').at(-1),exists:rows.has(path),data:()=>rows.get(path),get:(field:string)=>rows.get(path)?.[field]};
   };
   const write = (ref:{path:string}, value:DocumentData) => writes.set(ref.path,value);
   const transaction = {
-    get:async ({path}:{path:string})=> path===root+'/grants'
-      ? {docs:[...rows.keys()].filter(key=>key.startsWith(path+'/')).map(snapshot)} : snapshot(path),
+    get:async ({path}:{path:string})=>{
+      if(path!==root+'/grants')return snapshot(path);
+      rosterReads++;
+      return {docs:[...rows.keys()].filter(key=>key.startsWith(path+'/') && rows.get(key)?.state==='ACTIVE').map(snapshot)};
+    },
     getAll:async (...refs:{path:string}[])=>refs.map(ref=>snapshot(ref.path)),
     set:write, create:write,
   } as unknown as Transaction;
   const store = {doc, collection, runTransaction:(run:(tx:Transaction)=>unknown)=>run(transaction)} as unknown as Firestore;
-  return {store,transaction,rows,reads,writes};
+  return {store,transaction,rows,reads,writes,rosterReads:()=>rosterReads};
 }
 
 afterEach(()=>vi.unstubAllEnvs());
+
+it('skips the calendar roster on same-day edits and reuses it for notifications when moving the last stop', async()=>{
+  vi.stubEnv('TRIPMATE_TODAY_INDEX','on');
+  const edit=async(change:Partial<typeof fields>)=>{
+    const db=fixture();
+    for(const [id,role] of [['linh','EDITOR'],['anh','COMPANION'],['an','VIEWER']]){
+      db.rows.set(root+'/grants/'+id,{role,state:'ACTIVE'});
+    }
+    db.rows.set(root+'/grants/phuc',{role:'EDITOR',state:'REVOKED'});
+    db.rows.set('beta2Accounts/anh/blocks/mai',{});
+    await applyMutation(db.store,'mai','lake',{action:'save-stop',stopId:'walk',operationId:'h'.repeat(20),
+      baseRevision:4,fields:{...fields,...change},privateNote:'Riêng'});
+    return db;
+  };
+  const title=await edit({title:'Ăn sáng'});
+  expect.soft(title.rosterReads()).toBe(0);
+  const clock=await edit({time:'10:00'});
+  expect.soft(clock.rosterReads()).toBe(1);
+  expect([...clock.writes.keys()].filter(path=>path.includes('/trips/'))).toEqual([]);
+  const later=await edit({date:'2027-04-17'});
+  expect.soft(later.rosterReads()).toBe(1);
+  expect(later.writes.get(root)?.scheduleWindow).toEqual({revision:5,throughDay:'2027-04-17'});
+  expect(later.writes.get('beta2Accounts/linh/trips/lake')?.throughDay).toBe('2027-04-17');
+  for(const id of ['an','phuc'])expect(later.writes.has('beta2Accounts/'+id+'/trips/lake')).toBe(false);
+  expect([...later.writes.keys()].filter(path=>path.includes('/notifications/'))).toEqual([expect.stringMatching(/^beta2Accounts\/linh\//)]);
+});
 
 it('keeps flexible end dates consistent as stops move and falls back for invalid or stale hints', () => {
   for (const dates of [[],[null,trip.startDate],['2027-04-15',null,'2027-04-13']]) {
@@ -56,6 +86,21 @@ it('keeps flexible end dates consistent as stops move and falls back for invalid
   const fixed = {...trip,endDate:'2027-04-20'};
   expect(scheduleWindow(fixed,[fields])).toBeNull();
   expect(tripCardSummary(fixed)).toMatchObject({endDate:fixed.endDate});
+});
+
+it('refreshes the directory for date and timezone edits and notifies even with indexing disabled',async()=>{
+  vi.stubEnv('TRIPMATE_CALENDAR_PREVIEW','on');
+  for(const enabled of [true,false]){
+    vi.stubEnv('TRIPMATE_TODAY_INDEX',enabled?'on':'off');
+    const {store,rows,writes,rosterReads}=fixture();
+    rows.set(root+'/grants/linh',{role:'EDITOR',state:'ACTIVE'});
+    await applyMutation(store,'mai','lake',{action:'dates',baseRevision:4,operationId:'s'.repeat(20),
+      startDate:'2027-04-11',endDate:null,timezone:'Asia/Singapore'});
+    expect(rosterReads()).toBe(1);
+    expect(writes.get(root)).toMatchObject({timezone:'Asia/Singapore',scheduleWindow:{revision:5,throughDay:'2027-04-14'}});
+    expect(writes.get('beta2Accounts/linh/trips/lake')?.throughDay).toBe(enabled?'2027-04-14':undefined);
+    expect([...writes.keys()].some(path=>path.startsWith('beta2Accounts/linh/notifications/'))).toBe(true);
+  }
 });
 
 it('skips private reads on shared writes and unchanged note writes outside the emulator', async () => {

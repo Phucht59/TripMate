@@ -29,8 +29,17 @@ const names=[
   ['Đi nhóm',/\b(di nhom|di cung nhom|ca nhom)\b/],
 ] as const;
 function topicText(text:string){
-  // Fold accents only after ruling out common non-geographic meanings of "doi".
-  return travelText(text.normalize('NFC').replace(/(?<!\p{L})(?:đổi|đôi|đời|đợi|đội|đói|đối|dời|dội|dối)(?!\p{L})/giu,' '));
+  // Resolve explicit accents before folding. "Đi dạo" and "đi đảo" would
+  // otherwise both become "di dao", matching both walking and islands.
+  const words=text.normalize('NFC')
+    .replace(/(?<!\p{L})(?:đi|di)\s+dạo(?!\p{L})/giu,'di bo')
+    .replace(/(?<!\p{L})đảo(?!\p{L})/giu,'sea')
+    // Keep plain "vinh" for unaccented bay names unless a city is explicit.
+    .replace(/(?<!\p{L})(?:(?:thành phố|tp\.?|ga|sân bay|trà)\s+vinh|vinh(?=,?\s+nghệ an))(?!\p{L})/giu,'x')
+    .replace(/(?<!\p{L})(?:đi|đến|tới|về|ghé)\s+vinh(?=\s+bằng\s+(?:tàu|xe|máy bay)(?!\p{L}))/giu,'x')
+    // A neutral token prevents matches across the discarded syllable.
+    .replace(/(?<!\p{L})(?:đổi|đôi|đời|đợi|đội|đói|đối|dời|dội|dối|chưa|chứa|chữa|chừa|chúa|chửa|đào|đạo|đao|dạo|dào|biên|biện|biến|biền)(?!\p{L})/giu,'x');
+  return travelText(words);
 }
 export function themes(text:string){
   const words=topicText(text);

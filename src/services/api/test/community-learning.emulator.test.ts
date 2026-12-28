@@ -153,6 +153,43 @@ describe.skipIf(!usesFirebaseEmulators())('Community learning respects consent a
     expect(visible.sort()).toEqual(expected);
   },30_000);
 
+  it('uses fresh follow, heart and two-way block matches for each personalized feed request',async()=>{
+    const {db}=getFirebaseAdmin();
+    const reader=await createMember();
+    const account=db.doc('beta2Accounts/'+reader.uid);
+    const prefix='zzz-sparse-'+key()+'-';
+    const followed=account.collection('following').doc(author.uid);
+    const outgoing=account.collection('blocks').doc(outsider.uid);
+    const incoming=db.doc('beta2Accounts/'+author.uid+'/blocks/'+reader.uid);
+    const heart=account.collection('hearts').doc(prefix+'1');
+    const batch=db.batch();
+    for(const [i,actor] of [author,outsider].entries()){
+      const id=prefix+i;
+      ids.push(id);
+      batch.create(db.doc('beta2Posts/'+id),{uid:actor.uid,kind:'status',createdAt:Date.now(),
+        body:'Lịch đi Hội An',placeIds:[],mediaIds:[],visibility:i?'public':'followers',heartCount:1});
+    }
+    batch.create(followed,{since:Date.now()});
+    batch.create(heart,{since:Date.now()});
+    await batch.commit();
+    const read=async()=>{
+      const page=await request(reader,'community?mode=for-you&cursor='+prefix);
+      return page.items.filter((row:{id:string})=>row.id.startsWith(prefix));
+    };
+    try{
+      expect(await read()).toEqual(expect.arrayContaining([
+        expect.objectContaining({id:prefix+'0',hearted:false,feedHint:'following'}),
+        expect.objectContaining({id:prefix+'1',hearted:true}),
+      ]));
+      await Promise.all([outgoing.create({since:Date.now()}),incoming.create({since:Date.now()})]);
+      expect(await read()).toEqual([]);
+      await Promise.all([outgoing.delete(),incoming.delete(),followed.delete(),heart.delete()]);
+      expect(await read()).toEqual([expect.objectContaining({id:prefix+'1',hearted:false})]);
+    }finally{
+      await Promise.all([outgoing.delete(),incoming.delete(),followed.delete(),heart.delete()]);
+    }
+  },30_000);
+
   it('ignores expired topics at read time and sweeps inactive profiles without removing consent',async()=>{
     const {db}=getFirebaseAdmin();
     const member=await createMember();

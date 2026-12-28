@@ -89,14 +89,20 @@ function withAutomaticEnd(summary: ReturnType<typeof tripSummary.parse>, through
   return summary;
 }
 
-// A legacy writer can change the revision without refreshing the cached day.
-// Fall back to the plan in that case. Never use the header for a Viewer.
+// Both cards and calendar pointers must ignore a day left behind by a
+// legacy writer. Never use the header for a Viewer.
+export function scheduleThroughDay(trip: FirebaseFirestore.DocumentData): string | null {
+  const window = trip.scheduleWindow;
+  if (!trip.startDate || trip.endDate || !Number.isSafeInteger(trip.revision) || trip.revision < 1 ||
+      window?.revision !== trip.revision || typeof window?.throughDay !== 'string' ||
+      window.throughDay < trip.startDate || !tripSummary.shape.endDate.safeParse(window.throughDay).success) return null;
+  return window.throughDay;
+}
+
 export function tripCardSummary(trip: FirebaseFirestore.DocumentData) {
   if (!trip.startDate || trip.endDate) return tripSummary.parse(trip);
-  const window = trip.scheduleWindow;
-  if (window?.revision !== trip.revision || typeof window?.throughDay !== 'string' ||
-      window.throughDay < trip.startDate || !tripSummary.shape.endDate.safeParse(window.throughDay).success) return null;
-  return withAutomaticEnd(tripSummary.parse(trip), window.throughDay);
+  const throughDay = scheduleThroughDay(trip);
+  return throughDay ? withAutomaticEnd(tripSummary.parse(trip), throughDay) : null;
 }
 
 export function scheduledSummary(trip: FirebaseFirestore.DocumentData, activities: ScheduleDate[] = []) {
@@ -104,10 +110,15 @@ export function scheduledSummary(trip: FirebaseFirestore.DocumentData, activitie
   return withAutomaticEnd(summary, scheduleWindow(summary, activities)?.throughDay);
 }
 
+export function activeTripGrants(db:Firestore,tx:Transaction,tripId:string){
+  return tx.get(db.collection('beta2Trips/'+tripId+'/grants').where('state','==','ACTIVE').limit(20));
+}
+
 // Keep one unread replacement per stop. Resolve the current stop and access
 // when the recipient reads the list. Never persist titles or itinerary text here.
-export async function notifySchedule(db:Firestore,tx:Transaction,tripId:string,owner:string,actor:string,stopId:string) {
-  const grants=await tx.get(db.collection('beta2Trips/'+tripId+'/grants').where('state','==','ACTIVE').limit(20));
+export async function notifySchedule(db:Firestore,tx:Transaction,tripId:string,owner:string,actor:string,stopId:string,
+  roster?:Awaited<ReturnType<typeof activeTripGrants>>) {
+  const grants=roster??await activeTripGrants(db,tx,tripId);
   const candidates=[...new Set([owner,...grants.docs.map(doc=>doc.id)])].filter(id=>id!==actor);
   // The query already returned each live grant in this transaction. Reuse
   // those snapshots while still checking expiry, both block lists and role.

@@ -21,7 +21,8 @@ function fixture(){
       mediaIds:['asset'+i],kind:'photo',placeIds:['hoi-an']});
     data.set('beta2Media/asset'+i,{postId:id(i)});
   }
-  const counts={documents:0,windows:[] as number[]};
+  const counts={documents:0,windows:[] as number[],queries:[] as string[],batches:[] as string[][]};
+  const failures=new Set<string>();
   const doc=(path:string)=>({path,id:path.split('/').at(-1)!,collection:(name:string)=>collection(path+'/'+name)});
   const snapshot=(path:string)=>({id:doc(path).id,ref:doc(path),exists:data.has(path),
     data:()=>data.get(path),get:(field:string)=>data.get(path)?.[field]});
@@ -33,12 +34,17 @@ function fixture(){
       limit(n:number){limit=n;return this},
       startAfter(cursor:string){after=cursor;return this},
       where(field:unknown,operator:string,value:string|string[]){
-        if(operator==='in' && Array.isArray(value))filter=key=>value.includes(doc(key).id);
+        if(operator==='in' && Array.isArray(value)){
+          if(!value.length || value.length>30)throw Error('Unbounded membership lookup');
+          filter=key=>value.includes(doc(key).id);
+        }
         else if(field==='visibility' && operator==='==')filter=key=>data.get(key)?.visibility===value;
         else throw Error('Unexpected query');
         return this;
       },
       async get(){
+        counts.queries.push(path);
+        if(failures.has(path))throw Error('Read failed');
         const docs=Array.from(data.keys()).filter(key=>key.slice(0,key.lastIndexOf('/'))===path &&
           doc(key).id>after && filter(key)).sort().slice(0,limit).map(snapshot);
         if(path==='beta2Posts')counts.windows.push(limit);
@@ -48,10 +54,11 @@ function fixture(){
     };
   }
   const store={doc,collection,async getAll(...refs:{path:string}[]){
+    counts.batches.push(refs.map(ref=>ref.path));
     counts.documents+=refs.length;
     return refs.map(ref=>snapshot(ref.path));
   }} as unknown as Firestore;
-  return {data,counts,read:(user?:string,cursor?:string,restore?:'3'|'4')=>
+  return {data,counts,failures,read:(user?:string,cursor?:string,restore?:'3'|'4')=>
     readCommunityPage(store,user,{mode:'for-you',cursor,restore})};
 }
 
@@ -59,10 +66,11 @@ it.each([false,true])('keeps M9 ranking, disjoint raw cursors and stable replay 
   const {counts,read}=fixture();
   const user=member?'reader':undefined,width=member?24:8;
   const first=await read(user);
+  if(process.env.REPORT_COMMUNITY_BENCHMARK==='1')console.info({member,reads:counts.documents,batches:counts.batches.length,queries:counts.queries.length});
   expect(counts.windows).toEqual([width]);
-  // Each row has a unique author and one attachment. Include two block
-  // checks per member, the consent record and three bounded queries.
-  expect(counts.documents).toBe(member?24*6+4:8*4);
+  // Per member row: post, media, account, membership, incoming block.
+  // Plus consent and four sparse viewer collections. Previously 148.
+  expect(counts.documents).toBe(member?24*5+5:8*4);
   expect(first.items[0].editorial).toBeUndefined();
   expect(first.items.some(row=>row.editorial)).toBe(true);
   expect(first.nextCursor).toBe(id(width-1));
@@ -82,6 +90,65 @@ it.each([false,true])('keeps M9 ranking, disjoint raw cursors and stable replay 
   expect(restored.restoredPages).toBe(Number(depth));
   if(member)expect(await read(user,undefined,'4')).toEqual(first);
   expect(Math.max(...counts.windows)).toBe(member?96:40);
+});
+
+it('checks follow-only posts, reaction states and both block directions on every request',async()=>{
+  const {data,counts,read,failures}=fixture();
+  const viewer='beta2Accounts/reader/';
+  for(let i=0;i<24;i++){
+    const row=data.get('beta2Posts/'+id(i))!;
+    row.visibility=i%2?'followers':'members';
+    row.heartCount=1;
+    data.set(viewer+'following/'+row.uid,{});
+  }
+  data.set(viewer+'hearts/'+id(5),{});
+  const first=await read('reader');
+  if(process.env.REPORT_COMMUNITY_BENCHMARK==='1')console.info({followers:true,reads:counts.documents,batches:counts.batches.length,queries:counts.queries.length});
+  expect(first.items).toHaveLength(24);
+  // One set of follow matches for access and ranking. Previously 219.
+  expect(counts.documents).toBe(149);
+  expect(counts.queries.filter(path=>path===viewer+'following')).toHaveLength(1);
+  expect(counts.batches.flat().some(path=>path.startsWith(viewer+'following/'))).toBe(false);
+  expect(first.items.every(post=>post.feedHint==='following')).toBe(true);
+  expect(first.items.filter(post=>post.hearted).map(post=>post.id)).toEqual([id(5)]);
+  data.delete(viewer+'following/author1');
+  data.delete(viewer+'following/author2');
+  data.set(viewer+'blocks/author3',{});
+  data.set('beta2Accounts/author4/blocks/reader',{});
+  data.set(viewer+'hiddenPosts/'+id(5),{});
+  const second=await read('reader');
+  expect(second.items).toHaveLength(19);
+  expect(second.items.map(post=>post.id)).not.toContain(id(3));
+  expect(second.items.map(post=>post.id)).not.toContain(id(4));
+  expect(second.items.map(post=>post.id)).not.toContain(id(5));
+  expect((await read('other')).items).toHaveLength(0);
+  data.delete(viewer+'blocks/author3');
+  data.delete('beta2Accounts/author4/blocks/reader');
+  expect((await read('reader')).items).toHaveLength(21);
+  failures.add(viewer+'blocks');
+  await expect(read('reader')).rejects.toThrow('Read failed');
+  failures.clear();
+  failures.add(viewer+'following');
+  await expect(read('reader')).rejects.toThrow('Read failed');
+});
+
+it('applies matches beyond the first 30 IDs without carrying access into other windows',async()=>{
+  const {data,read}=fixture();
+  for(const i of [31,64,94]){
+    data.get('beta2Posts/'+id(i))!.visibility='followers';
+    data.set('beta2Accounts/reader/following/author'+i,{});
+    data.set('beta2Accounts/reader/blocks/author'+(i+1),{});
+    data.set('beta2Accounts/author'+(i-1)+'/blocks/reader',{});
+  }
+  const restored=await read('reader',undefined,'3');
+  const items=new Map(restored.items.map(row=>[row.id,row]));
+  expect(restored.nextCursor).toBe(id(95));
+  expect(items.size).toBe(90);
+  for(const i of [31,64,94]){
+    expect(items.get(id(i))?.feedHint).toBe('following');
+    expect(items.has(id(i+1))).toBe(false);
+    expect(items.has(id(i-1))).toBe(false);
+  }
 });
 
 it('rechecks author, access, media and moderation without backfilling beyond the guest cursor',async()=>{

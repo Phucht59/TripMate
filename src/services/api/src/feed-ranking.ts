@@ -48,17 +48,18 @@ export function arrangePage(rows:FeedPost[],saved:ReadonlySet<string>,now:number
   return result;
 }
 
-export async function rankFeed(db:Firestore,reader:PageReader,uid:string|undefined,rows:(FeedPost|null)[],signal?:AbortSignal,authorIds:ReadonlyMap<string,string>=new Map(),width:number=pageSize){
+export async function rankFeed(db:Firestore,reader:PageReader,uid:string|undefined,rows:(FeedPost|null)[],signal?:AbortSignal,
+  authorIds:ReadonlyMap<string,string>=new Map(),width:number=pageSize,following:ReadonlySet<string>=new Set()){
   const account=uid?db.doc('beta2Accounts/'+uid):undefined;
   // Only query the current window's authors and place links. A restore
   // resolves each window independently to preserve normal scrolling order.
-  const bounded=async (collection:'following'|'saved',values:string[])=>{
+  const savedPlaces=async (values:string[])=>{
     const ids=[...new Set(values)].slice(0,width);
     if(!account || !ids.length)return new Set<string>();
     const matches=await Promise.all(Array.from({length:Math.ceil(ids.length/30)},async(_,i)=>{
-      const query=account.collection(collection).where(FieldPath.documentId(),'in',ids.slice(i*30,i*30+30));
-      const result=await (collection==='saved'?query.select('kind','id'):query.select()).get();
-      return result.docs.filter(doc=>collection==='following'||(doc.get('kind')==='place'&&doc.get('id')===doc.id)).map(doc=>doc.id);
+      const query=account.collection('saved').where(FieldPath.documentId(),'in',ids.slice(i*30,i*30+30));
+      const result=await query.select('kind','id').get();
+      return result.docs.filter(doc=>doc.get('kind')==='place'&&doc.get('id')===doc.id).map(doc=>doc.id);
     }));
     return new Set(matches.flat());
   };
@@ -84,17 +85,13 @@ export async function rankFeed(db:Firestore,reader:PageReader,uid:string|undefin
     // the read cap, even when the first row is an eight-stop itinerary.
     const places=window.map(row=>row?.placeHints?.map(h=>h.id)??[]);
     const ids=weighted?[...places.flatMap(list=>list.slice(0,1)),...places.flat()]:places.flat();
-    const [saved,following]=await Promise.all([
-      bounded('saved',ids),
-      bounded('following',window.flatMap(row=>row&&!row.canDelete&&authorIds.has(row.id)?[authorIds.get(row.id)!]:[])),
-    ]);
-    return {saved,following};
+    return savedPlaces(ids);
   });
   const [allowed,settings,signals]=await Promise.all([screened,profile,Promise.all(requests)]);
   signal?.throwIfAborted();
   const now=Date.now(),result:FeedPost[]=[];
   const interests=settings?.get('enabled')===true?affinity(settings.get('buckets'),now):undefined;
-  for(const [i,{saved,following}] of signals.entries()){
+  for(const [i,saved] of signals.entries()){
     const page=allowed.slice(i*width,(i+1)*width).filter(row=>row!==null);
     const followed=new Set(page.flatMap(row=>following.has(authorIds.get(row.id)??'')?[row.author.handle]:[]));
     result.push(...(weighted?mixWindow(page,{saved,now,following:followed,interests}):arrangePage(page,saved,now,followed)));

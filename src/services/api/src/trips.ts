@@ -21,7 +21,7 @@ import { catalog, discoverable } from './catalog.ts';
 import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { pageReader } from './page-reader.ts';
-import { teamIdeas, groupRounds, resolveTripAccess, scheduleWindow, scheduledSummary, tripCardSummary, tripPermissions, notifySchedule } from './trip-access.ts';
+import { teamIdeas, groupRounds, resolveTripAccess, scheduleWindow, scheduledSummary, tripCardSummary, tripPermissions, notifySchedule, activeTripGrants } from './trip-access.ts';
 import { initializeTrip, validateWallTimes, offsetDate, writePlan, type PlanStop, type PriorOrder } from './trip-write.ts';
 
 type Mutation = z.infer<typeof mutation>;
@@ -320,11 +320,15 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
     if (!plan || plan.revision !== summary.revision) throw new ApiError(503, 'authority-unavailable');
     let activities = (plan.activities ?? []) as PlanStop[];
     const original=activities;
-    // Read the roster before any writes. A fixed date range only needs
-    // fan-out on a calendar edit, never on a private expense or a check-in.
+    // A title, note or clock edit in the same calendar slot never shifts the
+    // final day. A move can require both a directory update and notifications.
+    // Reuse only this transaction's roster and recheck recipients as usual.
+    const sameDay=input.action==='save-stop' &&
+      (original.find(stop=>stop.id===input.stopId)?.date??null)===input.fields.date;
     const reindex=input.action==='dates' || (!trip.endDate && !!trip.startDate &&
-      ['save-stop','remove-stop','copy-day','append-saved','append-post','accept-suggestion','undo-order','arrange-day','delay-day'].includes(input.action));
-    const directory=reindex ? await directoryReaders(store,tx,tripId,access.ownerUid) : [];
+      !sameDay && ['save-stop','remove-stop','copy-day','append-saved','append-post','accept-suggestion','undo-order','arrange-day','delay-day'].includes(input.action));
+    const roster=reindex && todayIndex() ? await activeTripGrants(store,tx,tripId) : undefined;
+    const notify=(stopId:string)=>notifySchedule(store,tx,tripId,access.ownerUid,uid,stopId,roster);
     let priorOrder:PriorOrder|undefined;
     const privateRef = ref.collection('private').doc(uid);
     // A removed ID still identifies memories, visits and other members' notes.
@@ -415,7 +419,7 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
             const next={...stop};delete next.arrival;return next;
           });
           if(process.env.TRIPMATE_ORDER_UNDO!=='off')priorOrder=savedSlots(idea.id);
-          await notifySchedule(store,tx,tripId,access.ownerUid,uid,idea.id);
+          await notify(idea.id);
         }
       }
     }
@@ -458,14 +462,14 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
           ...(choice?.id===id && {duration:visit??null,calendar:{date,dayIndex:dayIndex??null,...(alternativeId && {alternativeId})}}),
         })),
       };
-      await notifySchedule(store,tx,tripId,access.ownerUid,uid,anchor.id);
+      await notify(anchor.id);
     }
     if (input.action==='undo-order') {
       if(role!=='OWNER' && role!=='EDITOR')throw new ApiError(403,'role-denied');
       const prior=plan.priorOrder as PriorOrder|undefined;
       if(!prior || prior.actor!==writeKey(uid,tripId))throw new ApiError(409,'conflict');
       activities=restoreOrder(activities,prior,summary.revision+1,role);
-      await notifySchedule(store,tx,tripId,access.ownerUid,uid,prior.first);
+      await notify(prior.first);
     }
     if ((input.action==='copy-day' || input.action==='arrange-day') && process.env.TRIPMATE_DAY_TOOLS==='off')
       throw new ApiError(409,'day-tools-disabled');
@@ -488,7 +492,7 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
         ...(i>0 && arrival?.from===source[i-1].id && {arrival:{mode:arrival.mode,from:ids[i-1]}}),
       }));
       activities=[...activities,...copies];
-      await notifySchedule(store,tx,tripId,access.ownerUid,uid,copies[0].id);
+      await notify(copies[0].id);
     }
     if (input.action === 'reorder-day' || input.action==='arrange-day') {
       if(role!=='OWNER' && role!=='EDITOR')throw new ApiError(403,'role-denied');
@@ -497,7 +501,7 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
         input.action==='reorder-day'?input.times:undefined,input.action==='arrange-day',
         input.action==='reorder-day'?input.travelMinutes:undefined,summary.timezone);
       // One notification for the batch. Each affected stop retains its prior time.
-      if(changed)await notifySchedule(store,tx,tripId,access.ownerUid,uid,changed);
+      if(changed)await notify(changed);
       if(process.env.TRIPMATE_ORDER_UNDO!=='off')priorOrder={
         actor:writeKey(uid,tripId),first:input.stopIds[0],
         slots:activities.map(({id,time,arrival})=>({id,time,...(arrival && {arrival})})),
@@ -544,7 +548,7 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
         const moved = previous.time!==stop.time || previous.date!==date ||
           (!date && (previous.dayIndex ?? null)!==(dayIndex ?? null));
         if (moved) {
-          await notifySchedule(store,tx,tripId,access.ownerUid,uid,stop.id);
+          await notify(stop.id);
           stop.previousSlot = {
             date:previous.date,dayIndex:previous.dayIndex ?? null,time:previous.time,
             revision:summary.revision+1,source:role,
@@ -700,7 +704,7 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
       if (changes.some(row => (row.outside && !input.overflow) || (row.after.date && !tripStop.shape.date.safeParse(row.after.date).success)))
         throw new ApiError(422,'activity-outside-trip');
       const moved = changes.find(row=>row.changed);
-      if (moved) await notifySchedule(store,tx,tripId,access.ownerUid,uid,moved.before.id);
+      if (moved) await notify(moved.before.id);
       activities = changes.map(({before,after,changed})=>{
         if (!changed) return after;
         const next:PlanStop = {...after,previousSlot:{
@@ -729,8 +733,8 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
         ...((window || trip.scheduleWindow) && { scheduleWindow: window }),
         ...(input.action === 'remove-stop' && { hasRetiredStops: true }) }, { merge: true });
       writePlan(ref, tx, summary, activities,priorOrder);
-      if(directory.length && (input.action==='dates' || tripPointer(tripId,trip,original).throughDay!==tripPointer(tripId,summary,activities).throughDay)){
-        refreshPointers(store,tx,tripId,directory,summary,activities);
+      if(roster && (input.action==='dates' || tripPointer(tripId,trip,original).throughDay!==tripPointer(tripId,summary,activities).throughDay)){
+        refreshPointers(store,tx,tripId,directoryReaders(access.ownerUid,roster),summary,activities);
       }
     }
     const data = operationReceipt.parse({ ...(maxOverlapMinutes && {maxOverlapMinutes}), operationId: input.operationId, status: 'confirmed', revision: summary.revision });
@@ -892,8 +896,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       if (row.revision !== input.baseRevision) throw new ApiError(409, 'conflict', { currentRevision: row.revision });
       await requireSettledTrip(tx, ref);
       const revision = input.baseRevision + 1;
-      const directory=await directoryReaders(store,tx,tripId,uid);
-      refreshPointers(store,tx,tripId,directory);
+      if(todayIndex())refreshPointers(store,tx,tripId,directoryReaders(uid,await activeTripGrants(store,tx,tripId)));
       tx.set(ref, { ownerUid: uid, state: 'DELETED', revision, deletedAt: Date.now() });
       tx.delete(ref.collection('plans').doc('current'));
       tx.delete(ref.collection('projections').doc('current'));

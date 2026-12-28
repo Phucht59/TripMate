@@ -71,6 +71,43 @@ describe('For You window and permission boundaries',()=>{
     expect(mixWindow([first],blank)).toHaveLength(1);
     expect(mixWindow([],blank)).toEqual([]);
   });
+
+  it.each([8,24])('does not reward a burst of sales pitches by forcing the first slot at width %i',width=>{
+    const vendor={handle:'vendor',displayName:'Shop'};
+    const rows=Array.from({length:width},(_,i)=>i<=width/2
+      ?entry(i,{author:vendor,body:'Đặt tour ngay, liên hệ ngay!',createdAt:now-28*day})
+      :entry(i,{body:'Nên đi sớm để tránh xếp hàng ở cổng.',purpose:'review'}));
+    const ordered=mixWindow(rows,{...blank,following:new Set([vendor.handle])});
+    expect(ordered.slice(0,3).every(post=>post.author.handle!=='vendor')).toBe(true);
+    expect(ordered.map(p=>p.id).sort()).toEqual(rows.map(p=>p.id));
+    expect(mixWindow(rows.slice(0,4),blank)).toHaveLength(4);
+  });
+
+  it('keeps first-hand advice and warnings separate from direct ads',()=>{
+    const pitch=entry(0,{body:'Inbox ngay để chốt đơn',placeIds:['hoi-an']});
+    const warning=entry(1,{body:'Không cần đặt tour ngay, có thể mua vé ở quầy.'});
+    const advice=entry(2,{body:'Mình mua voucher ở quầy lúc 8h.'});
+    expect(mixWindow([pitch,warning,advice],blank).map(p=>p.id)).toEqual(['001','002','000']);
+  });
+
+  it('spaces untagged destinations and copied opening lines without inferring bookmarks',()=>{
+    const rows=[entry(0,{body:'Hội An chiều nay mưa'}),entry(1,{body:'Hội An buổi sớm ít người'}),
+      entry(2,{body:'Đà Lạt có nắng'})];
+    const result=mixWindow(rows,{...blank,saved:new Set(['hoi-an'])});
+    expect(result.map(p=>p.id)).toEqual(['000','002','001']);
+    expect(result.every(p=>p.placeIds.length===0 && p.feedHint!=='saved')).toBe(true);
+    const opener='Một chuyến đi đáng nhớ vào những ngày cuối cùng của năm ';
+    const similar=[entry(0,{body:opener+'ở bến tàu'}),entry(1,{body:opener+'trên núi'}),entry(2)];
+    expect(mixWindow(similar,blank).map(p=>p.id)).toEqual(['000','002','001']);
+  });
+
+  it('uses an available author separator even when the alternative caption is identical',()=>{
+    const repeated={handle:'writer',displayName:'An'};
+    const row=entry(0,{author:repeated,placeIds:['hoi-an'],body:'Nên ghé chùa Cầu sáng sớm từ 7h.'});
+    const other=entry(1,{body:row.body,placeIds:row.placeIds,editorial:true});
+    const result=mixWindow([row,{...row,id:'002',body:'Đi trước 10h nhé.'},other],blank);
+    expect(result.map(p=>p.author.handle)).toEqual(['writer','traveler1','writer']);
+  });
 });
 
 describe('Opt-in aggregate travel interests',()=>{

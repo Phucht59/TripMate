@@ -1,6 +1,7 @@
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-import type {Firestore} from 'firebase-admin/firestore';
-import {available,publicPool,invalidate} from '../src/disc/feed.ts';
+import type {Firestore,QueryDocumentSnapshot} from 'firebase-admin/firestore';
+import {available,publicPool,invalidate,fromRow,poolFromPages} from '../src/disc/feed.ts';
+import {day} from '../src/disc/learning.ts';
 import {discoveryTopics} from '@tripmate/api-contract/social';
 import {catalog} from '../src/catalog.ts';
 import {crowdedAuthors,focus,primaryLimit,supplement} from '../src/disc/partitions.ts';
@@ -13,6 +14,34 @@ beforeEach(()=>{
   vi.stubEnv('FIRESTORE_EMULATOR_HOST','127.0.0.1:19830');
 });
 afterEach(()=>{vi.useRealTimers();vi.unstubAllEnvs()});
+it('decodes overlapping public pages once and reuses author evidence without changing leave-one-out scores',()=>{
+  const now=50*day;
+  let reads=0;
+  const labels={visualAppeal:{value:.8},practicalValue:{value:.7},placeConsistency:{value:.9}};
+  const history=Array.from({length:24},(_,i)=>({
+    id:'item-'+i,kind:'post',generation:'g'+i,createdAt:now-i*1000,owner:i===8?'other':'author',
+    rank:80,fingerprint:i===5||i===6?'duplicate':'photo-'+i,
+    summary:{state:'recommended',type:'story',topics:['Biển đảo'],areas:['Huế'],hash:'hash-'+i,labels},
+    get buckets(){
+      reads++;
+      return {'50_top':{views:i===12?4:30,opens:1,kept:3,planned:0,converted:3}};
+    },
+  }));
+  const docs=history.map(row=>({id:row.id,data:()=>row}));
+  const obsolete=vi.fn(()=>({...history[1],generation:'obsolete'}));
+  const page=(items:typeof docs)=>({size:items.length,docs:items as unknown as QueryDocumentSnapshot[]});
+  const pages=[page([docs[0],{id:docs[1].id,data:obsolete},...docs.slice(2)]),page([docs[1]])];
+  const load=(time:number)=>poolFromPages(pages,[],time,standard).candidates;
+  const expected=(time:number)=>history.map(row=>({...fromRow(row,time,history),generation:row.generation}));
+  const first=load(now);
+  expect(obsolete).not.toHaveBeenCalled();
+  expect(reads).toBeLessThanOrEqual(3*history.length);
+  expect(first).toEqual(expected(now));
+  const expired=load(now+8*day);
+  expect(expired).toEqual(expected(now+8*day));
+  expect(expired[0].combined).not.toBe(first[0].combined);
+});
+
 function fixture(){
   const demo={kind:'post',id:'photo',owner:'author',summary:{state:'recommended',type:'story',topics:['Biển đảo'],areas:['Huế']},
     createdAt:1,rank:80,generation:'g1',review:{action:'feature',until:Date.now()+1500,reason:'internal'},

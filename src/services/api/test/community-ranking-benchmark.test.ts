@@ -50,7 +50,7 @@ function fixture(profile:typeof profiles[number],seed:number){
 }
 
 function stats(){
-  return {author:0,place:0,caption:0,editorialTop10:0,targetTop10:0};
+  return {author:0,place:0,caption:0,editorialTop10:0,targetTop10:0,targetTop3:0};
 }
 function measure(totals:ReturnType<typeof stats>,rows:FeedPost[],targets:Set<string>){
   rows.forEach((row,index)=>{
@@ -60,6 +60,7 @@ function measure(totals:ReturnType<typeof stats>,rows:FeedPost[],targets:Set<str
     if(prev?.body===row.body)totals.caption++;
     if(index<top && row.editorial)totals.editorialTop10++;
     if(index<top && targets.has(row.id))totals.targetTop10++;
+    if(index<3 && targets.has(row.id))totals.targetTop3++;
   });
 }
 
@@ -97,4 +98,12 @@ it('reduces repetition and improves top-ten intent matches on the same eligible 
   }
   expect(totals.m9OptIn.targetTop10).toBeGreaterThan(totals.m9.targetTop10);
   expect(totals.m9OptIn.targetTop10).toBeGreaterThan(totals.old40.targetTop10);
+  // Against the preceding production member ranker (b5e598ab), with the
+  // same widths, corpus, and consent. These are fixture counts, not live KPIs.
+  const prior={author:112,place:185,caption:29,targetTop10:181,targetTop3:75};
+  expect(totals.m9OptIn.author).toBeLessThanOrEqual(prior.author);
+  expect(totals.m9OptIn.place).toBeLessThan(prior.place);
+  expect(totals.m9OptIn.caption).toBeLessThan(prior.caption);
+  expect(totals.m9OptIn.targetTop10).toBeGreaterThan(prior.targetTop10);
+  expect(totals.m9OptIn.targetTop3).toBeGreaterThan(prior.targetTop3);
 });

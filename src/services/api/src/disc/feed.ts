@@ -124,7 +124,11 @@ async function loadPool(db:Firestore,config:Policy,now:number,part:Partition|und
 }
 export function poolFromPages(pages:({docs:QueryDocumentSnapshot[];size:number}|undefined)[],places:PublicPool['places'],
   now:number,config:Policy,part?:Partition,exclude?:string[],expire?:(until:number)=>void,fallback=false):PublicPool{
-  const rows=[...new Map(pages.flatMap(page=>page?.docs.map(d=>[d.id,d.data()] as const)??[])).values()];
+  // The ranked, recent and related queries can overlap. Decode the final
+  // snapshot once per ID, preserving the first query's insertion order.
+  const unique=new Map<string,QueryDocumentSnapshot>();
+  for(const page of pages)for(const doc of page?.docs??[])unique.set(doc.id,doc);
+  const rows=Array.from(unique.values(),doc=>doc.data());
   const saturated=!exclude && pages[0]?.size===primaryLimit(config,part);
   // Map preserves insertion order. The first query has unique document IDs.
   const dominant=saturated?crowdedAuthors(rows.slice(0,pages[0]!.size)):undefined;
@@ -133,7 +137,10 @@ export function poolFromPages(pages:({docs:QueryDocumentSnapshot[];size:number}|
     for(const until of [r.review?.until,r.expires,r.trialStart?r.trialStart+config.trialDays*86400000:null])
       if(until>now)expire?.(until);
   }
-  const candidates=history.map(row=>({...fromRow(row,now,history),generation:row.generation as string}));
+  // The same source may contribute to many newer posts by its author.
+  // Reuse its signal only inside this public pool at this instant.
+  const contributions=new Map<DocumentData,number|null>();
+  const candidates=history.map(row=>({...fromRow(row,now,history,contributions),generation:row.generation as string}));
   return {candidates,places,fallback,saturated,...(dominant?{dominant}:{})};
 }
 export function available(r:DocumentData,now:number,config=standard){
@@ -147,13 +154,13 @@ export function available(r:DocumentData,now:number,config=standard){
 function permittedTopic(p:Profile,topics:string[]){
   return !p.hidden.some(t=>topics.includes(t));
 }
-export function fromRow(r:DocumentData,now=Date.now(),history:DocumentData[]=[]):Candidate{
+export function fromRow(r:DocumentData,now=Date.now(),history:DocumentData[]=[],contributions?:Map<DocumentData,number|null>):Candidate{
   const discussion=r.discussion;
   const useful=discussion?.distinct?(discussion.useful+3)/(discussion.distinct+10):undefined;
   const response=responseEvidence(r.buckets,now);
   const labels=r.summary.labels;
   const combined=r.kind==='post' && r.summary.hash && labels?
-    blend([labels.visualAppeal.value,labels.practicalValue.value,labels.placeConsistency.value,contributorPrior(r,history,now),
+    blend([labels.visualAppeal.value,labels.practicalValue.value,labels.placeConsistency.value,contributorPrior(r,history,now,contributions),
       useful??null,response.engagement,null],{views:response.n,kept:0,planned:0},response.conversion):undefined;
   return {id:r.id,kind:r.kind,topics:r.summary.topics,areas:r.summary.areas,area:r.summary.areas[0],type:r.summary.type,
     quality:r.rank,author:r.owner,createdAt:r.createdAt,hash:r.summary.hash,cropKey:r.cropKey,image:r.image,place:r.place,
@@ -189,8 +196,14 @@ export function venue(p:z.infer<typeof discoverySchema>,key=p.id):Candidate{
     topics,quality:35+(photo?20:0)+(p.lead?15:0)+(p.feature?15:0)+(p.checkedAt?10:0)+(p.coordinates?5:0),
     createdAt:0,image:photo,place:p.id,description:p.category+' ở '+p.destination};
 }
+// Iteration includes only curated entries. Catalog.get also resolves outside
+// cities, which must never qualify as editorial suggestions. Rebuild just the
+// requested parent so withdrawals, expiry and visibility are checked afresh.
+const curated=new Map(catalog);
 export function venueTopics(id:string){
-  const row=editorial({session:''}).get(id);
+  const place=curated.get(id.split('__',1)[0]);
+  if(!place)return;
+  const row=editorial({session:''},new Map([[place.id,place]])).get(id);
   return row?venue(row,id).topics:undefined;
 }
 function inArea(item:Candidate,destination:string){

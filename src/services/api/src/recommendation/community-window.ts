@@ -34,31 +34,50 @@ export type Preferences={
 type Candidate=FeedPost & {editorial?:true};
 const hour=3_600_000;
 const shared=(a:readonly string[],b:readonly string[])=>a.some(item=>b.includes(item));
+const cityLabels=new Map([...new Set([...catalog.values()].map(place=>place.destination))].map(name=>[name,travelText(name)]));
+const knownCities=[...new Set(cityLabels.values())];
+
+// Multiple types of evidence can point at one post. A city tag should not
+// halve a strong topic match; long lists of loosely related tags should not
+// keep adding points either. Negative signals have the same influence.
+function topicScore(topics:ReturnType<typeof communityTopics>,interests?:Signals){
+  if(!interests || !topics.length)return 0;
+  const total=topics.reduce((value,topic)=>value+(interests[topic]??0),0);
+  return Math.max(-1,Math.min(1,total/Math.sqrt(topics.length)));
+}
 
 function prepare(row:Candidate,{now,saved,following,interests}:Preferences){
   const places=row.placeIds.filter(id=>row.placeHints?.some(h=>h.id===id)||catalog.has(id));
   const cities=Array.from(new Set([row.trip?.destination,...places.map(id=>
     row.placeHints?.find(h=>h.id===id)?.destination??catalog.get(id)?.destination)]
-    .filter((name):name is string=>!!name).map(travelText)));
+    .filter((name):name is string=>!!name).map(name=>cityLabels.get(name)??travelText(name))));
   const topics=communityTopics(row.body,places);
-  const interest=topics.reduce((v,t)=>v+(interests?.[t]??0),0)/Math.max(1,topics.length);
+  const interest=topicScore(topics,interests);
   const formatted=row.trip?'guide':row.sequence?'route':row.estimate?'cost':row.purpose??row.experience?.kind??row.kind;
   const text=travelText(row.body.replace(/https?:\/\/\S+/gu,' '));
+  // Use explicit city names in untagged captions for spacing only. Never
+  // invent a check-in, bookmark match, place tag or location for the author.
+  if(!cities.length && text){
+    const words=' '+text+' ';
+    for(const name of knownCities)if(name && words.includes(' '+name+' '))cities.push(name);
+  }
   const age=Math.max(0,(now-row.createdAt)/hour);
   const savedPlace=places.some(id=>saved.has(id));
   const familiar=following.has(row.author.handle);
   const question=row.purpose==='question' && age<72;
   const structured=!!(row.trip || row.sequence || row.estimate || row.experience || row.purpose==='review');
   const practical=/\b(?:nen|luu y|xep hang|thue xe|lich trinh|gio mo|duong len|[0-9]+(?:h|k|vnd))\b/.test(text);
-  const promotion=/\b(?:dat tour ngay|sale off|voucher|lien he ngay|inbox ngay)\b/.test(text);
+  const promotion=Array.from(text.matchAll(/\b(?:dat tour ngay|sale off|lien he ngay|inbox ngay|chot don)\b/g))
+    .some(match=>!/\b(?:dung|khong|tranh|cho)(?: nen| can| phai)? $/.test(text.slice(Math.max(0,match.index-24),match.index)));
   const useful=structured || (!!places.length && (practical||text.length>=45));
   const outdated=row.experience?.recheckOn && row.experience.recheckOn<new Date(now).toISOString().slice(0,10);
   // No popularity counters or private itinerary values enter this score.
   const quality=(useful?0.56:0)+(places.length?0.28:0)+(structured?0.34:0)+
-    (row.trip||row.sequence?0.18:0)+(question?0.48:0)-(promotion?1.5:0)-(outdated?1:0);
+    (row.trip||row.sequence?0.18:0)+(question?0.48:0)-(outdated?1:0);
   const score=2.35/(1+age/96)+quality+(savedPlace?1.32:0)+(familiar?0.7:0)+
-    interest*1.45-(row.canDelete?0.95:0)-(row.editorial?1.3:0);
-  return {row,places,cities,topics,formatted,score,savedPlace,familiar,interest,useful,
+    interest*2-(row.canDelete?0.95:0)-(row.editorial?1.5:0);
+  return {row,places,cities,topics,formatted,score,savedPlace,familiar,interest,useful,promotion,
+    lead:text.length>=40?text.split(' ',10).join(' '):'',
     fingerprint:text.length>=18?text.slice(0,160):''};
 }
 
@@ -67,13 +86,13 @@ function adjusted(item:Prepared,prior:Prepared[]){
   let score=item.score;
   for(let k=1;k<=Math.min(prior.length,6);k++){
     const last=prior[prior.length-k];
-    const sameAuthor=last.row.author.handle===item.row.author.handle;
-    if(sameAuthor)score-=k===1?12:k===2?1.7:0.44;
-    if(item.fingerprint && item.fingerprint===last.fingerprint)score-=k===1?5:1.25;
+    if(k>1 && last.row.author.handle===item.row.author.handle)score-=k===2?1.7:0.44;
+    if(item.fingerprint && item.fingerprint===last.fingerprint)score-=k===1?6:1.25;
+    else if(item.lead && item.lead===last.lead)score-=k===1?1.5:0.25;
     if(item.row.trip && item.row.trip.id===last.row.trip?.id)score-=2.2;
-    if(shared(item.places,last.places))score-=k===1?1.55:0.42;
+    if(shared(item.places,last.places))score-=k===1?2.8:0.42;
     if(k<4){
-      if(shared(item.cities,last.cities))score-=0.44/k;
+      if(shared(item.cities,last.cities))score-=0.6/k;
       if(shared(item.topics,last.topics))score-=0.32/k;
       if(item.formatted===last.formatted)score-=0.32/k;
       if(item.row.editorial && last.row.editorial)score-=0.36/k;
@@ -85,30 +104,47 @@ function adjusted(item:Prepared,prior:Prepared[]){
 // A reader can only influence their own order. All exclusions, blocks and
 // media checks happen before this pure rerank. Stable ties retain source order.
 export function mixWindow(input:readonly Candidate[],options:Preferences){
-  const pool=input.map(row=>prepare(row,options));
+  const prepared=input.map(row=>prepare(row,options));
   const ranked:Prepared[]=[];
   const seen=new Set<string>();
-  const counts=new Map<string,number>();
-  for(const {row} of pool)counts.set(row.author.handle,(counts.get(row.author.handle)??0)+1);
   const result:FeedPost[]=[];
-  while(pool.length){
-    let best=0,high=-Infinity;
-    for(const [i,candidate] of pool.entries()){
-      // Keep enough separators for the most prolific author in the tail.
-      const handle=candidate.row.author.handle;
-      const urgent=counts.get(handle)!*2>pool.length && ranked.at(-1)?.row.author.handle!==handle;
-      const score=adjusted(candidate,ranked)+(urgent?12:0);
-      if(score>high){high=score;best=i;}
+  // Separate direct sales pitches before applying author diversity. Without
+  // this guard a bulk advertiser can force the first slot by sheer volume.
+  for(const pool of [prepared.filter(item=>!item.promotion),prepared.filter(item=>item.promotion)]){
+    const counts=new Map<string,number>();
+    const remaining=new Map<string,number>();
+    for(const {row,places} of pool){
+      counts.set(row.author.handle,(counts.get(row.author.handle)??0)+1);
+      if(places[0])remaining.set(places[0],(remaining.get(places[0])??0)+1);
     }
-    const [item]=pool.splice(best,1);
-    counts.set(item.row.author.handle,counts.get(item.row.author.handle)!-1);
-    const fresh=ranked.length>0 && item.places.some(id=>!seen.has(id));
-    const feedHint=item.savedPlace?'saved':item.familiar?'following':
-      item.interest>0.12?'interest':fresh?'variety':
-      item.useful?'experience':'recent';
-    result.push({...item.row,feedHint});
-    ranked.push(item);
-    for(const id of item.places)seen.add(id);
+    while(pool.length){
+      const previous=ranked.at(-1);
+      let best=0,high=-Infinity,priority=false;
+      for(let i=0;i<pool.length;i++){
+        const candidate=pool[i],handle=candidate.row.author.handle;
+        const count=counts.get(handle)!;
+        const repeated=previous?.row.author.handle===handle;
+        if(repeated && count<pool.length)continue;
+        // Reserve enough separators to avoid an author run at the end.
+        const urgent=!repeated && count*2>pool.length;
+        if(priority && !urgent)continue;
+        const place=candidate.places[0];
+        const separate=place && remaining.get(place)!*2>pool.length && !previous?.places.includes(place);
+        const score=adjusted(candidate,ranked)+(separate?3:0);
+        if((urgent && !priority) || score>high){high=score;best=i;priority=urgent;}
+      }
+      const [item]=pool.splice(best,1);
+      counts.set(item.row.author.handle,counts.get(item.row.author.handle)!-1);
+      const place=item.places[0];
+      if(place)remaining.set(place,remaining.get(place)!-1);
+      const fresh=ranked.length>0 && item.places.some(id=>!seen.has(id));
+      const feedHint=item.savedPlace?'saved':item.familiar?'following':
+        item.interest>0.12?'interest':fresh?'variety':
+        item.useful?'experience':'recent';
+      result.push({...item.row,feedHint});
+      ranked.push(item);
+      for(const id of item.places)seen.add(id);
+    }
   }
   return result;
 }

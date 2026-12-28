@@ -2,9 +2,9 @@ import {afterEach,expect,it,vi} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {discoverySchema,discoverPlaces,placeDetail,resolveEditorial} from '../src/place-detail.ts';
-import {catalog} from '../src/catalog.ts';
+import {catalog,rememberWorld} from '../src/catalog.ts';
 import {activeStory,ideaKey,requiresPersonalization,validateEdition} from '../src/disc/edition.ts';
-import {editorial,venue} from '../src/disc/feed.ts';
+import {editorial,venue,venueTopics} from '../src/disc/feed.ts';
 import {diversify} from '../src/disc/rank.ts';
 import {deliveryCache} from '../src/disc/delivery.ts';
 import {needsVision} from '../src/disc/evidence.ts';
@@ -25,6 +25,23 @@ function enable(){
   vi.stubEnv('TRIPMATE_PILOT_PLACES','off');
 }
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllEnvs()});
+
+it('matches the feed for every place and note without accepting withdrawn ideas or external pins',()=>{
+  enable();
+  const rows=editorial({session:'topics'});
+  for(const [id,row] of rows)expect(venueTopics(id),id).toEqual(venue(row,id).topics);
+  const {place,id}=raw().notes[0];
+  const key=ideaKey(place,id);
+  expect(venueTopics(key)).toBeDefined();
+  expect(venueTopics(key+'__other')).toBeUndefined();
+  vi.stubEnv('TRIPMATE_DISC_EDITION','off');
+  expect(venueTopics(key)).toBeUndefined();
+  expect(venueTopics(place)).toBeDefined();
+  const external='world-remote';
+  rememberWorld({...catalog.get(place)!,id:external});
+  expect(catalog.has(external)).toBe(true);
+  expect(venueTopics(external)).toBeUndefined();
+});
 
 it('keeps consent mandatory when individual discovery features are rolled back',()=>{
   enable();
