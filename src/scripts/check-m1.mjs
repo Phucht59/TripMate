@@ -127,7 +127,7 @@ const root=before?process.env.TRIPMATE_REVIEW_BASE+'/apps/web':'apps/web';
 const tm94Build=previewCase && !!process.env.TRIPMATE_TM94;
 const config={root,mode:'device-review',envDir:false,logLevel:'error',build:tm94Build
   ?{outDir:'../../.local/tm94/web-dist',emptyOutDir:true}
-  :{outDir:'../../.local/m1-build'}};
+  :{outDir:'../../.local/m1-build',emptyOutDir:true}};
 if(previewCase && process.env.TRIPMATE_TM94==='today'){
   // QA build only. Count adds/removals for all Zustand stores, without copying any state.
   config.plugins=[{name:'qa-store-subscriptions',enforce:'pre',transform(code,id){

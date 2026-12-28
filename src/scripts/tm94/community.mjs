@@ -97,5 +97,34 @@ export async function run({p,record,shot,wait}){
     assert.equal(await posts.count(),0);
     await shot(p,'unfollow-phone-dark');
     await checkEmptyFollowing({p,shot,record});
+    // Don't replay a full ranked page for three optional author previews.
+    // A deliberate reload still has to respect the current visibility rules.
+    await p.clock.install();
+    for(const width of [390,1440]){
+      await p.setViewportSize({width,height:844});
+      await p.goto(route);
+      const author=suggestions.locator('article').first();
+      await author.waitFor();
+      const requests=[];
+      const inspect=r=>{
+        if(r.method()==='GET' && r.url().includes('/v1/community?mode=for-you'))requests.push(r);
+      };
+      p.on('request',inspect);
+      await p.clock.fastForward(91_000);
+      const reload=button('Tải lại gợi ý');
+      await reload.waitFor();
+      await author.waitFor({state:'detached'});
+      await p.clock.fastForward(180_000);
+      assert.equal(requests.length,0);
+      await reload.click();
+      await author.waitFor();
+      assert.equal(requests.length,1);
+      await p.evaluate(()=>{window.dispatchEvent(new Event('blur'));window.dispatchEvent(new Event('focus'))});
+      await reload.waitFor();
+      await author.waitFor({state:'detached'});
+      assert.equal(requests.length,1);
+      p.off('request',inspect);
+      await record({width,step:'optional-previews',idle:0,explicit:1,expired:true});
+    }
   }catch(e){await shot(p,'error');throw e}
 }

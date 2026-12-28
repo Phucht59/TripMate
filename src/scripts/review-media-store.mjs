@@ -3,6 +3,7 @@
 import {createServer} from 'node:https';
 import {setDefaultCACertificates,getCACertificates} from 'node:tls';
 import {mkdir,mkdtemp,readFile,writeFile,unlink} from 'node:fs/promises';
+import {lstatSync,realpathSync,rmdirSync,unlinkSync} from 'node:fs';
 import {createHash,generateKeyPairSync,randomUUID,verify} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {usesFirebaseEmulators} from '../services/api/lib/firebase-admin.mjs';
@@ -12,10 +13,23 @@ export async function startMediaStore(pfx,web,signed=false){
   assert.equal(web,process.env.TRIPMATE_TM94==='admin'?'https://localhost:4173':'https://127.0.0.1:4173');
   await mkdir('.local/t25',{recursive:true});
   const root=await mkdtemp('.local/t25/objects-');
+  // check-m1 deliberately calls process.exit, so cleanup must be synchronous.
+  // Remove only files this invocation created. Never sweep sibling stores.
+  const directory=realpathSync(root),created=new Set();
+  process.once('exit',()=>{
+    try{
+      if(lstatSync(root).isSymbolicLink() || realpathSync(root)!==directory)return;
+      for(const file of created){
+        try{unlinkSync(file);}catch(error){if(error.code!=='ENOENT')throw error;}
+      }
+      rmdirSync(root);
+    }catch(error){console.warn('Temporary media left in',root,error.code);}
+  });
   if(signed && process.env.TRIPMATE_NEXT==='disc'){
     const id=createHash('sha256').update('demo-hoi-an-photo').digest('hex').slice(0,32);
     const photo=await readFile(new URL('../apps/web/public/assets/catalog/hoi-an-evening.webp',import.meta.url));
     await writeFile(root+'/'+id+'.webp',photo,{flag:'wx'});
+    created.add(root+'/'+id+'.webp');
   }
   const secret=randomUUID(),tickets=new Map();
   const bucket='tripmate-private';
@@ -64,6 +78,7 @@ export async function startMediaStore(pfx,web,signed=false){
           chunks.push(chunk);
         }
         await writeFile(path,Buffer.concat(chunks),{flag:'wx'});
+        created.add(path);
         return done(201);
       }
       if(req.headers.apikey!==secret)return done(403);

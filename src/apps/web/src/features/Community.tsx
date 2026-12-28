@@ -1,6 +1,7 @@
 import {ServiceDelay} from '@/components/tripmate/ServiceDelay';
 import {useBeta} from '@/lib/useBeta';
 import {viewedPlaces} from '@/lib/betaEvents';
+import {observeFeedReads} from './feedReads';
 import {useCommunityLearning} from './CommunityLearning';
 import {usePlaceDirectory} from '@/lib/world';
 import {recordReturn,checkReturn} from '@/lib/returnSignals';
@@ -160,8 +161,28 @@ function SuggestedAuthor({post,place}:{post:Post;place?:CatalogPlace}) {
 
 function FollowingDiscovery({emptyFeed,railPlaces,watch,ask}: {emptyFeed:boolean;railPlaces?:CatalogPlace[];watch:ReturnType<typeof useQuestionList>;ask?:()=>void}) {
   const t = useTranslate();
-  // Both empty states share one authorized read, including subsequent pages.
-  const publicFeed = usePaged<Post>(emptyFeed || watch.empty ? '/v1/community?mode=for-you' : null, 'checked');
+  // These optional previews must expire like other social surfaces, but an
+  // idle tab shouldn't replay up to four full feed pages every 90 seconds.
+  const needed = emptyFeed || watch.empty;
+  const [expired,setExpired] = useState(false);
+  const publicFeed = usePaged<Post>(needed && !expired ? '/v1/community?mode=for-you' : null);
+  usePageVisibility(hidden=>{if(hidden && needed)setExpired(true)});
+  useFeedVisibilitySignal(needed && !expired,()=>setExpired(true),true);
+  useEffect(()=>{
+    if(!publicFeed.data)return;
+    const expire=()=>setExpired(true);
+    let blurred=false;
+    const onBlur=()=>{blurred=true};
+    const onFocus=()=>{if(blurred)expire()};
+    const timer=window.setTimeout(expire,90_000);
+    window.addEventListener('blur',onBlur);
+    window.addEventListener('focus',onFocus);
+    return ()=>{
+      window.clearTimeout(timer);
+      window.removeEventListener('blur',onBlur);
+      window.removeEventListener('focus',onFocus);
+    };
+  },[publicFeed.data]);
   const withdrawn = useWorkspace(state => state.withdrawnPosts);
   const paused = useWorkspace(state => state.pausedPosts);
   const checking = useWorkspace(state => state.checkingPosts);
@@ -181,7 +202,9 @@ function FollowingDiscovery({emptyFeed,railPlaces,watch,ask}: {emptyFeed:boolean
   const seekingQuestions = watch.empty && !questions.length;
   const pages = useVisiblePages(publicFeed, seekingAuthors);
   const loading = publicFeed.loading || pages.searching;
-  const status = <>
+  const status = expired && needed ? <button className="tm-inline-action" type="button" onClick={()=>setExpired(false)}>
+    <RotateCw size={16} aria-hidden="true"/>{t('Tải lại gợi ý')}
+  </button> : <>
     <Message loading={loading && !watch.page.loading} error={pages.failure} retry={pages.retry}/>
     {(seekingAuthors || seekingQuestions) && !pages.searching && !pages.failure &&
       <More cursor={publicFeed.cursor} pending={publicFeed.more.pending} onMore={pages.next}/>}
@@ -999,26 +1022,12 @@ function FeedSort({items}:{items:Post[]}){
   // A quick flick or a hidden document is not a read.
   useEffect(()=>{
     if(sort==='recent' || !ids || typeof IntersectionObserver==='undefined')return;
-    const timers=new Map<Element,number>();
-    const clear=(node:Element)=>{window.clearTimeout(timers.get(node));timers.delete(node);};
-    const observer=new IntersectionObserver(entries=>{
-      for(const entry of entries){
-        const node=entry.target as HTMLElement;
-        clear(node);
-        const id=node.dataset.feedId;
-        if(!id || entry.intersectionRatio<.35 || document.hidden)continue;
-        timers.set(node,window.setTimeout(()=>{
-          const state=useWorkspace.getState();
-          if(!node.isConnected || document.hidden || state.feedSort==='recent' || document.querySelector('dialog[open]'))return;
-          viewedPlaces(places.current.get(id)??[]);
-          if(!state.feedRead.includes(id))update('feedRead',[id,...state.feedRead].slice(0,180));
-          observer.unobserve(node);
-          timers.delete(node);
-        },1200));
-      }
-    },{threshold:.35});
-    document.querySelectorAll('.tm-feed .tm-post[data-feed-id]').forEach(row=>observer.observe(row));
-    return ()=>{observer.disconnect();timers.forEach(timer=>window.clearTimeout(timer));};
+    return observeFeedReads(id=>{
+      const state=useWorkspace.getState();
+      if(state.feedSort==='recent')return;
+      viewedPlaces(places.current.get(id)??[]);
+      if(!state.feedRead.includes(id))update('feedRead',[id,...state.feedRead].slice(0,180));
+    });
   },[ids,sort,update]);
   return <label className="tm-feed-order" data-active={sort!=='suggested'}>
     <ListFilter size={18} aria-hidden="true"/>

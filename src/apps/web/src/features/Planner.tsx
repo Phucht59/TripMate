@@ -331,7 +331,7 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
         dayIndex: Number(draft.dayIndex) || null, sharedNote: draft.sharedNote,
       },
     };
-    try { return await applyTrip(draft.tripId, input, true); }
+    try { return await applyTrip(draft.tripId, input, true, newer); }
     catch (error) {
       if (error instanceof TripMateError && error.status === 409) { setRemoving(false); chooseNote(undefined); setConflict(true); refresh(); }
       throw error;

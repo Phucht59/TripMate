@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { api } from '@/lib/api';
+import {betaWindow,viewedPlaces} from '@/lib/betaEvents';
 import { applyTrip, type TripMutation } from './journey';
 
 const state = vi.hoisted(() => ({
@@ -44,4 +45,26 @@ it('does not resend a confirmed intent', async () => {
   vi.stubGlobal('fetch', fetch);
   await expect(applyTrip('demo', input, true)).resolves.toEqual(confirmed);
   expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it('attributes only a confirmed new scheduled visit, never an edit or a prior receipt', async () => {
+  const fields={title:'Huế',placeId:'hue',dayIndex:1,date:null,time:null,sharedNote:''};
+  const stop:TripMutation={action:'save-stop',operationId:input.operationId,baseRevision:2,stopId:'stop',fields,privateNote:'private'};
+  const fetch=vi.fn()
+    .mockResolvedValueOnce(Response.json(confirmed))
+    .mockResolvedValueOnce(Response.json(confirmed))
+    .mockResolvedValueOnce(Response.json({...confirmed,status:'pending'}))
+    .mockResolvedValueOnce(Response.json(confirmed));
+  vi.stubGlobal('fetch',fetch);
+  const signal=vi.fn();
+  const trial=betaWindow(signal);
+  try{
+    viewedPlaces(['hue']);
+    await applyTrip('demo',stop,false,{...fields,id:'stop'});
+    await applyTrip('demo',stop,true);
+    await applyTrip('demo',stop);
+    expect(signal.mock.calls).toEqual([['community','view']]);
+    await applyTrip('demo',stop);
+    expect(signal.mock.calls).toEqual([['community','view'],['community','plan']]);
+  }finally{trial.close()}
 });
