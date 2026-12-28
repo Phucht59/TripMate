@@ -38,7 +38,9 @@ async function download(tab,visit,fixture,plan){
   await tab.locator('.tm-today-rail').waitFor();
   if(!await current.isVisible()){
     await tab.locator('.tm-today-header summary').click();
-    await tab.locator('.tm-today-option').filter({hasText:plan.trip.title}).click();
+    const picker=tab.locator('.tm-today-header button[value="'+visit.id+'"]');
+    assert.equal(await picker.locator('.tm-today-option').evaluate(el=>el.firstChild.textContent),plan.trip.title);
+    await picker.click();
   }
   await current.waitFor();
   await button(tab,'Mang theo khi mất mạng').click();

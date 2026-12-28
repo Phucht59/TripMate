@@ -1270,7 +1270,7 @@ export function TodayPage() {
           {haveChoice && <button type="button" onClick={() => chooseTrip('')}>
             <RotateCw size={16} aria-hidden="true"/>{t('Tự chọn chuyến đi')}
           </button>}
-          {options.map(entry => entry.available && <button type="button" key={entry.id} aria-pressed={entry.id === selected?.id}
+          {options.map(entry => entry.available && <button type="button" key={entry.id} value={entry.id} aria-pressed={entry.id === selected?.id}
             onClick={() => chooseTrip(entry.id)}>
               <span className="tm-today-option">{entry.trip.title}<small>{t(roleLabels[entry.role])} · {entry.trip.startDate ? formatDate(entry.trip.startDate) : t("Chưa chốt ngày")}</small></span>
               {entry.id === selected?.id && <Check size={16} aria-hidden="true"/>}
