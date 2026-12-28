@@ -42,6 +42,8 @@ export function withVenues(item:VisitorNote,parent:Place,places:ReadonlyMap<stri
 export const discoverySchema = placeSchema.extend({
   entrance:visitorPin.optional(),canonical:z.string().optional(),
   lead:z.string().optional(), match:note.optional(),
+  nearby:z.object({anchor:z.string(),meters:z.number().int().min(0).max(2000),
+    bearing:z.number().int().min(0).max(359).optional()}).optional(),
   feature:z.object({title:z.string(),topic:z.string(),subject:z.string(),excerpt:z.string(),thumbnail:z.string().optional(),noteId:z.string(),order:z.number().int()}).optional(),
 });
 export const detailSchema = discoverySchema.extend({
@@ -160,6 +162,15 @@ export function pinMeters(from:Place,to:Place){
   return 2*6371000*Math.asin(Math.sqrt(Math.min(1,proximity(from,to))));
 }
 
+// Initial direction relative to true north, never a phone heading or road.
+export function pinBearing(from:[number,number],to:[number,number]){
+  const rad=Math.PI/180;
+  const delta=(to[1]-from[1])*rad,a=from[0]*rad,b=to[0]*rad;
+  const x=Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(delta);
+  const y=Math.sin(delta)*Math.cos(b);
+  return (Math.round(Math.atan2(y,x)/rad)+360)%360;
+}
+
 // Editorial copy describes the view, not a visit by a member. Keys survive reordering.
 const leads = new Map([
   ['ha-long','Từ boong tàu, những lớp đảo đá nhạt dần về phía chân trời. Xuống sát mặt nước, thử nhìn qua khe hẹp giữa hai đảo.'],
@@ -239,7 +250,8 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
       const meters=pinMeters(place,anchor);
       if(meters===undefined || meters>2000)continue;
       const lead='Cách ghim '+anchor.name+' khoảng '+Math.round(meters).toLocaleString('vi-VN')+' m theo đường thẳng.';
-      hits.push({priority:meters,value:{...place,lead}});
+      const bearing=meters>=1 && anchor.coordinates && place.coordinates?pinBearing(anchor.coordinates,place.coordinates):undefined;
+      hits.push({priority:meters,value:{...place,lead,nearby:{anchor:anchor.name,meters:Math.round(meters),bearing}}});
     }
     return hits.sort((a,b)=>a.priority-b.priority).map(hit=>hit.value);
   }

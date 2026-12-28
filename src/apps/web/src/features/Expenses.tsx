@@ -443,7 +443,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         <input aria-label={t('Ghi nhanh chi riêng')} placeholder={t('55k cà phê riêng mình')}
           value={phrase} maxLength={240} disabled={locked} autoComplete="off" onChange={e=>interpret(e.target.value)}/>
         {unclear && <small role="status">{t('Thêm số tiền, nội dung và “riêng mình” hoặc xóa câu này để nhập tay.')}</small>}
-        {hasPhrase && !unclear && <small role="status">{data.trip.title} · {note} · {t('Chỉ mình tôi')}</small>}
+        {hasPhrase && !unclear && <small role="status">{data.trip.title} · {note}<span className="sr-only"> · {t('Chỉ mình tôi')}</span></small>}
       </label>}
       <ExpenseAmount locked={locked} amount={amount} currency={currency} onChange={value=>{setPhrase('');setAmount(value)}} />
       {emptySelection && <small role="alert">{t('Chọn ít nhất một người hoặc chuyển về Cả nhóm.')}</small>}
@@ -463,7 +463,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         })}
       </div></fieldset>
       <details onToggle={event => { if (event.currentTarget.open) setOptionsMounted(true); }}>
-        <summary>{t("Tùy chọn khoản chi")} <small className="tm-muted">{visibility === 'private' ? t("Chỉ mình tôi") :
+        <summary>{t("Tùy chọn khoản chi")} <small className="tm-muted">{visibility === 'private' ? currency :
           emptySelection ? t('Chưa chọn ai') : waitingForRoster || missingMember || restrictedPayer ? t("Kiểm tra người trả và phần chia") :
           solo ? t('Tôi trả') + ' · ' + currency :
           `${payerName ? payerName + ' ' + t('trả') : t('Tôi trả')} · ${splitCount ? t('Chia {n} người', splitCount).replace('{n}',String(splitCount)) : t('Đang kiểm tra…')}`}</small></summary>

@@ -10,7 +10,13 @@
     border-radius:inherit;line-height:1.3;
   }
   &>summary::-webkit-details-marker {display:none}
-  &>summary svg {flex:none;width:30px;height:26px}
+  &>summary>svg {flex:none;width:30px;height:26px}
+  &>summary {scroll-margin-block:80px}
+  &[data-applied] >summary {scroll-margin-top:min(235px,36dvh)}
+  & .tm-ticket-fold {display:flex;flex:1;gap:4px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  & .tm-ticket-fold span:not(.sr-only) {display:inline-flex;align-items:center;gap:6px;font-size:.875rem;font-weight:555}
+  & .tm-ticket-fold b {font-size:1.1rem;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+  & .tm-ticket-info summary {border-radius:8px}
   &>summary::after {content:"";width:8px;height:8px;flex:none;margin-inline-start:auto;margin-right:3px;
     border-bottom:1.7px solid currentColor;border-right:1.7px solid currentColor;rotate:45deg;translate:0 -2px}
   &[open]>summary::after {rotate:225deg;translate:0 2px}
@@ -21,16 +27,39 @@
     padding:10px 12px;border:1px solid var(--note-edge);border-radius:11px;box-shadow:none;
     background:light-dark(#fff,#101b1d);color:var(--tm-ink-primary);font:400 1rem/1.48 system-ui,sans-serif;
   }
-  &>.tm-stack>span {font-size:.94rem;font-variant-numeric:tabular-nums;text-wrap:pretty}
-  &>.tm-stack>strong {display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;
-    gap:2px 16px;padding-top:11px;border-top:1px dashed var(--note-edge);color:var(--note-accent);font-weight:560;font-size:.93rem}
-  &>.tm-stack>strong b {font-size:1.34rem;font-weight:690;letter-spacing:-.032em;font-variant-numeric:tabular-nums}
-  &>.tm-stack>small {font-size:.88rem;color:var(--tm-ink-secondary);text-wrap:pretty}
-  &>.tm-stack>button.tm-button {
-    width:fit-content;min-height:44px;border:0;padding:9px 16px;color:light-dark(white,#102826);
+  &>.tm-stack>small {font-size:.85rem;color:var(--tm-ink-secondary);text-wrap:pretty}
+  & .tm-budget-scope,& .tm-ticket-action,& .tm-ticket-place,& .tm-ticket-sum {
+    display:flex;gap:5px 12px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    font-variant-numeric:tabular-nums;
+  }
+  & .tm-budget-scope {font-weight:620}
+  & .tm-budget-scope .tm-chip[aria-pressed=true] {background:var(--note-accent);color:light-dark(white,#102826)}
+  & .tm-budget-ticket {
+    display:grid;gap:5px;position:relative;min-width:0;border-top:1px dashed var(--note-edge);
+    padding:12px 0 0;
+  }
+  & .tm-ticket-place {font-size:.9rem}
+  & .tm-ticket-place b {font:600 1.23rem/1.18 Georgia,serif;letter-spacing:-.02em}
+  & .tm-ticket-place span {color:var(--tm-ink-secondary)}
+  & .tm-ticket-sum {align-items:end}
+  & .tm-ticket-sum strong {display:grid;gap:2px;min-width:0;font-size:.88rem;font-weight:540;color:var(--tm-ink-secondary)}
+  & .tm-ticket-sum b {color:var(--note-accent);font:710 clamp(1.48rem,3vw,1.82rem)/1.13 system-ui,sans-serif;letter-spacing:-.04em}
+  & .tm-ticket-sum>span,& .tm-ticket-info summary {display:flex;align-items:center;gap:6px;font-size:.89rem}
+  & .tm-ticket-info {background:none;border:none;padding:0;margin:0}
+  & .tm-ticket-info summary {
+    min-height:44px;cursor:pointer;color:var(--note-accent);width:fit-content;list-style:none;
+    padding:3px 0;font-weight:580;background:none;
+  }
+  & .tm-ticket-info summary::-webkit-details-marker {display:none}
+  & .tm-ticket-info summary::after {display:none}
+  & .tm-ticket-info p {margin:0 0 5px;font-size:.9rem;color:var(--tm-ink-secondary)}
+  & .tm-ticket-action:empty {display:none}
+  & .tm-ticket-action {margin-top:-6px}
+  & .tm-ticket-action button.tm-button {
+    display:inline-flex;align-items:center;gap:5px;min-height:44px;border:0;padding:9px 16px;color:light-dark(white,#102826);
     background:var(--note-accent);border-radius:99px;font-weight:580;box-shadow:none;
   }
-  &>.tm-stack>button:enabled:hover {filter:brightness(1.08)}
+  & .tm-ticket-action button:enabled:hover {filter:brightness(1.08)}
   & :focus-visible {outline:2px solid var(--note-accent);outline-offset:3px}
 }
 .tm-quick-private {

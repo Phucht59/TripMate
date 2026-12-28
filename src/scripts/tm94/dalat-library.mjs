@@ -28,7 +28,11 @@ export async function checkLearning({p,baseURL,record,shot},width){
   const read=()=>call(owner,path);
   const original=await read();
   const update=async state=>call(owner,path,{...state,version:(await read()).version,operationId:key()},'PUT');
-  const stream=()=>reply(p,'/v1/discovery','GET').then(r=>r.json());
+  const stream=()=>reply(p,'/v1/discovery','GET').then(async r=>{
+    const session=new URL(r.url()).searchParams.get('session');
+    const feed=await r.json();
+    return {...feed,sessionVersion:Number(session?.split('_').at(-1))};
+  });
   const panel=p.locator('.tm-filter-sheet[open]');
   const actions=p.locator('dialog[open] .tm-disc-actions');
   const snapshot=async()=>{
@@ -57,6 +61,7 @@ export async function checkLearning({p,baseURL,record,shot},width){
     assert.equal(disabled.personalized,false);
     assert.deepEqual(disabled.prefer,['Cà phê']);
     const feed=await general;
+    assert.equal(feed.sessionVersion,disabled.version);
     await button(panel,'Xem kết quả').click();
     await snapshot();
     const target=feed.items.find(i=>i.kind==='place' && !i.value.match)??feed.items.find(i=>i.kind==='place');
@@ -75,15 +80,17 @@ export async function checkLearning({p,baseURL,record,shot},width){
     const after=await (await saved).json();
     assert.deepEqual(after,{...disabled,version:disabled.version+1,dismissed:['place:'+target.id]});
     const verify=async result=>{
+      assert.equal(result.sessionVersion,after.version);
       assert(!result.items.some(row=>row.kind==='place' && row.id===target.id));
       await p.locator('[data-display] .tm-disc-options').first().waitFor();
       assert.equal(await p.locator('[data-result="place-'+target.id+'"]').count(),0);
     };
     await card.first().waitFor({state:'detached'});
     await verify(await hidden);
-    const next=stream();
-    await p.reload();
-    const refreshed=await next;
+    // Ignore responses from the outgoing document, including paging from
+    // the visibility observer. Inspect the first feed of the new document.
+    await p.reload({waitUntil:'commit'});
+    const refreshed=await stream();
     await verify(refreshed);
     // Exercise opening a different result and allow the real observer to qualify a view.
     const another=refreshed.items.find(i=>i.kind==='place');

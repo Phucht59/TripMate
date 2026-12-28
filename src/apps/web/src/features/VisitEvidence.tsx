@@ -32,11 +32,13 @@ export function VisitEvidence({place,arrival='',limit='',compare=false}:{
       const Icon=isHours?Clock3:Ticket;
       const fit=isHours?result.openAtArrival:result.withinBudget;
       const label=isHours?(en?'Opening hours':'Giờ mở cửa'):(en?'Admission':'Phí vào cửa');
+      const criteria=isHours?arrival:limit;
+      const absent=item.state==='missing' && !item.link && !item.checkedAt && !item.editorial;
       return <div key={name} data-field={name} data-state={item.state}>
         <strong><Icon size={15} aria-hidden/>{label}</strong>
-        <span>{conflict?(en?'Unconfirmed · Sources list different hours':'Chưa xác nhận · Hai nguồn ghi giờ khác nhau')
-          :item.value ?? reasons[item.state]}</span>
-        {(isHours?arrival:limit) && <span data-fit={fit}>{isHours?hours[result.openAtArrival]+arrival:cost[result.withinBudget]}</span>}
+        {(!absent || !criteria) && <span>{conflict?(en?'Unconfirmed · Sources list different hours':'Chưa xác nhận · Hai nguồn ghi giờ khác nhau')
+          :item.value ?? reasons[item.state]}</span>}
+        {criteria && <span data-fit={fit}>{isHours?hours[result.openAtArrival]+arrival:cost[result.withinBudget]}</span>}
         {conflict?conflict.map(source=>{
           const link=source.kind==='catalog'?sourceLink(source):undefined;
           return <small key={source.kind} data-hour-source={source.kind}>
@@ -44,7 +46,7 @@ export function VisitEvidence({place,arrival='',limit='',compare=false}:{
               source.kind==='editorial'?(en?'TripMate editors':'Ban biên tập TripMate'):(en?'Venue guide':'Cẩm nang điểm đến')}
             {' · '}{en?'Checked ':'Kiểm tra '}{date(source.checkedAt)}
           </small>;
-        }):<small>
+        }):!absent && <small>
           {item.link?<a target="_blank" rel="noopener noreferrer" href={item.link.href}>{item.link.hostname} ↗</a>:
             item.editorial?(en?'TripMate editors':'Ban biên tập TripMate'):(en?'No source':'Chưa có nguồn')}
           {' · '}{item.checkedAt && item.state!=='undated' ?

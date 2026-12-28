@@ -1,4 +1,5 @@
-import {useState} from 'react';
+import {useRef,useState} from 'react';
+import {Check,Info,UsersRound} from 'lucide-react';
 import './travelNotes.css';
 import {useTranslate} from '@/lib/language';
 import {budgetText} from './companionInput';
@@ -16,20 +17,38 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
   const [text,setText]=useState('');
   const [choice,select]=useState<Choice>();
   const [used,mark]=useState(false);
+  const sheet=useRef<HTMLDetailsElement>(null);
+  function finish(){
+    mark(true);
+    if(!sheet.current)return;
+    sheet.current.open=false;
+    const toggle=sheet.current.querySelector('summary');
+    toggle?.focus({preventScroll:true});
+    requestAnimationFrame(()=>toggle?.scrollIntoView({block:'nearest'}));
+  }
   const budget=budgetText(text,choice);
   const period=budget?.weekend && zone?weekendRange(localDate(zone),0):undefined;
-  const display=(day:string)=>day.split('-').reverse().join('/');
-  return <details className="tm-companion-budget">
+  const destination=budget?.destination || eventualPlace;
+  const range=period && [period.start,period.end].map(day=>day.split('-').reverse());
+  const dates=range && (range[0].slice(1).join()===range[1].slice(1).join()?
+    range[0][0]+'–'+range[1].join('/'):range.map(day=>day.join('/')).join(' – '));
+  return <details className="tm-companion-budget" ref={sheet} data-applied={used || undefined}>
     <summary>
-      <svg viewBox="0 0 34 26" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-        <path d="M6 18C8 12 10 6 16 8s-4 16 4 13q6-2 7-11" strokeDasharray="2 3"/>
-        <circle cx="5" cy="21" r="2.5"/><path d="M23 6 32 2l-4 9-1-4Z" strokeLinejoin="round" fill="currentColor"/>
-      </svg>
-      {t(applyPlan?'Lên kế hoạch bằng một câu':'Tính ngân sách nhóm')}
+      {used && budget?.totalVND ? <span className="tm-ticket-fold">
+        <span><Check size={16} aria-hidden/>{t(applyPlan?'Ngân sách riêng':'Chưa lưu cho nhóm')} · {budget.people} {t('người')}</span>
+        <b>{money(budget.totalVND,'VND')}</b>
+        <span className="sr-only">{t(applyPlan?'Đã điền vào nháp':'Đã điền số tiền')}</span>
+      </span> : <>
+        <svg viewBox="0 0 34 26" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+          <path d="M6 18C8 12 10 6 16 8s-4 16 4 13q6-2 7-11" strokeDasharray="2 3"/>
+          <circle cx="5" cy="21" r="2.5"/><path d="M23 6 32 2l-4 9-1-4Z" strokeLinejoin="round" fill="currentColor"/>
+        </svg>
+        {t(applyPlan?'Lên kế hoạch bằng một câu':'Tính ngân sách nhóm')}
+      </>}
     </summary>
     <div className="tm-stack">
-      <label>{t('Số người và ngân sách')}
-        <textarea rows={2} autoComplete="off" value={text} disabled={pending} maxLength={240}
+      <label>
+        <textarea aria-label={t('Số người và ngân sách')} rows={2} autoComplete="off" value={text} disabled={pending} maxLength={240}
           enterKeyHint="done" onKeyDown={event=>{
             if(event.key==='Enter' && !event.nativeEvent.isComposing){event.preventDefault();event.currentTarget.blur()}
           }}
@@ -38,10 +57,8 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
       </label>
       {!budget && text.trim() && <small role="status">{t('Nhập số người và số tiền, ví dụ 4 người, 800k mỗi người.')}</small>}
       {budget && <>
-        <span>{budget.destination || eventualPlace} {budget.destination || eventualPlace?'· ':''}{budget.people} {t('người')}
-          {period?' · '+display(period.start)+' – '+display(period.end):''}</span>
-        {(!budget.mode || choice) && <div>
-          <p>{money(budget.amount,'VND')} {t('là cho mỗi người hay cả nhóm?')}</p>
+        {(!budget.mode || choice) && <div className="tm-budget-scope">
+          <span>{money(budget.amount,'VND')}</span>
           <div className="tm-actions">
             {(['each','total'] as const).map(key=><button key={key} type="button" className="tm-chip"
               aria-pressed={choice===key} disabled={pending} onClick={()=>{select(key);mark(false)}}>
@@ -49,15 +66,29 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
           </div>
         </div>}
         {budget.totalVND!==null && <>
-          <strong role="status"><span>{t('Ngân sách nhóm')}</span> <b>{money(budget.totalVND,'VND')}</b></strong>
-          <small>{t('Đây là mức bạn đặt. Chưa có giá cho từng hoạt động.')}</small>
-          {budget.light && <small>{t('Để đi thong thả, hãy bắt đầu với hai điểm gần nhau trong một ngày.')}</small>}
-          {applyPlan && budget.destination && <button type="button" className="tm-button" disabled={pending}
-            onClick={()=>{applyPlan(budget.destination!,period);mark(true)}}>
-            {t(period?'Điền điểm đến và ngày':'Điền điểm đến')}</button>}
-          {applyBudget && <button type="button" className="tm-button" disabled={pending}
-            onClick={()=>{applyBudget(String(budget.totalVND));mark(true)}}>{t('Điền số tiền')}</button>}
-          {used && <small role="status">{t(applyPlan?'Đã điền vào bản nháp. Ngân sách chưa được chia sẻ.':'Đã điền số tiền. Kiểm tra trước khi lưu cho nhóm.')}</small>}
+          <div className="tm-budget-ticket">
+            {(destination || dates) && <div className="tm-ticket-place">
+              {destination && <b>{destination}</b>}{dates && <span>{dates}</span>}
+            </div>}
+            <div className="tm-ticket-sum">
+              <strong role="status"><span>{t('Ngân sách nhóm')}</span><b>{money(budget.totalVND,'VND')}</b></strong>
+              <span><UsersRound size={16} aria-hidden/>{budget.people} {t('người')}</span>
+            </div>
+            <details className="tm-ticket-info">
+              <summary><Info size={16} aria-hidden/>{t('Cách tính')}</summary>
+              {budget.mode==='each' && <p>{budget.people} × {money(budget.amount,'VND')}</p>}
+              <p>{t('Chưa tính giá từng hoạt động.')}</p>
+              {budget.light && <p>{t('Gợi ý đi nhẹ nhàng · 2 điểm gần nhau mỗi ngày.')}</p>}
+            </details>
+          </div>
+          <div className="tm-ticket-action">
+            {applyPlan && budget.destination && <button type="button" className="tm-button" disabled={pending}
+              onClick={()=>{applyPlan(budget.destination!,period);finish()}}>
+              {t(period?'Điền điểm đến và ngày':'Điền điểm đến')}</button>}
+            {applyBudget && <button type="button" className="tm-button" disabled={pending}
+              onClick={()=>{applyBudget(String(budget.totalVND));finish()}}>
+              {t('Điền số tiền')}</button>}
+          </div>
         </>}
       </>}
     </div>

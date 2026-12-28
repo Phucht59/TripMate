@@ -42,7 +42,7 @@ export function ComparePlaces({places,focus,add}:{
     {open && <Modal sheet title={t('So sánh địa điểm')} close={()=>show(false)} className="tm-compare-sheet">
       <p role="status"><Route size={20} aria-hidden="true"/>{t('Cách nhau khoảng')} {distance(metres(a.coordinates,b.coordinates),document.documentElement.lang)} {t('theo đường thẳng')}</p>
       {companionEnabled && <>
-        <small className="tm-over-water">{en?'Distance between map pins. Travel time is unknown.':'Khoảng cách giữa hai ghim. Chưa có thời gian di chuyển.'}</small>
+        <small className="tm-over-water">{en?'Travel time is unknown.':'Chưa có thời gian di chuyển.'}</small>
         <div className="tm-compare-criteria">
           <label>{en?'Arrival (local time)':'Giờ ghé (giờ địa phương)'}
             <input type="time" value={arrival} onChange={event=>setArrival(event.currentTarget.value)}/>
@@ -65,7 +65,7 @@ export function ComparePlaces({places,focus,add}:{
         <Link to={'/places/'+p.id} state={{fromExplore:true}}>
           <img src={p.photo} alt=""/><span><strong>{p.name}</strong>{p.destination} · {t(p.category)}</span><ArrowUpRight size={18}/>
         </Link>
-        {p.lead && <p>{p.lead}</p>}
+        {p.lead && !p.nearby && <p>{p.lead}</p>}
         {companionEnabled && <CompareEvidence key={p.id} id={p.id} arrival={arrival} limit={limit}/>}
         <div className="tm-actions">
           <button type="button" className="tm-button" onClick={()=>{show(false);focus(p.id)}}><MapPin size={16}/>{t('Xem bản đồ')}</button>

@@ -12151,6 +12151,28 @@
                               "id"
                             ]
                           },
+                          "nearby": {
+                            "type": "object",
+                            "properties": {
+                              "anchor": {
+                                "type": "string"
+                              },
+                              "meters": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2000
+                              },
+                              "bearing": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 359
+                              }
+                            },
+                            "required": [
+                              "anchor",
+                              "meters"
+                            ]
+                          },
                           "feature": {
                             "type": "object",
                             "properties": {
@@ -12533,6 +12555,28 @@
                         "source",
                         "checkedAt",
                         "id"
+                      ]
+                    },
+                    "nearby": {
+                      "type": "object",
+                      "properties": {
+                        "anchor": {
+                          "type": "string"
+                        },
+                        "meters": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2000
+                        },
+                        "bearing": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 359
+                        }
+                      },
+                      "required": [
+                        "anchor",
+                        "meters"
                       ]
                     },
                     "feature": {
@@ -20995,6 +21039,28 @@
                                       "source",
                                       "checkedAt",
                                       "id"
+                                    ]
+                                  },
+                                  "nearby": {
+                                    "type": "object",
+                                    "properties": {
+                                      "anchor": {
+                                        "type": "string"
+                                      },
+                                      "meters": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 2000
+                                      },
+                                      "bearing": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 359
+                                      }
+                                    },
+                                    "required": [
+                                      "anchor",
+                                      "meters"
                                     ]
                                   },
                                   "feature": {

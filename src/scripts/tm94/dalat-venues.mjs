@@ -60,12 +60,51 @@ export async function checkNear({p,record,shot},width){
       assert.equal(item.destination,'Đà Lạt');
       assert.equal(item.category,'Cà phê');
       assert.match(item.lead,/Dalat Palace Heritage Hotel.*theo đường thẳng/i);
+      assert.equal(item.nearby.anchor,anchor);
+      assert(item.nearby.meters>=0 && item.nearby.meters<=2000);
       await p.locator('.tm-moment[data-result="place-'+item.id+'"]').first().waitFor();
     }
     assert.equal(await p.evaluate(async()=>(await navigator.permissions.query({name:'geolocation'})).state),'denied');
+    const landmark=p.locator('.tm-search-landmark');
+    await landmark.filter({hasText:anchor}).waitFor();
+    await field.press('Enter');
+    await p.locator('.tm-moment[data-nearby]').first().waitFor();
+    const inspect=async()=>{
+      const card=p.locator('.tm-moment[data-nearby]').first();
+      const map=card.locator('.tm-location-link');
+      await map.waitFor();
+      assert.doesNotMatch(await card.innerText(),/Dalat Palace|Cách ghim/);
+      assert.match(await map.innerText(),/\d+ m/);
+      const category=map.locator('.tm-venue-type');
+      assert.equal(await category.innerText(),'Cà phê');
+      assert(await category.evaluate(el=>el.clientWidth>=el.scrollWidth-1),'Category should fit in full');
+      assert.match(await map.getAttribute('aria-label'),/đường thẳng.*Dalat Palace/);
+      const geometry=await card.evaluate(el=>{
+        const box=q=>el.querySelector(q).getBoundingClientRect();
+        const save=box('.tm-save-action'),pin=box('.tm-location-link'),title=box('a strong');
+        return {top:Math.round(el.getBoundingClientRect().top),overflow:document.documentElement.scrollWidth-innerWidth,
+          minTarget:Math.min(save.width,save.height,pin.width,pin.height),
+          clear:pin.top>=title.bottom-1 && (pin.right<=save.left+1 || pin.top>=save.bottom-1 || save.top>=pin.bottom-1)};
+      });
+      assert(geometry.overflow<=1 && geometry.clear && geometry.minTarget>=43.5,JSON.stringify(geometry));
+      return geometry;
+    };
+    const layout=await inspect();
     await shot(p,'dalat-near-'+width);
+    if(width===390){
+      assert(layout.top<400);
+      await p.setViewportSize({width:320,height:700});
+      await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+      await p.waitForTimeout(350);
+      await inspect();
+      await shot(p,'dalat-near-dark-320');
+      await p.setViewportSize({width:390,height:844});
+    }
+    await landmark.getByRole('button',{name:/Bỏ mốc tìm kiếm/}).click();
+    assert.equal(await field.inputValue(),'cà phê');
+    await landmark.waitFor({state:'hidden'});
     assert.equal(await p.evaluate(()=>window.locationRequests),0);
-    await record({id:'C09',width,anchor,permission:'denied',places:items.length,straightLine:true,locationRequests:0});
+    await record({id:'C09',width,anchor,permission:'denied',places:items.length,straightLine:true,layout,removedAnchor:true,locationRequests:0});
   }finally{
     await probe.context().clearPermissions();
     await probe.close();

@@ -310,7 +310,8 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
         acknowledge('');
         trips.refresh();
       }}/>}
-      <More cursor={trips.cursor} pending={trips.more.pending} onMore={() => void trips.more.run(undefined)} />
+      {trips.cursor && <button type="button" className="tm-inline-action" disabled={trips.more.pending}
+        onClick={() => void trips.more.run(undefined)}>{t('Tải thêm chuyến đi')}</button>}
       <Message error={trips.error ?? trips.more.error ?? (restored ? undefined : review?.error) ?? (pending || previous ? undefined : add.error)} loading={trips.loading} retry={trips.error || trips.more.error ? trips.refresh : undefined} />
       {restored && !needsDay && !proposing && (schedule?.conflict || restored.trip.revision !== schedule?.revision) && !previous && <small role="status">{t("Lịch trình đã thay đổi. Kiểm tra ngày giờ trước khi thêm lại.")}</small>}
       {trip && place.fromMap && <small>{point?t('Nhóm sẽ nhận tên và tọa độ đã chọn, không nhận liên kết gốc.'):t('Nhóm chỉ nhận tên đã nhập.')}

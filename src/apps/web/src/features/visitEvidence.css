@@ -27,3 +27,14 @@
 .tm-place-page .tm-story-counts small {flex-basis:100%}
 .tm-place-page .tm-story-source {display:grid;gap:12px;min-width:0}
 .tm-place-page .tm-story-source h3 {font-size:1.04rem;font-weight:650;margin:0}
+
+.tm-compare-evidence .tm-visit-evidence {
+  background:var(--tm-mist);border-radius:16px;padding:12px 15px;gap:10px;
+}
+.tm-compare-evidence .tm-visit-evidence [data-field]>strong svg {color:var(--tm-teal)}
+.tm-compare-evidence .tm-visit-evidence [data-field]+[data-field] {padding-top:10px;border-top:1px solid var(--tm-fine-line)}
+.tm-compare-evidence .tm-visit-evidence [data-state=missing] {display:flex;gap:5px 14px;align-items:baseline;flex-wrap:wrap;justify-content:space-between}
+.tm-compare-evidence .tm-visit-evidence [data-state=missing]>span {font-size:.88rem;color:var(--tm-ink-secondary)}
+.tm-compare-evidence .tm-visit-evidence>small {font-size:.8rem}
+.tm-visit-evidence [data-hour-source] {line-height:1.65}
+.tm-visit-evidence [data-hour-source]+[data-hour-source] {margin-top:1px}

@@ -236,11 +236,15 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
           </section>;
         })}
       </>}
-      {mode==='pack' && <form className="tm-form" onSubmit={e=>{
+      {mode==='pack' && <form className="tm-form tm-pack-list" onSubmit={e=>{
         e.preventDefault();const titles=new FormData(e.currentTarget).getAll('pack');
         if(titles.length)void save({action:'pack',titles});else announce(t('Chọn ít nhất một món.'));
       }}>
-        <small>{days?days+' '+t('ngày'):t('Chưa chốt ngày')} · {t('Theo lựa chọn của bạn, chưa có dự báo thời tiết.')}</small>
+        <small className="tm-pack-note" role="status">
+          <b>{days?days+' '+t('ngày'):t('Chưa chốt ngày')}</b>
+          {companionEnabled && weather==='rain' ? (en?'Rain is your scenario only.':'Mưa là giả định bạn chọn.') :
+            (en?'No forecast yet':'Chưa có dự báo thời tiết')}
+        </small>
         <div className="tm-round-pair">
           <label>{t('Kiểu chuyến')}<select name="style" value={style} onChange={e=>setStyle(e.target.value)}>
             <option value="city">{t('Thành phố')}</option><option value="beach">{t('Biển')}</option><option value="hike">{t('Đi bộ đường dài')}</option>
@@ -249,9 +253,8 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
             <option value="">{t('Chưa rõ')}</option><option value="rain">{t('Mưa')}</option><option value="sun">{t('Nắng')}</option><option value="cold">{t('Lạnh')}</option>
           </select></label>
         </div>
-        {companionEnabled && (weather==='rain' || suggestions.length>pending.length) && <small role="status">
-          {weather==='rain' && (en?'Rain is your scenario for this list only. ':'Mưa là giả định bạn chọn riêng cho danh sách này. ')}
-          {suggestions.length>pending.length && (en?'Already on your list':'Đã có trong hành lý')+' · '+(suggestions.length-pending.length)}
+        {companionEnabled && suggestions.length>pending.length && <small role="status">
+          {(en?'Already on your list':'Đã có trong hành lý')+' · '+(suggestions.length-pending.length)}
         </small>}
         {pending.map(title=><label key={title} className="tm-check-row"><input type="checkbox" name="pack" value={title} defaultChecked/>{title}</label>)}
         {pending.length?<button className="tm-button tm-primary" disabled={disabled}>{t('Thêm món đã chọn')}</button>:<small>{t('Danh sách đã đủ các món này.')}</small>}

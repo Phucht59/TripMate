@@ -48,6 +48,7 @@ $env:TRIPMATE_TM94_FOCUS=$null
 | load | Đo 32 lượt đọc tuần tự cho mỗi API và quy mô. Ghi riêng số khóa, lệnh truy vấn, tài liệu trả về và byte JSON. |
 | effort | Cùng khoản 55k có ghi chú, so sánh với web gốc. Một cặp cho mỗi chiều rộng. |
 | layout | Thử dự toán, dữ liệu nhập, bưu thiếp riêng, khôi phục và phóng to trang. |
+| reading | Soát dự toán, tìm quanh mốc, khoảng cách, so sánh, hành lý và các lựa chọn riêng. Kiểm tra tràn ngang, vùng chạm, đóng mở cách tính, tắt cá nhân hóa và tải lại. |
 | speech | Kiểm tra thông báo trợ năng với Companion bật, dùng giọng Việt cài trên Windows. |
 | access | Thử phóng to 200% trong hồ sơ Edge tạm. Tiện ích cục bộ chỉ điều chỉnh độ phóng to trong hồ sơ này. |
 | C19 | Tắt máy chủ Companion khi đang sửa và đọc lịch bằng web cũ lấy từ Git. |

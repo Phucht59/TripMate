@@ -285,6 +285,16 @@ async function conflict(env,visit,fixture,width){
   await p.route(match,route);
   try{
     await add.click();
+    await selected.waitFor();
+    for(let page=0;page<12;page++){
+      if(await selected.evaluate((el,id)=>Array.from(el.options).some(o=>o.value===id),visit.id))break;
+      const more=byName(modal,'Tải thêm chuyến đi');
+      if(!await more.count())break;
+      const next=p.waitForResponse(r=>requested(r,'/v1/trips','GET') && new URL(r.url()).searchParams.has('cursor'));
+      await more.click();
+      assert.equal((await next).status(),200);
+      await modal.locator('button:disabled').filter({hasText:'Tải thêm chuyến đi'}).waitFor({state:'detached'});
+    }
     await selected.selectOption(visit.id);
     await date.fill(fixture.trip.start);
     await at.fill(input.at);
@@ -377,11 +387,37 @@ async function checkBudget({p,shot,record},width){
     assert.match(await form.locator('strong').innerText(),/6\.000\.000/);
     await byName(form,'Điền điểm đến').click();
     assert.equal(await p.locator('[name=destination]').inputValue(),'Đà Lạt');
+    assert(!await phrase.isVisible());
+    await form.locator(':scope > summary').click();
+    assert.equal(await phrase.inputValue(),'4 người, 1,5 triệu, Đà Lạt');
     await phrase.fill('Tụi mình 4 đứa, đi Đà Lạt cuối tuần, mỗi đứa 1,5 triệu, đi ít thôi.');
     await byName(form,'Điền điểm đến và ngày').click();
     assert.deepEqual(await p.locator('.tm-date-pair input').evaluateAll(xs=>xs.map(x=>x.value)),['2027-01-02','2027-01-03']);
     await checkFit(p);
+    await p.waitForTimeout(350);
     await shot(p,'dalat-budget-'+width);
+    assert(!await phrase.isVisible());
+    await form.locator(':scope > summary').click();
+    await phrase.waitFor();
+    const why=form.locator('.tm-ticket-info summary');
+    const note=form.getByText('Chưa tính giá từng hoạt động.',{exact:true});
+    assert(!await note.isVisible());
+    await shot(p,'dalat-budget-edit-'+width);
+    await why.focus();
+    await p.keyboard.press('Enter');
+    await note.waitFor();
+    assert.match(await form.innerText(),/4 × 1\.500\.000/);
+    await shot(p,'dalat-budget-open-'+width);
+    await why.click();
+    await note.waitFor({state:'hidden'});
+    if(width===390){
+      await p.setViewportSize({width:320,height:700});
+      await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+      await checkFit(p);
+      await shot(p,'dalat-budget-dark-320');
+      await p.emulateMedia({colorScheme:'light',reducedMotion:null});
+      await p.setViewportSize(size(width));
+    }
     assert.deepEqual(writes,[]);
     await record({id:'C02',width,ambiguous:true,perPerson:6000000,total:1500000,datesVerified:true,writes:0});
   }finally{p.off('request',watch);await p.clock.setFixedTime(new Date())}
@@ -450,7 +486,8 @@ export async function run(env){
   const groups={finance,daily,explore,community,library,social,load,sharing,stories,effort,access};
   const checks=Object.entries(groups).flatMap(([group,items])=>items.map(([id,run])=>[id,run,group]));
   const layout=focus==='layout';
-  if(focus)assert(['journey','layout',...Object.keys(groups),...checks.map(([code])=>code)].includes(focus),'Invalid subset');
+  const reading=focus==='reading';
+  if(focus)assert(['journey','layout','reading',...Object.keys(groups),...checks.map(([code])=>code)].includes(focus),'Invalid subset');
   for(const width of [1440,390]){
     const p=width===1440?env.p:(await env.login(8)).tab;
     const tabErrors=[];
@@ -462,7 +499,8 @@ export async function run(env){
     let stage='openDalat';
     try{
       for(const [id,check,group] of checks){
-        if(layout ? !['C02','C08','C03-prepare','C14-zoom','C19'].includes(id) : focus && focus!==group && focus!==id)continue;
+        if(reading ? !['C02','C08','C09','A14','A37','A11'].includes(id) :
+          layout ? !['C02','C08','C03-prepare','C14-zoom','C19'].includes(id) : focus && focus!==group && focus!==id)continue;
         try{
           await check(ctx,width);
         }catch(err){

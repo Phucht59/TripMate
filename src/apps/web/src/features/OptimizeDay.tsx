@@ -96,7 +96,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
          <p>{t('Không tải được tuyến này. Thử lại hoặc nhập thời gian bạn dự tính.')}</p>
        </div>
        <label>{t('Di chuyển (phút)')}<input inputMode="numeric" value={estimate} placeholder="25" maxLength={4} onChange={e=>changeEstimate(e.target.value)}/></label>
-       <small>{t('Giữ thứ tự hiện tại. Số phút chỉ dùng để xem trước giờ mới, không lưu thành dữ liệu tuyến.')}</small>
+       <small>{t('Chỉ xem trước, giữ nguyên thứ tự.')}</small>
        <button type="button" className="tm-button" disabled={!/^[1-9]\d{0,3}$/.test(estimate) || Number(estimate)>1440} onClick={()=>{
          setManual(new Map(manual).set(failedLeg,Number(estimate)));
          setFailed(false);changeEstimate('');resetKey(operationKey());
@@ -161,9 +161,11 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
     </>}
     {next && !exit && <small>{t('Chưa tính chặng sang ngày sau do thiếu ghim.')}</small>}
     {exit && !exit.time && <small>{t('Chưa biết giờ hẹn tiếp theo để kiểm tra thời gian đến.')}</small>}
-    {unknown>0 && <small>{t('Chưa kiểm tra giờ mở cửa tại')} {unknown} {t('điểm đến')}. {t('Hãy kiểm tra trước khi đi.')}</small>}
+    {!!result && !failed && !stale && !missing && <>
+    {unknown>0 && <small>{t('Chưa kiểm tra giờ mở cửa tại')} {unknown} {t('điểm đến')}.</small>}
     <small>{t(routeGuard?'Giữ điểm đầu, điểm cuối, vị trí ưu tiên và phương tiện theo chặng. Giờ chưa khóa có thể thay đổi.':'Giữ điểm đầu và phương tiện theo chặng. Giờ chưa khóa có thể thay đổi.')}
       {day.some(s=>!s.visit)?' '+t('Mặc định 60 phút mỗi điểm chưa đặt thời lượng.'):''}</small>
+    </>}
     {saveError && <p role="alert">{t('Chưa lưu được thứ tự. Hãy tải lại lịch trình.')}</p>}
   </Modal>;
 }

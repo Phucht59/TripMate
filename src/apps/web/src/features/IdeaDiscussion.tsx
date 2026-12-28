@@ -94,7 +94,7 @@ function Board({tab,switchTab,close}:{tab:'ideas'|'tasks';switchTab:(tab:'ideas'
   const refreshAll=()=>{active.refresh();refresh();};
   const save=useSave(refreshAll);
   const direct=companionEnabled && tab==='tasks' && canEdit && trip.state==='OPEN';
-  const taskTitle=hidden?t('Việc nhóm'):selected?.title??'';
+  const taskTitle=hidden || (selected?.standalone && !selected.fresh)?t('Việc nhóm'):selected?.title??'';
   return <Modal title={selected?taskTitle:t('Ý tưởng và việc nhóm')} busy={save.pending} close={close} className="tm-team-dialog">
     {hidden?null:<div className="tm-stack tm-team">
       {selected?<button className="tm-text-button" onClick={()=>select(undefined)}>← {t('Quay lại')}</button>:
@@ -200,13 +200,15 @@ function Assignment({base,idea,open,canEdit,revision,pulse,changed,cancel}:{
   const choices=usePaged<Task>(editing && !idea.standalone?path:null);
   const save=useSave(()=>{setEditing(undefined);update();changed();});
   return <section className="tm-stack tm-team-assignment">
-    <h3>{idea.fromNotice && task?.activity ? task.activity : t('Việc nhóm')}</h3>
+    {idea.fromNotice && task?.activity ? <h3>{task.activity}</h3> : !idea.standalone && !idea.fromNotice && <h3>{t('Việc nhóm')}</h3>}
     {query.data && !task && idea.fromNotice && <p>{t('Nội dung này hiện không khả dụng.')}</p>}
     <Message error={query.error??save.error} loading={query.loading} retry={update}/>
     {task && <>
-      <strong>{task.title}</strong>
-      <p>{task.assignee??t('Cần phân công lại')} · {task.due?dayLabel(task.due):t('Chưa có hạn')} · {task.done?t('Đã xong'):t('Chưa xong')}</p>
-      {!task.done && task.due && task.due<today && <small>{t('Quá hạn')}</small>}
+      {(idea.standalone || idea.title!==task.title) && task.activity!==task.title && <strong>{task.title}</strong>}
+      <div className="tm-task-slip">
+        <div><b>{task.assignee??t('Cần phân công lại')}</b><span>{task.due?dayLabel(task.due):t('Chưa có hạn')}</span></div>
+        <small data-done={task.done}>{t(task.done?'Đã xong':task.due && task.due<today?'Quá hạn':'Chưa xong')}</small>
+      </div>
       {plan.role!=='VIEWER' && plan.preparation && stop && <BookingDay tripId={plan.trip.id} rows={[stop]}/>}
       {task.dependency && <p>{t(waiting?'Chờ hoàn tất':'Đã hoàn tất trước')} · {task.dependency.title}</p>}
       {!task.done && task.backup && <p>{t(task.offered?'Chờ nhận bàn giao':'Người nhận thay')} · {task.backup}</p>}
