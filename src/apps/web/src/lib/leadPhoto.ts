@@ -1,0 +1,110 @@
+import { leadFeedRepresentation } from '@tripmate/api-contract/social';
+
+// Bind the transfer to the actual authorized object, never to an ID alone.
+// Sorting and dropping a post cannot give its bytes to another row or visit.
+type Attachment = { path: string; generation: number; file: Promise<Blob | undefined>; active: () => boolean; release: () => void };
+const transfers = new WeakMap<object, Attachment>();
+const limit = 1024 * 1024;
+export const previewFiles = new WeakSet<Blob>();
+
+export function wantsLeadPhoto(path: string) {
+  if (typeof document === 'undefined' || typeof navigator === 'undefined' ||
+      (path !== '/v1/account?feed=for-you' && path !== '/v1/community?mode=for-you') ||
+      location.pathname !== '/community' || location.search || location.hash ||
+      document.hidden || ('prerendering' in document && document.prerendering) || window.scrollY > 1) return false;
+  return !(navigator as Navigator & {connection?: {saveData?:boolean}}).connection?.saveData;
+}
+
+export async function takeLeadPhoto(item: object, path: string, generation: number, signal: AbortSignal) {
+  signal.throwIfAborted();
+  const offer=transfers.get(item);
+  if(!offer || offer.path!==path || offer.generation!==generation || !offer.active())return;
+  transfers.delete(item);
+  try{
+    const blob=await offer.file;
+    signal.throwIfAborted();
+    return offer.active()?blob:undefined;
+  }finally{
+    offer.release();
+  }
+}
+
+// Read the JSON frame without delaying the rest of the page for storage.
+// Legacy and non-photo responses retain the ordinary JSON contract.
+export async function readLeadingPage(response: Response, generation: number, signal: AbortSignal) {
+  if (response.headers.get('content-type')?.split(';')[0]!==leadFeedRepresentation) return response.json();
+  if (!response.body) throw new SyntaxError('Missing feed response');
+  const reader=response.body.getReader();
+  let chunk:Uint8Array=new Uint8Array();
+  const decoder=new TextDecoder('utf-8',{fatal:true});
+  async function line(max:number){
+    let size=0,text='';
+    for(;;){
+      if(!chunk.length){
+        const next=await reader.read();
+        if(next.done)throw new SyntaxError('Truncated feed frame');
+        chunk=next.value;
+      }
+      const index=chunk.indexOf(10);
+      const part=index===-1?chunk:chunk.subarray(0,index);
+      size+=part.length;
+      if(size>max)throw new SyntaxError('Oversized feed frame');
+      text+=decoder.decode(part,{stream:index===-1});
+      chunk=chunk.subarray(part.length+1);
+      if(index!==-1)return text;
+    }
+  }
+  async function image(){
+    const header=/^(feed|original) ([1-9]\d{0,6})$/.exec(await line(18));
+    if(!header)return;
+    const size=Number(header[2]);
+    if(size<20 || size>limit)return;
+    const bytes=new Uint8Array(size);
+    let received=0;
+    for(;;){
+      if(chunk.length+received>size)return;
+      bytes.set(chunk,received);
+      received+=chunk.length;
+      const next=await reader.read();
+      if(next.done)break;
+      chunk=next.value;
+    }
+    if(received!==size || new DataView(bytes.buffer).getUint32(4,true)!==size-8 ||
+       String.fromCharCode(...bytes.subarray(0,4))!=='RIFF' ||
+       String.fromCharCode(...bytes.subarray(8,12))!=='WEBP')return;
+    const blob=new Blob([bytes],{type:'image/webp'});
+    if(header[1]==='feed')previewFiles.add(blob);
+    return blob;
+  }
+  const cancel=()=>{void reader.cancel().catch(()=>{});};
+  let page;
+  try{
+    page=JSON.parse(await line(2*limit));
+  }catch(error){
+    cancel();
+    throw error;
+  }
+  const post=(page?.openingFeed??page)?.items?.[0];
+  const media=post?.mediaIds?.[0];
+  if(signal.aborted || document.hidden || post?.kind!=='photo'||post.visibility!=='public'||post.groupId ||
+     typeof post.id!=='string'||typeof media!=='string'||!media){
+    cancel();
+    return page;
+  }
+  const lifetime=new AbortController();
+  const active=()=>!signal.aborted && !lifetime.signal.aborted && !document.hidden;
+  const release=()=>{
+    transfers.delete(post);
+    lifetime.abort();
+    clearTimeout(timer);
+    cancel();
+  };
+  const timer=window.setTimeout(release,8000);
+  const options={once:true,signal:lifetime.signal};
+  signal.addEventListener('abort',release,options);
+  document.addEventListener('visibilitychange',release,options);
+  window.addEventListener('pagehide',release,options);
+  const file=image().catch(()=>undefined).finally(cancel);
+  transfers.set(post,{path:'/v1/posts/'+post.id+'/media/'+media,generation,file,active,release});
+  return page;
+}

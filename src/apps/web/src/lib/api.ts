@@ -2,6 +2,8 @@
 import './schema-runtime';
 import { takeDiscoveryStart } from './discoveryStart';
 import { openingFeedPath, takeGuestFeed } from './communityStart';
+import { previewFiles as feedPhotos, readLeadingPage, wantsLeadPhoto } from './leadPhoto';
+import { leadFeedRepresentation } from '@tripmate/api-contract/social';
 import { bookmarkRepresentation, heartState, shelfRepresentation } from '@tripmate/api-contract/social';
 import { messageHeadRepresentation, shortcutRepresentation, storyPortraitRepresentation } from '@tripmate/api-contract/connection';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -93,7 +95,6 @@ export class TripMateError extends Error {
 let supportsPhotoDetail = false;
 // WebKit removes MIME parameters when constructing a Blob. Track only
 // the returned object, never its URL, request or permission decision.
-const feedPhotos = new WeakSet<Blob>();
 export const isFeedPhoto = (file: Blob) => feedPhotos.has(file);
 export type PhotoResponse = Blob | { data: unknown };
 
@@ -169,6 +170,7 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
     signal.throwIfAborted();
     const headers = new Headers();
     if(options.exportId && path.startsWith('/v1/account/export?'))headers.set('X-TripMate-Export',options.exportId);
+    if (!options.method && !options.binary && wantsLeadPhoto(path)) headers.set('Accept',leadFeedRepresentation);
     if (options.guidePreview && path === '/v1/guides') headers.set('Accept', shelfRepresentation);
     if (options.bookmarkOnly && !options.method) headers.set('Accept', bookmarkRepresentation);
     else if (options.messageHead) headers.set('Accept', messageHeadRepresentation);
@@ -253,7 +255,8 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
   }
   // A negotiated grant contains JSON. Legacy responses still carry image bytes.
   const grant = options.openingPhoto ? openingRepresentation : options.checkPhoto ? photoCheckRepresentation : undefined;
-  const result = !options.binary ? await response.json()
+  const result = !options.binary ? (target===openingFeedPath || target==='/v1/account?feed=for-you'
+      ? await readLeadingPage(response,generation,signal) : await response.json())
     : grant && response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() === grant
       ? { data: await response.json() }
       : await response.blob();

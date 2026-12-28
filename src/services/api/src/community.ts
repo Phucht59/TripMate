@@ -8,6 +8,8 @@ import {enabled as discEnabled,hosted,schedule,scheduleThread} from './disc/outb
 import {discoverPosts} from './discovery.ts';
 import {createWriteTurn} from './write-turn.ts';
 import {rankFeed,rankedFeed} from './feed-ranking.ts';
+import {feedResponses,leadStream,requestLead,type LeadPhoto} from './lead-photo.ts';
+import {leadFeedRepresentation} from '@tripmate/api-contract/social';
 import {isEditorial,recommendationWidth,restoreDepth} from './recommendation/community-window.ts';
 import {confirmedPostAction,readWithConsent} from './recommendation/feedback.ts';
 import { pageReader, type PageReader, type BatchReader } from './page-reader.ts';
@@ -391,7 +393,24 @@ async function requestedPost(store: Firestore, id: string, reader: PageReader, s
 
 const communityQuery = resumeQuery.extend({ questions:z.literal('1').optional(), mode: z.enum(['for-you', 'following', 'private','discovery']).optional(), query:z.string().max(100).optional(), destination:z.string().max(80).optional(), placeId: entityId.optional(), handle: handle.optional(), groupId: entityId.optional(), albumTripId: entityId.optional() });
 
-export async function readCommunityPage(store: Firestore, uid: string | undefined, options: z.infer<typeof communityQuery>, signal?: AbortSignal, board?: FirebaseFirestore.DocumentSnapshot) {
+// A slow storage read cannot extend the lifetime of an earlier permission.
+// Both the regular image route and the first feed image use the same gate.
+async function recheckPhoto(store:Firestore,uid:string|undefined,postId:string,mediaId:string,
+  original:FirebaseFirestore.DocumentData,bytes:Buffer){
+  const fresh=pageReader(store);
+  const [parent,identity,allowed]=await Promise.all([
+    fresh.get(store.doc('beta2Posts/'+postId)),
+    attachedMediaMetadata(store,mediaId,postId,fresh),
+    postVisible(store,fresh,original,uid),
+    checkMediaAudience(store,fresh,original.uid,uid),
+  ]);
+  const current=parent.data();
+  if(!allowed || !current || current.withdrawn || current.moderationUntil>Date.now() || current.uid!==original.uid ||
+    current.visibility!==original.visibility || current.groupId!==original.groupId ||
+    !current.mediaIds?.includes(mediaId) || !matchesAsset(bytes,identity))throw new ApiError(404,'unavailable');
+}
+
+export async function readCommunityPage(store: Firestore, uid: string | undefined, options: z.infer<typeof communityQuery>, signal?: AbortSignal, board?: FirebaseFirestore.DocumentSnapshot, lead?:LeadPhoto) {
   const { mode, placeId, handle: profileHandle, cursor, groupId, albumTripId } = options;
   if(mode==='discovery' && (albumTripId || profileHandle || groupId))throw new ApiError(404,'unavailable');
   if (!uid && mode === 'following') throw new ApiError(401, 'sign-in-required');
@@ -588,6 +607,22 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     const byId=new Map(items.map(item=>[item.id,item]));
     items=await rankFeed(store,relationships,uid,rows.map(row=>byId.get(row.id)??null),signal,
       new Map(visible.map(({id,row})=>[id,String(row.uid)])),width,followedIds);
+    // Bind the loader only after all audience, moderation and attachment
+    // checks. The page reader already holds this exact attachment's metadata.
+    const first=items[0];
+    if(lead && !cursor && !options.restore && first?.kind==='photo' && first.visibility==='public' && !first.groupId){
+      const postId=first.id,mediaId=first.mediaIds[0];
+      const original=visible.find(doc=>doc.id===postId)?.row;
+      if(mediaId && original?.visibility==='public' && original.groupId===undefined && original.mediaIds?.[0]===mediaId){
+        lead.load=async stop=>{
+          stop.throwIfAborted();
+          const file=await readAttachedMedia(store,mediaId,postId,relationships,true,true);
+          stop.throwIfAborted();
+          if(file.waited)await recheckPhoto(store,uid,postId,mediaId,original,file.bytes);
+          return file;
+        };
+      }
+    }
   }
   return { items, nextCursor, ...(restoredPages && { restoredPages }) };
 }
@@ -693,10 +728,14 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
   app.openapi(createRoute({
     method: 'get', path: '/v1/community', middleware: [browse] as const, security: browseSecurity,
     request: { query: communityQuery },
-    responses: responses(restorablePageOf(post), 'Visible community posts'),
+    responses: feedResponses(restorablePageOf(post), 'Visible community posts'),
   }), async c => {
     c.header('Cache-Control','private, no-store');
-    return c.json(await readCommunityPage(db(), c.get('actor')?.uid, c.req.valid('query'), undefined, c.get('boardSnapshot')), 200);
+    c.header('Vary','Origin, Accept');
+    const lead=requestLead(c.req.raw,'mode');
+    const page=await readCommunityPage(db(), c.get('actor')?.uid, c.req.valid('query'), undefined, c.get('boardSnapshot'),lead);
+    const stream=leadStream(page,lead,c.req.raw.signal);
+    return stream?c.body(stream,200,{'content-type':leadFeedRepresentation}):c.json(page,200);
   });
   app.openapi(createRoute({
     method:'delete',path:'/v1/places/{placeId}/review',middleware:[member] as const,security:bearer,
@@ -1203,19 +1242,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const { bytes, waited, fileStart, preview } = await readAttachedMedia(store, mediaId, postId, reader,
       result.visibility === 'public' && !result.groupId, tile?'tile':c.req.header('accept') === feedPhotoRepresentation);
     const received = performance.now();
-    if (waited) {
-      const fresh = pageReader(store);
-      const [parent, identity, allowed] = await Promise.all([
-        fresh.get(store.doc('beta2Posts/' + postId)),
-        attachedMediaMetadata(store, mediaId, postId, fresh),
-        postVisible(store, fresh, original, uid),
-        checkMediaAudience(store, fresh, original.uid, uid),
-      ]);
-      const current = parent.data();
-      if (!allowed || !current || current.withdrawn || current.moderationUntil>Date.now() || current.uid !== original.uid ||
-        current.visibility !== original.visibility || current.groupId !== original.groupId ||
-        !current.mediaIds?.includes(mediaId) || !matchesAsset(bytes, identity)) throw new ApiError(404, 'unavailable');
-    }
+    if(waited)await recheckPhoto(store,uid,postId,mediaId,original,bytes);
     const timing = c.get('readTiming');
     const end = performance.now();
     const stages = timing ? [timing, 'media;dur=' + Math.round(end - started)] : [];

@@ -1,5 +1,5 @@
-// Build with online maps and private group wakeups. Keep the language
-// preload external so enabling maps never expands script-src.
+// Build with online maps and private group wakeups. Community can start
+// checking guest eligibility as the HTML arrives, before the first JS fetch.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -24,21 +24,24 @@ for (const page of ['index','auth','workspace','community','explore','place']) {
   const html=await readFile(path,'utf8');
   const [tag,code]=html.match(/<script>([^<]+)<\/script>/);
   assert(policy.value.includes("'sha256-"+digest(code,'base64')+"'"));
+  // Only this exact, build-generated script can run inline. Its path check
+  // still excludes direct post links served by the same HTML shell.
+  if(page==='community')continue;
   const file='assets/language-'+digest(code,'hex').slice(0,16)+'.js';
   await writeFile(join(dir,'public',file),code);
   // Run the tiny public-entry check before the app module even in WebKit.
   const mode=page==='index'||page==='auth'?'defer':'async';
-  // This script checks guest eligibility before requesting the feed. Prioritize
-  // the check itself, never a speculative request for posts.
-  const priority=page==='community'?' fetchpriority="high"':'';
-  await writeFile(path,html.replace(tag,'<script '+mode+' src="/'+file+'" blocking="render"'+priority+'></script>'));
+  await writeFile(path,html.replace(tag,'<script '+mode+' src="/'+file+'" blocking="render"></script>'));
 }
 const scripts=live.match(/script-src [^;]+/)[0];
+const withoutHint=value=>value.replace(/ 'sha256-[A-Za-z0-9+/]{43}='/,'');
+assert.equal(withoutHint(scripts),withoutHint(policy.value.match(/script-src [^;]+/)[0]),'Unexpected script policy');
 const approved=policy.value.replace(/script-src [^;]+/,scripts);
 const prior=approved.replace(' https://tile.openstreetmap.org','')
   .replace(' https://valhalla1.openstreetmap.de https://photon.komoot.io','');
 assert(live===prior || live===approved,'Unexpected CSP drift');
 assert.notEqual(prior,approved);
-policy.value=approved;
+// Retain the pinned digest from this build, never an obsolete live digest.
+assert(!policy.value.match(/script-src [^;]+/)[0].includes("'unsafe-inline'"));
 await writeFile(config,JSON.stringify(settings,null,2));
-console.log('Online maps and group signal enabled. Only map hosts added to CSP.');
+console.log('Online maps and group signal enabled. Community start script digest verified.');

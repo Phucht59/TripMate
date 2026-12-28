@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import sharp from 'sharp';
+import {leadFeedRepresentation,feedPhotoRepresentation} from '@tripmate/api-contract/social';
+
+// Exercise the real login, reader, card and image decoder. Only the opening
+// post and its media response are synthetic. Times include two paint frames
+// and do not represent production storage latency.
+export async function run({p,browser,baseURL,record,shot}){
+  const image=await readFile(new URL('../../apps/web/public/assets/catalog/bai-sao.webp',import.meta.url));
+  const size=await sharp(image).metadata();
+  const post={id:'cover-post-001',kind:'photo',visibility:'public',body:'Bãi Sao buổi sáng',
+    author:{displayName:'Minh Anh',handle:'minh_anh'},createdAt:Date.now(),canDelete:false,
+    mediaIds:['cover-photo-001'],placeIds:[],heartCount:0,hearted:false,trip:null,feedHint:'recent'};
+  const feed={items:[post],nextCursor:null};
+  const photoPath='/v1/posts/'+post.id+'/media/'+post.mediaIds[0];
+  const guest=await browser.newContext({baseURL,locale:'vi-VN',ignoreHTTPSErrors:true});
+  const errors=[];
+  try{
+    for(const [tab,member] of [[p,true],[await guest.newPage(),false]]){
+      await tab.bringToFront();
+      tab.setDefaultTimeout(13000);
+      tab.on('pageerror',err=>errors.push(err.message));
+      let mode,requests,media;
+      const headers={'access-control-allow-origin':baseURL,'cache-control':'no-store'};
+      await tab.route('**/v1/**',async route=>{
+        const req=route.request(),url=new URL(req.url());
+        if(req.method()!=='GET')return route.fallback();
+        if(url.pathname===photoPath){
+          media++;
+          return route.fulfill({headers,contentType:feedPhotoRepresentation,body:image});
+        }
+        const account=url.pathname==='/v1/account' && url.searchParams.get('feed')==='for-you';
+        const community=url.pathname==='/v1/community' && url.searchParams.get('mode')==='for-you';
+        if(!account && !community)return route.fallback();
+        requests.push({account,accept:req.headers().accept});
+        let body=feed;
+        if(account){
+          const raw=await route.fetch({headers:{...req.headers(),accept:'application/json'}});
+          const data=await raw.json();
+          body={...data,openingFeed:feed,openingFeedBusy:undefined};
+        }
+        if(mode==='json')return route.fulfill({headers,json:body});
+        const prefix=Buffer.from(JSON.stringify(body)+'\nfeed '+image.length+'\n');
+        return route.fulfill({headers,contentType:leadFeedRepresentation,
+          body:Buffer.concat([prefix,mode==='truncated'?image.subarray(0,-8):image])});
+      });
+      for(const width of [390,1440]){
+        await tab.setViewportSize({width,height:width===390?844:900});
+        for(mode of ['attached','json','truncated']){
+          requests=[];media=0;
+          const start=performance.now();
+          await tab.goto('/community',{waitUntil:'domcontentloaded'});
+          const cover=tab.locator('.tm-feed .tm-post').first().locator('[data-slide-id="cover-photo-001"] img');
+          await cover.waitFor({state:'visible'});
+          const dimensions=await cover.evaluate(async img=>{
+            await img.decode();
+            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+            const rect=img.getBoundingClientRect();
+            return {width:img.naturalWidth,height:img.naturalHeight,inView:rect.top<innerHeight && rect.bottom>0};
+          });
+          const ms=Math.round(performance.now()-start);
+          await tab.waitForTimeout(300);
+          const result={member,width,mode,ms,requests,media,dimensions};
+          await record(result);
+          if(mode==='attached')await shot(tab,(member?'member-':'guest-')+width);
+          assert.deepEqual(dimensions,{width:size.width,height:size.height,inView:true});
+          assert.deepEqual(requests,[{account:member,accept:leadFeedRepresentation}]);
+          assert.equal(media,mode==='attached'?0:1,JSON.stringify(result));
+          assert.deepEqual(errors,[]);
+        }
+      }
+    }
+  }finally{await guest.close();}
+}

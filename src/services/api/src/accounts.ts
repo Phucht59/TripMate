@@ -21,6 +21,8 @@ import {resolveChat} from './inbox.ts';
 import { placeOffers, profileMap, blocked, blockRefs, inDiscussion } from './trip-access.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { enabledAuthor, readCommunityPage, readPage } from './community.ts';
+import {feedResponses,leadStream,requestLead,type LeadPhoto} from './lead-photo.ts';
+import {leadFeedRepresentation} from '@tripmate/api-contract/social';
 
 const defaults=discoveryPreferences.parse({version:0,personalized:false,prefer:[],less:[],hidden:[],authors:[]});
 export function discoveryState(raw?:FirebaseFirestore.DocumentData){
@@ -65,14 +67,14 @@ export function exportEntry(store: FirebaseFirestore.Firestore, uid: string, kin
 
 // Do not let the optional first page consume the account request's
 // entire timeout. On failure or delay the feed route has its own retry.
-async function openingPage(store: FirebaseFirestore.Firestore, uid: string) {
+async function openingPage(store: FirebaseFirestore.Firestore, uid: string,lead?:LeadPhoto) {
   const controller = new AbortController();
   const deadline = new Promise<undefined>(resolve => {
     controller.signal.addEventListener('abort', () => resolve(undefined), { once: true });
   });
   const timeout = setTimeout(() => controller.abort(), 1450);
   try {
-    return await Promise.race([deadline, readCommunityPage(store, uid, { mode: 'for-you' }, controller.signal)]);
+    return await Promise.race([deadline, readCommunityPage(store, uid, { mode: 'for-you' }, controller.signal,undefined,lead)]);
   } catch(error) {
     // Keep the authenticated account available but don't immediately
     // repeat the same expensive read when capacity is exhausted.
@@ -88,7 +90,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
   app.openapi(createRoute({
     method: 'get', path: '/v1/account', middleware: [verified] as const, security: bearer,
     request: { query: z.object({ feed: z.literal('for-you').optional() }) },
-    responses: responses(account.extend({ openingFeed: pageOf(post).optional(),openingFeedBusy:z.literal(true).optional() }), 'Signed-in account with optional first feed for active members'),
+    responses: feedResponses(account.extend({ openingFeed: pageOf(post).optional(),openingFeedBusy:z.literal(true).optional() }), 'Signed-in account with optional first feed for active members'),
   }), async c => {
     const actor = c.get('actor');
     const snapshot = c.get('accountSnapshot') ?? await db().doc(`beta2Accounts/${actor.uid}`).get();
@@ -96,11 +98,15 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     const current = data ? profile.parse(data) : null;
     // Enrollment accepts a verified identity without membership. Never use
     // that exception to read even a single feed document.
+    c.header('Vary','Origin, Accept');
+    const lead=requestLead(c.req.raw,'feed');
     const openingFeed = current && c.get('activeMember') && c.req.valid('query').feed === 'for-you'
-      ? await openingPage(db(), actor.uid) : undefined;
-    return c.json({ email: actor.email ?? null, profile: current, ...(openingFeed==='busy'?{openingFeedBusy:true as const}:{openingFeed}),
+      ? await openingPage(db(), actor.uid,lead) : undefined;
+    const body={ email: actor.email ?? null, profile: current, ...(openingFeed==='busy'?{openingFeedBusy:true as const}:{openingFeed}),
       ...(current && profileMap() && {profileMap:true as const}),
-      ...(data?.automaticHandle === true && { canChooseHandle: true }) }, 200);
+      ...(data?.automaticHandle === true && { canChooseHandle: true }) };
+    const stream=openingFeed && openingFeed!=='busy' && leadStream(body,lead,c.req.raw.signal);
+    return stream?c.body(stream,200,{'content-type':leadFeedRepresentation}):c.json(body,200);
   });
 
   app.openapi(createRoute({

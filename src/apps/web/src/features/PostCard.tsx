@@ -630,6 +630,7 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
             if (!viewingPhoto) releaseTiles?.();
             if (leadAlbum!==undefined) setFailedSlides(list=>list.includes(id)?list:[...list,id]);
           }}
+          feedEntry={feedMedia && index===0 && !restricted ? item : undefined}
           feedPriority={leadAlbum === undefined ? undefined : !onEntry ? 'auto' : leadAlbum && (index === 0 || (waitingTile && (index < firstRow || requestedTile === id))) ? 'high' : 'low'}
           onDenied={() => denied(id)} publicPost={!restricted} path={`/v1/posts/${item.id}/media/${id}`} alt={photoLabel(item, index, t)} /> : <span className="tm-photo-status" aria-hidden="true" />}
       </Link>)}

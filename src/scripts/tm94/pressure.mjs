@@ -13,7 +13,7 @@ export async function run({p,record,shot}){
     if(url.pathname!=='/v1/account' || req.method()!=='GET')return route.fallback();
     if(blocked==='account')return route.fulfill({status:503,json:{code:'firestore-busy',requestId:crypto.randomUUID(),retryable:true,retryAfterSeconds:30}});
     if(blocked==='embedded' && url.searchParams.has('feed')){
-      const response=await route.fetch();
+      const response=await route.fetch({headers:{...req.headers(),accept:'application/json'}});
       const data=await response.json();
       assert(data.profile && data.openingFeed);
       return route.fulfill({response,json:{...data,openingFeed:undefined,openingFeedBusy:true}});

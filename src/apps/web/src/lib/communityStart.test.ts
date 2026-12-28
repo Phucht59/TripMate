@@ -40,7 +40,7 @@ it('starts before React and transfers one anonymous request to the first reader'
   const [url,options]=test.fetch.mock.calls[0];
   expect(url.pathname+url.search).toBe(openingFeedPath);
   expect(options).toMatchObject({cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
-  expect(options.headers).toBeUndefined();
+  expect(options.headers).toEqual({Accept:'application/vnd.tripmate.feed-photo'});
   settleGuestFeed(false);
   await expect(visit()).resolves.toEqual(page);
   expect(window.tripmateGuestFeed).toBeUndefined();

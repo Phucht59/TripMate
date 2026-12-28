@@ -9407,6 +9407,13 @@
                     "email"
                   ]
                 }
+              },
+              "application/vnd.tripmate.feed-photo": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "Exact Accept on an unfiltered first For You page only. One UTF-8 JSON line (LF), optionally followed by \"feed N\" or \"original N\" (ASCII, LF) and exactly N WebP bytes, up to 1 MiB. A missing image falls back to the authorized media route."
+                }
               }
             }
           },
@@ -13860,6 +13867,13 @@
                     "items",
                     "nextCursor"
                   ]
+                }
+              },
+              "application/vnd.tripmate.feed-photo": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "Exact Accept on an unfiltered first For You page only. One UTF-8 JSON line (LF), optionally followed by \"feed N\" or \"original N\" (ASCII, LF) and exactly N WebP bytes, up to 1 MiB. A missing image falls back to the authorized media route."
                 }
               }
             }
