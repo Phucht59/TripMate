@@ -16,6 +16,7 @@ import {isEditorial,recommendationWidth,restoreDepth} from './recommendation/com
 import {confirmedPostAction,readWithConsent} from './recommendation/feedback.ts';
 import { pageReader, type PageReader, type BatchReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
+import { compress } from 'hono/compress';
 import { FieldValue, FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
 import { watchChange,watchState,watchedQuestion, ideaWrite, ideaEdit, personalIdea, postEdit, postCaption, widensAudience, feedDismissal, hiddenPost, placeHint, tilePhotoRepresentation, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
@@ -680,6 +681,11 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
   const directory = responses(pageOf(discoverySchema), 'Destination catalog with optional editorial matches');
   app.openapi(createRoute({
     method: 'get', path: '/v1/places',
+    // The hosting layer compresses ordinary application/json but sends this
+    // vendor type as-is. Negotiate gzip only for the public feed projection.
+    middleware: [compress({
+      encoding: 'gzip', contentTypeFilter: type => type.split(';')[0] === feedPlacesRepresentation,
+    })] as const,
     request: { query: z.object({ query: z.string().max(100).optional(), destination: z.string().max(80).optional(), cursor: entityId.optional(), discovery:z.enum(['1','places']).optional() }) },
     responses: { ...directory, 200: { ...directory[200], content: {
       ...directory[200].content, [feedPlacesRepresentation]: { schema: feedPlaces },

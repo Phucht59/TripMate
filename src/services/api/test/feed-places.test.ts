@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 import { afterEach, expect, it, vi } from 'vitest';
 import { feedPlacesRepresentation } from '@tripmate/api-contract/social';
 import { createAuthority } from '../index.ts';
@@ -28,6 +29,19 @@ it('projects exactly the ordered directory for Community without changing search
   expect(preview.items).toEqual(catalog.map(({ id, name, category, photo, coordinates, destination, region, country, countryCode, timezone }) =>
     ({ id, name, category, photo, coordinates, destination, region, country, countryCode, timezone })));
   expect(JSON.stringify(preview.items).length).toBeLessThan(JSON.stringify(catalog).length / 2);
+  const compressed = await app.request(url, { headers: { ...prefer.headers, 'Accept-Encoding': 'gzip, deflate, br' } });
+  expect(compressed.headers.get('content-encoding')).toBe('gzip');
+  expect(compressed.headers.get('vary')).toContain('Accept-Encoding');
+  expect(compressed.headers.get('cache-control')).toContain('no-store');
+  const body = Buffer.from(await compressed.arrayBuffer());
+  expect(body.length).toBeLessThan(Buffer.byteLength(JSON.stringify(preview)) / 3);
+  expect(JSON.parse(gunzipSync(body).toString())).toStrictEqual(preview);
+  const refused = await app.request(url, { headers: { ...prefer.headers, 'Accept-Encoding': 'br, gzip;q=0' } });
+  expect(refused.headers.has('content-encoding')).toBe(false);
+  expect(await refused.json()).toStrictEqual(preview);
+  const full = await app.request(url, { headers: { 'Accept-Encoding': 'gzip' } });
+  expect(full.headers.has('content-encoding')).toBe(false);
+  expect((await full.json()).nextCursor).toBeTruthy();
   for (const path of [second, url+'?query=dalat', url+'?discovery=1', url+'?destination=Hue']) {
     const ordinary = await app.request(path);
     const requested = await app.request(path, prefer);
