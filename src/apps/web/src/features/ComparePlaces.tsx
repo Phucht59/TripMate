@@ -17,8 +17,8 @@ function metres([a,b]:Pin['coordinates'],[c,d]:Pin['coordinates']){
   return Math.round(12742000*Math.asin(Math.min(1,Math.sqrt(h))));
 }
 
-export function ComparePlaces({places,focus,add}:{
-  places:CatalogPlace[];focus:(id:string)=>void;add?:(place:CatalogPlace)=>void
+export function ComparePlaces({places,focus,add,directory}:{
+  places:CatalogPlace[];focus:(id:string)=>void;add?:(place:CatalogPlace)=>void;directory?:boolean
 }){
   const t=useTranslate();
   const en=useLanguage(s=>s.language==='en');
@@ -50,7 +50,8 @@ export function ComparePlaces({places,focus,add}:{
     return area?t(area):place.destination+' · '+t(place.category);
   };
   return <div className="tm-pin-count">
-    <span>{pins.length} {t('điểm có ghim')}</span>
+    {directory?<h2>{pins.length} {t(cafes?'quán cà phê':'địa điểm',pins.length)}</h2>:
+      <span>{pins.length} {t('điểm có ghim')}</span>}
     <button type="button" aria-haspopup="dialog" aria-label={t('So sánh')} title={t('So sánh')} onClick={()=>show(true)}><Scale size={18} aria-hidden/><span>{t('So sánh')}</span></button>
     {mapNotice}
     {open && <Modal sheet title={t('So sánh địa điểm')} close={close} className="tm-compare-sheet">

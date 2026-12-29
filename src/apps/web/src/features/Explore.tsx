@@ -15,6 +15,7 @@ import { useReadingReturn } from './useReadingReturn';
 import './place-reader.css';
 import './travel-search.css';
 import { ComparePlaces,MapCredits } from './ComparePlaces';
+import { companionEnabled } from '@/lib/companion';
 import { useFeedVisibilitySignal } from '@/lib/feedVisibility';
 import { TravelMap,useSideMap,inMapArea,type MapArea } from './TravelMap';
 import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
@@ -455,6 +456,12 @@ export function ExplorePage() {
   }
   const nearbyGroup=!!landmark && scoped.length>0 && scoped.every(p=>p.nearby && hasCoordinates(p.coordinates));
   const around=nearbyGroup && !mapOpen && !dynamic && !localPosts.length && !localGuides.length;
+  // Split an exact category lookup into places and reading. Don't re-rank
+  // guides, posts, named matches, nearby searches or personal recommendations.
+  const direct=area?scoped:ranked;
+  const directory=companionEnabled && searching && !dynamic && !landmark && !localPosts.length && !localGuides.length &&
+    !!term && direct.length>1 && direct.every(p=>hasCoordinates(p.coordinates) && searchText(p.category)===term) &&
+    !scoped.some(p=>p.match?.scope==='here');
   const [subject,originText,extraOrigin]=query.normalize('NFC').split(/(?:^|\s)g(?:ầ|a)n\s/iu);
   const clearOrigin=()=>changeFilter({query:subject.trim()});
   // On a narrow screen the full landmark is already the results heading.
@@ -468,7 +475,7 @@ export function ExplorePage() {
       setBounds(undefined);setZoom(0);focusPlace(place.id);
     }}/>;
   const compare=searching && !dynamic && !settling && !hidden && !choicesBlocked && !choices.query.loading &&
-    <ComparePlaces key={'compare:'+query} places={scoped} focus={focusPlace} add={signedIn?planPin:undefined}/>;
+    <ComparePlaces key={'compare:'+query} places={directory?direct:scoped} directory={directory} focus={focusPlace} add={signedIn?planPin:undefined}/>;
   return <section onClickCapture={rememberLink} className="tm-screen tm-discover-page" data-searching={!!draft.query.trim() || undefined} data-atlas={mapped && mapOpen} data-compact-map={compactMap}>
     <header className="tm-page-header tm-explore-header"><h1>{t("Khám phá")}</h1>
       {filter!=='Bài viết' && filter!=='Cẩm nang' && <button disabled={!mapped && !mapOpen} type="button" className="tm-atlas-toggle" aria-label={t(mapOpen?'Ẩn bản đồ':'Xem bản đồ')} aria-expanded={mapOpen} onClick={()=>toggleMap(!mapOpen)}>
@@ -680,11 +687,11 @@ export function ExplorePage() {
         (scoped.length>0 || localGuides.length>0 || localPosts.length>0) &&
         (result.loading || guides.loading || posts.loading || (searching && places.loading)) &&
         <small role="status" className="tm-muted">{t('Đang tìm thêm kết quả…')}</small>}
-      {!nearbyGroup && compare}
+      {!nearbyGroup && !directory && compare}
       {hidden || choicesBlocked ? null : settling || choices.query.loading || ((result.loading || guides.loading || posts.loading || (searching && places.loading)) &&
           (dynamic || (!scoped.length && !localGuides.length && !localPosts.length)))
         ? <div className="tm-discovery-wait" aria-label={t("Đang tải…")} role="status">{Array.from({length:10},(_,i)=><span key={i}/>)}</div>
-        : <DiscoveryGrid vicinity={around?{clearOrigin,compare}:undefined} suggestions={dynamic?stream.items.filter(c=>c.kind==='post'?localPosts.includes(c.value):
+        : <DiscoveryGrid directory={directory?{compare}:undefined} vicinity={around?{clearOrigin,compare}:undefined} suggestions={dynamic?stream.items.filter(c=>c.kind==='post'?localPosts.includes(c.value):
             c.kind==='guide'?localGuides.includes(c.value):scoped.includes(c.value)):undefined} explain={c=>explain(c.display)} reasons={reasons} places={scoped} guides={localGuides} posts={localPosts} pin={mapOpen ? selectedPin : undefined}
             focusPin={focusPlace} add={signedIn ? planPin : undefined} searching={!!area || searching || mapOpen || filter!=='Tất cả'} query={query} reloadPosts={posts.refresh}/>}
       <div className="tm-result-sources" data-nearby={nearbyGroup || undefined}>

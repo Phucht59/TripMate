@@ -483,3 +483,67 @@
     & button.tm-location-link {grid-column:2;grid-row:1;font-size:0}
   }
 }
+
+/* The phone pin is icon-only. Keep its city in the visible caption unless
+   the search itself already identifies the city of every hit. */
+.tm-mobile-city {display:none}
+@container(max-width:38rem) {
+  .tm-main .tm-moments[data-lookup]:not([data-one-city]) .tm-moment .tm-venue-type:has(.tm-mobile-city) {
+    display:block;
+    & .tm-mobile-city {display:inline}
+  }
+}
+
+/* A category is a list to choose from. Keep the title edge, map and save
+   targets stationary even when only a few results have verified photos. */
+.tm-main .tm-discovery-content .tm-category-results {
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:32px;
+  & h2 {font-weight:680;letter-spacing:-.038em;font-size:clamp(1.32rem,3cqi,1.65rem);line-height:1.2;margin:0}
+  & .tm-pin-count {margin:0 0 4px}
+  & .tm-category-venues {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));column-gap:clamp(20px,3.4cqi,48px)}
+  & .tm-category-venues .tm-moment {
+    align-self:stretch;display:grid;align-items:center;border-bottom:1px solid var(--tm-fine-line);
+    &>div {display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto auto;min-height:76px}
+    & a:first-child {grid-area:1/1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+      padding:10px 6px 10px 0;min-height:64px;align-content:center;gap:3px 0}
+    & a:first-child strong {grid-column:1;align-self:end;display:block;overflow:visible;margin:0;line-height:1.25;font-size:1.05rem;
+      letter-spacing:-.024em;font-weight:600}
+    & .tm-venue-type {grid-column:1;align-self:start;margin:0;font-size:.9rem;line-height:1.3;color:var(--tm-ink-secondary)}
+    & .tm-moment-photo {grid-area:1/2/3/3;aspect-ratio:1;width:52px;border-radius:13px;margin-inline-start:10px}
+    & .tm-moment-actions {display:contents}
+    & button.tm-location-link {grid-area:1/2}
+    & button.tm-save-action {grid-area:1/3}
+    & .tm-moment-actions .tm-message,&>div>:not(a,.tm-moment-actions,.tm-location-link) {grid-column:1/-1}
+  }
+  & button.tm-location-link,& .tm-moment .tm-save-action {
+    display:grid;place-items:center;position:static;inset:auto;width:44px;height:44px;
+    color:var(--tm-ink-secondary);background:none;box-shadow:none;filter:none;border:0;
+    padding:0;margin:0;border-radius:50%;
+    & svg {width:21px;height:21px;stroke-width:1.65;filter:none;color:inherit}
+    &[aria-pressed=true] {color:var(--tm-accent-ink)}
+  }
+  & :is(a,button):focus-visible {outline:2px solid var(--tm-teal);outline-offset:1px;border-radius:10px}
+  & aside {
+    min-width:0;
+    & h2 {font-size:1.2rem;letter-spacing:-.028em;line-height:1.3}
+    & .tm-unmapped-results {display:block;margin:4px 0 0}
+    & .tm-moment {border-top:1px solid var(--tm-fine-line);padding-block:18px}
+    & .tm-moment:first-of-type {margin-top:14px}
+    & .tm-moment .tm-save-action {position:absolute;top:-10px;right:0}
+    & .tm-moment:has(.tm-moment-photo) .tm-save-action {top:4px;right:4px;background:var(--tm-surface-elevated)}
+    & .tm-moment-photo {aspect-ratio:2.5;border-radius:14px;margin-bottom:10px}
+    & .tm-moment>div>a {display:grid;gap:7px}
+    & .tm-moment>div>a strong {margin:0;font-weight:610;line-height:1.3;font-size:1.05rem;padding-right:44px}
+    & .tm-match-quote {margin:0;font-size:.93rem;line-height:1.42;color:var(--tm-ink-secondary);
+      display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    & .tm-moment>div>a small {margin:0;line-height:1.4;font-size:.84rem}
+    & .tm-venue-choices {margin:12px 0 0}
+  }
+  @container(min-width:55rem) {
+    &:has(aside) {grid-template-columns:minmax(0,1fr) clamp(16rem,29cqi,22rem);column-gap:clamp(36px,5cqi,70px)}
+    & aside {margin-top:10px}
+  }
+  @media(hover:hover) {
+    & :is(button.tm-location-link,button.tm-save-action):hover {background:var(--tm-mist);color:var(--tm-ink-primary)}
+  }
+}

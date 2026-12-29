@@ -67,9 +67,83 @@ export async function checkFilters({p,baseURL,record,shot},width){
   await note.waitFor();
   assert.equal(await note.locator('.tm-location-link').count(),0);
   await shot(p,'dalat-no-pin-'+width);
+  // For a category search the city must be visible, including on touch
+  // screens. A city that is only in the map button's aria-label is lost.
+  const response=p.waitForResponse(r=>{
+    const u=new URL(r.url());
+    return u.pathname==='/v1/places' && u.searchParams.get('query')==='cà phê';
+  });
+  await query.fill('cà phê');
+  const {items}=await (await response).json();
+  const venues=items.filter(place=>!place.match && place.coordinates);
+  assert(new Set(venues.map(place=>place.destination)).size>1);
+  await p.locator('[data-result="place-vn-ca-phe-tung"] .tm-location-link').waitFor();
+  await p.locator('.tm-moment[data-note=true]').first().waitFor();
+  await p.evaluate(()=>document.fonts.ready);
+  await query.blur();
+  await p.mouse.move(0,0);
+  await shot(p,'dalat-all-cafes-'+width);
+  const listed=await p.locator(canonical).evaluateAll(els=>els.map(el=>{
+    const pin=el.querySelector('.tm-location-link');
+    const meta=el.querySelector('.tm-venue-type');
+    return {
+      id:el.dataset.result.slice(6),pin:pin.getAttribute('aria-label'),
+      caption:[pin,meta].filter(n=>n && n.getBoundingClientRect().height>0 && parseFloat(getComputedStyle(n).fontSize)>=12)
+        .map(n=>n.innerText).join(' ')
+    };
+  }));
+  for(const venue of venues){
+    const item=listed.find(v=>v.id===venue.id);
+    assert(item?.caption.includes(venue.destination) && item.pin.includes(venue.destination),
+      JSON.stringify({expected:venue.destination,actual:item}));
+  }
+  const rows=p.locator('.tm-category-venues .tm-moment');
+  assert.equal(await rows.count(),venues.length);
+  const reading=p.locator('.tm-category-results aside');
+  assert.equal(await reading.locator('.tm-location-link').count(),0);
+  assert.equal(await reading.locator('[data-note=true]').count(),items.filter(v=>v.match).length);
+  assert.match(await reading.innerText(),/Chưa có ghim riêng/);
+  const sizes=[];
+  const originalView=p.viewportSize();
+  try{
+    for(const viewport of width===390?[originalView,{width:320,height:700}]:[originalView,{width:1024,height:768},{width:768,height:1024}]){
+      await p.setViewportSize(viewport);
+      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
+      const fit=await rows.evaluateAll(els=>{
+        const foot=document.querySelector('.tm-mobile-bottom')?.getBoundingClientRect();
+        const edge=foot?.height?foot.top:innerHeight;
+        const all=els.map(el=>{
+          const box=s=>el.querySelector(s).getBoundingClientRect();
+          const title=box('a'),pin=box('.tm-location-link'),save=box('.tm-save-action');
+          return {min:Math.min(pin.width,pin.height,save.width,save.height),visible:el.getBoundingClientRect().bottom<=edge,
+            clear:title.right<=pin.left+1 && pin.right<=save.left+1 && save.right<=innerWidth+1};
+        });
+        return {width:innerWidth,shown:all.filter(item=>item.visible).length,overflow:document.documentElement.scrollWidth-innerWidth,
+          min:Math.min(...all.map(item=>item.min)),clear:all.every(item=>item.clear)};
+      });
+      sizes.push(fit);
+      assert(fit.shown>=4 && fit.min>=43.5 && fit.clear && fit.overflow<=1,JSON.stringify(fit));
+      if(viewport!==originalView)await shot(p,'dalat-all-cafes-'+viewport.width);
+    }
+  }finally{await p.setViewportSize(originalView)}
+  const first=rows.first();
+  await first.locator('a').first().focus();
+  for(const target of ['.tm-location-link','.tm-save-action']){
+    await p.keyboard.press('Tab');
+    assert(await first.locator(target).evaluate(el=>el===document.activeElement),target);
+  }
+  await first.locator('.tm-location-link').click();
+  assert((await map.locator('.tm-place-callout a').getAttribute('href')).endsWith('/'+listed[0].id));
+  await button(p,'Ẩn bản đồ').click();
+  await reading.getByRole('link',{name:/Là Việt/}).last().click();
+  await p.waitForURL(url=>url.searchParams.get('note')==='la-viet');
+  await p.goBack();
+  await rows.first().waitFor();
+  assert.equal(await query.inputValue(),'cà phê');
   await query.fill('da lat');
   await p.locator('[data-result="place-da-lat"] .tm-location-link').first().waitFor();
-  await record({id:'A13',width,pins:visited,unmappedExplained:true,retainedQuery:'da lat',afterReset:original.length});
+  await record({id:'A13',width,pins:visited,unmappedExplained:true,retainedQuery:'da lat',afterReset:original.length,
+    directory:{sizes,cities:new Set(venues.map(v=>v.destination)).size,places:listed.length,tabAndBack:true}});
 }
 
 export async function checkPlacePosts({p,baseURL,record,shot},width){
