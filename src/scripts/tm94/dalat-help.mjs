@@ -84,18 +84,22 @@ export async function checkHelp({p,record,shot,baseURL},width) {
   p.on('request',track);
   try {
     await open();
-    await topic('Mình muốn gặp người hỗ trợ');
+    assert.equal(await panel.getByText('Mình muốn gặp người hỗ trợ',{exact:true}).count(),0);
+    await topic('Soạn mô tả sự cố');
+    await panel.getByText('Chưa có hỗ trợ trực tiếp. TripMate không gửi nội dung này.',{exact:true}).waitFor();
     const note=panel.getByLabel('Mô tả cần hỗ trợ');
     assert.equal(await note.inputValue(),'Mình cần hỗ trợ ở mục Chi phí trên TripMate. Mình nên kiểm tra bước nào tiếp theo?');
     assert.ok(!(await panel.innerText()).includes(secret));
     await note.fill('Bỏ phần này '+secret);
     await close();
     await open();
-    await topic('Mình muốn gặp người hỗ trợ');
+    await topic('Soạn mô tả sự cố');
     assert.ok(!(await note.inputValue()).includes(secret));
     const copies=()=>p.evaluate(()=>navigator.clipboard.calls);
     assert.deepEqual(await copies(),[]);
     const copy=button(panel,'Sao chép mô tả');
+    await copy.scrollIntoViewIfNeeded();
+    await shot(p,'dalat-help-note-'+width);
     const done=panel.getByText('Đã sao chép.',{exact:true});
     const manual=panel.getByText('Hãy sao chép thủ công phần đã chọn.',{exact:true});
     const initial=await note.inputValue();
@@ -143,6 +147,6 @@ export async function checkHelp({p,record,shot,baseURL},width) {
     await p.evaluate(()=>{delete navigator.clipboard;});
   }
   await record({id:'C13',width,unchangedRoute:true,focusRestored:true,openedExactRow:true,
-    filteredNote:true,copyOnlyOnRequest:true,copyDeniedSelectsText:true,staleReceiptHidden:true,
+    noLiveChannel:true,filteredNote:true,copyOnlyOnRequest:true,copyDeniedSelectsText:true,staleReceiptHidden:true,
     emptyDisabled:true,keyboardFocus:true,repeatedCopyBlocked:true,dialogTabCycle:true,helpWrites:writes.length,askOnlyToggle:true});
 }

@@ -195,9 +195,9 @@ function HelpPanel({id, trigger, close, screen, en, label}: {
       en?'Posts are written by community members. Never share a sign-in code, payment details or your private itinerary. Use the post menu to report the post.'
         :'Bài viết là nội dung của thành viên. Đừng chia sẻ mã đăng nhập, thông tin thanh toán hay lịch riêng. Bạn có thể báo cáo ở menu bài viết.')}
     {screen !== 'offline' && screen !== 'community' && access}
-    {topic(en?'Can I talk to a person?':'Mình muốn gặp người hỗ trợ',
-      en?'Live support is unavailable here. Edit this note before copying it. Nothing is sent.'
-        :'Hiện chưa có kênh hỗ trợ trực tiếp ở đây. Bạn có thể sửa mô tả trước khi sao chép. TripMate không gửi nội dung này.',
+    {topic(en?'Describe an issue':'Soạn mô tả sự cố',
+      en?'Live support is unavailable. TripMate won’t send this note.'
+        :'Chưa có hỗ trợ trực tiếp. TripMate không gửi nội dung này.',
       <SupportNote screen={screen} en={en}/>)}
     {failure && <p role="status">{en?'That control is unavailable. Check your connection and access.':'Mục này chưa sẵn sàng. Kiểm tra kết nối và quyền truy cập.'}</p>}
     <AskOnly en={en}/>
