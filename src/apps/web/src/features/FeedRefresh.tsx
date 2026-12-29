@@ -7,7 +7,22 @@ import type {Post} from './PostCard';
 import './feed-refresh.css';
 
 type Feedback='busy'|'current'|'changed'|'error';
-export function FeedRefresh({exhausted}:{exhausted:boolean}){
+function sourceSummary(items:Post[],dismissed:ReadonlySet<string>|undefined,en:boolean){
+  const seen=new Set<string>();
+  let editorial=0,own=0;
+  for(const item of items){
+    if(seen.has(item.id) || dismissed?.has(item.id))continue;
+    seen.add(item.id);
+    if(item.editorial)editorial++;
+    else if(item.canDelete)own++;
+  }
+  if(!seen.size)return null;
+  const other=seen.size-editorial-own;
+  return <small className="tm-feed-sources">{en?
+    [seen.size+' total',editorial+' editorial',own+' by you',other+' by other members'].join(' · '):
+    [seen.size+' bài',editorial+' từ ban biên tập',own+' của bạn',other+' của thành viên khác'].join(' · ')}</small>;
+}
+export function FeedRefresh({exhausted,showSources,dismissed}:{exhausted:boolean;showSources?:boolean;dismissed?:ReadonlySet<string>}){
   const {feed,mode,refreshOrder}=useCommunityFeed();
   const en=useLanguage(s=>s.language==='en');
   const [notice,setNotice]=useState<Feedback>();
@@ -35,7 +50,7 @@ export function FeedRefresh({exhausted}:{exhausted:boolean}){
       if(controller.signal.aborted){if(!reading.current)setNotice(undefined);return}
       const known=new Set(feed.items.map(post=>post.id));
       const fresh=next.items.some(post=>!known.has(post.id));
-      const opening=new Set(feed.data.items.map(p=>p.id));
+      const opening=new Set(feed.data.items.filter(p=>!dismissed?.has(p.id)).map(p=>p.id));
       const sameHead=next.items.length>0 && next.items.every(post=>opening.has(post.id)) &&
         (feed.data.nextCursor!==next.nextCursor || next.items.length===opening.size);
       // A reader who has finished the list can check again without losing
@@ -77,6 +92,7 @@ export function FeedRefresh({exhausted}:{exhausted:boolean}){
   return <>
     {exhausted && <footer className="tm-feed-end">
       {!!feed.items.length && <span>{en?'You’re all caught up':'Bạn đã xem hết bài viết'}</span>}
+      {showSources && sourceSummary(feed.items,dismissed,en)}
       <button type="button" className="tm-feed-refresh" onClick={()=>void renew(false)} disabled={busy||feed.refreshing}>
         <RefreshCw size={16} aria-hidden/>{busy?(en?'Checking…':'Đang kiểm tra…'):(en?'Load new posts':'Tải bài viết mới')}
       </button>

@@ -1,5 +1,13 @@
 import {expect,it} from 'vitest';
-import {discoverPlaces} from '../src/place-detail.ts';
+import {discoverPlaces,pinBearing} from '../src/place-detail.ts';
+
+it('uses true north at the named anchor and takes the short arc across the dateline',()=>{
+  expect(pinBearing([0,0],[1,0])).toBe(0);
+  expect(pinBearing([0,0],[0,1])).toBe(90);
+  expect(pinBearing([0,0],[-1,0])).toBe(180);
+  expect(pinBearing([0,0],[0,-1])).toBe(270);
+  expect(pinBearing([0,179.999],[0,-179.999])).toBe(90);
+});
 
 it.each([
   ['ăn sáng Đà Lạt','da-lat','an-sang'],
@@ -53,4 +61,11 @@ it('returns measured dining venues near the lake without substituting the lake o
   const result=discoverPlaces('quán ăn gần Hồ Xuân Hương',undefined,true);
   expect(result.map(p=>p.id).sort()).toEqual(['vn-banh-can-nha-chung','vn-banh-can-tang-bat-ho']);
   expect(result.every(p=>p.lead?.includes('theo đường thẳng'))).toBe(true);
+  for(const item of result){
+    expect(item.nearby?.anchor).toBe('Hồ Xuân Hương');
+    expect(item.nearby?.origin).toEqual({id:'da-lat',photo:'/assets/catalog/da-lat.webp',coordinates:[11.9418694,108.4466611]});
+    expect(item.nearby?.meters).toBeGreaterThan(0);
+    expect(item.nearby?.meters).toBeLessThanOrEqual(2000);
+  }
+  expect(discoverPlaces('cà phê',undefined,true).every(item=>!item.nearby)).toBe(true);
 });

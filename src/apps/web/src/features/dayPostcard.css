@@ -1,0 +1,138 @@
+/* A saved stop and its private alternate share a single postcard.
+   Keep the photograph still and let the paper reveal the alternate. */
+.tm-main .tm-itinerary-page.tm-agenda[data-journal] {
+  --letter-paper:light-dark(#fcfaf4,#202b2b);
+  --letter-ink:light-dark(#173634,#ecf5f2);
+  --letter-tide:light-dark(#14655b,#99e2d1);
+  --letter-coral:light-dark(#b14427,#ffae91);
+  --letter-rule:color-mix(in srgb,var(--letter-ink) 16%,transparent);
+  --letter-display:Georgia,'Times New Roman',serif;
+}
+.tm-main .tm-itinerary-page.tm-agenda[data-journal] .tm-day-start .tm-day-choice[data-stationery] {
+  container:stationery / inline-size;
+  display:grid;position:relative;gap:0;isolation:isolate;
+  background:var(--letter-paper);border-radius:21px;
+  box-shadow:0 0 0 1px var(--letter-rule),0 7px 20px #0e343808;
+}
+.tm-main .tm-itinerary-page.tm-agenda[data-journal] .tm-day-choice[data-stationery] {
+  & button.tm-start-saved {
+    padding:76px 18px 18px;gap:8px;line-height:1.13;min-height:clamp(182px,24dvh,260px);
+    background:linear-gradient(135deg,#386967,#163637);border-radius:21px;
+  }
+  &:has(.tm-private-backup) button.tm-start-saved {border-radius:21px 21px 0 0}
+  & button.tm-start-saved::before {
+    background:linear-gradient(0deg,rgba(4,26,30,.94),rgba(4,26,30,.61) 30%,transparent 77%);
+  }
+  & button.tm-start-saved>span {
+    font:600 clamp(1.55rem,5cqi,2.25rem)/1.1 var(--letter-display);
+    letter-spacing:-.042em;min-width:0;overflow-wrap:anywhere;text-shadow:0 2px 5px #02171994;
+  }
+  & button.tm-start-saved small {
+    font:580 .85rem/1.35 system-ui,sans-serif;letter-spacing:.012em;opacity:1;margin:0 0 5px;
+  }
+  & button.tm-start-saved b {background:#fffffff5;color:#153d39;box-shadow:0 2px 7px #0423251f}
+  &>.tm-icon-button {color:white;background:#092526bf;border:1px solid #ffffff40;padding-inline:13px}
+  & button:focus-visible {outline:3px solid var(--tm-teal);outline-offset:3px;z-index:1}
+  & button.tm-icon-button:focus-visible {outline-color:#fff}
+}
+.tm-private-backup {
+  display:grid;position:relative;isolation:isolate;align-items:center;gap:5px;
+  grid-template-columns:minmax(0,1fr);padding:15px 18px 8px;
+  border-radius:0 0 21px 21px;overflow-wrap:anywhere;
+  background:var(--letter-paper);color:var(--letter-ink);
+}
+.tm-private-backup .tm-postcard-copy {min-width:0;display:grid;gap:3px;max-width:100%;justify-items:start}
+.tm-private-backup .tm-postcard-copy small {
+  display:flex;gap:6px;align-items:center;color:var(--letter-tide);font-size:.83rem;font-weight:620;
+}
+.tm-private-backup .tm-postcard-copy small svg {flex:none}
+.tm-private-backup .tm-postcard-copy strong {
+  font:600 clamp(1.3rem,4cqi,1.62rem)/1.18 var(--letter-display);letter-spacing:-.033em;text-wrap:pretty;
+}
+.tm-private-backup .tm-postcard-copy span {color:var(--letter-ink);font-size:.9rem;line-height:1.38;font-variant-numeric:tabular-nums}
+.tm-private-backup .tm-day-postmark {
+  width:clamp(66px,27cqi,108px);height:auto;position:absolute;right:15px;top:16px;
+  color:var(--letter-coral);opacity:.7;rotate:-9deg;pointer-events:none;
+}
+.tm-private-backup .tm-postcard-copy {padding-inline-end:clamp(74px,30cqi,118px)}
+.tm-main .tm-itinerary-page.tm-agenda[data-journal] .tm-day-start .tm-private-backup button {
+  display:inline-flex;align-items:center;justify-self:start;gap:10px;
+  text-align:start;line-height:1.3;min-height:44px;padding:4px 0;
+  font-size:.93rem;letter-spacing:-.012em;font-weight:640;color:var(--letter-tide);
+  background:none;border-radius:6px;min-width:0;max-width:100%;
+}
+.tm-private-backup button svg {flex:none}
+@container stationery (min-width:38rem) {
+  .tm-main .tm-itinerary-page.tm-agenda[data-journal] .tm-day-choice[data-stationery]:has(.tm-private-backup) {
+    & button.tm-start-saved {grid-area:1/1;width:61%;border-radius:21px 0 0 21px;min-height:clamp(250px,34dvh,330px)}
+    &>.tm-icon-button {right:calc(39% + 12px)}
+    & .tm-private-backup {
+      grid-area:1/1;justify-self:end;width:39%;border-radius:0 21px 21px 0;
+      padding:clamp(16px,3cqi,32px);grid-template-rows:1fr auto;gap:16px;
+    }
+    & .tm-private-backup .tm-day-postmark {width:clamp(65px,12cqi,100px);top:14px;right:16px}
+    & .tm-private-backup .tm-postcard-copy {gap:7px;padding:48px 0 0}
+    & .tm-private-backup .tm-postcard-copy strong {font-size:clamp(1.58rem,3.5cqi,2.1rem)}
+    & .tm-private-backup button {width:100%;justify-content:space-between;border-top:1px dashed var(--letter-rule);border-radius:0;padding-top:14px}
+  }
+}
+@container stationery (max-width:18rem) {
+  .tm-private-backup .tm-day-postmark {display:none}
+  .tm-private-backup .tm-postcard-copy {padding-inline-end:0}
+}
+.tm-main .tm-itinerary-page.tm-agenda[data-journal] .tm-day-start {
+  &>p {letter-spacing:-.025em;text-wrap:balance;margin:0;line-height:1.3}
+  & .tm-agenda-search {border:0;border-radius:14px;background:var(--tm-mist)}
+  & .tm-agenda-search:focus-within {outline:2px solid var(--tm-teal);outline-offset:2px}
+  & .tm-agenda-search input {font-size:1rem}
+  & .tm-private-day {gap:3px 12px}
+  & .tm-private-day button {color:var(--tm-ink-secondary);font-weight:520}
+  & .tm-private-day button:hover {color:var(--tm-teal)}
+}
+@media(min-width:1024px){
+  .tm-main .tm-itinerary-page.tm-agenda[data-journal] .tm-plan-timeline .tm-day-start:has(.tm-agenda-search) {
+    display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;
+    &>p {flex:1 1 16rem}
+    & .tm-first-actions {width:auto;flex-wrap:wrap;max-width:100%}
+    & .tm-first-actions .tm-add-day-stop {width:auto;flex:none;max-width:100%;padding-inline:18px}
+    & .tm-first-actions .tm-pick-stop {max-width:100%}
+    & .tm-agenda-browse {flex:0 0 100%;gap:16px}
+    & .tm-private-day {width:100%}
+  }
+}
+/* Private notes are a distinct page, with a measured line pitch and no
+   background imagery or transferred content in the shared-note editor. */
+:is(.tm-plan-inspector-sheet,.tm-planner-inspector) :is(.tm-dialog-body,.tm-plan-form-area)
+  .tm-form.tm-activity-note .tm-plan-notes[data-letter] textarea[aria-label] {
+  --rule:color-mix(in srgb,var(--tm-teal) 14%,transparent);
+  color:var(--tm-ink-primary);line-height:1.65rem;font-size:1rem;
+  border:1px solid var(--rule);border-radius:12px;
+  background:repeating-linear-gradient(transparent 0 calc(1.65rem - 1px),var(--rule) calc(1.65rem - 1px) 1.65rem) 0 .65rem,
+    light-dark(#fcfaf4,#202b2b);padding:.65rem .85rem;
+  field-sizing:content;min-block-size:6.4rem;max-block-size:min(38dvh,17rem);resize:none;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .tm-day-choice[data-stationery] .tm-private-backup {animation:tm-letter-in 180ms cubic-bezier(.25,.78,.2,1)}
+  .tm-day-choice[data-stationery] .tm-day-postmark {animation:tm-mark-in 240ms ease-out}
+  .tm-private-backup button svg {transition:translate 140ms ease-out}
+  .tm-private-backup button:hover svg {translate:3px}
+  @keyframes tm-letter-in {from{opacity:0;translate:0 4px}}
+  @keyframes tm-mark-in {from{opacity:0;scale:1.06;rotate:-5deg}}
+}
+@media(prefers-reduced-transparency:reduce){
+  .tm-day-choice[data-stationery]>.tm-icon-button {backdrop-filter:none;background:#102d31}
+}
+@media(forced-colors:active){
+  .tm-private-backup .tm-day-postmark {display:none}
+  .tm-private-backup .tm-postcard-copy {padding-inline-end:0}
+}
+
+
+@media(min-width:1024px) {
+  .tm-agenda[data-journal] .tm-day-landscape svg {
+    mask-image:linear-gradient(to right,transparent 0%,#000 34%);
+  }
+  .tm-agenda[data-journal] .tm-day-landscape {
+    background:radial-gradient(ellipse at 15% 130%,color-mix(in srgb,var(--horizon-mid) 22%,var(--horizon-forest)),var(--horizon-forest) 68%);
+  }
+}

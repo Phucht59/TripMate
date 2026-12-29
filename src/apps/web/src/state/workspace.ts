@@ -41,6 +41,7 @@ export type PhotoJob = {
 export type ChatDraft = z.infer<typeof messageInput>;
 
 export type PlannerFields = {
+    occurrence?:number;
     priority?:boolean;
     visit?:import('@tripmate/api-contract').VisitPlan;
     title: string; time: string; date: string; dayIndex: string; placeId: string; location?: string; coordinates?: [number,number];
@@ -55,6 +56,7 @@ export type PlannerDraft = PlannerFields & {
 type PlannerView = { day?: string; ideasOpen?: boolean; inspector?: PlannerDraft };
 
 export type TripDraft = {
+  savedClocks?:Record<number,import('../features/savedClock').DayClock>;
   transfers?:Record<string,import('@tripmate/api-contract/journey').Transfer>;
   agenda?:import('../features/ManualAgenda').Agenda;
   selection: string[]; choice: string; includeFirst: boolean; asIdea?:boolean; undated: boolean; inviteAfter?: boolean; roundAfter?:boolean;
@@ -112,6 +114,8 @@ const drafts = () => ({
   savedPlans: new Map<string,string[]>(),
   skippedPlans: [] as string[],
   postPhotos: {} as Record<string, string>,
+  // One return from a feed photo to a place. The session reset clears it.
+  placePhotoReturn: null as {entry:string;post:string;media:string} | null,
   resumingSlide: null as { postId: string; mediaId: string } | null,
   comments: {} as CommentDrafts,
   messages: {} as Record<string, ChatDraft>,

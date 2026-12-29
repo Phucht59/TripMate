@@ -1,6 +1,7 @@
 import {Clock3,MapPin,Ticket} from 'lucide-react';
 import type {ReactNode} from 'react';
 import {useLanguage} from '@/lib/language';
+import {companionEnabled} from '@/lib/companion';
 import {hasCoordinates} from '@/lib/placeCoordinates';
 import {factState,proofs,type VisitorPlace,type Evidence} from './placeVerification';
 
@@ -16,7 +17,9 @@ export function VisitorFacts({place}:{place:VisitorPlace}){
       <dt>{icon}{label}</dt>
       <dd>{value && <span>{value}</span>}
         <small>{states[state]}{proof.checkedAt && state!=='undated' && ' · '+proof.checkedAt.split('-').reverse().join('/')}</small>
-        {proof.link ? <a href={proof.link} target="_blank" rel="noopener noreferrer">{new URL(proof.link).hostname} ↗</a> :
+        {companionEnabled && field==='hours' && state==='disputed' && sources.hours.sources?.length===2 ?
+          <small>{en?'Two sources list different hours':'Hai nguồn ghi giờ khác nhau'}</small> :
+          proof.link ? <a href={proof.link} target="_blank" rel="noopener noreferrer">{new URL(proof.link).hostname} ↗</a> :
           <small>{proof.editorial?(en?'TripMate editorial team':'Ban biên tập TripMate'):(en?'No source yet':'Chưa có nguồn')}</small>}
       </dd>
     </div>;

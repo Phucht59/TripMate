@@ -67,16 +67,18 @@ export function SampleTimeline({sample}:{sample:Sample}){
     <li key={day+time}><time>{time}</time><span>{sample.stops[i-1]?.[0]!==day && <small>{t('Ngày')} {day}</small>}
       {pin?<Link state={{fromExplore:true}} to={'/places/'+pin}>{title}<ArrowUpRight size={16}/></Link>:<strong>{title}</strong>} <small>{minutes} {t('phút')}</small></span></li>)}</ol>;
 }
-export function SampleCard({sample=defaultSample,compact=false,budget}:{sample?:Sample;compact?:boolean;budget?:number}){
+export function SampleCard({sample=defaultSample,compact=false,budget,showStart=false}:{sample?:Sample;compact?:boolean;budget?:number;showStart?:boolean}){
   const t=useTranslate();
   const [open,setOpen]=useState(false);
   const days=sample.stops.at(-1)![0];
   const [people,setPeople]=useState(sample.party??1);
   return <div className={'tm-trip-sample'+(compact?' compact':'')}>
     <button type="button" onClick={()=>setOpen(true)} className="tm-sample-open">
-      {sample.pin && !sample.pin.startsWith('vn-')?<img width="176" height="176" decoding="async" src={compactPhoto(sample.pin)} alt=""/>:<Compass aria-hidden="true"/>}
+      {showStart && sample.stops.length ? <span className="tm-sample-start">
+        <small>{t('Bắt đầu')}</small><time dateTime={sample.stops[0][1]}>{sample.stops[0][1]}</time>
+      </span> : sample.pin && !sample.pin.startsWith('vn-')?<img width="176" height="176" decoding="async" src={compactPhoto(sample.pin)} alt=""/>:<Compass aria-hidden="true"/>}
       <span><small>{t('Lịch mẫu')} · {sample.city} · {days} {t('ngày',days)}{sample.party && ' · '+sample.party+' '+t('người')}</small><strong>{t(sample.name)}</strong>
-      {!compact && <small>{budget!==undefined?t('Chưa xác minh tổng chi phí'):t(sample.note)}</small>}</span>
+      {!compact && budget!==undefined && <small>{t('Chưa xác minh tổng chi phí')}</small>}</span>
       <ArrowRight size={18} aria-hidden="true"/>
     </button>
     {open && <Modal sheet title={sample.city+' · '+days+' '+t('ngày',days)} close={()=>setOpen(false)} className="tm-sample-sheet">

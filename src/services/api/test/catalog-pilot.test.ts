@@ -4,6 +4,22 @@ import {afterEach,expect,it,vi} from 'vitest';
 
 afterEach(()=>{vi.unstubAllEnvs();vi.resetModules();});
 
+it('keeps city words inside a selected lodging name and rejects ambiguous aliases',async()=>{
+  vi.stubEnv('TRIPMATE_PILOT_PLACES','on');
+  const {catalog}=await import('../src/catalog.ts');
+  const {discoverPlaces}=await import('../src/place-detail.ts');
+  const hotel=catalog.get('dalat-palace')!;
+  const search=(name:string,places=catalog)=>discoverPlaces('cà phê gần '+name,undefined,true,places);
+  const first=search(hotel.name);
+  expect(first.length).toBeGreaterThanOrEqual(2);
+  expect(first.every(p=>p.category==='Cà phê' && p.lead?.includes(hotel.name))).toBe(true);
+  for(const alias of hotel.aliases!)expect(search(alias)).toEqual(first);
+  const copy=new Map(catalog);
+  copy.set('second-hotel',{...hotel,id:'second-hotel',name:'Second hotel'});
+  expect(discoverPlaces('cà phê gần '+hotel.aliases![0],undefined,true,copy)).toEqual([]);
+  expect(discoverPlaces('cà phê gần '+hotel.name,'Huế',true)).toEqual([]);
+});
+
 it('keeps the base catalog outside the local pilot, including nearby suggestions', async()=>{
   vi.stubEnv('GCLOUD_PROJECT','demo-other');
   vi.stubEnv('TRIPMATE_PILOT_PLACES',undefined);

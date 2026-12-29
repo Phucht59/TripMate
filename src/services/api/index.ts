@@ -37,6 +37,7 @@ import {postBatch, registerCommunity} from './src/community.ts';
 import {registerGuides} from './src/guides.ts';
 import {registerMedia} from './src/media.ts';
 import {receiptRef, registerTrips} from './src/trips.ts';
+import {registerDayPreferences} from './src/day-preferences.ts';
 import {profileMap,resolveTripAccess} from './src/trip-access.ts';
 import {registerTasks} from './src/team-tasks.ts';
 import {registerPreparation} from './src/preparation.ts';
@@ -376,6 +377,7 @@ export function createAuthority({
   registerDiscoveryAdmin(scope);
   registerMedia(scope);
   registerTrips(scope,visitClock);
+  registerDayPreferences(scope);
   registerExpenses(scope);
   registerRounds(scope);
   registerDiscussion(scope);

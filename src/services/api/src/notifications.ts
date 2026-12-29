@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { bearer, entityId, pageQuery, pageSize } from '@tripmate/api-contract';
 import { FieldPath, type Transaction, type Query } from 'firebase-admin/firestore';
-import {taskMember} from './team-tasks.ts';
+import {standaloneTasksEnabled,taskMember} from './team-tasks.ts';
 import {offsetDate} from './trip-write.ts';
 import { notification, noticeVersion } from '@tripmate/api-contract/connection';
 import { pageOf } from '@tripmate/api-contract/social';
@@ -76,13 +76,15 @@ export function registerNotifications({ app, db, member }: ApiScope) {
                 const stop=plan.activities.find((item:{id:string})=>item.id===row.stopId);
                 let due:string|undefined;
                 if (row.taskId) {
-                  const task=stop ? (await tx.get(store.doc('beta2Trips/'+row.targetId+'/teamTasks/'+row.taskId))).data() : undefined;
+                  const direct=row.stopId===null && standaloneTasksEnabled();
+                  const task=stop || direct ? (await tx.get(store.doc('beta2Trips/'+row.targetId+'/teamTasks/'+row.taskId))).data() : undefined;
                   const memberId=taskMember(access.ownerUid,access.trip.ownerEpoch,uid,access.grantVersion);
                   const handoff=task?.offered && task.backup===memberId;
-                  if(stop && task && !task.done && (task.member===memberId || handoff)){
+                  const inScope=direct ? task?.taskId===row.taskId && task?.stopId===null : stop && task?.stopId===stop.id;
+                  if(inScope && task && !task.done && (task.member===memberId || handoff)){
                     href='/trips/'+row.targetId+'/planner?tasks=1';
                     taskId=row.taskId;
-                    due=stop.date?offsetDate(stop.date,-task.daysBefore)??undefined:undefined;
+                    due=offsetDate(direct?access.trip.startDate:stop.date,-task.daysBefore)??undefined;
                     label=(handoff?'Đề nghị bàn giao · ':'Việc nhóm · ')+task.title+(due?' · '+due:'');
                   }
                 } else if (row.roundId) {

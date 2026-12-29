@@ -201,7 +201,8 @@ if(accountCase){
         mail.set(message.purpose,message.code);
       }});
   }
-  const app=isolatedOtp?createAuthority({otp:isolatedOtp}):previewCase && process.env.TRIPMATE_NEXT==='overnight'?createAuthority({visitClock:()=>Date.parse('2026-12-26T00:15:00+07:00')}):previewCase && !['delay','alternative','journey','solo'].includes(process.env.TRIPMATE_NEXT) &&
+  const app=isolatedOtp?createAuthority({otp:isolatedOtp}):previewCase && process.env.TRIPMATE_TM94==='dalat'
+    ?createAuthority({visitClock:()=>Date.parse('2026-12-28T16:05:00+07:00')}):previewCase && process.env.TRIPMATE_NEXT==='overnight'?createAuthority({visitClock:()=>Date.parse('2026-12-26T00:15:00+07:00')}):previewCase && !['delay','alternative','journey','solo'].includes(process.env.TRIPMATE_NEXT) &&
     !(process.env.TRIPMATE_NEXT==='disc' && process.env.TRIPMATE_STAGE==='d2-m12')?createAuthority():createAuthority({visitClock:()=>Date.parse('2026-12-26T07:40:00+07:00')});
   const parallel=previewCase && process.env.TRIPMATE_NEXT==='disc' && process.env.TRIPMATE_STAGE==='preview' &&
     process.env.TRIPMATE_DISC_PARALLEL==='on';

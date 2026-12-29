@@ -1,7 +1,10 @@
 import {SavedPlan,useSavedPlan} from './SavedPlan';
+import {NeighbourhoodMap} from './nearby/NeighbourhoodMap';
+import {neighbourhood,placeArea} from './nearby/neighbourhood';
 import catalogImages from './catalog-images.json';
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { NoteActions } from './PersonalIdeas';
+import {VenueChoices} from './VenueChoices';
 import { discoveryLab,discoveryCloud } from './Distribution';
 import { useSession } from '@/lib/session';
 import { BookmarkPlus, Ellipsis, ArrowRight, BookOpen, Camera, MapPin, CircleHelp, Utensils, Coffee, Footprints, Landmark, Trees, Waves, BedDouble, Users, Compass } from 'lucide-react';
@@ -13,7 +16,7 @@ import { useNearTile } from '@/lib/useNearTile';
 import { useTranslate } from '@/lib/language';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { useWorkspace } from '@/state/workspace';
-import { matchesSearch } from '@tripmate/api-contract/search';
+import { matchesSearch,searchText } from '@tripmate/api-contract/search';
 import { storyUrl } from './PlaceStory';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import { SaveButton } from '@/components/tripmate/SaveButton';
@@ -26,7 +29,7 @@ const openingStory=editionUI && import.meta.env.VITE_TRIPMATE_DISC_OPENING==='st
 type Guide = z.infer<typeof guideDetail>;
 type Item = {kind:'place'; value:CatalogPlace} | {kind:'post'; value:Post} | {kind:'guide'; value:Guide};
 export type Suggestion=Item & {id:string;reason:string;topic?:string;display:string;version:number;cover?:string;catalogPhoto?:string;save:boolean};
-type Props = {suggestions?:Suggestion[];explain?:(entry:Suggestion)=>void;reasons?:Map<string,string>;places:CatalogPlace[]; guides:Guide[]; posts:Post[]; pin?:string; focusPin:(id:string)=>void;
+type Props = {directory?:{compare:ReactNode};vicinity?:{clearOrigin:()=>void;compare:ReactNode};suggestions?:Suggestion[];explain?:(entry:Suggestion)=>void;reasons?:Map<string,string>;places:CatalogPlace[]; guides:Guide[]; posts:Post[]; pin?:string; focusPin:(id:string)=>void;
   add?:(place:CatalogPlace)=>void; searching:boolean; query:string; reloadPosts:()=>void};
 
 function arrange({places,guides,posts,searching}:Props) {
@@ -48,13 +51,13 @@ function arrange({places,guides,posts,searching}:Props) {
 
 const dimensions:Record<string,number[]>=catalogImages;
 
-function CatalogCover({src,large,priority,failed}:{src:string;large?:boolean;priority?:boolean;failed:()=>void}){
+function CatalogCover({src,large,priority,thumbnail,failed}:{src:string;large?:boolean;priority?:boolean;thumbnail?:boolean;failed:()=>void}){
   const [width,height,thumb]=dimensions[src]??[];
   const [fallback,recover]=useState(false);
   const responsive=thumb && thumb<width && !fallback;
   return <img src={src} width={width} height={height}
     srcSet={responsive?src.replace('.webp','-thumb.webp')+' '+thumb+'w, '+src+' '+width+'w':undefined}
-    sizes={large?'(max-width: 767px) 94vw, 800px':'(max-width: 767px) 45vw, 330px'}
+    sizes={thumbnail?'52px':large?'(max-width: 767px) 94vw, 800px':'(max-width: 767px) 45vw, 330px'}
     alt="" loading={priority?'eager':'lazy'} fetchPriority={large && priority?'high':'auto'}
     onError={()=>responsive?recover(true):failed()}/>;
 }
@@ -100,10 +103,14 @@ function EditorsSelection({places,focus,suggestions,explain}:{explain?:Props['ex
 // Keep DOM order for tabbing and Back. Read every inner box before writing
 // any row span. Writing inside a ResizeObserver callback can resize sibling
 // tracks before WebKit has delivered the rest of the batch.
-function useGridLayout(order:string) {
+function useGridLayout(order?:string) {
   const grid=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
     if (!grid.current) return;
+    if(order===undefined){
+      for(const item of grid.current.querySelectorAll<HTMLElement>(':scope > .tm-moment'))item.style.gridRowEnd='';
+      return;
+    }
     const boxes=Array.from(grid.current.querySelectorAll<HTMLElement>(':scope > .tm-moment > div'));
     const pending=new Set<HTMLElement>(boxes);
     let frame=0;
@@ -132,6 +139,7 @@ function useGridLayout(order:string) {
 }
 
 export function DiscoveryGrid(props:Props) {
+  const t=useTranslate();
   const offer=useSavedPlan(props.places,!props.pin);
   const [compact,setCompact]=useState(()=>matchMedia('(max-width:767px)').matches);
   useLayoutEffect(()=>{
@@ -151,16 +159,28 @@ export function DiscoveryGrid(props:Props) {
   // Claim each cover once in reading order, including shared category illustrations.
   // Appending another page must not remove a guide cover already on screen.
   const covers = new Set([...albumCovers,...feature.map(place=>place.photo)]);
-  const grid=useGridLayout(cards.map(card=>card.kind+':'+(props.suggestions?(card as Suggestion).id:card.value.id)).join('|'));
+  const nearbyOnly=!!props.query && cards.length>1 && cards.every(card=>card.kind==='place' && card.value.nearby);
+  // Only omit repeated city text if the exact query identifies every result.
+  // Map controls always retain the place and city in their accessible name.
+  const city=props.searching && props.query && searchText(props.query);
+  const oneCity=!!city && props.places.length>1 && props.places.every(place=>
+    !place.nearby && searchText(place.destination)===city);
+  const rows=oneCity && cards.every(card=>card.kind==='place' && !card.value.match);
+  // A city directory uses native row sizing. A long name expands the entire
+  // row, without a masonry measurement or an offset on the next result.
+  const grid=useGridLayout(props.directory || nearbyOnly || rows?undefined:
+    cards.map(card=>card.kind+':'+(props.suggestions?(card as Suggestion).id:card.value.id)).join('|'));
   if (!cards.length) return null;
   const single=props.places.length===1 && props.searching;
   const destination=single && cards.length===1 && !props.pin && !props.places[0].match?props.places[0]:undefined;
   const suggestion=destination?.feature;
   const plan=offer && <SavedPlan group={offer} origin="explore"/>;
-  return <>{!!feature.length && <EditorsSelection explain={props.explain} suggestions={props.suggestions} places={feature} focus={props.focusPin}/>}
-    {offer && feature[0]?.id===offer.anchor && plan}
-    <div ref={grid} className="tm-moments" data-edition={editionUI} data-lookup={props.searching && !props.suggestions || undefined} data-opening={openingStory && !!props.suggestions} data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
-    {cards.map((card,index)=>{
+  if(props.vicinity && props.places[0]?.nearby) return <>
+    <NearbyResults key={props.places[0].nearby.anchor} places={props.places} origin={props.places[0].nearby}
+      focus={props.focusPin} add={single?props.add:undefined} {...props.vicinity}/>
+    {plan}
+  </>;
+  const renderCard=(card:Item,index:number)=>{
       const place=card.kind==='place'?card.value:undefined;
       const thumbnail=place?.feature && place.feature.noteId===place.match?.id?place.feature.thumbnail:undefined;
       const cover=card.kind==='guide'?card.value.cover:place?.match
@@ -168,9 +188,29 @@ export function DiscoveryGrid(props:Props) {
       const unique = cover && !covers.has(cover) ? cover : undefined;
       if (unique) covers.add(unique);
       return <Moment suggestion={props.suggestions?card as Suggestion:undefined} explain={props.explain} reason={props.reasons?.get(card.kind+'-'+card.value.id)} key={card.kind+':'+(props.suggestions?(card as Suggestion).id:card.value.id)} card={card} query={props.query} cover={unique} index={index}
+        directory={!!props.directory}
         plan={offer?.anchor===card.value.id && card.kind==='place' && !card.value.match?plan:null}
         active={props.pin===card.value.id} add={single ? props.add : undefined} focus={props.focusPin} denied={props.reloadPosts}/>;
-    })}
+  };
+  if(props.directory){
+    const venues=cards.filter(c=>c.kind==='place' && !c.value.match);
+    const reading=cards.filter(c=>c.kind==='place' && c.value.match);
+    return <div className="tm-category-results">
+      <section>
+        {props.directory.compare}
+        <div className="tm-category-venues">{venues.map(renderCard)}</div>
+      </section>
+      {reading.length>0 && <aside>
+        <h2>{t('Đọc trước khi đi')}</h2>
+        <small className="tm-unmapped-results">{t('Chưa có ghim riêng')}</small>
+        {reading.map((card,i)=>renderCard(card,venues.length+i))}
+      </aside>}
+    </div>;
+  }
+  return <>{!!feature.length && <EditorsSelection explain={props.explain} suggestions={props.suggestions} places={feature} focus={props.focusPin}/>}
+    {offer && feature[0]?.id===offer.anchor && plan}
+    <div ref={grid} className="tm-moments" data-one-city={oneCity || undefined} data-city-rows={rows || undefined} data-nearby-only={nearbyOnly || undefined} data-edition={editionUI} data-lookup={props.searching && !props.suggestions || undefined} data-opening={openingStory && !!props.suggestions} data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
+    {cards.map(renderCard)}
     {suggestion && destination && <aside className="tm-only-tip">
       <Link to={'/places/'+destination.id+'?note='+suggestion.noteId} state={{fromExplore:true}}>
         {suggestion.thumbnail && <img src={suggestion.thumbnail} alt="" onError={e=>{e.currentTarget.hidden=true}}/>}
@@ -181,6 +221,73 @@ export function DiscoveryGrid(props:Props) {
       </Link>
     </aside>}
   </div></>;
+}
+
+// One real photograph identifies the shared reference point. A distance
+// always opens the corresponding pin, even without geolocation permission.
+function NearbyResults({origin,places,focus,add,clearOrigin,compare}:{
+  origin:NonNullable<CatalogPlace['nearby']>; places:CatalogPlace[];focus:(id:string)=>void;
+  add?:Props['add'];clearOrigin:()=>void;compare:ReactNode;
+}){
+  const t=useTranslate();
+  const [failed,setFailed]=useState(false);
+  const source=origin.origin;
+  const cover=source && !failed && Object.hasOwn(dimensions,source.photo) ? source.photo : undefined;
+  const [missing,markMissing]=useState(false);
+  const unavailable=useCallback(()=>markMissing(true),[]);
+  const [active,highlight]=useState<string>();
+  const mapped=!missing && !!neighbourhood(places);
+  const caption=<>{cover && <CatalogCover src={cover} thumbnail priority failed={()=>setFailed(true)}/>}
+    <span><strong>{origin.anchor}</strong><small><span className="tm-origin-city">{places[0].destination} · </span>
+      {t('Trong 2 km theo đường thẳng')}</small></span></>;
+  const cafes=places.every(place=>place.category==='Cà phê');
+  const title=places.length+' '+t(cafes?'quán cà phê':'địa điểm',places.length);
+  return <section className="tm-search-landmark tm-vicinity" data-map={mapped} aria-label={origin.anchor}>
+    <div className="tm-vicinity-title"><h2>{title}</h2>{compare}</div>
+    <div className="tm-vicinity-origin">
+      {source ? <Link to={'/places/'+source.id} state={{fromExplore:true}}>{caption}</Link> : caption}
+      <button type="button" className="tm-clear-landmark" onClick={clearOrigin}
+        aria-label={t('Bỏ mốc tìm kiếm')+' · '+origin.anchor}>
+        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="m5 5 10 10M5 15 15 5"/></svg>
+      </button>
+    </div>
+    {mapped && <NeighbourhoodMap places={places} active={active} highlight={highlight} focus={focus} unavailable={unavailable}/>}
+    <div className="tm-vicinity-list" data-uniform={cafes || undefined}>
+      {places.map((place,index)=><NearbyRow key={place.id} showType={!cafes} place={place} focus={focus} add={add}
+        number={mapped?index+1:undefined} active={active===place.id} highlight={highlight}/>)}
+    </div>
+  </section>;
+}
+
+function NearbyRow({place,showType,focus,add,number,active,highlight}:{
+  showType:boolean;place:CatalogPlace;focus:(id:string)=>void;add?:Props['add'];
+  number?:number;active:boolean;highlight:(id?:string)=>void;
+}){
+  const t=useTranslate();
+  const [failed,setFailed]=useState(false);
+  const {nearby,name,id,photo}=place;
+  if(!nearby)return null;
+  const meters=nearby.meters.toLocaleString(document.documentElement.lang)+' m';
+  const image=photo && !failed && !photo.startsWith('/assets/pins/');
+  const area=placeArea(place);
+  const details=showType?[t(place.category)]:area?[t(area)]:[];
+  if(place.aliases?.includes('miễn phí'))details.push(t('Miễn phí'));
+  return <article className="tm-moment tm-vicinity-row" data-nearby data-kind="place" data-result={'place-'+id}
+    data-hot={active} onPointerEnter={()=>highlight(id)} onPointerLeave={()=>highlight()}
+    onFocus={()=>highlight(id)} onBlur={()=>highlight()}>
+    <Link to={'/places/'+id} state={{fromExplore:true}}>
+      {number && <span className="tm-index" aria-hidden>{number}</span>}
+      {image && <CatalogCover src={photo} thumbnail failed={()=>setFailed(true)}/>}
+      <span><strong>{name}</strong>{!!details.length && <small className="tm-venue-type">{details.join(' · ')}</small>}</span>
+    </Link>
+    <button type="button" className="tm-location-link" onClick={()=>focus(id)}
+      aria-label={[t('Xem trên bản đồ'),name,meters+' '+t('theo đường thẳng'),nearby.anchor].join(' · ')}>
+      {!number && <MapPin size={15} aria-hidden/>}
+      {meters}
+    </button>
+    <SaveButton compact kind="place" id={id} context={name}/>
+    {add && <button type="button" className="tm-button tm-primary" onClick={()=>add(place)}>{t('Thêm vào chuyến đi')}</button>}
+  </article>;
 }
 
 const topicIcons:Record<string,typeof Compass>={
@@ -222,7 +329,8 @@ function TravelPrint({topic}:{topic:string}){
     </g>:<path fill="#214e43" d="M0 112 43 130 60 94 66 130 90 75 103 132 194 160 257 113 278 64 300 117V188H0Z"/>}
   </svg>;
 }
-function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,denied,cover,add}:{
+function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,denied,cover,add,directory}:{
+  directory:boolean;
   plan:React.ReactNode;
   suggestion?:Suggestion;explain?:Props['explain'];reason?:string;card:Item;query:string;index:number;active:boolean;focus:(id:string)=>void;denied:()=>void;cover?:string;add?:(place:CatalogPlace)=>void;
 }) {
@@ -260,15 +368,25 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
   const drawing=!!photo?.startsWith('/assets/pins/');
   const featured=editionUI && !drawing && !!suggestion && !query && index===0 && !!place && !note && showPhoto && !add;
   const print=editionUI && !query && !showPhoto && !!note?.topic && !add;
-  const hook=place?.lead && !note ? place.lead.split(/(?<=\.) /)[0] : undefined;
-  return <article className="tm-moment" data-drawing={drawing || undefined} data-featured={featured || undefined} data-display={suggestion?.display} data-result={card.kind+'-'+(suggestion?.id??id)} data-illustrated={showPhoto} data-topic={note?.topic} data-feed-id={post?.id} data-kind={card.kind} data-note={!!place?.match} data-selected={active}
+  const nearby=query && !note && place?.nearby;
+  const textOnly=!!query && !!place && (!note || directory) && (drawing || !showPhoto);
+  const noteLead=note && (note.mention?note.text.split(/(?<=[.!?]) /).find(sentence=>sentence.includes(note.mention!))??note.text:
+    query && !directory?note.text:note.text.split(/(?<=[.!?]) /)[0]);
+  const pin=place && !place.match && hasCoordinates(place.coordinates) && <button className="tm-location-link" type="button" onClick={()=>focus(id)}
+    aria-label={t('Xem trên bản đồ')+' · '+label+(label===place.destination?'':' · '+place.destination)+
+      (nearby?' · '+t(place.category)+' · '+nearby.meters.toLocaleString(document.documentElement.lang)+' m '+t('theo đường thẳng')+' · '+nearby.anchor:'')} aria-pressed={active}>
+    {nearby && <span className="tm-venue-type">{t(place.category)}{place.aliases?.includes('miễn phí') && ' · '+t('Miễn phí')}</span>}
+    <MapPin size={15} aria-hidden/>{nearby ? <>{nearby.meters.toLocaleString(document.documentElement.lang)} m</> : !directory && place.destination}
+  </button>;
+  const hook=place?.lead && !note && !nearby ? place.lead.split(/(?<=\.) /)[0] : undefined;
+  return <article className="tm-moment" data-nearby={nearby?true:undefined} data-drawing={drawing || undefined} data-featured={featured || undefined} data-display={suggestion?.display} data-result={card.kind+'-'+(suggestion?.id??id)} data-illustrated={showPhoto && !textOnly} data-topic={note?.topic} data-feed-id={post?.id} data-kind={card.kind} data-note={!!place?.match} data-selected={active}
     style={{'--crop':w && h?w/h:[0.83,1.16,0.92,0.78,1.04,1.26,0.85][index%7]} as CSSProperties}>
     <div>
       <Link ref={tile} {...link}>
-        <div className="tm-moment-photo" data-text={!media && !showPhoto} data-print={print || undefined}>
+        {!textOnly && <div className="tm-moment-photo" data-text={!media && !showPhoto} data-print={print || undefined}>
           {media && post ? visible && <PrivatePhoto tile={!!suggestion} key={media} path={'/v1/posts/'+id+'/media/'+media}
             onDenied={denied} publicPost={post.visibility==='public' && !post.groupId} alt={post.photoDescriptions?.[slide] ?? ''}/> :
-            showPhoto ? <CatalogCover key={photo} src={photo} large={!!add || featured} priority={index<5} failed={()=>setFailed(photo)}/> :
+            showPhoto ? <CatalogCover key={photo} src={photo} thumbnail={directory && !note} large={!!add || featured} priority={index<5} failed={()=>setFailed(photo)}/> :
               <>{print && <TravelPrint topic={note.topic!}/>}
                 {note?.topic?<small className="tm-note-topic"><TopicIcon aria-hidden="true" size={15}/>{t(note.topic)}</small>:<Icon size={22}/>}
                 {!print && <strong>{label}</strong>}</>}
@@ -276,19 +394,24 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
             {hook && <span className="tm-place-hook">{hook}</span>}</div>}
           {(print || (drawing && showPhoto)) && <span className="tm-art-credit">{t('Minh họa')}</span>}
           {guide && showPhoto && <span><BookOpen size={14}/>{t('Cẩm nang thành viên')}</span>}
-        </div>
-        {!featured && (media || showPhoto || print) && <strong>{label}</strong>}
-        {place && !note && (query || drawing) && <small className="tm-venue-type">{t(place.category)}{place.aliases?.includes('miễn phí') && ' · '+t('Miễn phí')}</small>}
+        </div>}
+        {!featured && (media || showPhoto || print || textOnly) && <strong>{label}</strong>}
+        {place && !note && !nearby && (query || drawing) && <small className="tm-venue-type">
+          {directory?place.destination:<>{query && !hasCoordinates(place.coordinates) && label!==place.destination && searchText(query)!==searchText(place.destination) &&
+            <>{place.destination} · </>}{query && hasCoordinates(place.coordinates) && label!==place.destination &&
+            <span className="tm-mobile-city">{place.destination} · </span>}{t(place.category)}</>}
+          {place.aliases?.includes('miễn phí') && ' · '+t('Miễn phí')}</small>}
         {reason && <small className="tm-discovery-reason">{t('Bạn ưu tiên')} · {t(reason)}</small>}
-        {!featured && hook && <span className={query?'tm-match-quote':'tm-place-hook'}>{hook}</span>}
+        {!featured && hook && !query && <span className={query?'tm-match-quote':'tm-place-hook'}>{hook}</span>}
         {note?.mention && <strong className="tm-mention">Có nhắc đến {note.mention}</strong>}
-        {note && <span className="tm-match-quote">{note.mention?note.text.split(/(?<=[.!?]) /).find(sentence=>sentence.includes(note.mention!))??note.text:query?note.text:note.text.split(/(?<=[.!?]) /)[0]}</span>}
-        {place?.match && query && <small>{t('Gợi ý theo nội dung')} · {new URL(place.match.source).hostname}</small>}
+        {noteLead && <span className="tm-match-quote">{noteLead}</span>}
+        {place?.match && query && <small>{directory?place.destination:t('Gợi ý theo nội dung')} · {new URL(place.match.source).hostname}</small>}
         {guide?.costRange && <GuideFacts costRange={guide.costRange} compact />}
         {excerpt && !label.includes(excerpt) && <span className="tm-match-quote">{excerpt}</span>}
-        {place && (place.match || !hasCoordinates(place.coordinates)) && <small><Icon size={14}/>{place.match ? place.match.scope==='here'?place.name:place.destination+' · '+t('Chưa có ghim riêng') : place.destination}</small>}
+        {!directory && place && (place.match || (!query && !hasCoordinates(place.coordinates))) && <small><Icon size={14}/>{place.match ? place.match.scope==='here'?place.name:place.destination+' · '+t('Chưa có ghim riêng') : place.destination}</small>}
         {post?.purpose==='question' && <small><CircleHelp size={16}/>{t('Hỏi đáp')}</small>}
       </Link>
+      {place && note && <VenueChoices note={note} parent={place.id}/>}
       {post && post.mediaIds.length>1 && <button type="button" className="tm-next-frame"
         aria-label={t('Ảnh tiếp theo')+' · '+(slide+1)+' / '+post.mediaIds.length}
         onClick={()=>useWorkspace.setState(state=>({postPhotos:{...state.postPhotos,[id]:post.mediaIds[(slide+1)%post.mediaIds.length]}}))}>
@@ -299,17 +422,15 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
         <small>{(guide ? t('Cẩm nang thành viên')+' · ' : '')+(by.displayName || '@'+by.handle)+scope}</small>
       </Link>}
       {place && !place.match && add && <button type="button" className="tm-button tm-primary" onClick={()=>add(place)}>{t('Thêm vào chuyến đi')}</button>}
+      {directory && pin}
       <div className="tm-moment-actions">
         {suggestion && explain && <button type="button" className="tm-disc-options" aria-haspopup="dialog"
           aria-label={t('Vì sao thấy gợi ý này?')+' · '+label} onClick={()=>explain(suggestion)}><Ellipsis aria-hidden="true"/></button>}
         {signedIn && note?.idea && <button type="button" className="tm-save-action" aria-haspopup="dialog" title={t('Giữ riêng')} aria-label={t('Lưu ý tưởng')+' · '+note.idea}
           onClick={()=>showSave(true)}><BookmarkPlus/></button>}
-        {!place?.match && <SaveButton compact kind={card.kind} id={id}/>}
+        {!place?.match && <SaveButton compact kind={card.kind} id={id} context={directory?label:undefined}/>}
       </div>
-      {place && !place.match && hasCoordinates(place.coordinates) && <button className="tm-location-link" type="button" onClick={()=>focus(id)}
-        aria-label={t('Xem trên bản đồ')+' · '+label+(label===place.destination?'':' · '+place.destination)} aria-pressed={active}>
-        <MapPin size={15}/>{place.destination}
-      </button>}
+      {!directory && pin}
       {saving && place && note && signedIn && <NoteActions note={note} place={place.id} destination={place.destination} quickClose={()=>showSave(false)}/>}
       {plan}
     </div>

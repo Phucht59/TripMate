@@ -1,4 +1,5 @@
 import {afterPlan,planChanges} from './disc/feedback.ts';
+import {usesFirebaseEmulators} from '../lib/firebase-admin.mjs';
 import {confirmedPostAction,readWithConsent} from './recommendation/feedback.ts';
 import {resolveEditorial} from './place-detail.ts';
 import { checkTripSize } from './trip-size.ts';
@@ -22,7 +23,8 @@ import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { pageReader } from './page-reader.ts';
 import { teamIdeas, groupRounds, resolveTripAccess, scheduleWindow, scheduledSummary, tripCardSummary, tripPermissions, notifySchedule, activeTripGrants } from './trip-access.ts';
-import { initializeTrip, validateWallTimes, offsetDate, writePlan, type PlanStop, type PriorOrder } from './trip-write.ts';
+import { allowClockChoice, initializeTrip, validateWallTimes, offsetDate, writePlan, type PlanStop, type PriorOrder } from './trip-write.ts';
+import {localClockIssue} from '@tripmate/api-contract';
 
 type Mutation = z.infer<typeof mutation>;
 const dayKey=(s:PlanStop)=>s.date ?? String(s.dayIndex);
@@ -136,7 +138,7 @@ export function checkLocks(before:PlanStop[],after:PlanStop[],zoneChanged:boolea
     if(!s.timeLocked)continue;
     const next=byId.get(s.id);
     if(zoneChanged || !next?.timeLocked || s.date!==next.date || (!s.date && s.dayIndex!==next.dayIndex) ||
-      s.time!==next.time || (s.visit?.minutes??60)!==(next.visit?.minutes??60))
+      s.time!==next.time || s.occurrence!==next.occurrence || (s.visit?.minutes??60)!==(next.visit?.minutes??60))
       throw new ApiError(409,'stop-time-locked');
   }
 }
@@ -537,6 +539,13 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
       if(priority && !previous?.priority && process.env.TRIPMATE_STOP_PRIORITY==='off')
         throw new ApiError(422,'priority-disabled');
       const stop:PlanStop = { ...fields, id: input.stopId, ...((priority ?? previous?.priority) && {priority:true}) };
+      if(fields.occurrence!==undefined){
+        if(!allowClockChoice() || localClockIssue(summary.timezone,date,fields.time)!=='repeated')
+          throw new ApiError(422,'clock-choice');
+      }else if(previous?.occurrence!==undefined && previous.date===date && previous.time===fields.time){
+        // An older client editing a title must not reset the confirmed occurrence.
+        stop.occurrence=previous.occurrence;
+      }
       if(input.editorial)stop.editorial=input.editorial;
       else if(previous?.editorial && previous.title===stop.title)stop.editorial=previous.editorial;
       if(previous?.timeLocked)stop.timeLocked=true;
@@ -545,12 +554,13 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
       if (previous?.photoSuggestionId && previous.placeId===stop.placeId &&
           (stop.placeId || previous.location===stop.location)) stop.photoSuggestionId=previous.photoSuggestionId;
       if (previous && (role==='EDITOR' || role==='OWNER')) {
-        const moved = previous.time!==stop.time || previous.date!==date ||
+        const moved = previous.time!==stop.time || previous.date!==date || previous.occurrence!==stop.occurrence ||
           (!date && (previous.dayIndex ?? null)!==(dayIndex ?? null));
         if (moved) {
           await notify(stop.id);
           stop.previousSlot = {
             date:previous.date,dayIndex:previous.dayIndex ?? null,time:previous.time,
+            ...(previous.occurrence!==undefined && {occurrence:previous.occurrence}),
             revision:summary.revision+1,source:role,
           };
         }
@@ -722,7 +732,7 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
     // Conflicts are advisory. Preserve the warning in the original receipt on replay.
     const saved = input.action === 'save-stop' ? activities.find(stop => stop.id === input.stopId)
       : input.action === 'accept-suggestion' ? activities.at(-1) : undefined;
-    const maxOverlapMinutes = saved ? Math.max(0,...inspectSlot(activities,saved).overlaps.map(o => o.minutes)) : 0;
+    const maxOverlapMinutes = saved ? Math.max(0,...inspectSlot(activities,saved,summary.timezone).overlaps.map(o => o.minutes)) : 0;
     const changesRevision = !contribution;
     if (changesRevision) {
       if(input.action!=='set-time-lock')checkLocks(original,activities,summary.timezone!==trip.timezone);
@@ -730,6 +740,9 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
       summary.revision += 1;
       const window = scheduleWindow(summary, activities);
       tx.set(ref, { ...summary, ownerUid: access.ownerUid,
+        // A second edit restoring the same dates must not restore earlier consent.
+        ...(input.action==='dates' && (trip.endDate!==summary.endDate || trip.startDate!==summary.startDate ||
+          trip.timezone!==summary.timezone) && {prepareEpoch:summary.revision}),
         ...((window || trip.scheduleWindow) && { scheduleWindow: window }),
         ...(input.action === 'remove-stop' && { hasRetiredStops: true }) }, { merge: true });
       writePlan(ref, tx, summary, activities,priorOrder);
@@ -818,6 +831,9 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
     const store = db();
     const id = writeKey(uid, input.operationId);
     const source=input.postPlaces?.postId??input.placeOrigin?.postId;
+    if(input.savedSchedule?.some(slot=>slot.timing) && (!usesFirebaseEmulators() ||
+      process.env.GCLOUD_PROJECT!=='demo-tripmate-foundation' || process.env.VITE_TRIPMATE_COMPANION!=='on' ||
+      process.env.VERCEL || process.env.TRIPMATE_ENV==='production'))throw new ApiError(422,'invalid-input');
     let consent:number|undefined;
     const initial = await store.runTransaction(async tx => {
       const receipt = receiptRef(store, uid, input.operationId);
@@ -861,6 +877,10 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
             if (!slot) return [stop];
             if (!input.startDate) stop.dayIndex=slot.day;
             else stop.date=offsetDate(input.startDate,slot.day-1);
+            if(slot.timing){
+              stop.time=slot.timing.time;
+              stop.visit={minutes:slot.timing.minutes};
+            }
             return slot.transfer?[travelStop(id,slot.transfer,placeId,input.startDate),stop]:[stop];
           }),
         ],

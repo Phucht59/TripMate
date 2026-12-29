@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Clock3, ChevronDown, LockKeyhole } from 'lucide-react';
 import { ClockNotice } from './SlotNotice';
 import { localClockIssue } from '@tripmate/api-contract';
 import { Modal } from '@/components/tripmate/Controls';
 import { useTranslate } from '@/lib/language';
+import { companionEnabled } from '@/lib/companion';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import { operationKey } from '@/lib/api';
 import { modeName, travelTime } from './driving';
@@ -24,6 +25,13 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
   const [failedLeg,atLeg]=useState(0);
   const [manual,setManual]=useState(new Map<number,number>());
   const [estimate,changeEstimate]=useState('');
+  const estimateHint=useId();
+  const validEstimate=/^[1-9]\d{0,3}$/.test(estimate) && Number(estimate)<=1440;
+  const previewEstimate=()=>{
+    if(stale || !failed || !failedLeg || !validEstimate)return;
+    setManual(new Map(manual).set(failedLeg,Number(estimate)));
+    setFailed(false);changeEstimate('');resetKey(operationKey());
+  };
   const rows=next?[...day,next]:day;
   const [saving,setSaving]=useState(false);
   const [saveError,setSaveError]=useState(false);
@@ -33,6 +41,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
   const dirty=locked!==choices;
   const unpinned=day.filter(row=>!hasCoordinates(row.place?.coordinates));
   const missing=unpinned.length>0;
+  const enteringMinutes=companionEnabled && !missing && !stale && failed && !!failedLeg && !!estimate;
   const exit=hasCoordinates(next?.place?.coordinates)?next:undefined;
   const unknown=day.filter(row=>!row.visit?.windows).length;
   const modes=day.map((row,i)=>i && row.arrival?.from===day[i-1].stopId?row.arrival.mode:'auto');
@@ -52,6 +61,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
     return ()=>{controller.abort();clearTimeout(timer);};
   },[day,exit,attempt,missing,stale,locked,manual,prior]);
   const duration=(s:number)=>s?travelTime(s,document.documentElement.lang):'0 '+t('phút');
+  const estimateDuration=(s:number)=>(companionEnabled?'≈ ':'')+duration(s);
   const issue=(stop:TimedVisit)=>stop.timezone?localClockIssue(stop.timezone,stop.date,stop.time):undefined;
   const gap=result?.stops.some(row=>issue(row)==='gap');
   const apply=async()=>{
@@ -63,11 +73,14 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
   const changed=result?.stops.filter(row=>row.time!==day.find(s=>s.stopId===row.stopId)?.time).length ?? 0;
   const delta=result?Math.round(result.before/60)-Math.round(result.after/60):0;
   const conflict=result && result.failed>=0?result.stops[result.failed]:undefined;
-  return <Modal className="tm-optimize" title={t('Tối ưu lịch trình')} busy={saving} close={close}
+  const fixedPair=companionEnabled && day.length===2 && result && !result.improved && !conflict && !result.issue;
+  const en=document.documentElement.lang==='en';
+  return <Modal sheet className="tm-optimize" title={t('Tối ưu lịch trình')} busy={saving} close={close}
     footer={<>
       {!!changed && result?.improved && !dirty && !stale && <span className="tm-rescheduled">{changed} {t('hoạt động đổi giờ',changed)}</span>}
       <button type="button" className="tm-button" disabled={saving} onClick={close}>{t('Đóng')}</button>
-      {(dirty || failed) && !stale && <button type="button" className="tm-button tm-primary" onClick={()=>{
+      {enteringMinutes ? <button type="button" className="tm-button tm-primary" disabled={!validEstimate}
+        onClick={previewEstimate}>{t('Xem trước')}</button> : (dirty || failed) && !stale && <button type="button" className="tm-button tm-primary" onClick={()=>{
         if(failed){setManual(new Map());changeEstimate('');}
         setResult(undefined);setLocked(choices);resetKey(operationKey());setSaveError(false);setFailed(false);retry(attempt+1);
       }}>{t(failed?'Thử lại':'Tính lại')}</button>}
@@ -89,14 +102,17 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
      failed && failedLeg?<section className="tm-stack tm-route-estimate">
        <div role="alert">
          <strong>{rows[failedLeg-1].title} → {rows[failedLeg].title}</strong>
-         <p>{t('Không tải được tuyến này. Thử lại hoặc nhập thời gian bạn dự tính.')}</p>
+         <p>{t('Chưa tải được tuyến.')}</p>
        </div>
-       <label>{t('Di chuyển (phút)')}<input inputMode="numeric" value={estimate} placeholder="25" maxLength={4} onChange={e=>changeEstimate(e.target.value)}/></label>
-       <small>{t('Giữ thứ tự hiện tại. Số phút chỉ dùng để xem trước giờ mới, không lưu thành dữ liệu tuyến.')}</small>
-       <button type="button" className="tm-button" disabled={!/^[1-9]\d{0,3}$/.test(estimate) || Number(estimate)>1440} onClick={()=>{
-         setManual(new Map(manual).set(failedLeg,Number(estimate)));
-         setFailed(false);changeEstimate('');resetKey(operationKey());
-       }}>{t('Xem theo thời gian tự nhập')}</button>
+       <label>{t('Thời gian tự nhập')}<span className="tm-minute-input">
+         <input inputMode="numeric" value={estimate} placeholder="—" maxLength={4}
+         aria-invalid={!!estimate && !validEstimate} aria-describedby={estimate ? estimateHint : undefined}
+         onChange={e=>changeEstimate(e.target.value)} onKeyDown={e=>{
+           if(e.key==='Enter' && !e.nativeEvent.isComposing){e.preventDefault();previewEstimate()}
+         }}/><span>{t('phút')}</span></span></label>
+       {estimate && <small id={estimateHint} role="status">{t(validEstimate?'Chỉ xem trước, giữ nguyên thứ tự.':'Nhập từ 1 đến 1.440 phút.')}</small>}
+       {estimate && !companionEnabled && <button type="button" className="tm-button" disabled={!validEstimate}
+         onClick={previewEstimate}>{t('Xem theo thời gian tự nhập')}</button>}
      </section>:
      failed?<p role="alert">{t('Không tính được đủ các chặng. Lịch trình vẫn được giữ nguyên.')}</p>:
      !result?<p role="status">{t('Đang so sánh thời gian di chuyển…')}</p>:<>
@@ -111,10 +127,13 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
       </p>}
       {!dirty && !result.issue && <div className="tm-order-gain" data-conflict={!!conflict} role="status"><Clock3 size={19}/><div>
         <strong>{conflict?conflict.title+' · '+t(conflict.visit?.windows?.length===0?'Đóng cả ngày':'Chưa xếp được giờ phù hợp'):
-          result.matrixFailed || manual.size?t(result.improved?'Đề xuất giờ ghé phù hợp':'Giữ lịch hiện tại'):delta>0?t('Tiết kiệm khoảng')+' '+duration(delta*60):t(result.improved?'Đề xuất giờ ghé phù hợp':'Chưa tìm thấy tuyến nhanh hơn.')}</strong>
+          fixedPair || result.matrixFailed || manual.size?t(result.improved?'Đề xuất giờ ghé phù hợp':'Giữ lịch hiện tại'):delta>0?t('Tiết kiệm khoảng')+' '+duration(delta*60):t(result.improved?'Đề xuất giờ ghé phù hợp':'Chưa tìm thấy tuyến nhanh hơn.')}</strong>
         {conflict?<span>{t('Kiểm tra giờ mở cửa, thời lượng và các giờ đã khóa.')}</span>:<>
-          <span>{t('Di chuyển')} · {duration(result.before)}{delta!==0?' → '+duration(result.after):''}</span>
-          {exit && <span>{t('Đã tính cả chặng đến')} {exit.title} · {exit.day} · {duration(result.legs[day.length-1])}{manual.has(day.length)?' · '+t('Thời gian tự nhập'):''}</span>}
+          {fixedPair && <span>{day.every(stop=>locked.has(stop.stopId))
+            ? (en?'Both appointments are locked, so the two stops cannot be swapped.':'Không thể đảo hai điểm vì cả hai giờ hẹn đã khóa.')
+            : (en?'Swapping the two stops would reverse the start and destination.':'Đảo hai điểm sẽ đổi cả điểm đi và điểm đến.')}</span>}
+          <span>{t('Di chuyển')} · {estimateDuration(result.before)}{delta!==0?' → '+estimateDuration(result.after):''}</span>
+          {exit && <span>{t('Đã tính cả chặng đến')} {exit.title} · {exit.day} · {estimateDuration(result.legs[day.length-1])}{manual.has(day.length)?' · '+t('Thời gian tự nhập'):''}</span>}
           <span>{t('Tham quan')} · {duration(day.reduce((n,s)=>n+stay(s),0)*60)}
             {result.wait>0?' · '+t('Chờ mở cửa')+' '+duration(result.wait*60):''}</span>
         </>}
@@ -144,7 +163,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
             {routeGuard && i===day.length-1 && <small>{t('Giữ điểm cuối')}</small>}
             {manual.has(i) && <small>{t('Thời gian tự nhập')}</small>}
             {row.timeLocked && <small>{t('Đã cố định giờ')}</small>}
-            <small>{i?t(modeName[modes[i]])+' · '+duration(result.legs[i-1]):t('Điểm xuất phát')}</small>
+            <small>{i?t(modeName[modes[i]])+' · '+estimateDuration(result.legs[i-1]):t('Điểm xuất phát')}</small>
             <small>{row.visit?stay(row)+' '+t('phút'):t('Tạm tính 60 phút')}</small>
             <small>{hoursText(row.visit) || t('Chưa rõ giờ mở cửa')}</small>
             {item.wait>0 && <small>{t('Chờ mở cửa')} · {duration(item.wait*60)}</small>}</div>
@@ -154,9 +173,11 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
     </>}
     {next && !exit && <small>{t('Chưa tính chặng sang ngày sau do thiếu ghim.')}</small>}
     {exit && !exit.time && <small>{t('Chưa biết giờ hẹn tiếp theo để kiểm tra thời gian đến.')}</small>}
-    {unknown>0 && <small>{t('Chưa kiểm tra giờ mở cửa tại')} {unknown} {t('điểm đến')}. {t('Hãy kiểm tra trước khi đi.')}</small>}
+    {!!result && !failed && !stale && !missing && <>
+    {unknown>0 && <small>{t('Chưa kiểm tra giờ mở cửa tại')} {unknown} {t('điểm đến')}.</small>}
     <small>{t(routeGuard?'Giữ điểm đầu, điểm cuối, vị trí ưu tiên và phương tiện theo chặng. Giờ chưa khóa có thể thay đổi.':'Giữ điểm đầu và phương tiện theo chặng. Giờ chưa khóa có thể thay đổi.')}
       {day.some(s=>!s.visit)?' '+t('Mặc định 60 phút mỗi điểm chưa đặt thời lượng.'):''}</small>
+    </>}
     {saveError && <p role="alert">{t('Chưa lưu được thứ tự. Hãy tải lại lịch trình.')}</p>}
   </Modal>;
 }

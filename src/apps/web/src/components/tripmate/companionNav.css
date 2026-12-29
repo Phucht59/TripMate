@@ -1,0 +1,41 @@
+/* The trial adds Help after Inbox. At enlarged text sizes keep the logo and
+   the sidebar toggle usable, and allow the Today label to occupy two lines. */
+@media (min-width:1024px) {
+  .tm-shell[data-companion][data-side=full] .tm-side-head {
+    container:side-head / inline-size;
+  }
+  .tm-shell[data-companion][data-side=full] .tm-side-head > a {min-width:44px}
+  @container side-head (width < 10.5rem) {
+    .tm-shell[data-companion] .tm-side-head .tm-wordmark {display:none}
+    .tm-shell[data-companion] .tm-side-head .tm-brand-mark {inline-size:32px}
+  }
+  .tm-shell[data-companion][data-side] .tm-topbar .tm-nav-link .tm-nav-label {min-width:0}
+}
+@media (max-width:1023px) {
+  .tm-shell[data-companion] > .tm-mobile-utility {
+    min-height:var(--tm-mobile-nav-height);
+    padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));
+  }
+  .tm-shell[data-companion] > .tm-mobile-utility .tm-today-shortcut {
+    white-space:normal;line-height:1.13;text-align:center;min-width:44px;
+  }
+  .tm-shell[data-companion] > .tm-mobile-utility nav .tm-nav-link:not(.tm-today-shortcut) {
+    flex:0 0 44px;padding-inline:0;
+  }
+}
+@media (max-width:410px) {
+  .tm-shell[data-companion] > .tm-mobile-utility .tm-today-shortcut {
+    font-size:min(.875rem,8vw);padding-inline:2px;
+  }
+}
+.tm-shell[data-companion] > #tm-create-actions a strong {min-width:0;overflow-wrap:anywhere}
+.tm-shell[data-companion] .tm-studio-portrait > button:focus-visible {
+  outline:3px solid var(--tm-accent-ink);outline-offset:5px;
+}
+body:has(.tm-shell[data-companion]) dialog.tm-portrait-sheet .tm-portrait-actions button {
+  min-width:0;white-space:normal;overflow-wrap:anywhere;
+}
+body:has(.tm-shell[data-companion]) dialog.tm-portrait-sheet .tm-studio-sliders label {
+  display:flex;gap:4px 12px;flex-wrap:wrap;
+}
+body:has(.tm-shell[data-companion]) dialog.tm-portrait-sheet .tm-studio-sliders input {flex:1 1 140px}

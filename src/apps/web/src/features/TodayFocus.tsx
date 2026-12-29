@@ -10,9 +10,11 @@ import {sameDestination} from './useTripChoices';
 import {useWorkspace} from '@/state/workspace';
 import type {CatalogPlace} from '@/components/tripmate/PlacePicker';
 import {ArrowUpRight,Clock3,CloudRain} from 'lucide-react';
-import {useTranslate} from '@/lib/language';
+import {useLanguage,useTranslate} from '@/lib/language';
+import {companionEnabled} from '@/lib/companion';
 import {leaveAt,todayPhase} from './todayTiming';
 import {LocalOutlook} from './LocalOutlook';
+import {occurrenceLabel} from './ClockChoice';
 import {ShareTrip} from './TripMemories';
 import {Preparation} from './Preparation';
 import {money} from './expenseMoney';
@@ -55,6 +57,7 @@ function Departure({zone,stop,clock,destination,plan}:{destination?:string;zone:
     <p role="status">{!minutes?t('Tự ước tính thời gian từ chỗ bạn đến điểm hẹn.'):
       !leave?t('Nhập từ 0 đến 720 phút và kiểm tra giờ địa phương.'):
       <><strong>{t(leave.instant<clock.getTime()?'Đã qua giờ đi dự kiến':'Nên đi lúc')} {leave.time}
+        {leave.occurrence!==undefined && ' · '+occurrenceLabel(leave.date,leave.time,leave.occurrence)}
         {stop.date!==leave.date && ' · '+leave.date.split('-').reverse().join('/')}</strong>
         {' · '}{t('để đến lúc')} {stop.time}</>}</p>
     <small>{t('Tính theo giờ của chuyến. Chỉ xem thử, lịch nhóm giữ nguyên.')}</small>
@@ -64,8 +67,12 @@ function Departure({zone,stop,clock,destination,plan}:{destination?:string;zone:
   </details>;
 }
 
-export function TodayFocus({plan,stage,clock,stop,budget,missing,destination,places}:{places?:CatalogPlace[];destination?:string;plan:Plan;missing:Stop[];stage:Stage;clock:Date;stop?:Stop;budget?:{currency:string;amount:number}|null}){
+export function TodayFocus({plan,stage,clock,stop,budget,missing,destination,places,suggest=true,quietDays=[]}:{
+  places?:CatalogPlace[];destination?:string;plan:Plan;missing:Stop[];stage:Stage;clock:Date;stop?:Stop;
+  budget?:{currency:string;amount:number}|null;suggest?:boolean;quietDays?:string[];
+}){
   const t=useTranslate();
+  const en=useLanguage(state=>state.language==='en');
   const [publish,show]=useState(false);
   const {trip}=plan;
   const root='/trips/'+trip.id;
@@ -79,7 +86,7 @@ export function TodayFocus({plan,stage,clock,stop,budget,missing,destination,pla
   if(ready && trip.startDate && trip.endDate){
     for(let d=Date.parse(trip.startDate);d<=Date.parse(trip.endDate) && empty.length<366;d+=86400000){
       const date=new Date(d).toISOString().slice(0,10);
-      if(!scheduled.has(date))empty.push(date);
+      if(!scheduled.has(date) && !quietDays.includes(date))empty.push(date);
     }
   }
   const tasks=plan.teamIdeas && open && <Link to={planner+'?tasks=1'}>{t('Việc của nhóm')}</Link>;
@@ -116,10 +123,13 @@ export function TodayFocus({plan,stage,clock,stop,budget,missing,destination,pla
     {stop && <Departure plan={plan} destination={destination} key={stop.id+stop.time} zone={trip.timezone} stop={stop} clock={clock}/>}
     <details>
       <summary><CloudRain size={17}/>{t('Nếu trời mưa')}</summary>
+      {companionEnabled && <small>{en?
+        'This is a rain scenario. Check shelter, travel time and opening hours before changing plans.':
+        'Đây là tình huống giả định. Hãy kiểm tra mái che, thời gian di chuyển và giờ mở cửa trước khi đổi lịch.'}</small>}
       {fallback && stop?.date?<p>{t('Dự phòng')} · <strong>{fallback.title}</strong>
         {open && (plan.role==='OWNER'||plan.role==='EDITOR') &&
           <Link className="tm-rain-preview" to={planner+'?day='+stop.date+'&alternative='+stop.id}>{t('Xem trước khi đổi')}</Link>}
-      </p>:<p>{t('Cân nhắc quán cà phê hoặc bảo tàng trong nhà. Kiểm tra giờ mở cửa và hỏi nhóm trước khi đổi lịch.')}</p>}
+      </p>:(!companionEnabled || !indoor) && <p>{t('Cân nhắc quán cà phê hoặc bảo tàng trong nhà. Kiểm tra giờ mở cửa và hỏi nhóm trước khi đổi lịch.')}</p>}
       {indoor && <Link className="tm-indoor" to={'/places/'+indoor.id}>
         {t('Gần điểm hẹn')} · {indoor.name} · {t(indoor.category)}<ArrowUpRight size={16} aria-hidden="true"/>
       </Link>}
@@ -142,7 +152,7 @@ export function TodayFocus({plan,stage,clock,stop,budget,missing,destination,pla
     {ready?<p>{t(stage==='tomorrow'?'Kiểm tra vé, giấy tờ và điểm hẹn của bạn.':'Soạn hành lý và kiểm tra xác nhận đặt chỗ. Chưa có dự báo thời tiết.')}</p>
       :budget!==undefined && <p>{budget?t('Ngân sách chung')+' · '+money(budget.amount,budget.currency):t('Chưa đặt ngân sách chung.')}</p>}
     <div>
-      {ready && open && (plan.role==='OWNER'||plan.role==='EDITOR') && <>
+      {ready && open && suggest && (plan.role==='OWNER'||plan.role==='EDITOR') && <>
         {empty.length>0 && <Link className="tm-empty-day" to={planner+'?day='+empty[0]}>
           {empty.length} {t('ngày chưa có lịch')} · {t('Xếp ngày')} {empty[0].slice(5).split('-').reverse().join('/')}
         </Link>}

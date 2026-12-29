@@ -67,7 +67,13 @@ export function localClockIssue(zone:string,date?:string|null,time?:string|null)
   const value=localClockValue(zone,date,time);
   return typeof value==='number'?undefined:value;
 }
-export function localClockValue(zone:string,date?:string|null,time?:string|null) {
+export function localClockValue(zone:string,date?:string|null,time?:string|null,occurrence?:number) {
+  const times=localClockCandidates(zone,date,time);
+  if(!Array.isArray(times))return times;
+  if(times.length===1)return times[0];
+  return occurrence!==undefined && times.includes(occurrence) ? occurrence : 'repeated' as const;
+}
+export function localClockCandidates(zone:string,date?:string|null,time?:string|null) {
   if(!date || !time)return;
   const naive=Date.parse(date+'T'+time+':00Z');
   if(!Number.isFinite(naive))return;
@@ -91,13 +97,12 @@ export function localClockValue(zone:string,date?:string|null,time?:string|null)
   if(![...offsets].every(Number.isFinite))return 'unknown' as const;
   const candidates=[...offsets].filter(offset=>local(naive-offset)===naive);
   if(!candidates.length)return 'gap' as const;
-  if(candidates.length>1)return 'repeated' as const;
-  return naive-candidates[0];
+  return candidates.map(offset=>naive-offset).sort((a,b)=>a-b);
 }
 
 type Slot = {
   date?: string | null; dayIndex?: number | null; time?: string | null;
-  visit?: VisitPlan; id?: string; placeId?: string | null;
+  visit?: VisitPlan; id?: string; placeId?: string | null; occurrence?: number;
 };
 
 // Compare local calendar minutes, independent of the device time zone. A trip
@@ -106,12 +111,25 @@ export function inspectSlot<T extends Slot>(items: readonly T[], draft: Slot, ti
   const start = minuteOfDay(draft.time ?? '');
   const duration = draft.visit?.minutes ?? 60;
   const day = draft.date ? Date.parse(draft.date) / 86400000 : draft.dayIndex;
+  // Once a fold is involved, compare elapsed time. A civil clock alone
+  // cannot tell two visits an hour apart at the same local time apart.
+  const resolve = timezone && (draft.occurrence!==undefined || items.some(item=>item.occurrence!==undefined));
+  const instant = resolve ? localClockValue(timezone,draft.date,draft.time,draft.occurrence) : undefined;
+  let crossesFold = draft.occurrence!==undefined;
   const busy = items.flatMap(item => {
     if (!draft.time || !item.time || day == null || (draft.id && item.id === draft.id) ||
         !!draft.date !== !!item.date) return [];
     const other = item.date ? Date.parse(item.date) / 86400000 : item.dayIndex;
     if (other == null || Math.abs(day - other) > 1) return [];
-    const from = (other - day) * 1440 + minuteOfDay(item.time);
+    let from = (other - day) * 1440 + minuteOfDay(item.time);
+    if(timezone && typeof instant==='number' && (draft.occurrence!==undefined || item.occurrence!==undefined)){
+      const otherInstant=localClockValue(timezone,item.date,item.time,item.occurrence);
+      if(typeof otherInstant==='number'){
+        const elapsed=start+(otherInstant-instant)/60000;
+        if(elapsed!==from)crossesFold=true;
+        from=elapsed;
+      }
+    }
     return [{item, from, until: from + (item.visit?.minutes ?? 60)}];
   }).sort((a,b) => a.from - b.from);
   const overlaps = busy.flatMap(({item,from,until}) => {
@@ -119,7 +137,7 @@ export function inspectSlot<T extends Slot>(items: readonly T[], draft: Slot, ti
     return minutes > 0 ? [{item,minutes}] : [];
   });
   function next(buffer: number) {
-    if (!draft.time || day == null) return;
+    if (!draft.time || day == null || crossesFold) return;
     const windows = draft.visit?.windows?.map(w => [minuteOfDay(w.open), minuteOfDay(w.close)]) ?? [[0,1440]];
     for (const [open, close] of windows) {
       let candidate = Math.max(start,open);
@@ -141,13 +159,14 @@ export function inspectSlot<T extends Slot>(items: readonly T[], draft: Slot, ti
 export const editorialOrigin=z.object({place:entityId,note:entityId,choice:entityId}).strict();
 // Only a declared duration can carry an activity across a calendar boundary.
 // A missing duration does not establish that someone is still at a stop.
-export function inProgress(stop:{date:string|null;time:string|null;visit?:VisitPlan},zone:string,now:number){
+export function inProgress(stop:{date:string|null;time:string|null;visit?:VisitPlan;occurrence?:number},zone:string,now:number){
   if(!stop.date || !stop.time || !stop.visit || Math.abs(now-Date.parse(stop.date))>3*86400000)return false;
-  const start=localClockValue(zone,stop.date,stop.time);
+  const start=localClockValue(zone,stop.date,stop.time,stop.occurrence);
   return typeof start==='number' && start<=now && now<start+stop.visit.minutes*60000;
 }
 
 export const tripStop = z.object({
+  occurrence:z.number().int().optional().describe('Chosen Unix instant in milliseconds for a repeated local time only'),
   editorial:editorialOrigin.optional(),
   priority: z.literal(true).optional(),
   timeLocked: z.literal(true).optional(),
@@ -167,6 +186,7 @@ export const tripStop = z.object({
 
 // Read-only. Omitted from viewer projections, copies and mutation fields.
 export const previousSlot = z.object({
+  occurrence: tripStop.shape.occurrence,
   date: tripStop.shape.date, dayIndex: tripStop.shape.dayIndex, time: tripStop.shape.time,
   revision: z.number().int().positive(), source: z.enum(['OWNER','EDITOR']),
 });

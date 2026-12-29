@@ -529,6 +529,20 @@
 .tm-round-dialog .tm-round .tm-round-fields {gap:.7rem}
 
 .tm-team-dialog .tm-team {overflow-wrap:anywhere}
+.tm-dialog.tm-team-dialog .tm-team-assignment .tm-task-slip {
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 14px;
+  border-block:1px solid var(--tm-fine-line);padding:14px 0;line-height:1.4;
+  & div {display:grid;gap:3px;font-size:.96rem}
+  & div span {font-size:.87rem;color:var(--tm-ink-secondary);font-variant-numeric:tabular-nums}
+  & small {display:inline-flex;align-items:center;gap:7px;font-size:.86rem;font-weight:580;color:var(--tm-accent-ink)}
+  & small[data-done=true]{color:var(--tm-teal)}
+  & small::before {content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+}
+.tm-dialog.tm-team-dialog .tm-team-assignment:has(.tm-task-slip) {
+  gap:14px;padding:0;border:0;
+  &>strong {font:600 1.42rem/1.22 Georgia,serif;letter-spacing:-.02em}
+  &>button.tm-button {justify-self:stretch}
+}
 .tm-team-dialog .tm-team .tm-team-item {display:grid;text-align:start;gap:.36rem;border:0;border-bottom:1px solid var(--tm-hairline);padding:.8rem 0;background:none;color:var(--tm-ink-primary);min-height:44px}
 .tm-team .tm-team-item small,.tm-team .tm-money-event small {color:var(--tm-ink-secondary)}
 .tm-team .tm-team-item img {height:72px;width:96px;object-fit:cover;border-radius:var(--tm-radius-md)}
@@ -1095,4 +1109,26 @@
  .tm-main .tm-saved-body nav.tm-saved-grid{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:8px;min-width:0;max-width:100%;padding-bottom:3px;scrollbar-width:thin}
  .tm-main .tm-saved-body nav.tm-saved-grid a.tm-saved-collection-card{flex:0 0 min(65%,182px);scroll-snap-align:start;min-height:60px;padding:7px 10px}
  .tm-main .tm-saved-body nav.tm-saved-grid a.tm-saved-collection-card>:is(img,svg){width:40px;height:40px}
+}
+
+/* A packing checklist keeps the assumptions together above the selections. */
+.tm-dialog.tm-prep-dialog .tm-form.tm-pack-list {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:0;
+  & .tm-pack-note {display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;color:var(--tm-ink-secondary)}
+  & .tm-pack-note b {color:var(--tm-teal);font-size:1rem}
+  & .tm-round-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:10px;margin:14px 0}
+  & .tm-round-pair label {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;font-weight:540}
+  & .tm-round-pair select {width:100%;min-width:0;background:var(--tm-mist);border:0;border-radius:12px;padding:9px 10px;min-height:44px;color:var(--tm-ink-primary);font-size:1rem}
+  & label.tm-check-row {min-height:46px;color:var(--tm-ink-primary);font-size:.97rem;font-weight:450;cursor:pointer;border-bottom:1px solid var(--tm-fine-line)}
+  & label.tm-check-row:has(:checked) {color:var(--tm-teal);font-weight:590}
+  & .tm-button.tm-primary {margin-top:16px;justify-content:center}
+}
+@media(forced-colors:none) {
+  .tm-dialog.tm-prep-dialog .tm-form.tm-pack-list label.tm-check-row input {
+    appearance:none;border:1.5px solid var(--tm-ink-secondary);border-radius:50%;
+    display:grid;place-items:center;padding:0;background:transparent;cursor:pointer;
+    &:checked {border-color:var(--tm-teal);background:var(--tm-teal)}
+    &:checked::before {content:"";width:6px;height:10px;rotate:42deg;translate:0 -1px;
+      border:solid var(--tm-paper);border-width:0 2px 2px 0}
+  }
 }

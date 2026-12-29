@@ -1669,7 +1669,28 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     const refs = input.savedPlaceIds.map(id => db.doc(`beta2Accounts/${owner.uid}/saved/${id}`));
     await refs[0].set({kind:'place'});
     expect((await create(input)).status).toBe(403);
-    await refs[1].set({kind:'place'});
+    const timed={...input,operationId:key(),endDate:input.startDate,savedSchedule:input.savedSchedule.map((slot,i)=>({
+      ...slot,day:1,timing:{time:i?'09:20':'08:15',minutes:45},
+    }))};
+    try {
+      vi.stubEnv('VITE_TRIPMATE_COMPANION','off');
+      expect((await create(timed)).status).toBe(422);
+      vi.stubEnv('VITE_TRIPMATE_COMPANION','on');
+      expect((await create(timed)).status).toBe(403);
+      await refs[1].set({kind:'place'});
+      const one=await create(timed);
+      expect(one.status).toBe(200);
+      const {id,initial}=await one.json();
+      expect(await (await create(timed)).json()).toEqual({id});
+      const changed={...timed.savedSchedule[1],timing:{time:'09:30',minutes:45}};
+      expect((await create({...timed,savedSchedule:[timed.savedSchedule[0],changed]})).status).toBe(409);
+      const opened=await (await app.request('/v1/trips/'+id,{headers})).json();
+      expect(initial).toEqual(opened);
+      expect(opened.activities).toMatchObject([
+        {placeId:'hoi-an',date:input.startDate,time:'08:15',visit:{minutes:45}},
+        {placeId:'son-tra',date:input.startDate,time:'09:20',visit:{minutes:45}},
+      ]);
+    } finally { vi.unstubAllEnvs() }
     for (const dated of [true,false]) {
       const body = dated ? input : {...input, operationId:key(), startDate:null, endDate:null};
       const result = await create(body);

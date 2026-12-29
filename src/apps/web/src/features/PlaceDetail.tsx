@@ -1,5 +1,8 @@
 import { postAnchor, returnToResults } from './resultScroll';
 import {VisitorFacts} from './VisitorFacts';
+import {companionEnabled} from '@/lib/companion';
+import {VisitEvidence} from './VisitEvidence';
+import {visitReliability} from './visitReliability';
 import {directionsTarget,factState,proofs,type VisitorPlace} from './placeVerification';
 import { PinDirections } from './PinDirections';
 import { PlaceDiscovery } from './PlaceDiscovery';
@@ -7,6 +10,7 @@ import { discoveryEnabled } from './Distribution';
 import { DataSuggestions } from './DataSuggestions';
 import { PlaceTopics,matchesTopic } from './PlaceTopics';
 import { NoteActions } from './PersonalIdeas';
+import {VenueChoices} from './VenueChoices';
 import { useReadingReturn } from './useReadingReturn';
 import { useSelectionMotion } from './useSelectionMotion';
 import { enterCover } from './placeMotion';
@@ -93,14 +97,21 @@ function LocalClock({zone}:{zone:string}){
   return <span className="tm-atlas-clock"><Clock3 size={17} aria-hidden="true"/>
     <span>{en?'Local time':'Giờ địa phương'}</span><time dateTime={new Date(now).toISOString()}>{value}</time></span>;
 }
+// Opening the existing location/source drawer must not resurface outdated
+// amounts or an old timetable hidden in the summary.
+function verifiedVisitorFacts(place:Place){
+  const {hours,admission}=visitReliability(place);
+  return {...place,hours:hours.value,admission:admission.value};
+}
 function PlaceEssentials({place,preview}:{place:Place;preview?:()=>void}){
   const t=useTranslate();
   const en=useLanguage(s=>s.language==='en');
   const evidence=proofs(place);
+  const facts=companionEnabled?visitReliability(place):undefined;
   const details=([
     ['hours',Clock3,en?'Opening hours':'Giờ mở cửa'],
     ['admission',Ticket,en?'Admission':'Giá vé'],
-  ] as const).filter(([field])=>factState(place[field],evidence[field])==='checked').map(([field,Icon,label])=>{
+  ] as const).filter(([field])=>facts ? !!facts[field].value : factState(place[field],evidence[field])==='checked').map(([field,Icon,label])=>{
     const value=place[field]??'';
     // Truncating a price or a conditional schedule can change its meaning.
     // Keep the full terms in the practical section, one tap away.
@@ -109,6 +120,12 @@ function PlaceEssentials({place,preview}:{place:Place;preview?:()=>void}){
       <strong>{preview && value.length>52?action:value}</strong>
     </span>;
   });
+  if(preview && facts?.hours.state==='disputed')details.unshift(
+    <span key="hours-conflict"><Clock3 size={17} aria-hidden/><strong>{en?'Opening hours unconfirmed':'Chưa xác nhận giờ mở cửa'}</strong></span>);
+  if(facts && preview && !details.length)return <button type="button" className="tm-visit-summary" onClick={preview}>
+    <span><Clock3 size={17} aria-hidden/><strong>{en?'Hours and admission unconfirmed':'Chưa xác nhận giờ mở cửa và phí vào cửa'}</strong></span>
+    <ChevronRight size={17} aria-hidden/>
+  </button>;
   if(!details.length)return null;
   return preview?<button type="button" className="tm-visit-summary" onClick={preview}>
     <span className="sr-only">{t('Trước khi đi')}</span>
@@ -356,6 +373,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   }
   const stories=posts.items.filter(item=>item.id!==storyId && item.purpose!=='question')
     .sort((a,b)=>Number(b.placeIds.length===1)-Number(a.placeIds.length===1));
+  const visibleStories=stories.filter(item=>!photosOnly || !!item.mediaIds.length);
   const questions=inbox.items.filter(item=>item.id!==storyId && item.purpose==='question');
   const visibleQuestions=questions.filter(row=>matchesTopic(row.body,questionTopic));
   const editions=guides.items.filter(item=>item.itinerary.some(day=>day.placeIds.includes(placeId)));
@@ -562,17 +580,37 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 }}><LayoutGrid size={16}/>{t('Có ảnh')}</button>
             </header>
             <Message loading={posts.loading} error={posts.error} retry={posts.refresh}/>
-            {!posts.loading && !posts.error && !(photosOnly?stories.some(item=>item.mediaIds.length):stories.length) && <div className="tm-panel-quiet">
-              <NotebookPen className="tm-panel-mark" size={32} aria-hidden="true"/><p role="status">{photosOnly?t(posts.cursor?'Chưa thấy ảnh trong các bài đã tải.':'Chưa có bài kèm ảnh.'):
+            {companionEnabled && !posts.loading && !posts.error && <div className="tm-story-counts" role="status">
+              <span>{en?'Members':'Thành viên'} · {visibleStories.filter(item=>!item.editorial).length}</span>
+              <span>{en?'TripMate editors':'Biên tập TripMate'} · {visibleStories.filter(item=>item.editorial).length}</span>
+              {posts.cursor && <small>{en?'Counts for loaded posts only':'Chỉ tính các bài đã tải'}</small>}
+            </div>}
+            {!posts.loading && !posts.error && !visibleStories.length && <div className="tm-panel-quiet">
+              <NotebookPen className="tm-panel-mark" size={32} aria-hidden="true"/><p role="status">{companionEnabled && photosOnly && stories.length?
+                <>{en?'No photos in the posts loaded here.':'Các bài đã tải về nơi này chưa có ảnh.'}{' '}
+                  <button type="button" className="tm-inline-action" onClick={()=>selectChapter('stories')}>
+                    {en?'Show all posts':'Xem tất cả bài viết'} ({stories.length})
+                  </button></>:
+                photosOnly?t(posts.cursor?'Chưa thấy ảnh trong các bài đã tải.':'Chưa có bài kèm ảnh.'):
                 posts.cursor?(en?'Try the next page for more stories.':'Thử tìm bài viết ở trang tiếp theo.'):(en?'No stories here yet.':'Chưa có bài viết về nơi này.')}</p>
               {user?<button type="button" className="tm-inline-action" onClick={()=>compose(false)}><PenLine size={17}/>{t('Viết về nơi này')}</button>:
                 <Link to="/auth" state={{returnTo:pathname+search}}>{en?'Sign in to share a story':'Đăng nhập để chia sẻ câu chuyện'}</Link>}
               {draftNotice && <p role="status">{t('Bạn đang có bản nháp khác.')} <Link to="/community?create=post">{t('Mở bản nháp')}</Link></p>}
             </div>}
-            <div className="tm-place-stories">
-              {stories.filter(item=>!photosOnly || !!item.mediaIds.length).map(item=>
+            {companionEnabled ? [false,true].map(editorial=>{
+              const rows=visibleStories.filter(item=>!!item.editorial===editorial);
+              if(!rows.length)return null;
+              const label=editorial?(en?'TripMate editors':'Biên tập TripMate'):(en?'Members':'Thành viên');
+              return <div key={label} className="tm-story-source" data-source={editorial?'editorial':'member'}>
+                <h3>{label}</h3>
+                <div className="tm-place-stories">{rows.map(item=>
+                  <StoryLink key={item.id} item={item} placeId={placeId} frames={5} denied={posts.refresh}/>)}
+                </div>
+              </div>;
+            }) : <div className="tm-place-stories">
+              {visibleStories.map(item=>
                 <StoryLink key={item.id} item={item} placeId={placeId} frames={5} denied={posts.refresh}/>)}
-            </div>
+            </div>}
             <MoreResults page={posts}/>
           </section>
           {hasExperiences && <section id="experiences" tabIndex={-1}>
@@ -612,7 +650,13 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 </small> : (featured.scope==='area' || photos.some(pic=>pic.noteId===featured.id && pic.scope==='area')) && <small>{t('Trong khu vực')}</small>}
                 <h3>{featured.subject}</h3>
                 <p>{featured.text}</p>
-                {featured.idea && user && <NoteActions note={featured} place={placeId} destination={place.data.destination}/>}
+                <VenueChoices note={featured} parent={placeId} detail/>
+                {featured.idea && user && (companionEnabled && (featured.venues?.length??0)>1
+                  ? <details className="tm-note-reference tm-venue-save">
+                      <summary>{en?'Save or plan a visit':'Lưu hoặc thêm vào chuyến đi'}<ChevronDown size={15} aria-hidden/></summary>
+                      <NoteActions note={featured} place={placeId} destination={place.data.destination}/>
+                    </details>
+                  : <NoteActions note={featured} place={placeId} destination={place.data.destination}/>)}
                 <details className="tm-note-reference">
                 <summary>{featured.idea?(en?'Map & source':'Bản đồ và nguồn'):(en?'Source':'Nguồn tham khảo')}<ChevronDown size={15} aria-hidden="true"/></summary>
                 {featured.idea && (featured.options?.length?featured.options.map(option=>option.name):[featured.idea]).map(location=>
@@ -819,15 +863,20 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 <ChevronDown size={18} aria-hidden="true"/>
               </summary>
               <div className="tm-visit-sources">
-                <VisitorFacts place={place.data}/>
+                <VisitorFacts place={companionEnabled ? verifiedVisitorFacts(place.data) : place.data}/>
                 {drawing && <MapCredits/>}
                 {photo && <a className="tm-photo-source" target="_blank" rel="noopener noreferrer" href={place.data.photoCredit.url}>
                   {t('Ảnh')} · {place.data.photoCredit.author} · {place.data.photoCredit.license} ↗</a>}
               </div>
             </details>
-            <PlaceEssentials place={place.data}/>
+            {companionEnabled ? <>
+              <VisitEvidence place={place.data}/>
+              <button type="button" className="tm-inline-action" onClick={()=>selectChapter('questions')}>
+                <MessagesSquare size={16} aria-hidden/>{en?'Check community Q&A':'Xem hỏi đáp tại đây'}
+              </button>
+            </> : <PlaceEssentials place={place.data}/>}
             {world && place.data.timezone && <LocalClock zone={place.data.timezone}/>}
-            {!world && <p className="tm-unverified-tip">{en?'Check hours and prices with the venue before visiting.':'Liên hệ điểm đến để kiểm tra giờ mở cửa và giá vé trước khi đi.'}</p>}
+            {!companionEnabled && !world && <p className="tm-unverified-tip">{en?'Check hours and prices with the venue before visiting.':'Liên hệ điểm đến để kiểm tra giờ mở cửa và giá vé trước khi đi.'}</p>}
             </div>
             {hasMap && !detailMap && <div className="tm-visit-orientation">
               {world ?

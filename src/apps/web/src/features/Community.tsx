@@ -9,6 +9,7 @@ import './community-reading.css';
 import './create-studio.css';
 import './community-opening.css';
 import {FeedRefresh} from './FeedRefresh';
+import {companionEnabled} from '@/lib/companion';
 import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
 import {authorSamples} from './feedOrder';
 import {AlignLeft,Bookmark,ListFilter,Tags} from 'lucide-react';
@@ -39,7 +40,7 @@ import { createPortal } from 'react-dom';
 import { AddPlaceToTrip, type StopDraft } from './AddPlaceToTrip';
 import { MeetingPointLink } from '@/components/tripmate/MeetingPointLink';
 import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
-import { useCommunityProfile } from '@/lib/openingProfile';
+import { OpeningProfile, useCommunityProfile } from '@/lib/openingProfile';
 import { catalogPreview } from './catalogPreview';
 import { useNearTile } from '@/lib/useNearTile';
 import { useCommunityRail, useDesktop } from '@/lib/useDesktop';
@@ -49,7 +50,7 @@ import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { searchText } from '@tripmate/api-contract/search';
 import { usePostReading, useThreadPosition } from '@/lib/postReading';
 import { directOpening, hasLiveTile, readOpeningReplies, readPostOpen, takeOpeningPhoto } from '@/lib/postOpen';
-import { Component, createRef, memo, type ReactNode, type Ref, useImperativeHandle, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Component, createRef, memo, type ReactNode, type Ref, useImperativeHandle, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Check, Pencil, Text, CalendarPlus, AtSign, Users, Camera, ChevronLeft, ChevronRight, ChevronDown, MapPin, MessageCircle, Plus, Route as RouteIcon, Send, X } from 'lucide-react';
 import type { z } from 'zod';
@@ -627,9 +628,15 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
         {draft.kind==='trip' && <strong>{guide?.title ?? t('Lịch trình')}</strong>}
         {sequence?<SequenceSummary value={sequence} names={attached.map(place=>place?.name)}/>:attached.map(place=>place && <span className="tm-inline-meta" key={place.id}><MapPin size={16}/>{placeLabel(place,labels)}</span>)}
         {address.label && <span className="tm-inline-meta"><MapPin size={16}/>{address.label}</span>}
-        {albumId && album?.available && <small>{t('Album chuyến đi')} · {album.trip.title}</small>}
+        {!companionEnabled && albumId && album?.available && <small>{t('Album chuyến đi')} · {album.trip.title}</small>}
         {cannotPost && !busy && <p role="alert">{t('Kiểm tra lại trước khi đăng.')}</p>}
       </article>}
+      {companionEnabled && preview && albumId && album?.available && !unavailable && !trips.refreshing && !trips.error &&
+        <aside className="tm-preview-album">
+          <strong>{en ? 'Your trip album' : 'Album của bạn'} · {album.trip.title}</strong>
+          <small>{en ? 'The post won’t include the album name, itinerary, private notes or ledger entries.' :
+            'Bài viết không kèm tên album, lịch trình, ghi chú riêng hay các khoản trong sổ chi phí.'}</small>
+        </aside>}
       <fieldset hidden={preview} disabled={busy} className="tm-form">
         {user.data?.profile && <div ref={author} className="tm-composer-author">
           <Avatar handle={user.data.profile.handle} name={user.data.profile.displayName} />
@@ -926,6 +933,8 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
 // Inbox filtering and post visibility checks can leave empty pages with a cursor.
 function GroupBoards() {
   const t = useTranslate();
+  const en = useLanguage(state => state.language === 'en');
+  const tripsLabel = companionEnabled ? (en ? 'View trip list' : 'Xem danh sách chuyến đi') : t('Mở chuyến đi');
   const threads = usePaged<Contact>('/v1/inbox?box=main');
   const groups = threads.items.filter(thread => thread.kind === 'trip');
   const [term,search]=useState('');
@@ -935,7 +944,7 @@ function GroupBoards() {
     <Message loading={threads.loading || pages.searching} error={pages.failure} retry={pages.retry} />
     {!pages.denied && groups.length>0 && <div className="tm-group-index">
       <strong>{t("Nhóm của bạn")} · {groups.length}{threads.cursor?'＋':''}</strong>
-      <Link className="tm-inline-action" to="/trips">{t('Mở chuyến đi')}</Link>
+      <Link className="tm-inline-action" to="/trips">{tripsLabel}</Link>
       <input type="search" value={term} aria-label={t('Tìm nhóm hoặc thành viên')} placeholder={t('Tìm nhóm hoặc thành viên')} onChange={event=>search(event.target.value)}/>
       {!matching.length && <p role="status">{t('Chưa tìm thấy trong các nhóm đã tải.')} <button type="button" className="tm-inline-action" onClick={()=>search('')}>{t('Xóa tìm kiếm')}</button></p>}
     </div>}
@@ -947,7 +956,7 @@ function GroupBoards() {
       <span><strong>{group.title}</strong><small>{group.members.length} {t("thành viên")}{group.members.length>0 && ' · '+group.members.slice(0,2).map(m=>m.displayName).join(', ')}</small></span>
       <ChevronRight size={18} aria-hidden="true"/>
     </Link>)}
-    {threads.data && !groups.length && !threads.cursor && !threads.refreshing && !pages.failure && <Empty>{t("Bạn chưa có nhóm chung.")} <Link to="/trips">{t("Mở chuyến đi")}</Link></Empty>}
+    {threads.data && !groups.length && !threads.cursor && !threads.refreshing && !pages.failure && <Empty>{t("Bạn chưa có nhóm chung.")} <Link to="/trips">{tripsLabel}</Link></Empty>}
     {threads.cursor && !groups.length && !pages.searching && !pages.failure && <p className="tm-muted">{t("Chưa thấy nhóm trong các hội thoại đã tải.")}</p>}
     {!pages.searching && !pages.failure && <More cursor={threads.cursor} pending={threads.more.pending} onMore={pages.next}/>}
   </section>;
@@ -1038,6 +1047,9 @@ function SortStatus(){
 
 export function CommunityPage() {
   const t = useTranslate();
+  const en = useLanguage(state => state.language === 'en');
+  const firstVisit = useContext(OpeningProfile)?.firstVisit;
+  const [skipped,skip] = useState(false);
   const { state } = useLocation();
   const [params, setParams] = useSearchParams();
   const { groupId, groups, mode, feedKey, feed, photoPost, hidden } = useCommunityFeed();
@@ -1047,6 +1059,15 @@ export function CommunityPage() {
   useCommunityLearning(!!user && !groupId && !groups && mode==='for-you' && !hidden && !photoPost,feed.items);
   const {discard,refresh}=feed;
   const refreshFeed=useCallback(()=>{discard();refresh();},[discard,refresh]);
+  // The undo placeholder remains in the list until the next authorized
+  // response. Exclude it immediately from the visible source totals.
+  const showSources=companionEnabled && !!user && feedKey==='/community';
+  const [hiddenRows,setHiddenRows]=useState<{source:typeof feed.data;key:string;ids:Set<string>}>();
+  if(hiddenRows && (hiddenRows.source!==feed.data || hiddenRows.key!==feedKey))setHiddenRows(undefined);
+  const dismissed=hiddenRows?.ids;
+  const rememberHidden=useCallback((id:string)=>setHiddenRows(old=>({
+    source:feed.data,key:feedKey,ids:new Set(old?.ids).add(id),
+  })),[feed.data,feedKey]);
   useFeedVisibilitySignal(!!user && !hidden && !groups,refreshFeed);
   const wide = useCommunityRail();
   const following=!!user && !hidden && !groups && !groupId && mode==='following';
@@ -1076,7 +1097,8 @@ export function CommunityPage() {
   // Empty pages have no reading position to restore. Replaying their depth
   // can hide a newly visible post behind an unrelated later-page denial.
   const bookmark = !hidden && <ReadingPosition scope="feedViews" key={generation + ':' + feedKey} feedKey={feedKey} ready={groups || Boolean(feed.data)} depth={feed.items.length && !pages.denied ? feed.depth : 0} atEnd={!feed.cursor} />;
-  const board = useResource<Contact>(!hidden && groupId && user ? '/v1/inbox/' + encodeURIComponent(groupId) : null);
+  const board = useResource<Contact>(!hidden && groupId && user ? '/v1/inbox/' + encodeURIComponent(groupId) : null,
+    undefined, false, 0, companionEnabled ? room => '/v1/inbox/' + encodeURIComponent(room.id) : undefined);
   const [checkingBoard, setCheckingBoard] = useState<string>();
   if (checkingBoard && (checkingBoard !== groupId || (board.data && feed.data))) setCheckingBoard(undefined);
   useGroupSignal(user?.uid, !hidden && board.data?.kind === 'trip' ? board.data.id : undefined, () => {
@@ -1171,6 +1193,10 @@ export function CommunityPage() {
       </div>
     </section>;
   }
+  // Membership in the chat alone never grants access to the itinerary.
+  // Only use the current thread's authorized projection, even for its title.
+  const room = board.data?.kind === 'trip' && board.data.id === groupId &&
+    (!companionEnabled || (!checkingBoard && !board.refreshing && !board.error && !feed.error && feed.data)) ? board.data : null;
   if (groupId) return <section className="tm-screen tm-community-board">
     {bookmark}
     <div className="tm-feed tm-stack" style={{ maxWidth: '44rem', marginInline: 'auto' }}>
@@ -1178,8 +1204,11 @@ export function CommunityPage() {
         <Link className="tm-inline-action" to="/community?feed=groups">{t("← Nhóm")}</Link>
         <Link className="tm-inline-action" to={'/inbox/' + encodeURIComponent(groupId)}>{t("Hội thoại")}</Link>
       </div>
-      <h1 style={{overflowWrap:'anywhere'}}>{board.data?.kind === 'trip' && board.data.id === groupId
-        ? board.data.title : t("Bài viết nhóm")}</h1>
+      <h1 style={{overflowWrap:'anywhere'}}>{room ? room.title : t("Bài viết nhóm")}</h1>
+      {companionEnabled && room && <Link className="tm-inline-action tm-board-trip"
+        to={room.tripId ? '/trips/' + encodeURIComponent(room.tripId) + '/planner' : '/trips'}>
+        {room.tripId ? (en ? 'Open itinerary' : 'Mở lịch trình') : (en ? 'View trip list' : 'Xem danh sách chuyến đi')}
+      </Link>}
       {feed.data && board.data && user && !restoring && <button type="button" className="tm-inline-action" onClick={()=>setParams({groupId,create:'post'})}><Camera size={18}/> {boardDraft ? t("Viết tiếp bản nháp"):t("Chia sẻ với nhóm")}</button>}
       {user && !restoring && !checkingBoard && !board.error && !feed.error && params.get('create')==='post' && <BoardComposer key={generation + ':' + groupId} board={groupId}
         ready={!!feed.data && !!board.data} contact={board.data} pickPlace={false} close={close}
@@ -1224,6 +1253,15 @@ export function CommunityPage() {
             <span>{t('Câu hỏi')}</span><span>{t('Câu hỏi đang theo dõi')}</span><ChevronDown size={15} aria-hidden="true"/>
           </button>}
         </div>
+        {companionEnabled && firstVisit && !skipped && user && !following && !hidden && !photoPost && !params.get('create') &&
+          <section className="tm-sparse-feed tm-first-visit">
+            <strong>{en ? 'Where would you like to start?' : 'Bạn muốn bắt đầu từ đâu?'}</strong>
+            <div className="tm-actions">
+              <Link className="tm-inline-action" to="/explore">{en ? 'Find inspiration' : 'Tìm cảm hứng'}</Link>
+              <Link className="tm-inline-action" to="/trips/new">{en ? 'Create a trip' : 'Tạo chuyến đi'}</Link>
+              <button type="button" className="tm-inline-action" onClick={() => skip(true)}>{en ? 'Skip' : 'Bỏ qua'}</button>
+            </div>
+          </section>}
         {user && !following && <SortStatus/>}
         {following && <FollowingDiscovery watch={watch} emptyFeed={emptyFeed} railPlaces={rail?suggestions:undefined} ask={ask}/>}
         {unavailable && !feed.refreshing ? <div role="alert" className="tm-feed-recovery">
@@ -1268,7 +1306,7 @@ export function CommunityPage() {
           {ownQuestion && <button type="button" className="tm-inline-action" onClick={ownQuestion}>{t('Hỏi kinh nghiệm du lịch')}<ChevronRight size={16}/></button>}
         </section>}
         {!pages.denied && feed.items.map((item, index) => <div key={item.id} className="tm-feed-entry">
-          <FeedPost placePreview={places.loading ? 'pending' : 'ready'} feedRefresh={refreshFeed} item={item} places={taggedPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
+          <FeedPost placePreview={places.loading ? 'pending' : 'ready'} feedRefresh={refreshFeed} onHidden={showSources?rememberHidden:undefined} item={item} places={taggedPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
           {index===afterOpening && mode==='for-you' && !feed.error && !pages.searching &&
             ((ownOnly && feed.cursor) || (!ownOnly && !feed.cursor && feed.items.length<=2)) && <section className="tm-sparse-feed" data-own={ownOnly}>
               {ownOnly ? <p>{t(feed.cursor?'Các bài vừa tải đều do bạn đăng.':'Hiện chỉ có bài của bạn trong bảng tin.')}</p>
@@ -1293,7 +1331,8 @@ export function CommunityPage() {
           </button>
         </div>}
         {!hidden && !photoPost && !params.has('create') && !watch.open && !pages.denied &&
-          <FeedRefresh key={generation+':'+feedKey} exhausted={!feed.cursor && !!feed.data && !pages.searching && !pages.failure}/>}
+          <FeedRefresh key={generation+':'+feedKey} showSources={showSources} dismissed={showSources?dismissed:undefined}
+            exhausted={!feed.cursor && !!feed.data && !pages.searching && !pages.failure}/>}
       </CommunityFeed>
       {rail && <aside className="tm-community-rail" aria-busy={guides.loading || places.loading || account.loading}>
         {own?.handle && <Link className="tm-rail-profile" to="/profile">

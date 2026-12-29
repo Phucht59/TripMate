@@ -6,7 +6,7 @@ import { useResource } from './api';
 export type DisplayProfile = Pick<z.infer<typeof profile>, 'handle' | 'displayName' | 'tastes'>;
 // The profile's location stays on the grid while a detail dialog is open.
 export const ProfilePostOverlay = createContext<string | undefined>(undefined);
-export const OpeningProfile = createContext<DisplayProfile | null>(null);
+export const OpeningProfile = createContext<(DisplayProfile & {firstVisit?: boolean}) | null>(null);
 
 // Only the initial community visit can use the gate's display fields.
 // Other visits and standalone renders still perform their own current read.

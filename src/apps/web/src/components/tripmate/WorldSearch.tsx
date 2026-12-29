@@ -97,10 +97,11 @@ function Directory({query:original,term:query,onPick,compact,onCities,onMap,acti
     {!busy&&!failure&&venues?.items.length===0 && <p role="status">{en?'No landmark found. Try a street or city as well.':'Chưa tìm thấy điểm này. Hãy thêm tên đường hoặc thành phố.'}</p>}
     {failure && <p role="alert">{failure}</p>}
     {(failure||!venues) && (signed?<button type="button" className="tm-world-search" disabled={busy} onClick={()=>void lookup()}>
-        <Search size={16}/>{busy?(en?'Searching…':'Đang tìm…'):en?'Find “'+query+'” on the map':'Tìm “'+query+'” trên bản đồ'}
+        <Search size={16}/>{busy?(en?'Searching…':'Đang tìm…'):compact?(en?'Search the map':'Tìm trên bản đồ'):
+          en?'Find “'+query+'” on the map':'Tìm “'+query+'” trên bản đồ'}
       </button>:<Link className="tm-world-search" to="/auth" state={{returnTo:location.pathname+location.search}}>
         {en?'Sign in to search streets and landmarks':'Đăng nhập để tìm đường phố và điểm cụ thể'}<ArrowUpRight size={16}/>
       </Link>)}
-    {signed && !venues && <small>{en?'Only a map search sends this query to Photon.':'Chỉ gửi từ khóa tới Photon khi bạn bấm tìm trên bản đồ.'}</small>}
+    {signed && !venues && <small>{en?'Only a map search sends this query to Photon.':'Chỉ gửi từ khóa tới Photon khi bạn bấm tìm.'}</small>}
   </section>;
 }

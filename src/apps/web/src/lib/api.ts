@@ -71,6 +71,7 @@ const deliberatelyEmpty = {
   'hidden-changed':'Danh sách bài ẩn vừa thay đổi. Tải lại để xem.',
   'day-tools-disabled': 'Tạm thời chưa thể sắp xếp hoặc sao chép ngày.',
   'clock-gap': 'Giờ này không tồn tại ở múi giờ chuyến đi. Hãy chọn giờ khác.',
+  'clock-choice': 'Giờ này xuất hiện hai lần. Mở hoạt động để chọn lần giờ hoặc chọn giờ khác.',
   'stop-time-locked': 'Mở khóa giờ trên lịch chung trước khi thay đổi.',
   'priority-disabled': 'Tạm thời chưa thể thêm ưu tiên mới.',
   'lock-disabled': 'Tạm thời chưa thể khóa giờ mới.',
@@ -293,7 +294,7 @@ export function endpoint(path: string, query: Record<string, string | number | u
 // mutation refresh or permission check always goes to the server.
 type Read = { controller: AbortController; result: Promise<unknown>; readers: number };
 const simultaneous = new Map<string, Read>();
-function readResource<T>(path: string, signal: AbortSignal) {
+export function readResource<T>(path: string, signal: AbortSignal) {
   const generation = useSession.getState().generation;
   signal.throwIfAborted();
   const key = generation + ':' + path;

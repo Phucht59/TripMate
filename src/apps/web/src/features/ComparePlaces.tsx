@@ -1,11 +1,14 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowUpRight,MapPin,Plus,Scale,Route} from 'lucide-react';
+import {ArrowUpRight,ChevronDown,MapPin,Plus,Scale,Route} from 'lucide-react';
 import {Modal} from '@/components/tripmate/Controls';
 import type {CatalogPlace} from '@/components/tripmate/PlacePicker';
 import {hasCoordinates} from '@/lib/placeCoordinates';
-import {useTranslate} from '@/lib/language';
+import {useLanguage,useTranslate} from '@/lib/language';
+import {companionEnabled} from '@/lib/companion';
 import {distance} from './driving';
+import {placeArea} from './nearby/neighbourhood';
+import {CompareEvidence,useComparisonPlace} from './VisitEvidence';
 
 type Pin=CatalogPlace & {coordinates:[number,number]};
 function metres([a,b]:Pin['coordinates'],[c,d]:Pin['coordinates']){
@@ -14,46 +17,108 @@ function metres([a,b]:Pin['coordinates'],[c,d]:Pin['coordinates']){
   return Math.round(12742000*Math.asin(Math.min(1,Math.sqrt(h))));
 }
 
-export function ComparePlaces({places,focus,add}:{
-  places:CatalogPlace[];focus:(id:string)=>void;add?:(place:CatalogPlace)=>void
+export function ComparePlaces({places,focus,add,directory}:{
+  places:CatalogPlace[];focus:(id:string)=>void;add?:(place:CatalogPlace)=>void;directory?:boolean
 }){
   const t=useTranslate();
+  const en=useLanguage(s=>s.language==='en');
   const [open,show]=useState(false);
   const [chosen,choose]=useState<string[]>([]);
+  const [arrival,setArrival]=useState('');
+  const [limit,setLimit]=useState('');
+  const [expanded,setExpanded]=useState<boolean>();
+  const invalidLimit=!!limit && !/^\d{1,12}$/.test(limit);
   const pins=places.filter((p):p is Pin=>!p.match && hasCoordinates(p.coordinates));
-  if(pins.length<2)return null;
+  const unpinned=companionEnabled?places.length-pins.length:0;
+  const mapNotice=unpinned>0 && <small className="tm-unmapped-results">
+    {en?unmappedLabel(unpinned):unpinned+' kết quả chưa có ghim riêng nên chỉ hiện trong danh sách.'}
+  </small>;
   // Keep only IDs in state. A visibility change must remove a pin from the sheet immediately.
   const a=pins.find(p=>p.id===chosen[0])??pins[0];
-  const b=pins.find(p=>p.id!==a.id && p.id===chosen[1])??pins.find(p=>p.id!==a.id)!;
+  const b=pins.find(p=>p.id!==a.id && p.id===chosen[1])??pins.find(p=>p.id!==a.id);
+  const read=companionEnabled && open && !!b;
+  const left=useComparisonPlace(read?a.id:undefined);
+  const right=useComparisonPlace(read?b.id:undefined);
+  if(!a || !b)return mapNotice || null;
+  const cafes=companionEnabled && a.category==='Cà phê' && b.category==='Cà phê';
+  const sharedMissing=cafes && left.missing && right.missing;
+  const checking=cafes && (left.loading || right.loading);
+  const showCriteria=sharedMissing ? (expanded ?? Boolean(arrival || limit)) : !checking;
+  const close=()=>{show(false);setExpanded(undefined)};
+  const location=(place:Pin)=>{
+    const area=cafes && a.destination===b.destination && placeArea(place);
+    return area?t(area):place.destination+' · '+t(place.category);
+  };
   return <div className="tm-pin-count">
-    <span>{pins.length} {t('điểm có ghim')}</span>
-    <button type="button" aria-haspopup="dialog" onClick={()=>show(true)}><Scale size={17}/>{t('So sánh')}</button>
-    {open && <Modal sheet title={t('So sánh địa điểm')} close={()=>show(false)} className="tm-compare-sheet">
-      <p role="status"><Route size={20} aria-hidden="true"/>{t('Cách nhau khoảng')} {distance(metres(a.coordinates,b.coordinates),document.documentElement.lang)} {t('theo đường thẳng')}</p>
+    {directory?<h2>{pins.length} {t(cafes?'quán cà phê':'địa điểm',pins.length)}</h2>:
+      <span>{pins.length} {t('điểm có ghim')}</span>}
+    <button type="button" aria-haspopup="dialog" aria-label={t('So sánh')} title={t('So sánh')} onClick={()=>show(true)}><Scale size={18} aria-hidden/><span>{t('So sánh')}</span></button>
+    {mapNotice}
+    {open && <Modal sheet title={t('So sánh địa điểm')} close={close} className="tm-compare-sheet">
+      <div className="tm-compare-intro" data-cafes={cafes || undefined}>
+        <div className="tm-compare-distance">
+          <Route size={21} aria-hidden="true"/>
+          <strong role="status">{cafes && (en?'Between cafés · ':'Giữa hai quán · ')}<span>{distance(metres(a.coordinates,b.coordinates),document.documentElement.lang)}</span> {t('theo đường thẳng')}</strong>
+          {companionEnabled && <small>{en?'Travel time is unknown.':'Chưa có thời gian di chuyển'}</small>}
+        </div>
+        {companionEnabled && <div className="tm-compare-options">
+          {sharedMissing && <button type="button" className="tm-compare-disclosure" aria-expanded={showCriteria}
+            onClick={()=>setExpanded(!showCriteria)}>
+            <span>{en?'Hours and prices':'Giờ mở cửa và giá'}</span>
+            <span>{en?'Unknown':'Chưa rõ'}</span><ChevronDown size={16} aria-hidden/>
+          </button>}
+          {showCriteria && <div className="tm-compare-criteria">
+            <label>{en?'Arrival (local time)':cafes?'Giờ địa phương':'Giờ ghé (giờ địa phương)'}
+              <input type="time" aria-label={!en && cafes?'Giờ địa phương khi ghé quán':undefined} value={arrival} onChange={event=>setArrival(event.currentTarget.value)}/>
+            </label>
+            <label>{en?'Admission limit (VND)':'Phí vào cửa tối đa (₫)'}
+              <input type="text" inputMode="numeric" placeholder={en?'Optional':'Tùy chọn'} aria-invalid={invalidLimit}
+                value={limit} onChange={event=>setLimit(event.currentTarget.value)}/>
+              {invalidLimit && <small role="alert">{en?'Enter 1–12 digits, e.g. 50000.':'Nhập 1–12 chữ số, ví dụ 50000.'}</small>}
+            </label>
+            {cafes && <small className="tm-drink-note" role="status" data-both-missing={sharedMissing || undefined}>
+              {sharedMissing
+                ? en?'Neither café has confirmed hours, admission or drink prices.':'Chưa rõ giờ mở cửa, phí vào cửa và giá đồ uống của cả hai quán.'
+                : en?'Drink prices unavailable.':'Chưa có giá đồ uống.'}
+            </small>}
+          </div>}
+        </div>}
+      </div>
       {[a,b].some(pin=>(pin.destination==='Hạ Long' && pin.category==='Thiên nhiên') || /(?:vịnh|đảo|làng chài|bến tàu|du thuyền|kayak)/iu.test([pin.name,...pin.aliases??[]].join(' '))) &&
         <small className="tm-over-water">{t('Nếu đi đường thủy, hãy kiểm tra bến, tuyến và giờ tàu trước khi xếp lịch.')}</small>}
-      {[a,b].map((p,i)=><section key={i}>
-        <label>{t('Địa điểm')} {i+1}
-          <select value={p.id} onChange={e=>choose(i?[a.id,e.target.value]:[e.target.value,b.id])}>
-            {pins.map(pin=><option key={pin.id} value={pin.id} disabled={pin.id===(i?a:b).id}>{pin.name} · {pin.destination}</option>)}
-          </select>
-        </label>
-        <Link to={'/places/'+p.id} state={{fromExplore:true}}>
-          <img src={p.photo} alt=""/><span><strong>{p.name}</strong>{p.destination} · {t(p.category)}</span><ArrowUpRight size={18}/>
-        </Link>
-        {p.lead && <p>{p.lead}</p>}
-        <div className="tm-actions">
-          <button type="button" className="tm-button" onClick={()=>{show(false);focus(p.id)}}><MapPin size={16}/>{t('Xem bản đồ')}</button>
-          {add && <button type="button" className="tm-button" onClick={()=>{show(false);add(p)}}><Plus size={16}/>{t('Thêm vào chuyến đi')}</button>}
+      <div className="tm-compare-pair">{[a,b].map((p,i)=><section key={i} aria-label={p.name}>
+        <div className="tm-compare-head">
+          <label>
+            {p.photo && !p.photo.startsWith('/assets/pins/') && <img src={p.photo} alt=""/>}
+            <span aria-hidden="true"><strong>{p.name}</strong><small>{location(p)}</small></span>
+            <ChevronDown size={17} aria-hidden="true"/>
+            <select value={p.id} aria-label={t('Địa điểm')+' '+(i+1)} onChange={e=>choose(i?[a.id,e.target.value]:[e.target.value,b.id])}>
+              {pins.map(pin=><option key={pin.id} value={pin.id} disabled={pin.id===(i?a:b).id}>{pin.name} · {pin.destination}</option>)}
+            </select>
+          </label>
+          <Link to={'/places/'+p.id} state={{fromExplore:true}} aria-label={(en?'View ':'Xem ')+p.name} title={p.name}>
+            <ArrowUpRight size={20} aria-hidden="true"/>
+          </Link>
         </div>
-      </section>)}
+        {p.lead && !p.nearby && <p>{p.lead}</p>}
+        {companionEnabled && <CompareEvidence place={i?right:left} arrival={arrival} limit={limit} sharedMissing={sharedMissing}/>}
+        <div className="tm-actions">
+          <button type="button" className="tm-button" onClick={()=>{close();focus(p.id)}}><MapPin size={16} aria-hidden/>{cafes?t('Bản đồ'):t('Xem bản đồ')}</button>
+          {add && <button type="button" className="tm-button" onClick={()=>{close();add(p)}}><Plus size={16} aria-hidden/>{cafes?(en?'Add to trip':'Thêm vào chuyến'):t('Thêm vào chuyến đi')}</button>}
+        </div>
+      </section>)}</div>
     </Modal>}
   </div>;
 }
 
+function unmappedLabel(count:number){
+  return count===1?'1 result has no separate pin and only appears in the list.':
+    count+' results have no separate pin and only appear in the list.';
+}
+
 export function MapCredits(){
   return <small className="tm-pin-credits">
-    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> ·{' '}
+    <span className="tm-credit-osm"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> ·{' '}</span>
     <a href="https://en.wikivoyage.org/wiki/Vietnam" target="_blank" rel="noreferrer">Wikivoyage</a>{' '}
     (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>)
   </small>;

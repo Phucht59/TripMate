@@ -1,7 +1,8 @@
 import { createRoute } from '@hono/zod-openapi';
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {bearer,pageQuery,entityId} from '@tripmate/api-contract';
-import {taskBoard,taskInput,tripParams} from '@tripmate/api-contract/journey';
+import {usesFirebaseEmulators} from '../lib/firebase-admin.mjs';
+import {standaloneTaskId,taskBoard,taskInput,tripParams} from '@tripmate/api-contract/journey';
 import {acknowledgement,digest,writeKey} from './accounts.ts';
 import {readPage} from './community.ts';
 import {participants} from './expenses.ts';
@@ -9,6 +10,11 @@ import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
 import {blocked,resolveTripAccess,teamIdeas,tripPermissions} from './trip-access.ts';
 import {offsetDate,type PlanStop} from './trip-write.ts';
 import {checkReceipt,receiptRef} from './trips.ts';
+
+export function standaloneTasksEnabled(){
+  return teamIdeas() && usesFirebaseEmulators() && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation' &&
+    process.env.VITE_TRIPMATE_COMPANION==='on' && !process.env.VERCEL && process.env.TRIPMATE_ENV!=='production';
+}
 
 export const taskMember=(owner:string,epoch:number|undefined,person:string,version?:string)=>
   digest([owner,epoch??0,person,version]);
@@ -22,12 +28,14 @@ async function team(db:Firestore,tx:Transaction,tripId:string,ownerUid:string,ep
 export function registerTasks({app,db,member}:ApiScope){
   app.openapi(createRoute({
     method:'get',path:'/v1/trips/{tripId}/team-tasks',middleware:[member] as const,security:bearer,
-    request:{params:tripParams,query:pageQuery.extend({suggestionId:entityId.optional()})},responses:responses(taskBoard,'Shared assignments with deadlines derived from the current activity date'),
+    request:{params:tripParams,query:pageQuery.extend({suggestionId:entityId.optional(),taskId:standaloneTaskId.optional()})},responses:responses(taskBoard,'Shared assignments due relative to an activity or the start of a trip'),
   }),async c=>{
     if(!teamIdeas())throw new ApiError(404,'unavailable');
     const uid=c.get('actor').uid;
     const {tripId}=c.req.valid('param');
-    const {cursor,suggestionId}=c.req.valid('query');
+    const {cursor,suggestionId,taskId}=c.req.valid('query');
+    const standalone=standaloneTasksEnabled();
+    if(taskId && (!standalone || suggestionId))throw new ApiError(404,'unavailable');
     const store=db();
     const result=await store.runTransaction(async tx=>{
       const access=await resolveTripAccess(store,tx,uid,tripId);
@@ -37,12 +45,14 @@ export function registerTasks({app,db,member}:ApiScope){
       const profiles=await tx.getAll(...roster.map(person=>store.doc('beta2Accounts/'+person.uid)));
       const members=roster.map((person,i)=>({...person,name:profiles[i].data()?.displayName??'Thành viên'}));
       const tasks=root.collection('teamTasks');
-      const page=await readPage(suggestionId ? tasks.where('suggestionId','==',suggestionId) : tasks,cursor,20,tx);
-      const plan=page.rows.length?(await tx.get(root.collection('plans').doc('current'))).data():undefined;
-      if(page.rows.length && plan?.revision!==access.trip.revision)throw new ApiError(409,'conflict');
-      const refs=[...new Set(page.rows.flatMap(doc=>doc.get('dependsOn')?[doc.get('dependsOn') as string]:[]))];
+      const page=await readPage(taskId ? tasks.where('taskId','==',taskId)
+        : suggestionId ? tasks.where('suggestionId','==',suggestionId) : tasks,cursor,20,tx);
+      const rows=page.rows.filter(doc=>!doc.get('taskId') || standalone);
+      const plan=rows.length?(await tx.get(root.collection('plans').doc('current'))).data():undefined;
+      if(rows.length && plan?.revision!==access.trip.revision)throw new ApiError(409,'conflict');
+      const refs=[...new Set(rows.flatMap(doc=>doc.get('dependsOn')?[doc.get('dependsOn') as string]:[]))];
       const dependencies=new Map((refs.length?await tx.getAll(...refs.map(id=>tasks.doc(id))):[]).map(doc=>[doc.id,doc.data()]));
-      const items=page.rows.map(doc=>{
+      const items=rows.map(doc=>{
         const row=doc.data();
         const person=members.find(item=>item.id===row.member);
         const backup=members.find(item=>item.id===row.backup);
@@ -53,7 +63,7 @@ export function registerTasks({app,db,member}:ApiScope){
           canTake:!row.done && backup?.uid===uid && (!person || !!row.offered),
           ...(tripPermissions.editPlan(access.role)&&{backupId:backup?.id,leadId:person?.id}),
           ...(row.dependsOn && {dependency:{id:row.dependsOn,title:parent?.title??'Việc không còn trong nhóm',done:!!parent?.done}}),
-          due:stop?.date?offsetDate(stop.date,-row.daysBefore):null};
+          due:row.taskId ? offsetDate(access.trip.startDate,-row.daysBefore) : stop?.date?offsetDate(stop.date,-row.daysBefore):null};
       });
       return taskBoard.parse({items,nextCursor:page.nextCursor,members:tripPermissions.editPlan(access.role)?members:[]});
     },{readOnly:true});
@@ -61,12 +71,13 @@ export function registerTasks({app,db,member}:ApiScope){
   });
   app.openapi(createRoute({
     method:'post',path:'/v1/trips/{tripId}/team-tasks',middleware:[member] as const,security:bearer,
-    request:{params:tripParams,body:jsonBody(taskInput)},responses:responses(acknowledgement,'Assign one lead task per accepted idea or update its completion'),
+    request:{params:tripParams,body:jsonBody(taskInput)},responses:responses(acknowledgement,'Assign a trip task or update its completion'),
   }),async c=>{
     if(!teamIdeas())throw new ApiError(404,'unavailable');
     const uid=c.get('actor').uid;
     const {tripId}=c.req.valid('param');
     const input=c.req.valid('json');
+    if(input.taskId && !standaloneTasksEnabled())throw new ApiError(404,'unavailable');
     const store=db();
     await store.runTransaction(async tx=>{
       const access=await resolveTripAccess(store,tx,uid,tripId);
@@ -76,25 +87,30 @@ export function registerTasks({app,db,member}:ApiScope){
       if(checkReceipt((await tx.get(receipt)).data(),intent))return;
       if(access.trip.state!=='OPEN')throw new ApiError(403,'trip-closed');
       const root=store.doc('beta2Trips/'+tripId);
-      const id=input.suggestionId;
+      const id=input.taskId??input.suggestionId;
+      if(!id)throw new ApiError(422,'unavailable');
       const target=root.collection('teamTasks').doc(id);
       const canEdit=tripPermissions.editPlan(access.role);
       if(input.action==='assign' && !canEdit)throw new ApiError(403,'role-denied');
       const row=(await tx.get(target)).data();
+      if(row && row.taskId!==input.taskId)throw new ApiError(404,'unavailable');
       if(input.expected!==(row?.version??'initial'))throw new ApiError(409,'conflict');
       const version=writeKey(uid,input.operationId);
       const memberId=taskMember(access.ownerUid,access.trip.ownerEpoch,uid,access.grantVersion);
       const notice=(person:string)=>store.doc('beta2Accounts/'+person+'/notifications/'+writeKey(tripId,'task-'+id));
-      const reminder=(stopId:string)=>({type:'schedule',targetId:tripId,taskId:id,actor:uid,stopId,read:false,createdAt:Date.now()});
+      const reminder=(stopId:string|null)=>({type:'schedule',targetId:tripId,taskId:id,actor:uid,stopId,read:false,createdAt:Date.now()});
       const ensureReopenable=async()=>{
         const children=await tx.get(root.collection('teamTasks').where('dependsOn','==',id));
         if(children.docs.some(child=>child.get('done')))throw new ApiError(409,'conflict');
       };
       if(input.action==='assign'){
-        const [suggestion,plan]=await tx.getAll(root.collection('suggestions').doc(id),root.collection('plans').doc('current'));
-        const stopId=suggestion.data()?.stopId;
-        if(!stopId || suggestion.data()?.status!=='accepted' || !plan.data()?.activities.some((item:PlanStop)=>item.id===stopId))
-          throw new ApiError(404,'unavailable');
+        const planRef=root.collection('plans').doc('current');
+        const [plan,suggestion]=input.taskId ? [await tx.get(planRef)] :
+          await tx.getAll(planRef,root.collection('suggestions').doc(id));
+        const stopId=input.taskId ? null : suggestion?.data()?.stopId;
+        if(!input.taskId && (!stopId || suggestion?.data()?.status!=='accepted' ||
+          !plan.data()?.activities.some((item:PlanStop)=>item.id===stopId)))throw new ApiError(404,'unavailable');
+        if(input.taskId && input.dependsOn)throw new ApiError(409,'conflict');
         if(access.trip.revision!==input.baseRevision || plan.data()?.revision!==input.baseRevision)throw new ApiError(409,'conflict');
         const people=await team(store,tx,tripId,access.ownerUid,access.trip.ownerEpoch);
         const person=people.find(item=>item.id===input.member);
@@ -109,12 +125,12 @@ export function registerTasks({app,db,member}:ApiScope){
           if(visited.has(parent) || visited.size>20)throw new ApiError(409,'conflict');
           visited.add(parent);
           const doc=await tx.get(root.collection('teamTasks').doc(parent));
-          if(!doc.exists)throw new ApiError(409,'conflict');
+          if(!doc.exists || doc.get('taskId'))throw new ApiError(409,'conflict');
           parent=doc.get('dependsOn');
         }
         if(row && row.uid!==person.uid)tx.delete(notice(row.uid));
         if(row?.offered && row.backupUid!==person.uid)tx.delete(notice(row.backupUid));
-        tx.set(target,{version,stopId,suggestionId:id,uid:person.uid,member:person.id,title:input.title,daysBefore:input.daysBefore,done:false,
+        tx.set(target,{version,stopId,suggestionId:input.suggestionId??null,...(input.taskId && {taskId:id}),uid:person.uid,member:person.id,title:input.title,daysBefore:input.daysBefore,done:false,
           ...(input.dependsOn && {dependsOn:input.dependsOn}),...(backup && {backup:backup.id,backupUid:backup.uid})});
         tx.set(notice(person.uid),reminder(stopId));
       }else if(input.action==='done'){

@@ -9,9 +9,16 @@ const validTime=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const score=(row:Decorated)=>row.priority==='schedule'?0:row.priority==='task'?1:row.priority==='invite'?2:3;
 const compare=(a:Decorated,b:Decorated)=>score(a)-score(b) || (a.distance??0)-(b.distance??0);
 
+// The quiet window follows the recipient's device. The actual deadline
+// remains a civil date in the trip's timezone, including on DST boundaries.
+export function quietNow(now:Date,start:string,end:string){
+  const minute=now.getHours()*60+now.getMinutes();
+  return start<end ? minute>=minutes(start) && minute<minutes(end) : minute>=minutes(start) || minute<minutes(end);
+}
+
 // Group only after live permissions and device-specific mutes have been
 // applied. The server's chronological cursor stays independent of this view.
-export function orderNotices(entries:Entry[], now:Date, at:string):Decorated[]{
+export function orderNotices(entries:Entry[], now:Date, at:string,taskPolicy?:{quiet:boolean;history:boolean}):Decorated[]{
   const byZone=new Map<string,{date:string;time:string}>();
   const groups=new Map<string,Decorated[]>();
   function prioritize(row:Decorated){
@@ -29,6 +36,7 @@ export function orderNotices(entries:Entry[], now:Date, at:string):Decorated[]{
     }
     const current=byZone.get(slot.zone)!;
     if(item.taskId){
+      if(taskPolicy && (taskPolicy.quiet || slot.date<current.date))return taskPolicy.history ? undefined : 'skip';
       if(slot.date<current.date || (slot.date===current.date && current.time>=at))row.priority='task';
     }else if(slot.time && validTime.test(slot.time) && slot.date===current.date){
       // A delayed departure can still matter just after the planned time.
@@ -41,7 +49,8 @@ export function orderNotices(entries:Entry[], now:Date, at:string):Decorated[]{
     const group=item.href && item.schedule ? 'trip:'+item.schedule.tripId : 'event:'+item.id;
     const rows=groups.get(group)??[];
     const row={item,priority:undefined};
-    prioritize(row);
+    if(taskPolicy?.quiet && !taskPolicy.history && item.taskId)continue;
+    if(prioritize(row)==='skip')continue;
     rows.push(row);
     groups.set(group,rows);
   }

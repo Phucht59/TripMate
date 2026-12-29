@@ -46,7 +46,7 @@ if (useLanguage.getState().starting) void useLanguage.getState().select('en');
 // Only pass interface copy here. Stored values, place names and member content stay intact.
 const vi = (copy: string) => copy;
 const singular: Record<string, string> = {
-  'bài viết':'post', 'địa điểm':'place', 'lượt thích':'like', 'lần ghé cần gắn địa điểm':'visit without a place',
+  'quán cà phê':'café', 'bài viết':'post', 'địa điểm':'place', 'lượt thích':'like', 'lần ghé cần gắn địa điểm':'visit without a place',
   'Hôm nay · {n} hoạt động': 'Today · {n} activity',
   'Chia {n} người': 'Split with {n} person',
   '{n} đề xuất chờ duyệt': '{n} pending suggestion',

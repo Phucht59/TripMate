@@ -1,0 +1,99 @@
+/* Companion's short, editable trip note. The amount is a working budget. */
+.tm-main details.tm-companion-budget,.tm-dialog details.tm-companion-budget {
+  --note-accent:light-dark(#14655b,#99e2d1);
+  --note-edge:color-mix(in srgb,var(--note-accent) 21%,transparent);
+  min-width:0;max-width:100%;border:1px solid var(--note-edge);border-radius:18px;
+  color:var(--tm-ink-primary);background:light-dark(#f2f8f6,#192827);overflow-wrap:anywhere;
+  &>summary {
+    display:flex;align-items:center;gap:10px;min-height:50px;list-style:none;cursor:pointer;
+    padding:10px 16px;color:var(--note-accent);font-size:1rem;letter-spacing:-.015em;font-weight:630;
+    border-radius:inherit;line-height:1.3;
+  }
+  &>summary::-webkit-details-marker {display:none}
+  &>summary>svg {flex:none;width:30px;height:26px}
+  &>summary {scroll-margin-block:80px}
+  &[data-applied] >summary {scroll-margin-top:min(235px,36dvh)}
+  & .tm-ticket-fold {display:flex;flex:1;gap:4px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  & .tm-ticket-fold span:not(.sr-only) {display:inline-flex;align-items:center;gap:6px;font-size:.875rem;font-weight:555}
+  & .tm-ticket-fold b {font-size:1.1rem;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+  & .tm-ticket-info summary {border-radius:8px}
+  &>summary::after {content:"";width:8px;height:8px;flex:none;margin-inline-start:auto;margin-right:3px;
+    border-bottom:1.7px solid currentColor;border-right:1.7px solid currentColor;rotate:45deg;translate:0 -2px}
+  &[open]>summary::after {rotate:225deg;translate:0 2px}
+  &>.tm-stack {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 16px 16px;line-height:1.4}
+  &>.tm-stack>label {display:grid;gap:6px;color:var(--tm-ink-secondary);font-size:.875rem;font-weight:550}
+  &>.tm-stack>label textarea {
+    width:100%;min-height:4.5rem;max-height:12rem;resize:vertical;field-sizing:content;
+    padding:10px 12px;border:1px solid var(--note-edge);border-radius:11px;box-shadow:none;
+    background:light-dark(#fff,#101b1d);color:var(--tm-ink-primary);font:400 1rem/1.48 system-ui,sans-serif;
+  }
+  &>.tm-stack>small {font-size:.85rem;color:var(--tm-ink-secondary);text-wrap:pretty}
+  & .tm-budget-scope,& .tm-ticket-action,& .tm-ticket-place,& .tm-ticket-sum {
+    display:flex;gap:5px 12px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    font-variant-numeric:tabular-nums;
+  }
+  & .tm-budget-scope {font-weight:620}
+  & .tm-budget-scope .tm-chip[aria-pressed=true] {background:var(--note-accent);color:light-dark(white,#102826)}
+  & .tm-budget-ticket {
+    display:grid;gap:5px;position:relative;min-width:0;border-top:1px dashed var(--note-edge);
+    padding:12px 0 0;
+  }
+  & .tm-ticket-place {font-size:.9rem}
+  & .tm-ticket-place b {font:600 1.23rem/1.18 Georgia,serif;letter-spacing:-.02em}
+  & .tm-ticket-place span {color:var(--tm-ink-secondary)}
+  & .tm-ticket-sum {align-items:end}
+  & .tm-ticket-sum strong {display:grid;gap:2px;min-width:0;font-size:.88rem;font-weight:540;color:var(--tm-ink-secondary)}
+  & .tm-ticket-sum b {color:var(--note-accent);font:710 clamp(1.48rem,3vw,1.82rem)/1.13 system-ui,sans-serif;letter-spacing:-.04em}
+  & .tm-ticket-sum>span,& .tm-ticket-info summary {display:flex;align-items:center;gap:6px;font-size:.89rem}
+  & .tm-ticket-info {background:none;border:none;padding:0;margin:0}
+  & .tm-ticket-info summary {
+    min-height:44px;cursor:pointer;color:var(--note-accent);width:fit-content;list-style:none;
+    padding:3px 0;font-weight:580;background:none;
+  }
+  & .tm-ticket-info summary::-webkit-details-marker {display:none}
+  & .tm-ticket-info summary::after {display:none}
+  & .tm-ticket-info p {margin:0 0 5px;font-size:.9rem;color:var(--tm-ink-secondary)}
+  & .tm-ticket-action:empty {display:none}
+  & .tm-ticket-action {margin-top:-6px}
+  & .tm-ticket-action button.tm-button {
+    display:inline-flex;align-items:center;gap:5px;min-height:44px;border:0;padding:9px 16px;color:light-dark(white,#102826);
+    background:var(--note-accent);border-radius:99px;font-weight:580;box-shadow:none;
+  }
+  & .tm-ticket-action button:enabled:hover {filter:brightness(1.08)}
+  & :focus-visible {outline:2px solid var(--note-accent);outline-offset:3px}
+}
+.tm-quick-private {
+  display:grid;gap:6px;min-width:0;text-wrap:pretty;
+  & small {overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:no-preference){
+  details.tm-companion-budget summary::after {transition:rotate .19s ease-out}
+  details.tm-companion-budget[open]>.tm-stack {animation:tm-note-open .16s ease-out}
+  @keyframes tm-note-open {from{opacity:0;translate:0 -3px}}
+}
+
+
+/* Keep the scope visible even without colour, including long currency lists. */
+.tm-main .tm-trip-content .tm-expense-list .tm-ledger.tm-spend-card[data-receipt] {
+  --receipt-ink:light-dark(#803b26,#ffd5bf);
+  --receipt-paper:light-dark(#fff4eb,#30231f);
+  &[data-shared=true] {--receipt-ink:light-dark(#13564d,#c4f5eb);--receipt-paper:light-dark(#eef7f2,#1a2b2b)}
+  position:relative;background:var(--receipt-paper);color:var(--receipt-ink);
+  border:1px solid color-mix(in srgb,var(--receipt-ink) 15%,transparent);border-radius:16px;
+  display:grid;grid-template-columns:minmax(0,1fr);row-gap:9px;padding:18px 20px;overflow-wrap:anywhere;
+  & h3 {font-size:.95rem;font-weight:570;margin:0;display:flex;align-items:center;gap:8px}
+  & h3 svg {flex:none}
+  & h3::after {
+    content:"";margin-left:auto;flex:0 0 44px;height:14px;opacity:.36;
+    background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 4px,currentColor 4px 6px,transparent 6px 8px,currentColor 8px 9px,transparent 9px 11px);
+  }
+  &>strong {
+    display:block;font-size:clamp(1.75rem,3.2vw,2.4rem);color:var(--tm-ink-primary);letter-spacing:-.04em;
+    font-weight:680;font-variant-numeric:tabular-nums;line-height:1.2;
+  }
+  &[data-empty=true]>strong {font-size:1.32rem;letter-spacing:-.02em}
+  &>strong+small,&>strong+.tm-budget-link {
+    padding-top:11px;border-top:1px dashed color-mix(in srgb,var(--receipt-ink) 30%,transparent);
+    font-size:.91rem;color:inherit;line-height:1.46;
+  }
+}

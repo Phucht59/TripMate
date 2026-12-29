@@ -4,7 +4,8 @@ import {tripPointer} from './today-index.ts';
 import {scheduleWindow} from './trip-access.ts';
 import { randomUUID } from 'node:crypto';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { localClockIssue, tripStop, tripSummary, type previousSlot } from '@tripmate/api-contract';
+import { localClockIssue, localClockValue, tripStop, tripSummary, type previousSlot } from '@tripmate/api-contract';
+import {usesFirebaseEmulators} from '../lib/firebase-admin.mjs';
 import type { z } from 'zod';
 import { ApiError } from './http.ts';
 
@@ -35,6 +36,17 @@ function writeViewerPlan(ref: FirebaseFirestore.DocumentReference, tx: Transacti
 }
 
 export function writePlan(ref: FirebaseFirestore.DocumentReference, tx: Transaction, summary: TripSummary, activities: PlanStop[], priorOrder?:PriorOrder) {
+  // Calendar moves can carry an old instant via object spread. It never
+  // identifies a different local time, even in a zone with the same offset.
+  if(activities.some(stop=>stop.occurrence!==undefined)){
+    activities=activities.map(stop=>{
+      if(stop.occurrence===undefined || (localClockIssue(summary.timezone,stop.date,stop.time)==='repeated' &&
+        localClockValue(summary.timezone,stop.date,stop.time,stop.occurrence)===stop.occurrence))return stop;
+      const clean={...stop};
+      delete clean.occurrence;
+      return clean;
+    });
+  }
   // Never leave a dangling link when another editor schedules or removes the idea.
   if(activities.some(s=>s.alternativeId)){
     const ideas=new Set(activities.filter(s=>!s.date && !s.dayIndex && !s.time).map(s=>s.id));
@@ -53,14 +65,22 @@ export function writePlan(ref: FirebaseFirestore.DocumentReference, tx: Transact
   tx.set(saved, plan);
 }
 
+export function allowClockChoice(){
+  return process.env.VITE_TRIPMATE_COMPANION==='on' && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation' &&
+    !process.env.VERCEL && process.env.TRIPMATE_ENV!=='production' && usesFirebaseEmulators();
+}
+
 // Keep legacy activities editable. Validate only newly assigned local start times.
 export function validateWallTimes(zone:string,after:Omit<PlanStop,'id'>[],before:PlanStop[]=[]) {
-  if(process.env.TRIPMATE_LOCAL_CLOCK==='off')return;
+  const explicit=allowClockChoice();
+  if(process.env.TRIPMATE_LOCAL_CLOCK==='off' && !explicit)return;
   const previous=new Map(before.map(stop=>[stop.id,stop]));
   for(const stop of after){
     const old=previous.get((stop as Partial<PlanStop>).id??'');
-    if(!stop.date || !stop.time || (old?.time===stop.time && old.date===stop.date))continue;
-    if(localClockIssue(zone,stop.date,stop.time)==='gap')throw new ApiError(422,'clock-gap');
+    if(!stop.date || !stop.time || (old?.time===stop.time && old.date===stop.date && old.occurrence===stop.occurrence))continue;
+    const issue=localClockValue(zone,stop.date,stop.time,stop.occurrence);
+    if(issue==='gap')throw new ApiError(422,'clock-gap');
+    if(explicit && issue==='repeated')throw new ApiError(422,'clock-choice');
   }
 }
 

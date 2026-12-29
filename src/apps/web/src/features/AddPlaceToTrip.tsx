@@ -1,3 +1,6 @@
+import {companionEnabled} from '@/lib/companion';
+import {readResource} from '@/lib/api';
+import {retryPlanCheck} from './assistant/retryPlanCheck';
 import {useTripClock} from './useTripClock';
 import {availableTimes} from './availableTimes';
 import {VisitConsent} from './VisitConsent';
@@ -61,6 +64,14 @@ function tripAnchor(schedule?: Schedule) {
   return schedule && {id:schedule.id, depth:schedule.depth, atEnd:false};
 }
 export type StopDraft = { schedule?: Schedule; day: string; time: string };
+
+function checkPlan(path:string, signal:AbortSignal){
+  const generation=useSession.getState().generation;
+  return retryPlanCheck(()=>readResource<TripResult>(path,signal),signal,
+    error=>error instanceof TripMateError && error.retryable &&
+      [502,503,504].includes(error.status) && !error.retryAfterSeconds,
+    ()=>useSession.getState().generation===generation && navigator.onLine && !document.hidden);
+}
 
 export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrigin, draft, onSuspend, onAdded }: {
   onAdded?: (result: { title: string; suggested: boolean; target: string }) => void;
@@ -146,7 +157,8 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   const needsDay = !proposing && !previous && (!!previousDay || !!outside || (!day && !!time));
   const timed = !!trip && !hidden && !proposing && !previous && !needsDay && !!day && !!time;
   const matchPin=!!trip && !hidden && !previous && !proposing && !!(place.id || place.fromMap || place.idea);
-  const plan = useResource<TripResult>(timed || matchPin ? '/v1/trips/'+tripId : null);
+  const plan = useResource<TripResult>(timed || matchPin ? '/v1/trips/'+tripId : null,
+    companionEnabled ? checkPlan : undefined);
   const verified = plan.data && plan.data.role === selected?.role && plan.data.trip.revision === trip?.revision;
   // Do not fetch a plan for speculative timing. Only use an already verified revision.
   const mayOffer=!!(trip && verified && matchPin && !needsDay && day && !time && !changedMode && !schedule?.conflict);
@@ -298,7 +310,8 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
         acknowledge('');
         trips.refresh();
       }}/>}
-      <More cursor={trips.cursor} pending={trips.more.pending} onMore={() => void trips.more.run(undefined)} />
+      {trips.cursor && <button type="button" className="tm-inline-action" disabled={trips.more.pending}
+        onClick={() => void trips.more.run(undefined)}>{t('Tải thêm chuyến đi')}</button>}
       <Message error={trips.error ?? trips.more.error ?? (restored ? undefined : review?.error) ?? (pending || previous ? undefined : add.error)} loading={trips.loading} retry={trips.error || trips.more.error ? trips.refresh : undefined} />
       {restored && !needsDay && !proposing && (schedule?.conflict || restored.trip.revision !== schedule?.revision) && !previous && <small role="status">{t("Lịch trình đã thay đổi. Kiểm tra ngày giờ trước khi thêm lại.")}</small>}
       {trip && place.fromMap && <small>{point?t('Nhóm sẽ nhận tên và tọa độ đã chọn, không nhận liên kết gốc.'):t('Nhóm chỉ nhận tên đã nhập.')}
