@@ -187,9 +187,22 @@ export async function checkRoute({p,record,shot,baseURL},width){
       assert(calls.some(c=>c.source==='invalid' && c.edge?.join()==='0,1'));
       await noApply();
       await capture('unavailable');
+      const minutes=fault.locator('input');
+      assert.equal(await minutes.inputValue(),'');
+      assert.equal(await minutes.getAttribute('placeholder'),'—');
+      await minutes.fill('1441');
+      assert(await button(dialog,'Xem trước').isDisabled());
+      assert.equal(await minutes.getAttribute('aria-invalid'),'true');
+      await minutes.clear();
+      assert(await button(dialog,'Thử lại').isVisible());
       // An explicitly entered 16 min exceeds the 15 min available before the fixed ticket.
       await fault.locator('input').fill('16');
-      await button(fault,'Xem theo thời gian tự nhập').click();
+      assert.equal(await button(dialog,'Thử lại').count(),0);
+      assert(await minutes.evaluate(input=>getComputedStyle(input).outlineStyle==='none' &&
+        getComputedStyle(input.parentElement).outlineStyle==='solid'));
+      await capture('manual-preview');
+      if(width===390)await button(dialog,'Xem trước').click();
+      else await minutes.press('Enter');
       await dialog.locator('.tm-order-gain[data-conflict=true]').filter({hasText:coffee.title}).waitFor();
       await noApply();
       await close();

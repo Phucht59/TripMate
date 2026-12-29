@@ -110,6 +110,20 @@ export async function checkNear({p,record,shot},width){
         assert((await pins.nth(i).getAttribute('aria-label')).includes(items[i].name));
       }
       assert.equal(await sketch.locator('.tm-sketch-credit').getAttribute('href'),'https://www.openstreetmap.org/copyright');
+      // A displaced number is only useful if a tap at the actual venue or
+      // anywhere along the leader still selects that same result.
+      const misses=await sketch.evaluate(root=>{
+        const rect=root.getBoundingClientRect();
+        const hit=(x,y)=>document.elementFromPoint(rect.left+x,rect.top+y)?.closest('.tm-number-pin')?.textContent ?? '-';
+        return [...root.querySelectorAll('.tm-pin-leaders line')].flatMap(line=>{
+          const [x,y,px,py]=['x2','y2','x1','y1'].map(k=>Number(line.getAttribute(k)));
+          const number=hit(x,y);
+          if(number==='-')return [{width:innerWidth,number,actual:'missing center'}];
+          const samples=[[px,py],[(px+x)/2,(py+y)/2],[px+3,py],[px-3,py],[px,py+3],[px,py-3]];
+          return samples.flatMap(([a,b])=>hit(a,b)===number?[]:[{width:innerWidth,number,actual:hit(a,b)}]);
+        });
+      });
+      assert.deepEqual(misses,[],'Venue dot opens a different pin '+JSON.stringify(misses));
     };
     await inspectPins();
     const layout=await inspect();

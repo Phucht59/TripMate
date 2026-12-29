@@ -45,22 +45,29 @@ export function fitNeighbourhood(points:Position[],width:number,height:number){
   const x=Math.min(5750-w,Math.max(0,(left+right-w)/2));
   const y=Math.min(3540-h,Math.max(0,(top+bottom-h)/2));
   const screen=(p:Position)=>({x:(p.x-x)*scale,y:(p.y-y)*scale});
-  // Separate close targets. A leader connects an offset label to its exact pin.
+  // The 44px button must contain the real dot as well as the displaced
+  // number. Leave 5px inside its radius for the dot, stroke and rounding.
+  const target=44, maxOffset=target/2-5;
   const start=screen(points[0]);
   const pins=[{...start,spot:start}];
   const queue=points.slice(1).map((point,index)=>({spot:screen(point),index})).sort((a,b)=>a.spot.y-b.spot.y);
   for(const {spot,index} of queue){
     const choices=[spot];
-    for(const radius of [6,12,18,24,30,36,42,48]){
+    for(const radius of [3,6,9,12,15,maxOffset]){
       for(let i=0;i<12;i++){
         const angle=i*Math.PI/6;
         choices.push({x:spot.x+radius*Math.cos(angle),y:spot.y+radius*Math.sin(angle)});
       }
     }
+    // Leave space for each unplaced neighbour to reach its own dot. In a
+    // dense pair both labels can move a little instead of pushing the last
+    // dot outside its hit target. Fall back to the list if neither can fit.
     const pos=choices.find(p=>p.x>=22 && p.x<=width-22 && p.y>=22 && p.y<=height-22 &&
       (p.x>=144 || p.y<=height-66) &&
       Math.hypot(p.x-start.x,p.y-start.y+13)>=30 &&
-      pins.slice(1).every(a=>Math.abs(a.x-p.x)>=44 || Math.abs(a.y-p.y)>=44));
+      queue.every(other=>index===other.index ||
+        Math.max(Math.abs(p.x-other.spot.x),Math.abs(p.y-other.spot.y))>=target-maxOffset) &&
+      pins.slice(1).every(a=>Math.abs(a.x-p.x)>=target || Math.abs(a.y-p.y)>=target));
     if(!pos)return;
     pins[index+1]={...pos,spot};
   }

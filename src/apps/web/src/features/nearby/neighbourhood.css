@@ -45,6 +45,7 @@
 :root:not([data-theme=light]) .tm-neighbourhood {
   --ground:#232930;--street:#3d4651;--kerb:#20252a;--water:#153f5d;--park:#24453f;
   --water-ink:#b2daef;--mark:#ad3a14;--edge:#ffb49a;--ink:#fff;
+  & .tm-pin-leaders {stroke:var(--edge);fill:var(--edge)}
   & .tm-number-pin[data-hot=true] span {color:var(--ground)}
 }
 @container(min-width:45rem){

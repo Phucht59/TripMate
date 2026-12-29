@@ -27,6 +27,18 @@ it('places the public origin and separates nearby markers without moving their t
     }
   }
 });
+it('keeps every actual venue and its leader in the correct touch target across phone widths',()=>{
+  const points=neighbourhood(places)!;
+  for(let w=280;w<=460;w++){
+    const view=fitNeighbourhood(points,w,Math.max(136,w*.43))!;
+    expect(view.pins).toHaveLength(5);
+    for(const pin of view.pins.slice(1)){
+      expect(Math.hypot(pin.x-pin.spot.x,pin.y-pin.spot.y)).toBeLessThanOrEqual(17.001);
+    }
+  }
+  // A single spot shared by two venues cannot have two independent actions.
+  expect(fitNeighbourhood([points[0],points[1],points[1]],358,154)).toBeUndefined();
+});
 it('falls back to the location list for incomplete or mixed locations and outside this map',()=>{
   for(const coordinates of [null,undefined,[0,0],[11.9,108.44],[10,105]] as const){
     expect(neighbourhood([{...places[0],coordinates:coordinates?[...coordinates]:coordinates}])).toBeUndefined();

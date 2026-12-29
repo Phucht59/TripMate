@@ -15,6 +15,10 @@ dialog.tm-dialog:is(.tm-prep-dialog,.tm-dialog-expense,.tm-team-dialog,.tm-optim
     &>summary::after {color:var(--tm-ink-secondary)}
     &>summary>svg,& .tm-ticket-fold svg {color:var(--action-text)}
     & .tm-ticket-fold b {font-size:1.05rem;font-weight:670}
+    & .tm-ticket-fold span.tm-estimate-label:not(.sr-only) {
+      display:grid;gap:1px;text-align:start;font-weight:590;line-height:1.35;
+      & small {font-size:.8125rem;font-weight:430;color:var(--tm-ink-secondary)}
+    }
     &[open] .tm-ticket-fold b {display:none}
     & .tm-ticket-place b {font-family:inherit;letter-spacing:-.026em}
     &>.tm-stack {padding:10px 4px}
@@ -123,7 +127,15 @@ dialog.tm-dialog.tm-optimize .tm-route-estimate {
   & [role=alert] strong {font-size:1.21rem;line-height:1.25;letter-spacing:-.03em}
   & [role=alert] p {font-size:.94rem;line-height:1.45;margin:8px 0}
   & label {font-weight:520;border-top:1px solid var(--tm-fine-line);padding-top:14px}
-  & input {background:var(--control-face);color:var(--tm-ink-primary);border:none;text-align:center;border-radius:13px}
+  & .tm-minute-input {
+    display:inline-flex;align-items:center;gap:5px;padding-inline:10px 13px;
+    background:var(--control-face);border-radius:13px;
+    &:focus-within {outline:2px solid var(--tm-accent-ink);outline-offset:2px}
+    &:focus-within input:focus {outline:none}
+    & span {font-size:.9rem;font-weight:450;color:var(--tm-ink-secondary)}
+    & input {width:4.7ch;min-width:0;padding:0;border:none;background:none;text-align:right;
+      font:inherit;font-variant-numeric:tabular-nums;color:inherit;border-radius:6px}
+  }
   & button {color:var(--action-text);background:var(--action-wash);min-height:46px;border-radius:99px;justify-content:center}
 }
 dialog.tm-dialog.tm-compare-sheet {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Clock3, ChevronDown, LockKeyhole } from 'lucide-react';
 import { ClockNotice } from './SlotNotice';
 import { localClockIssue } from '@tripmate/api-contract';
@@ -25,6 +25,13 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
   const [failedLeg,atLeg]=useState(0);
   const [manual,setManual]=useState(new Map<number,number>());
   const [estimate,changeEstimate]=useState('');
+  const estimateHint=useId();
+  const validEstimate=/^[1-9]\d{0,3}$/.test(estimate) && Number(estimate)<=1440;
+  const previewEstimate=()=>{
+    if(stale || !failed || !failedLeg || !validEstimate)return;
+    setManual(new Map(manual).set(failedLeg,Number(estimate)));
+    setFailed(false);changeEstimate('');resetKey(operationKey());
+  };
   const rows=next?[...day,next]:day;
   const [saving,setSaving]=useState(false);
   const [saveError,setSaveError]=useState(false);
@@ -34,6 +41,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
   const dirty=locked!==choices;
   const unpinned=day.filter(row=>!hasCoordinates(row.place?.coordinates));
   const missing=unpinned.length>0;
+  const enteringMinutes=companionEnabled && !missing && !stale && failed && !!failedLeg && !!estimate;
   const exit=hasCoordinates(next?.place?.coordinates)?next:undefined;
   const unknown=day.filter(row=>!row.visit?.windows).length;
   const modes=day.map((row,i)=>i && row.arrival?.from===day[i-1].stopId?row.arrival.mode:'auto');
@@ -71,7 +79,8 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
     footer={<>
       {!!changed && result?.improved && !dirty && !stale && <span className="tm-rescheduled">{changed} {t('hoạt động đổi giờ',changed)}</span>}
       <button type="button" className="tm-button" disabled={saving} onClick={close}>{t('Đóng')}</button>
-      {(dirty || failed) && !stale && <button type="button" className="tm-button tm-primary" onClick={()=>{
+      {enteringMinutes ? <button type="button" className="tm-button tm-primary" disabled={!validEstimate}
+        onClick={previewEstimate}>{t('Xem trước')}</button> : (dirty || failed) && !stale && <button type="button" className="tm-button tm-primary" onClick={()=>{
         if(failed){setManual(new Map());changeEstimate('');}
         setResult(undefined);setLocked(choices);resetKey(operationKey());setSaveError(false);setFailed(false);retry(attempt+1);
       }}>{t(failed?'Thử lại':'Tính lại')}</button>}
@@ -93,14 +102,17 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
      failed && failedLeg?<section className="tm-stack tm-route-estimate">
        <div role="alert">
          <strong>{rows[failedLeg-1].title} → {rows[failedLeg].title}</strong>
-         <p>{t('Chưa tải được tuyến. Bạn có thể tự nhập số phút.')}</p>
+         <p>{t('Chưa tải được tuyến.')}</p>
        </div>
-       <label>{t('Di chuyển (phút)')}<input inputMode="numeric" value={estimate} placeholder="25" maxLength={4} onChange={e=>changeEstimate(e.target.value)}/></label>
-       {estimate && <small>{t('Chỉ xem trước, giữ nguyên thứ tự.')}</small>}
-       {estimate && <button type="button" className="tm-button" disabled={!/^[1-9]\d{0,3}$/.test(estimate) || Number(estimate)>1440} onClick={()=>{
-         setManual(new Map(manual).set(failedLeg,Number(estimate)));
-         setFailed(false);changeEstimate('');resetKey(operationKey());
-       }}>{t('Xem theo thời gian tự nhập')}</button>}
+       <label>{t('Thời gian tự nhập')}<span className="tm-minute-input">
+         <input inputMode="numeric" value={estimate} placeholder="—" maxLength={4}
+         aria-invalid={!!estimate && !validEstimate} aria-describedby={estimate ? estimateHint : undefined}
+         onChange={e=>changeEstimate(e.target.value)} onKeyDown={e=>{
+           if(e.key==='Enter' && !e.nativeEvent.isComposing){e.preventDefault();previewEstimate()}
+         }}/><span>{t('phút')}</span></span></label>
+       {estimate && <small id={estimateHint} role="status">{t(validEstimate?'Chỉ xem trước, giữ nguyên thứ tự.':'Nhập từ 1 đến 1.440 phút.')}</small>}
+       {estimate && !companionEnabled && <button type="button" className="tm-button" disabled={!validEstimate}
+         onClick={previewEstimate}>{t('Xem theo thời gian tự nhập')}</button>}
      </section>:
      failed?<p role="alert">{t('Không tính được đủ các chặng. Lịch trình vẫn được giữ nguyên.')}</p>:
      !result?<p role="status">{t('Đang so sánh thời gian di chuyển…')}</p>:<>

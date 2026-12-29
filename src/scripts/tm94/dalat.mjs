@@ -432,6 +432,10 @@ async function checkBudget({p,shot,record},width){
     await p.waitForTimeout(350);
     await shot(p,'dalat-budget-'+width);
     assert(!await phrase.isVisible());
+    const summary = form.locator('.tm-ticket-fold');
+    assert.match(await summary.innerText(), /Tổng cho 4 người/);
+    assert.match(await summary.innerText(), /6\.000\.000/);
+    assert(await summary.getByText('Chưa lưu ngân sách',{exact:true}).isVisible());
     await form.locator(':scope > summary').click();
     await phrase.waitFor();
     const why=form.locator('.tm-ticket-info summary');

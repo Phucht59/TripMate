@@ -35,7 +35,10 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
   return <details className="tm-companion-budget" ref={sheet} data-applied={used || undefined}>
     <summary>
       {used && budget?.totalVND ? <span className="tm-ticket-fold">
-        <span><Check size={16} aria-hidden/>{t(applyPlan?'Ngân sách riêng':'Chưa lưu cho nhóm')} · {budget.people} {t('người')}</span>
+        {applyPlan ? <span className="tm-estimate-label">
+          {t('Tổng cho {n} người').replace('{n}', String(budget.people))}
+          <small>{t('Chưa lưu ngân sách')}</small>
+        </span> : <span><Check size={16} aria-hidden/>{t('Chưa lưu cho nhóm')} · {budget.people} {t('người')}</span>}
         <b>{money(budget.totalVND,'VND')}</b>
         <span className="sr-only">{t(applyPlan?'Đã điền vào nháp':'Đã điền số tiền')}</span>
       </span> : <>
@@ -71,7 +74,7 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
               {destination && <b>{destination}</b>}{dates && <span>{dates}</span>}
             </div>}
             <div className="tm-ticket-sum">
-              <strong role="status"><span>{t('Ngân sách nhóm')}</span><b>{money(budget.totalVND,'VND')}</b></strong>
+              <strong role="status"><span>{t(applyPlan?'Tổng dự tính':'Ngân sách nhóm')}</span><b>{money(budget.totalVND,'VND')}</b></strong>
               <span><UsersRound size={16} aria-hidden/>{budget.people} {t('người')}</span>
             </div>
             <details className="tm-ticket-info">
