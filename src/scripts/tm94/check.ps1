@@ -1,7 +1,9 @@
 [CmdletBinding()]
 param([ValidateSet('dalat','m7','passport','m9','m10','release','pressure','opening','lead-cover','baseline','studio','playback','refinements','tenpeople','routeview','morph','motion','glass','usability','design','itinerary','community','reliability','today','navigation','discovery','trips','guides','shell','sidenav','tripnav','tripbrowse','moments','keyboard','social','returns','socialdesk','photos','daily','costs','composer','drafts','story','publishing','groups','supply','routes','explore','catalog','map','pin','visitor','ratings','library','collections','select','create','hub','planner','activities','legs','delay','votes','team','baggage','balance','quick','members','migration','inbox','alerts','profile','preferences','security','now','departure','memories','sharing','quota','throughput','skew','video','matrix','timings','startup','journey','circle','restart','pixel','speech','admin')][string]$Suite='reliability',[switch]$ReuseWeb,[switch]$Interactive)
 $ErrorActionPreference='Stop'
-if($Interactive -and $Suite -ne 'admin'){ throw 'Chế độ tương tác chỉ hỗ trợ -Suite admin.' }
+if($Interactive -and $Suite -ne 'admin' -and !($Suite -eq 'dalat' -and $env:TRIPMATE_DALAT_ONLY -eq 'c20')){
+  throw 'Chỉ hỗ trợ phiên quản trị hoặc phiên thử C20 riêng.'
+}
 $env:TRIPMATE_TM94=$Suite
 $env:VITE_TRIPMATE_COMPANION=if($Suite -eq 'dalat'){'on'}else{'off'}
 if($Suite -eq 'dalat'){
