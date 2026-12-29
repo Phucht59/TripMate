@@ -60,15 +60,15 @@ const interests: Record<string, RegExp> = {
 };
 const regions = ['Miền Bắc', 'Miền Trung', 'Miền Nam', 'Quốc tế'];
 
-// Interests are applied to the returned page. Look ahead once before
-// requiring a manual request, even when the server has many more pages.
-function useInterestPage<T>(page: ReturnType<typeof usePaged<T>>, needed: boolean) {
+// Permissions, text matching and local filters can leave a page empty.
+// Look ahead once. After that only the reader can request another page.
+function useFirstPageLookahead<T>(page: ReturnType<typeof usePaged<T>>, needed: boolean) {
   const { cursor, depth, loading, error, more } = page;
+  const active = Boolean(needed && cursor && depth === 0 && !loading && !error && !more.error);
   useEffect(() => {
-    if (needed && cursor && depth === 0 && !loading && !error && !more.pending && !more.error) {
-      void more.run(undefined);
-    }
-  }, [needed, cursor, depth, loading, error, more]);
+    if (active && !more.pending) void more.run(undefined);
+  }, [active, more]);
+  return active;
 }
 
 // History entries survive a hard reload. Only reuse their feed order within this document.
@@ -88,6 +88,7 @@ export function ExplorePage() {
   const [expanded, setExpanded] = useState(false);
   const [showChoices,setShowChoices]=useState(false);
   const filtersRow = useRef<HTMLDivElement>(null);
+  const placesTab = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState(draft.query.trim());
   const areas = useResource<{items: Pick<CatalogPlace, 'destination'|'region'>[]}>(expanded || query ? '/v1/place-areas' : null);
   const { state } = useLocation();
@@ -284,8 +285,14 @@ export function ExplorePage() {
   const [planningPin,planPin] = useState<CatalogPlace>();
   const matches = result.items.filter(place => dynamic || !interest || interest.test(place.match?[place.match.subject,place.match.text].join(' '):place.name + ' ' + place.category) ||
     (draft.interest==='Ẩm thực' && place.category==='Ăn sáng'));
-  useInterestPage(result, Boolean(interest && !settling && !matches.length));
-  useInterestPage(guides, Boolean((interest || budget) && !settling && !matchingGuides.length));
+  useFirstPageLookahead(result, Boolean(interest && !settling && !matches.length));
+  const guideSearch = filter === 'Cẩm nang' && searching;
+  const emptyGuides = !hidden && !choicesBlocked && !settling && !matchingGuides.length;
+  const checkingGuides = useFirstPageLookahead(guides, Boolean(emptyGuides && !offline && (guideSearch || interest || budget)));
+  const guideGap = Boolean(guideSearch && emptyGuides && guides.data && !guides.loading && !guides.error && !guides.more.error);
+  const clearGuideFilters = guideGap && !guides.cursor && filterCount>0;
+  const singleArea = (guideSearch || filter==='Địa điểm') && intent.parts.length === 1 && intent.parts[0].kind === 'area'
+    && searchText(intent.parts[0].label) === searchText(query);
   const catalog = new Map((places.data?.items ?? result.items).map(place => [place.id, place]));
   const term = searchText(query);
   const matchingPosts = posts.items.filter(item => {
@@ -549,7 +556,7 @@ export function ExplorePage() {
           onFocus={event => revealFilter(event.currentTarget, event.target)} aria-label={t("Loại nội dung")}>
           {filters.slice(0,4).map((name,index)=>{
             const FilterIcon=filterIcons[index];
-            return <button key={name} type="button" className="tm-chip" aria-pressed={filter===name}
+            return <button key={name} ref={name==='Địa điểm'?placesTab:undefined} type="button" className="tm-chip" aria-pressed={filter===name}
             onClick={event=>{
               if(filtersRow.current)revealFilter(filtersRow.current,event.currentTarget);
               const next=filter===name?'Tất cả':name;
@@ -589,14 +596,15 @@ export function ExplorePage() {
           <button type="button" className="tm-button tm-primary" onClick={()=>setExpanded(false)}>{t('Xem kết quả')}</button>
         </Modal>}
         {interest && <div className="tm-interest-row"><button type="button" aria-pressed="true" onClick={()=>changeFilter({interest:''})}>{t(draft.interest)} ×</button></div>}
-        {filter==='Cẩm nang' && <label className="tm-guide-budget">{t('Chi phí tối đa mỗi chuyến')}
-          <select value={budget} onChange={event=>changeFilter({guideBudget:Number(event.target.value)})}>
+        {filter==='Cẩm nang' && <label className="tm-guide-budget">
+          <span>{t('Ngân sách chuyến đi')}</span>
+          <select aria-label={t('Ngân sách chuyến đi')+' · '+t('Chi phí tối đa mỗi chuyến')} value={budget} onChange={event=>changeFilter({guideBudget:Number(event.target.value)})}>
             <option value="0">{t("Không giới hạn")}</option>
             {[1000000,2000000,5000000,10000000].map(limit=><option key={limit} value={limit}>{limit.toLocaleString('vi-VN')} ₫</option>)}
           </select>
-          {!!budget && <small>{t('Chỉ hiện cẩm nang có mức chi cao nhất bằng hoặc dưới trần. Cẩm nang chưa ghi chi phí được ẩn.')}</small>}
+          {!!budget && <small>{t('Ẩn cẩm nang vượt mức hoặc chưa ghi chi phí.')}</small>}
         </label>}
-        {filterCount>0 && <button className="tm-inline-action tm-reset-discovery" type="button"
+        {filterCount>0 && !clearGuideFilters && <button className="tm-inline-action tm-reset-discovery" type="button"
           onClick={()=>{setBounds(undefined);changeFilter({filter:'Tất cả',destination:'',interest:'',guideBudget:0});setExpanded(false)}}>
           {t('Xóa mọi bộ lọc')}
         </button>}
@@ -646,7 +654,7 @@ export function ExplorePage() {
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="m5 5 10 10M5 15 15 5"/></svg>
         </button>
       </div>}
-      {!landmark && !settling && query && !!intent.parts.length && <div className="tm-understood" role="group" aria-label={t('Điều kiện tìm kiếm')}>
+      {!landmark && !singleArea && !settling && query && !!intent.parts.length && <div className="tm-understood" role="group" aria-label={t('Điều kiện tìm kiếm')}>
         {intent.parts.map(({kind,label,remove},i)=><button type="button" className="tm-chip" key={i}
           aria-label={t('Bỏ điều kiện')+' · '+label}
           onClick={()=>changeFilter({query:remove})}>{kind==='area' && <MapPin size={15}/>}{label} ×</button>)}
@@ -720,12 +728,37 @@ export function ExplorePage() {
         }/>}
         <MoreResults page={result} label={t("Tìm thêm địa điểm")} />
       </section>}
-      {showGuides && <section className="tm-stack">
+      {showGuides && <section className="tm-stack" data-guide-gap={guideGap || undefined}>
         <Message error={allFailed?undefined:guides.error} retry={guides.refresh} />
-        {filter === 'Cẩm nang' && guides.data && !matchingGuides.length && !guides.cursor && !guides.error && !guides.loading && !settling && <Empty>
-          {t(filterCount?'Chưa có cẩm nang thỏa các điều kiện này.':query?'Chưa có cẩm nang phù hợp.':'Chưa có cẩm nang để bạn đọc tại đây.')}{!searching && <small className="tm-catalog-rule">{t('Cẩm nang cần có lịch trình, được chia sẻ công khai và đủ điều kiện vào Khám phá.')}</small>}{refine}
+        {guideGap && checkingGuides && <p role="status" className="tm-guide-scan">{t('Đang tìm cẩm nang…')}</p>}
+        {guideGap && !checkingGuides &&
+          <div className="tm-guide-lookup">
+            <svg viewBox="0 0 88 60" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+              <path d="M8 11 32 5l24 7 24-6v42l-24 6-24-7-24 6Z"/>
+              <path d="M32 5v42m24-35v42" opacity=".32"/>
+              <path d="M15 41c8 0 6-14 14-14s12 13 21 11c7-1 8-9 15-10" strokeDasharray="2.5 4"/>
+              <path d="M67 30c-1-2-6-6-6-10a6 6 0 0 1 12 0c0 4-5 8-6 10Z" fill="var(--tm-accent-ink)" stroke="none"/>
+              <circle cx="67" cy="20" r="2.2" fill="var(--tm-paper)" stroke="none"/>
+            </svg>
+            <p role="status">{t(guides.cursor?'Chưa thấy trong các cẩm nang đã tải.':clearGuideFilters?'Chưa có cẩm nang thỏa các điều kiện này.':'Chưa có cẩm nang phù hợp.')}</p>
+            {!guides.cursor && <button type="button" onClick={()=>{
+              if(clearGuideFilters){
+                changeFilter({guideBudget:0,interest:'',destination:''});
+                filtersRow.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({preventScroll:true});
+                return;
+              }
+              changeFilter({filter:'Địa điểm'});
+              placesTab.current?.focus({preventScroll:true});
+            }}>{t(clearGuideFilters?(budget && filterCount===1?'Bỏ giới hạn chi phí':'Bỏ điều kiện phụ'):'Tìm địa điểm')}
+              <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 10h14m-6-6 6 6-6 6"/>
+              </svg>
+            </button>}
+          </div>}
+        {filter === 'Cẩm nang' && !searching && guides.data && !matchingGuides.length && !guides.cursor && !guides.error && !guides.loading && !settling && <Empty>
+          {t('Chưa có cẩm nang để bạn đọc tại đây.')}<small className="tm-catalog-rule">{t('Cẩm nang cần có lịch trình, được chia sẻ công khai và đủ điều kiện vào Khám phá.')}</small>{refine}
         </Empty>}
-        <MoreResults page={guides} label={t("Tìm thêm cẩm nang")} />
+        {!(guideGap && checkingGuides) && <MoreResults page={guides} label={t("Tìm thêm cẩm nang")} />}
       </section>}
       {dynamic && !hidden && !choicesBlocked && <>
         <MoreResults page={stream} label={t('Xem thêm gợi ý')}/>

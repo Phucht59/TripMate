@@ -397,7 +397,8 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
         </div>}
         {!featured && (media || showPhoto || print || textOnly) && <strong>{label}</strong>}
         {place && !note && !nearby && (query || drawing) && <small className="tm-venue-type">
-          {directory?place.destination:<>{query && hasCoordinates(place.coordinates) && label!==place.destination &&
+          {directory?place.destination:<>{query && !hasCoordinates(place.coordinates) && label!==place.destination && searchText(query)!==searchText(place.destination) &&
+            <>{place.destination} · </>}{query && hasCoordinates(place.coordinates) && label!==place.destination &&
             <span className="tm-mobile-city">{place.destination} · </span>}{t(place.category)}</>}
           {place.aliases?.includes('miễn phí') && ' · '+t('Miễn phí')}</small>}
         {reason && <small className="tm-discovery-reason">{t('Bạn ưu tiên')} · {t(reason)}</small>}
@@ -407,7 +408,7 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
         {place?.match && query && <small>{directory?place.destination:t('Gợi ý theo nội dung')} · {new URL(place.match.source).hostname}</small>}
         {guide?.costRange && <GuideFacts costRange={guide.costRange} compact />}
         {excerpt && !label.includes(excerpt) && <span className="tm-match-quote">{excerpt}</span>}
-        {!directory && place && (place.match || !hasCoordinates(place.coordinates)) && <small><Icon size={14}/>{place.match ? place.match.scope==='here'?place.name:place.destination+' · '+t('Chưa có ghim riêng') : place.destination}</small>}
+        {!directory && place && (place.match || (!query && !hasCoordinates(place.coordinates))) && <small><Icon size={14}/>{place.match ? place.match.scope==='here'?place.name:place.destination+' · '+t('Chưa có ghim riêng') : place.destination}</small>}
         {post?.purpose==='question' && <small><CircleHelp size={16}/>{t('Hỏi đáp')}</small>}
       </Link>
       {place && note && <VenueChoices note={note} parent={place.id}/>}
