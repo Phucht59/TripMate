@@ -7,7 +7,7 @@ function excludesAuthor(filter){
   return (clause?.field?.fieldPath==='owner' && ['NOT_EQUAL','NOT_IN','GREATER_THAN','LESS_THAN'].includes(clause.op)) ||
     !!filter?.compositeFilter?.filters?.some(excludesAuthor);
 }
-export function installMeter({trackAuthors=false,trackRepeated=false,trackEmptyQueries=false}={}){
+export function installMeter({trackAuthors=false,trackRepeated=false,trackEmptyQueries=false,singleRangeBound}={}){
   assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
   assert(usesFirebaseEmulators());
@@ -27,6 +27,7 @@ export function installMeter({trackAuthors=false,trackRepeated=false,trackEmptyQ
     const alternate=trackAuthors && method==='runQuery' && excludesAuthor(input.structuredQuery?.where);
     let waitingForFirst=trackEmptyQueries && method==='runQuery';
     if(method==='runQuery')current.queries++;
+    if(singleRangeBound && method==='runQuery' && singleRangeBound(input.structuredQuery))current.boundedQueries++;
     // A completed query with no document still has a per-query minimum.
     // Track each stream independently, even when several clients overlap.
     if(waitingForFirst)current.emptyQueries++;
@@ -52,7 +53,7 @@ export function installMeter({trackAuthors=false,trackRepeated=false,trackEmptyQ
     return response;
   };
   return {
-    start(){lookups.clear();row={...(trackRepeated?{repeatedKeys:0}:{}),...(trackEmptyQueries?{emptyQueries:0}:{}),keys:0,queries:0,results:0,found:0,missing:0,writes:0,...(trackAuthors?{otherAuthors:{queries:0,results:0}}:{})};return row},
+    start(){lookups.clear();row={...(trackRepeated?{repeatedKeys:0}:{}),...(trackEmptyQueries?{emptyQueries:0}:{}),...(singleRangeBound?{boundedQueries:0}:{}),keys:0,queries:0,results:0,found:0,missing:0,writes:0,...(trackAuthors?{otherAuthors:{queries:0,results:0}}:{})};return row},
     end(){row=undefined;lookups.clear()},
     close(){db.requestStream=requestStream;db.request=request}
   };

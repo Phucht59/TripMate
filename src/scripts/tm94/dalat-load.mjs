@@ -3,13 +3,14 @@ import {getFirebaseAdmin,usesFirebaseEmulators} from '../../services/api/lib/fir
 import {installMeter} from '../m6-meter.mjs';
 import {call} from '../m6-pilot.mjs';
 import {joinPlan,key,newPlan,ownerOf} from './trip-fixture.mjs';
+import {reportLoad,singleRangeBound} from './load-accounting.mjs';
 
 // Count actual SDK operations made by the loopback authority, not billed units.
 // A shared meter covers one batch at a time. Keys read by two different users
 // are not evidence of duplicate work within one request.
 async function measure(fn,verify,clients=[undefined]){
-  const meter=installMeter({trackRepeated:clients.length===1,trackEmptyQueries:true});
-  const times=[],totals={},n=32;
+  const meter=installMeter({trackRepeated:clients.length===1,trackEmptyQueries:true,singleRangeBound});
+  const completed=[],denied=[],totals={},n=32;
   assert.equal(n%clients.length,0);
   try{
     for(let index=0;index<n;index+=clients.length){
@@ -26,20 +27,19 @@ async function measure(fn,verify,clients=[undefined]){
       assert(ops.keys+ops.queries>0);
       assert.equal(ops.found+ops.missing,ops.keys);
       assert(ops.emptyQueries>=0 && ops.emptyQueries<=ops.queries);
+      assert(ops.boundedQueries>=0 && ops.boundedQueries<=ops.queries);
       assert(ops.results>=ops.queries-ops.emptyQueries);
       for(const [key,count] of Object.entries(ops))totals[key]=(totals[key]??0)+count;
       for(const [i,r] of group.entries()){
         if(r.status==='rejected')throw r.reason;
-        verify(r.value.value,i);
+        const result=verify(r.value.value,i);
         totals.bytes=(totals.bytes??0)+Buffer.byteLength(JSON.stringify(r.value.value));
-        times.push(r.value.ms);
+        (result==='denied'?denied:completed).push(r.value.ms);
       }
     }
   }finally{meter.close()}
-  times.sort((a,b)=>a-b);
-  assert.equal(times.length,n);
-  const per1000=Object.fromEntries(Object.entries(totals).map(([k,count])=>[k,Math.round(1000*count/n)]));
-  return {n,concurrent:clients.length,medianMs:Math.round((times[n/2-1]+times[n/2])/2),p95Ms:Math.round(times[Math.ceil(n*.95)-1]),per1000};
+  assert.equal(completed.length+denied.length,n);
+  return {concurrent:clients.length,...reportLoad(totals,completed,denied)};
 }
 export async function checkLoad({p,baseURL,login,record},width){
   assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
@@ -99,12 +99,16 @@ export async function checkLoad({p,baseURL,login,record},width){
       if(i===3)assert(!page.items);
       else assert.deepEqual(page.items.map(row=>row.role).sort(),[...roles].sort());
       assert(!JSON.stringify(page).includes(note));
+      if(i===3)return 'denied';
     },clients);
     const personal=await measure(a=>call(a,trip+'/private',undefined,'GET',a===actors[2]?404:200),(page,i)=>{
       if(i===3)assert(!page.stopNotes);
       else assert.deepEqual(page.stopNotes,i===0?{[stopId]:note}:{});
       assert.equal(JSON.stringify(page).includes(note),i===0);
+      if(i===3)return 'denied';
     },clients);
+    assert.equal(roster.denied,roster.n/clients.length);
+    assert.equal(personal.denied,personal.n/clients.length);
     await record({id:'C18',width,client:'loopback',scope:'serial and parallel HTTP JSON',before,after,
       parallel:{roles,feed,plan,roster,personal,expectedViewer404:(roster.n+personal.n)/clients.length},vision:false});
   }finally{
