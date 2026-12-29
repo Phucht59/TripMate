@@ -94,6 +94,17 @@ export async function run({p,browser,baseURL,record,shot}){
             if(!member || urls.length>2)expected.push('cards/bai-sao','cards/da-lat','cards/dai-noi','ha-long-thumb');
             assert.deepEqual(urls.map(row=>row[0]),expected.map(name=>catalog+name+'.webp'));
             assert(urls.every(([,fits,priority])=>fits && priority==='low'));
+            const fonts=await tab.locator('.tm-community-rail section h2').first().evaluate(async title=>{
+              await document.fonts.ready;
+              const family=getComputedStyle(title).fontFamily;
+              const loaded=[...document.fonts].some(face=>face.family==='Newsreader' && face.status==='loaded');
+              const files=performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname)
+                .filter(path=>path.startsWith('/assets/fonts/Newsreader'));
+              return {family,loaded,files};
+            });
+            assert.match(fonts.family,/Newsreader/);
+            assert(fonts.loaded);
+            assert.deepEqual(fonts.files,['/assets/fonts/Newsreader-400-800.woff2']);
           }
           const result={member,width,mode,ms,requests,media,dimensions};
           await record(result);

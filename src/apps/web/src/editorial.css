@@ -1,6 +1,16 @@
+/* The Community rail and captions use 400–800. Keep each name in one
+   font so kerning is preserved across languages. Retain lighter weights. */
 @font-face {
   font-family: Newsreader;
   src: url('/assets/fonts/Newsreader.ttf') format('truetype');
+  font-weight: 200 399;
+  font-display: swap;
+}
+@font-face {
+  font-family: Newsreader;
+  src: url('/assets/fonts/Newsreader-400-800.woff2') format('woff2'),
+       url('/assets/fonts/Newsreader.ttf') format('truetype');
+  font-weight: 400 800;
   font-display: swap;
 }
 :root {

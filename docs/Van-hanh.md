@@ -29,6 +29,14 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --o
 
 Kiểm tra ảnh đi kèm trùng từng byte với ảnh đọc riêng, quyền sau khi thu hẹp phạm vi bài, thành viên bị khóa và lặp thao tác thích. Giả lập dùng gRPC. Trước khi chuyển tên miền, kiểm tra thêm yêu cầu đọc công khai trên bản chờ phát hành để xác minh kết nối REST với danh tính máy chủ thật. Nếu lỗi, giữ phiên bản đang chạy. Đặt `TRIPMATE_PACK_SDK=off` **khi đóng gói lại** để dùng cách nạp thư viện cũ. Nếu đã chuyển tên miền, có thể đưa bản API đã xác minh trước đó trở lại. Không cần thay đổi dữ liệu.
 
+### Chữ ở cột gợi ý Cộng đồng
+
+Tệp Newsreader WOFF2 giữ toàn bộ 564 ký tự, trục kích thước quang học và dải độ đậm 400–800. Các độ đậm 200–399 và trình duyệt thiếu WOFF2 dùng tệp TTF gốc. Giữ cả hai tệp cùng giấy phép OFL.
+
+Nếu đổi tệp gốc, chạy `python scripts/newsreader.py` từ `src` với fontTools 4.69.1 và Brotli 1.2.1. Công cụ kiểm tra các trục biến thiên và đối chiếu bảng ký tự. Không cần Python khi dựng ứng dụng từ các tệp đã lưu.
+
+Kiểm tra bằng `TRIPMATE_TM94=lead-cover` trong đợt `preview-smoke`. Xác nhận đúng hình, chữ trên cột gợi ý và chỉ một tệp phông được tải ở 1440 px.
+
 ## Theo dõi hiệu năng và mức sử dụng
 
 API ghi sự kiện `ops.window` vào nhật ký hiện có khi một tiến trình xử lý đủ 256 yêu cầu hoặc có hoạt động sau 60 giây kể từ lần ghi trước. Chỉ số theo nhóm chức năng không chứa URL, mã tài khoản, mã yêu cầu hay nội dung. Hệ thống không ghi thêm tài liệu Firestore cho thống kê này. Đặt `TRIPMATE_OPS=off` để tắt. Một tiến trình kết thúc sớm có thể mất phần đang đếm, vì vậy cần báo kèm số cửa sổ và số yêu cầu quan sát được.
