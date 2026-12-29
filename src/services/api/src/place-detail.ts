@@ -1,6 +1,6 @@
 import {placeEvidence} from '@tripmate/api-contract/social';
 import {visitorPin} from '@tripmate/api-contract/admin';
-import {usesFirebaseEmulators} from '../lib/firebase-admin.mjs';
+import {companionEnabled} from './companion.ts';
 import {pinLeads} from './landmarks.ts';
 import {matchesVenueName,venueScore} from './venue-search.ts';
 import {currentIdeas,edition,editionEnabled,storyPhoto} from './disc/edition.ts';
@@ -21,8 +21,7 @@ export type VisitorNote=z.infer<typeof note>;
 // actual venue when it has a unique exact name in the visible local catalog.
 export function withVenues(item:VisitorNote,parent:Place,places:ReadonlyMap<string,Place>=catalog):VisitorNote{
   if(!item.idea || item.topic!=='Cà phê' || item.scope!=='area' ||
-    process.env.VITE_TRIPMATE_COMPANION!=='on' || !usesFirebaseEmulators() ||
-    process.env.GCLOUD_PROJECT!=='demo-tripmate-foundation' || process.env.VERCEL || process.env.TRIPMATE_ENV==='production')return item;
+    !companionEnabled())return item;
   const normalize=(name:string)=>name.trim().normalize('NFC').toLocaleLowerCase('vi');
   const options=item.options?.length?item.options:
     normalize(item.idea).startsWith(normalize(item.subject)+',')?[{name:item.subject,id:item.id}]:[];

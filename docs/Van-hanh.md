@@ -51,6 +51,14 @@ Nếu đổi tệp gốc, chạy `python scripts/newsreader.py` từ `src` với
 
 Kiểm tra bằng `TRIPMATE_TM94=lead-cover` trong đợt `preview-smoke`. Xác nhận đúng hình, chữ trên cột gợi ý và chỉ một tệp phông được tải ở 1440 px.
 
+### Companion và bảng tin
+
+Bản `prod` có `TRIPMATE_DISC_RELEASE=smart` bật Companion trên web và API. Web chỉ bật với đúng cặp dự án và API chính. Máy chủ kiểm tra môi trường Vercel, dự án, kho ảnh và quyền của thành viên. Chế độ kiểm thử cục bộ được mô tả trong [hướng dẫn Companion](../src/scripts/tm94/companion.md). Bộ đếm thao tác thử nghiệm không hoạt động trên web chính. Phần trợ giúp chi phí chỉ hướng dẫn và cho phép sao chép.
+
+1. Dùng cùng mã Git cho hai bản dựng. Kiểm tra mã Rust của bảng tin bằng `node scripts/build-community-order.mjs --check` và chạy [bộ kiểm thử ảnh](../src/scripts/check-packaged-feed.mjs) với gói API mới trên giả lập.
+2. Đưa API lên trước. Kiểm tra `/api/health` với đúng phiên bản và `checks.companion` bằng `true`. Khách chưa đăng nhập phải bị từ chối khi đọc tùy chọn ngày trong chuyến. Kiểm tra ảnh đầu bảng tin rồi mới chuyển web. Đối chiếu mã ở `/release.json` với API.
+3. Khi cần tắt, đặt `TRIPMATE_COMPANION=off` khi đóng gói cả web lẫn API, dựng lại và kiểm tra hai bản. Có thể tắt riêng API trong cấu hình chạy của Vercel rồi triển khai lại. Để quay lại phiên bản trước, khôi phục hai bản đã lưu. Giữ nguyên tùy chọn cá nhân. Không xóa lịch hoặc dữ liệu nhóm.
+
 ## Theo dõi hiệu năng và mức sử dụng
 
 API ghi sự kiện `ops.window` vào nhật ký hiện có khi một tiến trình xử lý đủ 256 yêu cầu hoặc có hoạt động sau 60 giây kể từ lần ghi trước. Chỉ số theo nhóm chức năng không chứa URL, mã tài khoản, mã yêu cầu hay nội dung. Hệ thống không ghi thêm tài liệu Firestore cho thống kê này. Đặt `TRIPMATE_OPS=off` để tắt. Một tiến trình kết thúc sớm có thể mất phần đang đếm, vì vậy cần báo kèm số cửa sổ và số yêu cầu quan sát được.

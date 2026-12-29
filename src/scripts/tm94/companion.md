@@ -2,6 +2,8 @@
 
 Thư mục chạy là `src`. Dùng Node 24, PowerShell 7, Edge, JDK 21, Git và tar. Cần có mã web gốc `ce670ce83185d3f577765a71f942a0047b317a49` trong kho Git để kiểm tra ứng dụng cũ. Cài các gói từ hai tệp khóa của dự án nếu máy chưa có. Không đưa khóa dịch vụ hay tài khoản thật vào phiên này.
 
+Cấu hình cho tên miền chính được mô tả trong [tài liệu vận hành](../../../docs/Van-hanh.md). Để kiểm tra thêm các màn chính trên điện thoại và máy tính, đặt `TRIPMATE_DALAT_ONLY=screens` cho một lượt chạy bộ `dalat`, rồi xóa giá trị này để chạy đầy đủ. Thêm `-WithCompanion` cho các bộ khác khi cần kiểm tra trong cùng giao diện, ví dụ `./scripts/tm94/check.ps1 -Suite profile -WithCompanion`.
+
 ## Thiết lập
 
 ```powershell
@@ -18,7 +20,7 @@ $env:TRIPMATE_DALAT_ONLY=$null
 
 Bỏ qua hai lệnh cài nếu đã có đúng các gói. Nếu dùng JDK trong `.local/toolchains/jdk21`, `preview-m5.ps1` tự tìm nó. Khi chạy trực tiếp bộ hồi quy bên dưới cần có Java 21 trên PATH. Chỉ chạy từng bộ một vì dùng chung cổng. Bộ thử tạo tài khoản và chuyến tổng hợp trong dự án `demo-tripmate-foundation`, Auth 19829, Firestore 19830 và web HTTPS 4173 trên máy cục bộ. Trình thử từ chối địa chỉ khác. Không chạy bộ thử với một cơ sở dữ liệu cần giữ lại.
 
-Cờ Companion chỉ có hiệu lực khi đồng thời có đúng dự án giả lập, địa chỉ Auth giả lập và `VITE_TRIPMATE_COMPANION=on`. Máy chủ kiểm tra riêng môi trường và quyền mỗi người. Bộ dalat bật cờ này, dữ liệu ngoại tuyến và xác nhận tiền hai bên, tắt nhận diện ảnh. Không có mô hình bên ngoài. Ngày chuẩn ở [dữ liệu thử](./fixtures/companion.json) là 28/12/2026, 16 giờ 05 theo Asia/Ho_Chi_Minh. Hành trình chính đi ngày 02–03/01/2027. Kiểm tra hiệu lực quyền dùng ngày thực tại nơi đi và ngày kết thúc cố định trong tương lai. Các kịch bản New York và Tokyo tự đặt đồng hồ. Thời gian di chuyển, thời tiết và dữ liệu nguồn mâu thuẫn là đầu vào kiểm thử.
+Trong phiên cục bộ, cờ Companion chỉ có hiệu lực khi đồng thời có đúng dự án giả lập, địa chỉ Auth giả lập và `VITE_TRIPMATE_COMPANION=on`. Máy chủ kiểm tra riêng môi trường và quyền mỗi người. Bộ dalat bật cờ này, dữ liệu ngoại tuyến và xác nhận tiền hai bên, tắt nhận diện ảnh. Không có mô hình bên ngoài. Ngày chuẩn ở [dữ liệu thử](./fixtures/companion.json) là 28/12/2026, 16 giờ 05 theo Asia/Ho_Chi_Minh. Hành trình chính đi ngày 02–03/01/2027. Kiểm tra hiệu lực quyền dùng ngày thực tại nơi đi và ngày kết thúc cố định trong tương lai. Các kịch bản New York và Tokyo tự đặt đồng hồ. Thời gian di chuyển, thời tiết và dữ liệu nguồn mâu thuẫn là đầu vào kiểm thử.
 
 ## Chạy từng phần
 

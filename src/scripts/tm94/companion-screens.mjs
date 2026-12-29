@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+
+// Sweep the full navigation shell on touch and desktop with synthetic members.
+// Companion's feature scenarios separately assert writes and member permissions.
+export async function checkScreens({browser,baseURL,f,record,shot}){
+  assert.equal(baseURL,'https://127.0.0.1:4173');
+  assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
+  assert.equal(process.env.VITE_TRIPMATE_COMPANION,'on');
+  const failures=[];
+  const root='/trips/'+f.tripId;
+  const routes=[
+    ['community','/community','.tm-feed-entry'],
+    ['following','/community?feed=following','.tm-feed-entry,.tm-discover-authors'],
+    ['explore','/explore','.tm-moment'],
+    ['place','/places/da-lat','.tm-place-tasks'],
+    ['trips','/trips','.tm-trip-hub-card'],
+    ['new-trip','/trips/new','.tm-trip-create'],
+    ['plan',root+'/planner','.tm-plan-line .tm-plan-row'],
+    ['costs',root+'/expenses',/Chi phí|Sổ riêng/],
+    ['memories',root+'/memories',/Kỷ niệm|Ảnh của tôi/],
+    ['members',root+'/members',/Thành viên/],
+    ['today','/today',/Hôm nay/],
+    ['saved','/saved',/Đã lưu/],
+    ['profile','/profile','.tm-profile-tabs'],
+    ['inbox','/inbox','.tm-inbox-list'],
+    ['notifications','/notifications','.tm-notice-list'],
+    ['settings','/settings','.tm-settings-nav'],
+    ['privacy','/settings/privacy',/^Quyền riêng tư & Dữ liệu$/i],
+    ['notice-settings','/settings/notifications','[name=quietTasks]'],
+    ['create','/create','.tm-create-options'],
+    ['write-guide','/guides/new',/Cẩm nang|Tên bài|Tiêu đề/i],
+  ];
+  for(const width of [390,1440]){
+    const phone=width===390;
+    const context=await browser.newContext({baseURL,ignoreHTTPSErrors:true,locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh',
+      viewport:{width,height:phone?844:900},hasTouch:phone,isMobile:phone,colorScheme:phone?'light':'dark',serviceWorkers:'block'});
+    try{
+      await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+      const p=await context.newPage();
+      p.setDefaultTimeout(10000);
+      const errors=[];
+      p.on('pageerror',e=>errors.push(e.name));
+      p.on('response',r=>{if(r.status()>=500 && new URL(r.url()).origin===baseURL)errors.push(r.status())});
+      await p.goto('/trips');
+      await p.locator('[name=email]').fill(f.accounts[0]);
+      await p.locator('[name=password]').fill(f.password);
+      await p.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+      await p.locator('.tm-trip-hub-card').first().waitFor();
+      for(const [id,path,target] of routes){
+        const start=errors.length;
+        let problem;
+        try{
+          await p.goto(path,{waitUntil:'domcontentloaded'});
+          const main=p.locator(id==='notifications'?'.tm-notice-list:visible':'main:visible').last();
+          await main.waitFor();
+          if(typeof target==='string')await p.locator(target).first().waitFor();
+          else await main.getByText(target).filter({visible:true}).first().waitFor();
+          await p.waitForTimeout(400);
+          assert.equal(new URL(p.url()).pathname,path.split('?')[0]);
+          assert(await main.evaluate(m=>m.innerText.trim().length>6));
+          assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+          assert.doesNotMatch(await main.innerText(),/Không tìm thấy trang|Something went wrong|Ứng dụng gặp lỗi/i);
+          if(id==='profile'){
+            for(const label of ['Bài chữ','Ảnh']){
+              const tab=main.locator('.tm-profile-tabs [aria-label="'+label+'"]');
+              await tab.click();
+              await main.locator('.tm-profile-tabs [aria-label="'+label+'"][aria-pressed=true]').waitFor();
+            }
+          }
+          if(id==='inbox'){
+            await p.getByRole('button',{name:'Tin nhắn mới',exact:true}).first().click();
+            await p.locator('[name=recipient]').waitFor();
+            await p.keyboard.press('Escape');
+          }
+          assert.equal(errors.length,start);
+        }catch(e){
+          problem=e.message.split('\n').slice(0,4).join(' ').slice(0,260);
+          console.error('screen',id,width,problem,errors.slice(start));
+          failures.push({id,width});
+        }
+        await shot(p,'shell-'+id+'-'+width);
+        await record({id,width,touch:phone,status:problem?'FAIL':'PASS',errors:errors.slice(start)});
+      }
+    }finally{await context.close()}
+  }
+  assert.deepEqual(failures,[]);
+}

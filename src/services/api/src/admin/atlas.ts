@@ -4,7 +4,7 @@ import {z} from 'zod';
 import {entityId} from '@tripmate/api-contract';
 import {visitorPin,factSource,placeStatus,type PlaceStatus,type PlaceChange} from '@tripmate/api-contract/admin';
 import type {placeEvidence} from '@tripmate/api-contract/social';
-import {usesFirebaseEmulators} from '../../lib/firebase-admin.mjs';
+import {companionEnabled} from '../companion.ts';
 import {digest} from '../digest.ts';
 import {catalog,type Place} from '../catalog.ts';
 import {coordinateChecks} from '../landmarks.ts';
@@ -73,10 +73,6 @@ function fieldEvidence(base:Place,change:Patch|undefined,field:string){
   const mapCheck=field==='coordinates' ? coordinateChecks.get(base.id) : undefined;
   return {ref,link,checkedAt:ref?.checkedAt??(hasValue?base.checkedAt:mapCheck??null),visitor};
 }
-function companionHours(){
-  return process.env.VITE_TRIPMATE_COMPANION==='on' && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation'
-    && !process.env.VERCEL && process.env.TRIPMATE_ENV!=='production' && usesFirebaseEmulators();
-}
 const normalized=(value:string)=>value.normalize('NFC').trim().replace(/\s+/gu,' ').replace(/\s*[-–—]\s*/gu,'-');
 const current=(stamp:string,now:number)=>{
   const date=Date.parse(stamp+'T00:00:00+07:00');
@@ -89,7 +85,7 @@ function confirmation(base:Place,change:Patch){
   return digest([base.id,base.visitorSource,base.checkedAt,base.hours,change.hours,ref?.checkedAt,ref?.reference]);
 }
 function conflictingHours(base:Place,change:Patch|undefined,now:number){
-  if(!companionHours() || !change?.hours?.trim() || !change.facts.hours || !base.hours?.trim() ||
+  if(!companionEnabled() || !change?.hours?.trim() || !change.facts.hours || !base.hours?.trim() ||
     !base.visitorSource || !base.checkedAt || !current(base.checkedAt,now) || !current(change.facts.hours.checkedAt,now) ||
     normalized(base.hours)===normalized(change.hours) || change.confirmedHours===confirmation(base,change))return;
   let url:URL;
@@ -187,7 +183,7 @@ export async function revisedPlace(db:Firestore,tx:Transaction,atlas:Atlas,id:st
   }else{
     next[fact.field]=fact.value;
     next.facts[fact.field]=source;
-    if(fact.field==='hours' && companionHours()){
+    if(fact.field==='hours' && companionEnabled()){
       delete next.confirmedHours;
       const base=catalog.get(id);
       // A single newer entry is not a resolution. A subsequent approved

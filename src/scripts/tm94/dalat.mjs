@@ -498,6 +498,7 @@ async function checkPlainText({p,record,shot},width){
 
 export async function run(env){
   localOnly(env);
+  if(process.env.TRIPMATE_DALAT_ONLY==='screens')return (await import('./companion-screens.mjs')).checkScreens(env);
   if(process.env.TRIPMATE_DALAT_ONLY==='c20-simulation')return (await import('./c20-simulation.mjs')).simulate(env);
   if(['c20','c20-check'].includes(process.env.TRIPMATE_DALAT_ONLY))return (await import('./c20-session.mjs')).openSession(env);
   if(process.env.TRIPMATE_DALAT_ONLY==='speech')return (await import('./speech.mjs')).run(env);

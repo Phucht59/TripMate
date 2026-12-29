@@ -230,7 +230,29 @@ it('never restores personal choices across a new grant, a block, or loss of role
   expect((await request('guest')).status).toBe(404);
 });
 
-it('rejects disabled previews and every non-demo project',async()=>{
+it('isolates hosted preferences from the group and rechecks access and the kill switch on every request',async()=>{
+  for(const [name,value] of Object.entries({
+    VERCEL:'1',VERCEL_ENV:'production',TRIPMATE_ENV:'production',TRIPMATE_COMPANION:'on',
+    TRIPMATE_PLANNING:'on',TRIPMATE_FIREBASE_PROJECT:'tripmate-518b6',TRIPMATE_MEDIA_BUCKET:'tripmate-private',
+    GCLOUD_PROJECT:'tripmate-518b6',GOOGLE_CLOUD_PROJECT:'tripmate-518b6',
+    FIREBASE_AUTH_EMULATOR_HOST:'',FIRESTORE_EMULATOR_HOST:'',FUNCTIONS_EMULATOR:'',
+    VITE_TRIPMATE_COMPANION:'off',
+  }))vi.stubEnv(name,value);
+  const {request,edit,rows}=fixture();
+  const initial=await request('linh');
+  const body=edit(initial.version,{kind:'rest',day:second,enabled:true});
+  expect(await request('linh',body)).toMatchObject({status:200,rest:[second]});
+  expect(await request('mai')).toMatchObject({status:200,rest:[]});
+  expect((await request('guest',body)).status).toBe(404);
+  rows.delete(grant);
+  expect((await request('linh',body)).status).toBe(404);
+  vi.stubEnv('TRIPMATE_COMPANION','off');
+  expect((await request('mai')).status).toBe(404);
+  expect((await request('mai',body)).status).toBe(404);
+  expect(rows.get(root+'/plans/current')).toEqual(plan);
+});
+
+it('rejects disabled previews and unrelated projects',async()=>{
   const {request}=fixture();
   vi.stubEnv('VITE_TRIPMATE_COMPANION','off');
   expect((await request()).status).toBe(404);

@@ -18,6 +18,7 @@ for (const name of ['firebase-admin','google-auth-library','@vercel/oidc','fireb
 }
 const smart=target==='prod' && process.env.TRIPMATE_DISC_RELEASE==='smart';
 if(smart)Object.assign(dependencies,{'onnxruntime-node':'1.31.1','@vercel/functions':'4.0.8'});
+const companion=smart && process.env.TRIPMATE_COMPANION!=='off';
 const save = (file, value) => writeFile(join(dest, file), JSON.stringify(value, null, 2)+'\n');
 await mkdir(join(dest, 'api'), { recursive: true });
 await mkdir(join(dest,'data/world'),{recursive:true});
@@ -41,7 +42,8 @@ try {
   await build.write({file:join(dest, 'api/index.mjs'),format:'esm',codeSplitting:false,
     banner:'process.env.TRIPMATE_RELEASE = '+JSON.stringify(release)+';'+
       (target==='prod'?'process.env.TRIPMATE_PROFILE_MAP ??= "on";':'')+
-      (smart?'process.env.TRIPMATE_DISC_READ ??= "on"; process.env.TRIPMATE_DISC ??= "on"; process.env.TRIPMATE_DISC_PARTITIONS = "off"; process.env.TRIPMATE_DISC_EDITION = "on"; process.env.TRIPMATE_DISC_RERANK = "on"; process.env.TRIPMATE_MANUAL_AGENDA = "on"; process.env.TRIPMATE_PLANNING = "on";':target==='prod' && process.env.TRIPMATE_DISC_RELEASE==='on'?
+      (smart?'process.env.TRIPMATE_DISC_READ ??= "on"; process.env.TRIPMATE_DISC ??= "on"; process.env.TRIPMATE_DISC_PARTITIONS = "off"; process.env.TRIPMATE_DISC_EDITION = "on"; process.env.TRIPMATE_DISC_RERANK = "on"; process.env.TRIPMATE_MANUAL_AGENDA = "on"; process.env.TRIPMATE_PLANNING = "on";'+
+        (companion?' process.env.TRIPMATE_COMPANION ??= "on";':' process.env.TRIPMATE_COMPANION = "off";'):target==='prod' && process.env.TRIPMATE_DISC_RELEASE==='on'?
         'process.env.TRIPMATE_DISC_READ ??= "on";':'')});
 } finally { await build.close(); }
 const bundled = await readFile(join(dest, 'api/index.mjs'), 'utf8');

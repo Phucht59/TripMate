@@ -5,7 +5,7 @@ import {scheduleWindow} from './trip-access.ts';
 import { randomUUID } from 'node:crypto';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { localClockIssue, localClockValue, tripStop, tripSummary, type previousSlot } from '@tripmate/api-contract';
-import {usesFirebaseEmulators} from '../lib/firebase-admin.mjs';
+import {companionEnabled} from './companion.ts';
 import type { z } from 'zod';
 import { ApiError } from './http.ts';
 
@@ -66,8 +66,7 @@ export function writePlan(ref: FirebaseFirestore.DocumentReference, tx: Transact
 }
 
 export function allowClockChoice(){
-  return process.env.VITE_TRIPMATE_COMPANION==='on' && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation' &&
-    !process.env.VERCEL && process.env.TRIPMATE_ENV!=='production' && usesFirebaseEmulators();
+  return companionEnabled();
 }
 
 // Keep legacy activities editable. Validate only newly assigned local start times.

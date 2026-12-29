@@ -33,6 +33,8 @@ Object.assign(process.env, {
   VITE_FIREBASE_PROJECT_ID: project, VITE_API_BASE_URL: api,
   VITE_FIREBASE_AUTH_DOMAIN: sdk.authDomain, VITE_FIREBASE_APP_ID: sdk.appId, VITE_FIREBASE_API_KEY: sdk.apiKey,
   VITE_FIREBASE_AUTH_EMULATOR_URL: '',
+  VITE_TRIPMATE_COMPANION: !staging && process.env.TRIPMATE_DISC_RELEASE==='smart' &&
+    process.env.TRIPMATE_COMPANION!=='off' ? 'on' : 'off',
   VITE_MAP_SERVICES: existingPolicy ? 'local' : 'online',
   VITE_GROUP_POINTER: existingPolicy ? 'off' : 'on',
 });

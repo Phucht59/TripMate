@@ -10,6 +10,7 @@ import {ApiError,responses} from '../http.ts';
 import {live} from './outbox.ts';
 import {edition} from './edition.ts';
 import {hostedPlanning,preparationEnabled} from '../trip-access.ts';
+import {companionEnabled} from '../companion.ts';
 import {reviewer} from './admin.ts';
 import {compact,sweep} from './feedback.ts';
 import {sweepCommunity} from '../recommendation/expiry.ts';
@@ -30,7 +31,8 @@ export function runtimeChecks(){
   let catalog=false;
   try{catalog=!!edition()?.notes.some(note=>note.status==='approved')}catch{catalog=false}
   const engine=weights && centers && native && background;
-  return {discovery:live(),discoveryEdition:catalog,discoveryRanking:process.env.TRIPMATE_DISC_RERANK==='on',
+  return {...(process.env.TRIPMATE_COMPANION==='on' && {companion:companionEnabled()}),
+    discovery:live(),discoveryEdition:catalog,discoveryRanking:process.env.TRIPMATE_DISC_RERANK==='on',
     planning:hostedPlanning() && preparationEnabled(),sampleAgenda:process.env.TRIPMATE_MANUAL_AGENDA==='on',discoveryEngine:engine,weights,centers,native,background,discoveryReviewer:/^[a-f0-9]{64}$/.test(process.env.TRIPMATE_DISC_REVIEWER??''),
     discoveryMaintenance:(process.env.CRON_SECRET??'').length>=32};
 }

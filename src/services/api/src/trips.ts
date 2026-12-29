@@ -1,5 +1,5 @@
 import {afterPlan,planChanges} from './disc/feedback.ts';
-import {usesFirebaseEmulators} from '../lib/firebase-admin.mjs';
+import {companionEnabled} from './companion.ts';
 import {confirmedPostAction,readWithConsent} from './recommendation/feedback.ts';
 import {resolveEditorial} from './place-detail.ts';
 import { checkTripSize } from './trip-size.ts';
@@ -831,9 +831,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
     const store = db();
     const id = writeKey(uid, input.operationId);
     const source=input.postPlaces?.postId??input.placeOrigin?.postId;
-    if(input.savedSchedule?.some(slot=>slot.timing) && (!usesFirebaseEmulators() ||
-      process.env.GCLOUD_PROJECT!=='demo-tripmate-foundation' || process.env.VITE_TRIPMATE_COMPANION!=='on' ||
-      process.env.VERCEL || process.env.TRIPMATE_ENV==='production'))throw new ApiError(422,'invalid-input');
+    if(input.savedSchedule?.some(slot=>slot.timing) && !companionEnabled())throw new ApiError(422,'invalid-input');
     let consent:number|undefined;
     const initial = await store.runTransaction(async tx => {
       const receipt = receiptRef(store, uid, input.operationId);

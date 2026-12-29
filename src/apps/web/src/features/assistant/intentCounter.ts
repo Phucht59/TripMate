@@ -35,7 +35,7 @@ type Totals=ReturnType<typeof empty>;
 
 // One document, QA only. Never index an intent by account, operation, place
 // or form contents. The caller keeps the same handle until the task ends.
-let enabled=companionEnabled;
+let enabled=companionEnabled && import.meta.env.MODE!=='production';
 const buckets=new Map<Kind,Totals>();
 // Same-object links survive a sheet remount. Weak keys never keep a draft
 // alive and no property of a draft is accessed by the counter.

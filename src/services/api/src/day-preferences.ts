@@ -2,7 +2,7 @@ import {createRoute,z} from '@hono/zod-openapi';
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {bearer,maxTripDays,operationId} from '@tripmate/api-contract';
 import {tripParams} from '@tripmate/api-contract/journey';
-import {usesFirebaseEmulators} from '../lib/firebase-admin.mjs';
+import {companionEnabled} from './companion.ts';
 import {digest} from './digest.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
 import {resolveTripAccess,scheduleThroughDay,tripPermissions} from './trip-access.ts';
@@ -27,10 +27,8 @@ const edit=z.object({
   ]),
 }).strict();
 
-function requirePreview(){
-  if(!usesFirebaseEmulators() || process.env.GCLOUD_PROJECT!=='demo-tripmate-foundation' ||
-    process.env.VITE_TRIPMATE_COMPANION!=='on' || process.env.VERCEL || process.env.TRIPMATE_ENV==='production')
-    throw new ApiError(404,'unavailable');
+function requireCompanion(){
+  if(!companionEnabled())throw new ApiError(404,'unavailable');
 }
 
 // A derived schedule window is not an agreed end date. Keep the final day
@@ -71,7 +69,7 @@ export function registerDayPreferences({app,db,member}:ApiScope){
   app.openapi(createRoute({path,middleware:[member] as const,security:bearer,method:'get',request:{params:tripParams},
     responses:responses(preferences,'Private day and suggestion choices for this trip in Companion preview'),
   }),async c=>{
-    requirePreview();
+    requireCompanion();
     const store=db(),uid=c.get('actor').uid,{tripId}=c.req.valid('param');
     const result=await store.runTransaction(async tx=>{
       const {ref,scope,current,revoked}=await snapshot(store,tx,uid,tripId);
@@ -84,7 +82,7 @@ export function registerDayPreferences({app,db,member}:ApiScope){
   app.openapi(createRoute({path,middleware:[member] as const,security:bearer,method:'post',request:{params:tripParams,body:jsonBody(edit)},
     responses:responses(preferences,'Update a private Companion choice without changing the shared plan'),
   }),async c=>{
-    requirePreview();
+    requireCompanion();
     const store=db(),uid=c.get('actor').uid,{tripId}=c.req.valid('param'),input=c.req.valid('json');
     const result=await store.runTransaction(async tx=>{
       const {ref,scope,trip,current,previous,revoked}=await snapshot(store,tx,uid,tripId);

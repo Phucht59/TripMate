@@ -1,7 +1,7 @@
 import { createRoute } from '@hono/zod-openapi';
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {bearer,pageQuery,entityId} from '@tripmate/api-contract';
-import {usesFirebaseEmulators} from '../lib/firebase-admin.mjs';
+import {companionEnabled} from './companion.ts';
 import {standaloneTaskId,taskBoard,taskInput,tripParams} from '@tripmate/api-contract/journey';
 import {acknowledgement,digest,writeKey} from './accounts.ts';
 import {readPage} from './community.ts';
@@ -12,8 +12,7 @@ import {offsetDate,type PlanStop} from './trip-write.ts';
 import {checkReceipt,receiptRef} from './trips.ts';
 
 export function standaloneTasksEnabled(){
-  return teamIdeas() && usesFirebaseEmulators() && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation' &&
-    process.env.VITE_TRIPMATE_COMPANION==='on' && !process.env.VERCEL && process.env.TRIPMATE_ENV!=='production';
+  return teamIdeas() && companionEnabled();
 }
 
 export const taskMember=(owner:string,epoch:number|undefined,person:string,version?:string)=>
