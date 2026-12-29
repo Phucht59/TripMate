@@ -68,3 +68,37 @@ it('declines unrepresentable label sets and keeps subsequent windows independent
   expect(engine.numericOrder([...prepared,prepared[0]])).toBeUndefined();
   expect(engine.numericOrder(prepared)).toEqual(call.mock.results[0].value);
 });
+
+it('preserves source ties, delayed place bonuses and author priority after sorting by score',()=>{
+  const {input,order,memory}=new WebAssembly.Instance(new WebAssembly.Module(Buffer.from(binary,'base64'))).exports;
+  if(!(memory instanceof WebAssembly.Memory) || typeof input!=='function' || typeof order!=='function')
+    throw Error('Unexpected ranking ABI');
+  const start=input();
+  const scores=new Float64Array(memory.buffer,start,24*6);
+  const fields=new Uint32Array(memory.buffer,start,24*12);
+  type Item={base:number;author?:number;caption?:number;pin?:number;promo?:boolean};
+  const rank=(rows:Item[])=>{
+    fields.fill(0);
+    rows.forEach(({base,author,caption=0,pin=0,promo=false},i)=>{
+      scores[i*6]=base;
+      fields[i*12+2]=author??i;
+      fields[i*12+4]=caption;
+      fields[i*12+6]=i; // distinct formats keep these cases independent
+      fields[i*12+7]=Number(promo);
+      fields[i*12+8]=fields[i*12+9]=pin;
+    });
+    const ptr=order(rows.length);
+    return ptr?Array.from(new Uint8Array(memory.buffer,ptr,rows.length)):undefined;
+  };
+  // The higher base is penalized for repeating a caption. The earlier
+  // source row must win the resulting exact tie even if it was scored later.
+  expect(rank([{base:4},{base:10,caption:1},{base:20,caption:1}])).toEqual([2,0,1]);
+  // A lower base after an already losing candidate can still gain +3.
+  const pin=1<<31;
+  expect(rank([{base:10},{base:9},{base:8,pin},{base:7,pin},{base:6,pin}])?.[0]).toBe(2);
+  expect(rank([{base:10},{base:9},{base:0,author:2},{base:0,author:2},{base:0,author:2},
+    {base:800,author:2,promo:true},{base:700,promo:true}])).toEqual([2,0,3,1,4,6,5]);
+  expect(rank([{base:NaN}])).toBeUndefined();
+  expect(rank([{base:0,author:24}])).toBeUndefined();
+  expect(rank([{base:0},{base:0}])).toEqual([0,1]);
+});
