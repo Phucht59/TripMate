@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {visitReliability,type VisitSource} from './visitReliability';
+import {noVisitEvidence,visitReliability,type VisitSource} from './visitReliability';
 
 const now=Date.parse('2026-12-28T16:00:00+07:00');
 const fresh={checkedAt:'2026-12-27',link:'https://example.org/visit'};
@@ -8,6 +8,16 @@ const facts:VisitSource={coordinates:[12,103],hours:'08:00 – 17:00',admission:
   evidence:{hours:fresh,admission:fresh,coordinates:fresh}};
 const compare=(input:Partial<VisitSource>,arrival='09:15',limit='50000')=>
   visitReliability({...facts,...input},arrival,limit,now);
+
+it('A14 shares missing information only for empty venue facts, never unverified or pending facts',()=>{
+  const empty={hours:null,admission:null,coordinates:null,checkedAt:null,coordinatesSource:fresh.link};
+  expect(noVisitEvidence(empty)).toBe(true);
+  expect(noVisitEvidence(undefined)).toBe(false);
+  for(const extra of [{hours:'08:00–17:00'},{admission:'0 ₫'},{visitorSource:fresh.link},{checkedAt:'2025-01-01'}])
+    expect(noVisitEvidence({...empty,...extra})).toBe(false);
+  expect(noVisitEvidence({...empty,admissionRangeVnd:[0,0]})).toBe(false);
+  expect(noVisitEvidence({...empty,evidence:{hours:{checkedAt:null,disputed:true},admission:{checkedAt:null},coordinates:fresh}})).toBe(false);
+});
 
 it('A14 never infers opening or budget suitability from an empty field, pin or price prose',()=>{
   expect(compare({hours:null,admission:null})).toMatchObject({openAtArrival:'unknown',withinBudget:'unknown'});

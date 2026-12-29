@@ -2,6 +2,18 @@ import {factState,proofs,type Evidence,type VisitorPlace} from './placeVerificat
 
 export type VisitSource=VisitorPlace & {admissionRangeVnd?:[number,number]};
 
+// Only a completed response with nothing to attribute may share the other
+// café's empty state. Keep disputes, dated checks and partial evidence local.
+export function noVisitEvidence(place:VisitSource | undefined){
+  if(!place || place.admissionRangeVnd)return false;
+  const evidence=proofs(place);
+  return (['hours','admission'] as const).every(name=>{
+    const proof=evidence[name];
+    return !place[name]?.trim() && !proof.checkedAt && !proof.link && !proof.editorial &&
+      !proof.disputed && !(name==='hours' && evidence.hours.sources?.length);
+  });
+}
+
 export function sourceLink(proof:Evidence){
   if(!proof.link)return;
   try{

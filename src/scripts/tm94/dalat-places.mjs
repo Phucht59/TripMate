@@ -206,17 +206,31 @@ export async function checkPlaces({p,record,shot,baseURL},width){
     await b.selectOption(second);
     for(const id of [first,second])await sheet.locator('.tm-compare-evidence[data-place="'+id+'"]').waitFor();
     const beforeInput=details.length;
+    const disclosure=sheet.locator('.tm-compare-disclosure');
+    const openCriteria=async()=>{
+      await disclosure.focus();
+      await p.keyboard.press('Enter');
+      assert.equal(await disclosure.getAttribute('aria-expanded'),'true');
+    };
+    assert.equal(await disclosure.getAttribute('aria-expanded'),'false');
+    assert.equal(await sheet.locator('input').count(),0);
+    assert.match(await disclosure.innerText(),/Chưa rõ/);
+    await p.mouse.move(1,1);
+    await capture(disclosure,'coffee-compact');
+    await openCriteria();
     await sheet.locator('input[type=time]').fill(missing.input.arrival);
     await sheet.locator('input[inputmode=numeric]').fill('50000');
+    await disclosure.click();
+    assert.equal(await sheet.locator('input').count(),0);
+    await openCriteria();
+    assert.equal(await sheet.locator('input[inputmode=numeric]').inputValue(),'50000');
     assert.match(await sheet.innerText(),/191 m theo đường thẳng/);
     assert.match(await sheet.innerText(),/Chưa có thời gian di chuyển/);
+    const shared=sheet.locator('.tm-drink-note[data-both-missing]');
+    assert.equal(await shared.count(),1);
+    assert.match(await shared.innerText(),/Chưa rõ giờ mở cửa, phí vào cửa và giá đồ uống của cả hai quán/);
+    assert.equal(await cards.locator('[data-field]').count(),0);
     for(const [index,card] of (await cards.all()).entries()){
-      const status=async field=>card.locator('[data-field="'+field+'"] [data-fit]').getAttribute('data-fit');
-      assert.equal(await status('hours'),missing.expect.openAtArrival);
-      assert.equal(await status('admission'),missing.expect.withinBudget);
-      assert.equal(await card.locator('[data-field=hours] [data-fit=unknown]').innerText(),'Chưa rõ · 09:15');
-      assert.equal(await card.locator('[data-field=admission] [data-fit=unknown]').innerText(),'Chưa rõ');
-      assert.equal(await card.locator('[data-field][data-state=missing]').count(),2);
       const host=index===0?'www.openstreetmap.org':'en.wikivoyage.org';
       assert.equal(new URL(await card.locator('.tm-visit-evidence a').getAttribute('href')).hostname,host);
       assert.equal(await card.locator('[data-field] a').count(),0);
@@ -224,7 +238,7 @@ export async function checkPlaces({p,record,shot,baseURL},width){
     const headers=sheet.locator('.tm-compare-head');
     assert.deepEqual(await headers.locator('strong').allTextContents(),['Cà phê Tùng','100 Roofs Cafe']);
     assert.deepEqual(await headers.locator('small').allTextContents(),['Khu Hòa Bình','Gần Phan Bội Châu']);
-    assert.match(await sheet.innerText(),/Chưa có giá đồ uống/);
+    assert.equal(await sheet.locator('input[type=time]').inputValue(),missing.input.arrival);
     const rects=await headers.evaluateAll(rows=>rows.map(row=>{
       const rect=el=>el.getBoundingClientRect();
       const choice=rect(row.querySelector('select')),detail=rect(row.querySelector('a'));
@@ -234,14 +248,84 @@ export async function checkPlaces({p,record,shot,baseURL},width){
     assert(width>767 ? rects[1].x>rects[0].x && Math.abs(rects[1].y-rects[0].y)<1 :
       rects[1].y>rects[0].y && Math.abs(rects[1].x-rects[0].x)<1,JSON.stringify(rects));
     await capture(cards.first(),'coffee');
+    const sizes=p.viewportSize();
+    const measureActions=async()=>sheet.evaluate(el=>{
+      const rows=Array.from(el.querySelectorAll('.tm-compare-pair .tm-actions'),row=>{
+        const [map,add]=Array.from(row.querySelectorAll('button'),el=>el.getBoundingClientRect());
+        return {height:Math.min(map.height,add.height),gap:add.left-map.right,overflow:row.scrollWidth-row.clientWidth};
+      });
+      // Composite the actual CSS foreground and solid surface colours,
+      // including the translucent action tint. No screenshot parsing.
+      const ctx=document.createElement('canvas').getContext('2d');
+      const paint=c=>{ctx.fillStyle=c;ctx.fillRect(0,0,1,1)};
+      const luminance=()=>{
+        const [r,g,b]=Array.from(ctx.getImageData(0,0,1,1).data,n=>n/255)
+          .map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);
+        return .2126*r+.7152*g+.0722*b+.05;
+      };
+      const ratios=Array.from(el.querySelectorAll('.tm-compare-head strong,.tm-drink-note,.tm-compare-disclosure span,.tm-compare-evidence a,.tm-compare-pair .tm-actions button'),node=>{
+        const surfaces=[];
+        for(let p=node;p;p=p.parentElement)surfaces.unshift(getComputedStyle(p).backgroundColor);
+        ctx.clearRect(0,0,1,1);
+        surfaces.forEach(paint);
+        if(ctx.getImageData(0,0,1,1).data[3]!==255)throw Error('Missing solid comparison surface');
+        const base=luminance();
+        paint(getComputedStyle(node).color);
+        const ink=luminance();
+        return Math.round(100*Math.max(ink,base)/Math.min(ink,base))/100;
+      });
+      return {width:innerWidth,rows,ratios,unitLines:el.querySelector('.tm-compare-distance strong span').getClientRects().length,
+        overflow:Math.max(...Array.from(el.querySelectorAll('.tm-dialog-body,.tm-compare-pair'),e=>e.scrollWidth-e.clientWidth))};
+    });
+    const light=await measureActions();
+    await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+    await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+    if(width===390)await p.setViewportSize({width:320,height:700});
+    await disclosure.click();
+    assert(await disclosure.evaluate(el=>el===document.activeElement && el.getBoundingClientRect().height>=44));
+    await capture(disclosure,'coffee-compact-dark');
+    await openCriteria();
+    assert(await disclosure.evaluate(el=>{
+      const field=el.nextElementSibling;
+      return field.getBoundingClientRect().top-el.getBoundingClientRect().bottom>=7;
+    }),'Focus outline must not touch the next label');
+    await capture(cards.first(),'coffee-dark');
+    const dark=await measureActions();
+    const font=await p.evaluate(()=>document.documentElement.style.fontSize);
+    await p.evaluate(()=>{document.documentElement.style.fontSize='150%'});
+    const large=await measureActions();
+    await p.evaluate(value=>{document.documentElement.style.fontSize=value},font);
+    for(const sample of [light,dark,large]){
+      assert.equal(sample.rows.length,2);
+      assert.equal(sample.unitLines,1);
+      assert(sample.overflow<=1 && sample.rows.every(row=>row.height>=43.5 && row.gap>=4 && row.gap<=12 && row.overflow<=1),JSON.stringify(sample));
+      assert(sample.ratios.length>=9 && sample.ratios.every(v=>v>=4.5),JSON.stringify(sample));
+    }
+    await p.setViewportSize(sizes);
+    await p.emulateMedia({colorScheme:'light',reducedMotion:'no-preference'});
+    await p.waitForFunction(()=>document.documentElement.dataset.theme==='light');
     assert.equal(details.length,beforeInput,'editing a time or price should not fetch the same details again');
+    // A non-café makes the per-venue evidence necessary again. Keep the
+    // user's criteria and the original incomplete record intact.
+    await b.selectOption('da-lat');
+    await sheet.locator('.tm-compare-evidence[data-place="da-lat"]').waitFor();
+    assert.equal(await shared.count(),0);
+    const original=cards.first();
+    assert.equal(await original.locator('[data-field=hours] [data-fit]').getAttribute('data-fit'),missing.expect.openAtArrival);
+    assert.equal(await original.locator('[data-field=admission] [data-fit]').getAttribute('data-fit'),missing.expect.withinBudget);
+    assert.equal(await original.locator('[data-field][data-state=missing]').count(),2);
+    assert.equal(await original.locator('[data-field=hours] [data-fit=unknown]').innerText(),'Chưa rõ · 09:15');
+    assert.equal(await original.locator('[data-field=admission] [data-fit=unknown]').innerText(),'Chưa rõ');
+    await b.selectOption(second);
+    await shared.waitFor();
+    assert.equal(await sheet.locator('input[inputmode=numeric]').inputValue(),'50000');
     await cards.first().getByRole('link',{name:'Xem hỏi đáp tại đây'}).click();
     await p.locator('#questions').waitFor();
     assert.equal(new URL(p.url()).pathname,'/places/'+first);
     assert.deepEqual(writes,[]);
     await record({id:'A14',width,places:[first,second],arrival:missing.input.arrival,admissionLimitVnd:50000,
       hours:'unknown',admission:'unknown',straightLineMetres:191,travelTime:'unknown',initialDetailReads:openingReads,
-      writes:0});
+      sharedMissing:true,reselected:true,collapsedByDefault:true,keyboardDisclosure:true,light,dark,large,writes:0});
     await p.goto('/places/'+bay+'?chapter=practical');
     await facts.locator('[data-field=hours][data-state=missing]').waitFor();
     assert.equal(await facts.locator('[data-field=admission][data-state=missing]').count(),1);

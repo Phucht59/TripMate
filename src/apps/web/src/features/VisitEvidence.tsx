@@ -2,12 +2,12 @@ import {Clock3,Ticket} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import {useLanguage} from '@/lib/language';
 import {useResource} from '@/lib/api';
-import {sourceLink,visitReliability,type VisitSource} from './visitReliability';
+import {noVisitEvidence,sourceLink,visitReliability,type VisitSource} from './visitReliability';
 import {proofs} from './placeVerification';
 import './visitEvidence.css';
 
-export function VisitEvidence({place,arrival='',limit='',compare=false}:{
-  place:VisitSource;arrival?:string;limit?:string;compare?:boolean;
+export function VisitEvidence({place,arrival='',limit='',compare=false,pinOnly=false}:{
+  place:VisitSource;arrival?:string;limit?:string;compare?:boolean;pinOnly?:boolean;
 }){
   const en=useLanguage(s=>s.language==='en');
   const result=visitReliability(place,arrival,limit);
@@ -25,7 +25,7 @@ export function VisitEvidence({place,arrival='',limit='',compare=false}:{
   const {coordinates:pins,hours:hourProof}=proofs(place),pinLink=sourceLink(pins);
   const date=(stamp:string)=>stamp.split('-').reverse().join('/');
   return <div className="tm-visit-evidence">
-    {(['hours','admission'] as const).map(name=>{
+    {!pinOnly && (['hours','admission'] as const).map(name=>{
       const item=result[name];
       const isHours=name==='hours';
       const conflict=isHours && item.state==='disputed' && hourProof.sources?.length===2 ? hourProof.sources:undefined;
@@ -56,22 +56,31 @@ export function VisitEvidence({place,arrival='',limit='',compare=false}:{
         </small>}
       </div>;
     })}
-    {compare && pinLink && <small>{en?'Pin':'Ghim'} · <a target="_blank" rel="noopener noreferrer" href={pinLink.href}>{pinLink.hostname} ↗</a>
+    {compare && pinLink && <small><a target="_blank" rel="noopener noreferrer" href={pinLink.href}>
+      {en?'Pin':'Ghim'} · {pinLink.hostname==='www.openstreetmap.org'?'OpenStreetMap':
+        pinLink.hostname==='en.wikivoyage.org'?'Wikivoyage':pinLink.hostname} ↗</a>
       {pins.checkedAt && ' · '+date(pins.checkedAt)}</small>}
   </div>;
 }
 
-export function CompareEvidence({id,arrival,limit}:{id:string;arrival:string;limit:string}){
+export function useComparisonPlace(id:string | undefined){
+  const place=useResource<VisitSource & {id:string}>(id?'/v1/places/'+id:null);
+  const data=id && place.data?.id===id?place.data:undefined;
+  return {loading:place.loading,refresh:place.refresh,data,missing:noVisitEvidence(data)};
+}
+
+export function CompareEvidence({place,arrival,limit,sharedMissing}:{
+  place:ReturnType<typeof useComparisonPlace>;arrival:string;limit:string;sharedMissing:boolean;
+}){
   const en=useLanguage(s=>s.language==='en');
-  // Read only the two open cards. Switching cards discards the previous facts.
-  const place=useResource<VisitSource & {id:string}>('/v1/places/'+id);
   if(place.loading)return <small role="status">{en?'Checking sources…':'Đang kiểm tra nguồn…'}</small>;
-  if(!place.data || place.data.id!==id)return <div role="status">
+  if(!place.data)return <div role="status">
     {en?'Hours and admission unconfirmed.':'Chưa xác nhận giờ mở cửa và phí vào cửa.'}{' '}
     <button type="button" className="tm-inline-action" onClick={place.refresh}>{en?'Try again':'Thử lại'}</button>
   </div>;
+  const id=place.data.id;
   return <div className="tm-compare-evidence" data-place={id}>
-    <VisitEvidence place={place.data} arrival={arrival} limit={limit} compare/>
+    <VisitEvidence place={place.data} arrival={arrival} limit={limit} compare pinOnly={sharedMissing}/>
     <Link className="tm-inline-action" to={'/places/'+id+'?chapter=questions'} state={{fromExplore:true}}
       aria-label={en?'Check community Q&A':'Xem hỏi đáp tại đây'}>
       {en?'Q&A':'Hỏi đáp'}

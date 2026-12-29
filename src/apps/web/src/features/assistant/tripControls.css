@@ -135,6 +135,22 @@ dialog.tm-dialog.tm-compare-sheet {
     & .tm-compare-distance {grid-template-columns:1fr;gap:4px;margin-bottom:12px}
     & .tm-compare-distance>svg {display:none}
     & .tm-compare-distance strong {line-height:1.38;letter-spacing:-.01em;text-wrap:balance}
+    & .tm-compare-distance strong>span {white-space:nowrap;font-variant-numeric:tabular-nums}
+    & .tm-compare-options {min-width:0}
+    & .tm-compare-disclosure {
+      display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:8px;align-items:center;
+      min-height:48px;width:100%;padding:8px 0;background:none;border:none;border-radius:10px;color:var(--tm-ink-primary);
+      text-align:start;line-height:1.35;font-weight:500;font-size:.96rem;
+      & span+span,& svg {color:var(--tm-ink-secondary);font-weight:440}
+      &[aria-expanded=true] svg {rotate:180deg}
+      &[aria-expanded=true] {margin-bottom:8px}
+      &:active,&:focus-visible {color:var(--action-text)}
+      &:focus-visible {outline:2px solid var(--action-text);outline-offset:2px}
+      @media(hover:hover){&:hover {color:var(--action-text)}}
+    }
+    @media(max-width:47.99rem) {
+      & .tm-compare-options:has(>.tm-compare-disclosure) {border-top:1px solid var(--tm-fine-line)}
+    }
     & .tm-compare-criteria {gap:7px 12px;padding-bottom:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
     & .tm-compare-criteria label {align-content:end}
     & .tm-compare-pair .tm-actions .tm-button>svg {color:inherit}
@@ -143,7 +159,7 @@ dialog.tm-dialog.tm-compare-sheet {
       & .tm-compare-distance strong {font-size:1.11rem}
     }
     & .tm-compare-criteria input:focus {outline-color:var(--action-text)}
-    & .tm-drink-note {grid-column:1/-1;font-size:.85rem;color:var(--tm-ink-secondary)}
+    & .tm-drink-note {grid-column:1/-1;font-size:.9rem;line-height:1.4;color:var(--tm-ink-secondary);text-wrap:pretty}
     & .tm-compare-head label>span strong {font-size:1.12rem;font-weight:650}
     & .tm-compare-head label>span small {font-weight:450}
     & .tm-compare-head label>svg,& .tm-compare-head>a {color:var(--tm-ink-primary)}
@@ -156,7 +172,12 @@ dialog.tm-dialog.tm-compare-sheet {
       & .tm-visit-evidence>small a {display:inline-flex;align-items:center;min-height:44px;color:inherit}
       & .tm-inline-action {display:inline-flex;align-items:center;justify-content:center;min-width:44px}
     }
-    & .tm-compare-pair .tm-actions {gap:4px}
+    & .tm-compare-pair .tm-actions {gap:8px}
+    & .tm-compare-pair .tm-actions:has(>button+button) {
+      display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+      & button {width:100%;justify-self:stretch;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;min-width:0}
+      & svg {flex:none}
+    }
     & .tm-compare-pair .tm-actions .tm-button:first-child {color:var(--tm-ink-primary);background:var(--control-face)}
     & .tm-compare-pair .tm-actions .tm-button {padding-inline:10px;min-height:44px}
     @media (max-width:22rem) {
