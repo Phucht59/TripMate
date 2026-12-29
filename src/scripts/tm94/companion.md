@@ -45,7 +45,7 @@ $env:TRIPMATE_TM94_FOCUS=$null
 | explore | Tên thật và tên khác, vị trí, so hai quán, nguồn giờ, Hôm nay. |
 | community, library, social | Chạy riêng từng tên. Lùi bản, điều hướng, bảng tin và nguồn, bộ sưu tập, nhóm, múi giờ và vị trí ảnh. |
 | sharing, stories | Chạy riêng từng tên. Tin chờ, giờ yên lặng, nháp, kho tin, đánh giá, kỷ niệm, cẩm nang. |
-| load | Đo 32 lượt đọc tuần tự cho mỗi API và quy mô. Ghi riêng số khóa, lệnh truy vấn, tài liệu trả về và byte JSON. |
+| load | C18. Đo tuần tự ở hai quy mô, sau đó đọc đồng thời với bốn vai trò. Kiểm tra quyền, ghi chú riêng, truy vấn và byte JSON. |
 | effort | Cùng khoản 55k có ghi chú, so sánh với web gốc. Một cặp cho mỗi chiều rộng. |
 | layout | Thử dự toán, dữ liệu nhập, bưu thiếp riêng, khôi phục và phóng to trang. |
 | reading | Dự toán, tìm quanh mốc, so sánh, hành lý, nhắc việc và lựa chọn riêng. Kiểm tra vị trí quán khi lỗi ảnh, không tràn ngang, vùng chạm, tắt cá nhân hóa, lịch sử trong giờ yên lặng, độ rộng bảng sửa tuyến và phóng to chữ. |
@@ -54,6 +54,12 @@ $env:TRIPMATE_TM94_FOCUS=$null
 | C19 | Tắt máy chủ Companion khi đang sửa và đọc lịch bằng web cũ lấy từ Git. |
 
 Có thể chỉ định một mã đầu nhóm như A14, A25 hoặc C03-prepare trong [danh sách kiểm thử](./dalat.mjs). A17 ở bộ dalat kiểm tra phía người dùng. Bộ admin chạy riêng qua HTTPS localhost dùng hai nhân viên giả lập và khóa xác thực ảo. Bộ speech kiểm tra bàn phím và giọng đọc thử từ cây trợ năng Edge khi Companion tắt. Nghe tệp `.local/tm94/speech/reader.wav` và phân biệt với trình đọc màn hình hệ điều hành.
+
+### Đọc số liệu C18
+
+Mỗi phiên ở 1440 và 390 px đo 32 yêu cầu cho từng tổ hợp ba API và hai quy mô. Sau khi thêm đủ 100 bài, 20 điểm và bốn thành viên, mỗi đợt gửi đồng thời bốn yêu cầu từ bốn phiên đăng nhập tách biệt. Lặp tám lần cho từng API gồm bảng tin, lịch, thành viên và ghi chú riêng. Đo đến khi đọc xong JSON, gồm cả 404 theo quyền của Viewer ở hai API cuối. Kiểm tra vai trò ở từng phản hồi, chỉ chủ chuyến đọc được nội dung ghi chú đánh dấu. Kết quả không ghi nội dung hay thông tin đăng nhập.
+
+Đọc trường `parallel` cạnh `before` và `after`. P95 tính từ thời gian của từng yêu cầu. Bộ đếm theo dõi cả đợt và quy đổi trên 1.000 yêu cầu, không coi việc hai người đọc cùng khóa là một lượt đọc thừa. `bytes` đo JSON sau khi mã hóa lại. Không cộng số tài liệu trả về với số khóa để suy ra hóa đơn hoặc số mục chỉ mục. Cả hai kích thước dùng API trên cùng máy, cỡ màn hình chỉ phân biệt phiên. Bài thử dùng bài chữ, không đo thời gian lên ảnh.
 
 ## Kiểm tra mã và hồi quy
 

@@ -5,26 +5,38 @@ import {call} from '../m6-pilot.mjs';
 import {joinPlan,key,newPlan,ownerOf} from './trip-fixture.mjs';
 
 // Count actual SDK operations made by the loopback authority, not billed units.
-// Each sample includes a fresh authenticated read, response and JSON parse.
-async function measure(fn,verify){
-  const meter=installMeter({trackRepeated:true});
-  const samples=[];
+// A shared meter covers one batch at a time. Keys read by two different users
+// are not evidence of duplicate work within one request.
+async function measure(fn,verify,clients=[undefined]){
+  const meter=installMeter({trackRepeated:clients.length===1});
+  const times=[],totals={},n=32;
+  assert.equal(n%clients.length,0);
   try{
-    for(let index=0;index<32;index++){
-      const start=performance.now(),ops=meter.start();
-      const value=await fn();
+    for(let index=0;index<n;index+=clients.length){
+      const ops=meter.start();
+      // Even if a request fails, drain the others before ending the meter,
+      // destroying the trip or starting another permission check.
+      const group=await Promise.allSettled(clients.map(async actor=>{
+        const start=performance.now();
+        const value=await fn(actor);
+        return {value,ms:performance.now()-start};
+      }));
       meter.end();
-      const elapsed=performance.now()-start;
-      verify(value);
       assert.equal(ops.writes,0);
       assert(ops.keys+ops.queries>0);
-      samples.push({...ops,bytes:Buffer.byteLength(JSON.stringify(value)),ms:elapsed});
+      for(const [key,count] of Object.entries(ops))totals[key]=(totals[key]??0)+count;
+      for(const [i,r] of group.entries()){
+        if(r.status==='rejected')throw r.reason;
+        verify(r.value.value,i);
+        totals.bytes=(totals.bytes??0)+Buffer.byteLength(JSON.stringify(r.value.value));
+        times.push(r.value.ms);
+      }
     }
   }finally{meter.close()}
-  const times=samples.map(x=>x.ms).sort((a,b)=>a-b);
-  const per1000=Object.fromEntries(Object.keys(samples[0]).filter(k=>k!=='ms')
-    .map(k=>[k,Math.round(1000*samples.reduce((s,x)=>s+x[k],0)/samples.length)]));
-  return {n:samples.length,medianMs:Math.round((times[15]+times[16])/2),p95Ms:Math.round(times[Math.ceil(times.length*.95)-1]),per1000};
+  times.sort((a,b)=>a-b);
+  assert.equal(times.length,n);
+  const per1000=Object.fromEntries(Object.entries(totals).map(([k,count])=>[k,Math.round(1000*count/n)]));
+  return {n,concurrent:clients.length,medianMs:Math.round((times[n/2-1]+times[n/2])/2),p95Ms:Math.round(times[Math.ceil(n*.95)-1]),per1000};
 }
 export async function checkLoad({p,baseURL,login,record},width){
   assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
@@ -37,7 +49,7 @@ export async function checkLoad({p,baseURL,login,record},width){
   assert.equal(projectId,'demo-tripmate-foundation');
   const owner=await ownerOf(p);
   const {trip,add,read}=await newPlan(owner);
-  const actors=[],refs=[],suffix=key();
+  const actors=[],refs=[],suffix=key(),stopId=key(),note='C18-'+key();
   await p.goto('/privacy.html');
   const create=async n=>{
     const batch=db.batch();
@@ -59,17 +71,39 @@ export async function checkLoad({p,baseURL,login,record},width){
   };
   try{
     await create(4);
-    await add({title:'Điểm số 1'});
+    await add({title:'Điểm số 1'},note,stopId);
     const before=await phase(1,1);
     for(const [i,role] of [[1,'EDITOR'],[2,'COMPANION'],[3,'VIEWER']]){
       const actor=await joinPlan(owner,login,trip,i,role);
       actors.push(actor);
-      await actor.tab.context().close();
+      await actor.tab.goto('/privacy.html');
     }
     await create(96);
     for(let i=2;i<=20;i++)await add({title:'Điểm số '+i});
     const after=await phase(20,4);
-    await record({id:'C18',width,client:'loopback',scope:'serial HTTP JSON',before,after,vision:false});
+    const clients=[owner,...actors],roles=['OWNER','EDITOR','COMPANION','VIEWER'];
+    assert.equal(new Set(clients.map(a=>a.tab.context())).size,4);
+    const feed=await measure(a=>call(a,'/v1/community?mode=for-you'),page=>{
+      assert(page.items.some(item=>item.id.includes(suffix)));
+      assert(!JSON.stringify(page).includes(note));
+    },clients);
+    const plan=await measure(read,(page,i)=>{
+      assert.equal(page.role,roles[i]);
+      assert.equal(page.activities.length,20);
+      assert(!JSON.stringify(page).includes(note));
+    },clients);
+    const roster=await measure(a=>call(a,trip+'/members',undefined,'GET',a===actors[2]?404:200),(page,i)=>{
+      if(i===3)assert(!page.items);
+      else assert.deepEqual(page.items.map(row=>row.role).sort(),[...roles].sort());
+      assert(!JSON.stringify(page).includes(note));
+    },clients);
+    const personal=await measure(a=>call(a,trip+'/private',undefined,'GET',a===actors[2]?404:200),(page,i)=>{
+      if(i===3)assert(!page.stopNotes);
+      else assert.deepEqual(page.stopNotes,i===0?{[stopId]:note}:{});
+      assert.equal(JSON.stringify(page).includes(note),i===0);
+    },clients);
+    await record({id:'C18',width,client:'loopback',scope:'serial and parallel HTTP JSON',before,after,
+      parallel:{roles,feed,plan,roster,personal,expectedViewer404:(roster.n+personal.n)/clients.length},vision:false});
   }finally{
     await Promise.all(actors.map(a=>a.tab.context().close()));
     const batch=db.batch();
