@@ -58,6 +58,24 @@ function authorPlan(store: Firestore, uid: string, visitor?: string, heartId?: s
 // Even on a hit all decisions use this request's fresh snapshots. A changed author
 // or first heart is resolved by pageReader from the actual post, on demand.
 const hints = new WeakMap<Firestore, Map<string, { uid: string; heart: boolean; mediaIds: string[]; expires: number }>>();
+// Only the IDs of the last public opening window. No snapshots, file bytes,
+// digests, scores or grants survive the request. Resolve paths through the same
+// short-lived, revocable hints used by individual public posts.
+const guestWindow = new WeakMap<Firestore,{ids:string[];expires:number}>();
+function openingRefs(store:Firestore){
+  const window=guestWindow.get(store),now=Date.now();
+  if(!window || window.expires<=now)return [];
+  const refs=new Map<string,FirebaseFirestore.DocumentReference>();
+  for(const id of window.ids){
+    const hint=hints.get(store)?.get(id);
+    if(!hint || hint.expires<=now)return [];
+    for(const ref of [...authorPlan(store,hint.uid).refs,...hint.mediaIds.map(key=>store.doc('beta2Media/'+key))]){
+      refs.set(ref.path,ref);
+    }
+  }
+  // Skip large albums. A changing window must not trigger unbounded extra reads.
+  return refs.size<=24?[...refs.values()]:[];
+}
 // Restricted paths are scoped to the reader and post. These are hints
 // about which documents to read together, never a cached grant or digest.
 type AudiencePath = { postId: string; group?: string; author: string; mediaIds: string[]; heart: boolean; expires: number };
@@ -178,12 +196,17 @@ async function authorSnapshots(store: Firestore, requests: {uid: string; heartId
   const [docs]=await Promise.all([reader.getAll(...refs.values()),...lookups]);
   const byPath = new Map(docs.map(doc => [doc.ref.path, doc]));
   const exists=(path:string)=>presence.get(path)??byPath.get(path)?.exists;
+  const parsed=new Map<string,AuthorSnapshot['author']|null>();
   return plans.map(({account, member, blocks, heart}) => {
     if (blocks.some(ref => exists(ref.path) !== false)) return null;
-    const row = byPath.get(member.path)?.data();
-    const author = postAuthor.safeParse(byPath.get(account.path)?.data());
-    if (!author.success || row?.enabled !== true || row.status === 'disabling') return null;
-    return {author: author.data, hearted: Boolean(heart && exists(heart.path))};
+    let author=parsed.get(account.path);
+    if(author===undefined){
+      const row=byPath.get(member.path)?.data();
+      author=row?.enabled===true && row.status!=='disabling'
+        ? postAuthor.safeParse(byPath.get(account.path)?.data()).data??null : null;
+      parsed.set(account.path,author);
+    }
+    return author?{author,hearted:Boolean(heart && exists(heart.path))}:null;
   });
 }
 
@@ -484,7 +507,17 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     },{readOnly:true});
     return {...result,nextCursor:await boundary.next(result.nextCursor),...(extra && {restoredPages:extra})};
   }
-  const pages = await Promise.all(sources.map(source => readPage(source, cursor, limit)));
+  const relationships=pageReader(store);
+  const opening=!uid && !!lead && width===8 && !cursor && !options.restore &&
+    process.env.TRIPMATE_GUEST_PARALLEL!=='off';
+  signal?.throwIfAborted();
+  // On stable public windows overlap the two independent Firestore calls.
+  // The actual query still determines every row. Missing paths are requested
+  // normally, and a failed read cannot count as permission to show a post.
+  const [pages]=await Promise.all([
+    Promise.all(sources.map(source=>readPage(source,cursor,limit))),
+    opening?relationships.getAll(...openingRefs(store)):undefined,
+  ]);
   // Firestore can finish a query after the optional account page timed
   // out. Stop before starting further relationship or author lookups.
   signal?.throwIfAborted();
@@ -503,7 +536,6 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     if (row.visibility === 'private' && !row.groupId && row.uid !== uid) return false;
     return !authors || authors.has(row.uid);
   });
-  const relationships = pageReader(store);
   let eligible = screenRows(rows);
   let restoredPages = extra;
   if (pageEdges && !profileHandle && !placeId) {
@@ -584,6 +616,10 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     })),
     knownPlaces(store,visible.flatMap(item=>item.row.placeIds??[])),
     relationships.getAll(...guestPhotos),
+    // Queue member preferences with the author batch. rankFeed uses the
+    // very same reader, so no extra settings read is billed.
+    personalized && uid && width!==pageSize
+      ? relationships.get(store.doc('beta2Accounts/'+uid+'/settings/community')) : undefined,
   ]);
   signal?.throwIfAborted();
   const posts = visible.map((doc, index) => {
@@ -612,6 +648,10 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     const byId=new Map(items.map(item=>[item.id,item]));
     items=await rankFeed(store,relationships,uid,rows.map(row=>byId.get(row.id)??null),signal,
       new Map(visible.map(({id,row})=>[id,String(row.uid)])),width,followedIds);
+    if(opening){
+      const ids=items.filter(item=>item.visibility==='public' && !item.groupId).map(item=>item.id);
+      guestWindow.set(store,{ids,expires:Date.now()+30_000});
+    }
     // Bind the loader only after all audience, moderation and attachment
     // checks. The page reader already holds this exact attachment's metadata.
     // Match the feed's first album, without skipping a restricted album to

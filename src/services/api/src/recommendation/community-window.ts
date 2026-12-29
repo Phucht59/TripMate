@@ -3,6 +3,7 @@ import {travelText} from '@tripmate/api-contract/search';
 import {catalog} from '../catalog.ts';
 import type {FeedPost} from '../feed-ranking.ts';
 import {communityTopics,type Signals} from './interests.ts';
+import {numericOrder} from './community-order.ts';
 
 type Request={mode?:string;handle?:string;placeId?:string;groupId?:string;albumTripId?:string};
 export const isEditorial=(uid:string)=>/^tm-ed-v1-[a-f0-9]{20}$/.test(uid);
@@ -81,7 +82,7 @@ function prepare(row:Candidate,{now,saved,following,interests}:Preferences){
     fingerprint:text.length>=18?text.slice(0,160):''};
 }
 
-type Prepared=ReturnType<typeof prepare>;
+export type Prepared=ReturnType<typeof prepare>;
 function adjusted(item:Prepared,prior:Prepared[]){
   let score=item.score;
   for(let k=1;k<=Math.min(prior.length,6);k++){
@@ -103,11 +104,8 @@ function adjusted(item:Prepared,prior:Prepared[]){
 
 // A reader can only influence their own order. All exclusions, blocks and
 // media checks happen before this pure rerank. Stable ties retain source order.
-export function mixWindow(input:readonly Candidate[],options:Preferences){
-  const prepared=input.map(row=>prepare(row,options));
+function referenceOrder(prepared:Prepared[]){
   const ranked:Prepared[]=[];
-  const seen=new Set<string>();
-  const result:FeedPost[]=[];
   // Separate direct sales pitches before applying author diversity. Without
   // this guard a bulk advertiser can force the first slot by sheer volume.
   for(const pool of [prepared.filter(item=>!item.promotion),prepared.filter(item=>item.promotion)]){
@@ -137,14 +135,26 @@ export function mixWindow(input:readonly Candidate[],options:Preferences){
       counts.set(item.row.author.handle,counts.get(item.row.author.handle)!-1);
       const place=item.places[0];
       if(place)remaining.set(place,remaining.get(place)!-1);
-      const fresh=ranked.length>0 && item.places.some(id=>!seen.has(id));
-      const feedHint=item.savedPlace?'saved':item.familiar?'following':
-        item.interest>0.12?'interest':fresh?'variety':
-        item.useful?'experience':'recent';
-      result.push({...item.row,feedHint});
       ranked.push(item);
-      for(const id of item.places)seen.add(id);
     }
   }
-  return result;
+  return ranked;
+}
+
+export function mixWindow(input:readonly Candidate[],options:Preferences):FeedPost[]{
+  const prepared=input.map(row=>prepare(row,options));
+  // The 8-row guest page is cheaper to keep in JS than to pay for a
+  // cold module. Instantiate lazily only on substantial member windows.
+  const order=prepared.length>=12 && process.env.TRIPMATE_RUST_COMMUNITY!=='off'
+    ? numericOrder(prepared) : undefined;
+  const ranked=order?order.map(i=>prepared[i]):referenceOrder(prepared);
+  const seen=new Set<string>();
+  return ranked.map((item,index)=>{
+    const fresh=index>0 && item.places.some(id=>!seen.has(id));
+    const feedHint=item.savedPlace?'saved':item.familiar?'following':
+      item.interest>0.12?'interest':fresh?'variety':
+      item.useful?'experience':'recent';
+    for(const id of item.places)seen.add(id);
+    return {...item.row,feedHint};
+  });
 }

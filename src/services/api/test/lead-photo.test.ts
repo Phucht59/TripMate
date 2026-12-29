@@ -48,6 +48,7 @@ function fixture(){
     [mediaPath,{bytes:file.length,sha256:createHash('sha256').update(file).digest('hex'),postId:'first'}],
   ]);
   const reads:string[]=[];
+  const hooks:{onPosts?:()=>Promise<void>;onBatch?:(paths:string[])=>void}={};
   const doc=(path:string)=>({path,id:path.split('/').at(-1)!,collection:(name:string)=>collection(path+'/'+name),
     get:async()=>snapshot(path)});
   function snapshot(path:string){
@@ -57,18 +58,66 @@ function fixture(){
   function collection(path:string){
     return {doc:(name:string)=>doc(path+'/'+name),where(){return this},limit(){return this},orderBy(){return this},
       startAfter(){return this},select(){return this},async get(){
+        if(path==='beta2Posts')await hooks.onPosts?.();
         const docs=[...data.keys()].filter(k=>k.slice(0,k.lastIndexOf('/'))===path).map(snapshot);
         return {docs,size:docs.length};
       }};
   }
   const db={doc,collection,async getAll(...refs:{path:string}[]){
+    hooks.onBatch?.(refs.map(r=>r.path));
     reads.push(...refs.map(r=>r.path));
     return refs.map(r=>snapshot(r.path));
   }};
   const admin=()=>({auth:{verifyIdToken:async()=>({uid:'mai',email_verified:true,firebase:{sign_in_provider:'password'}})},db});
   const app=createAuthority({publicBrowsing:true,admin:admin as unknown as NonNullable<Parameters<typeof createAuthority>[0]>['admin']});
-  return {app,data,reads,getFile,release};
+  return {app,data,reads,getFile,release,hooks};
 }
+
+it('overlaps only a warm public opening and never reuses an author grant',async()=>{
+  const {app,data,reads,release,hooks}=fixture();
+  vi.stubEnv('TRIPMATE_GUEST_PARALLEL','on');
+  vi.stubEnv('TRIPMATE_COMMUNITY_RANKING','on');
+  release();
+  const open=()=>app.request(feed,{headers:{accept:firstAlbumAccept}});
+  await (await open()).arrayBuffer();
+  reads.length=0;
+  data.set('members/linh',{enabled:false});
+  const trace:string[]=[];
+  hooks.onPosts=async()=>{
+    trace.push('started');
+    await new Promise(resolve=>setTimeout(resolve,5));
+    trace.push('returned');
+  };
+  hooks.onBatch=()=>trace.push('batch');
+  expect((await (await open()).json()).items).toEqual([]);
+  expect(trace).toEqual(['started','batch','returned']);
+  expect(reads.filter(key=>key===mediaPath)).toHaveLength(1);
+  expect(reads.filter(key=>key==='members/linh')).toHaveLength(1);
+  data.set('members/linh',{enabled:true});
+  await (await open()).arrayBuffer();
+  trace.length=0;
+  await (await app.request(feed)).arrayBuffer();
+  expect(trace).toEqual(['started','returned','batch']);
+  trace.length=0;
+  vi.stubEnv('TRIPMATE_GUEST_PARALLEL','off');
+  await (await open()).arrayBuffer();
+  expect(trace.slice(0,3)).toEqual(['started','returned','batch']);
+});
+
+it('looks up new paths and drops a detached album even when the old paths still exist',async()=>{
+  const {app,data,release,reads}=fixture();
+  release();
+  const open=()=>app.request(feed,{headers:{accept:firstAlbumAccept}});
+  await (await open()).arrayBuffer();
+  reads.length=0;
+  data.set('beta2Posts/first',{...data.get('beta2Posts/first'),uid:'mai',mediaIds:['other']});
+  data.set('beta2Media/other',{...data.get(mediaPath),postId:'another'});
+  const response=await open();
+  expect(response.status).toBe(200);
+  expect((await response.json()).items).toEqual([]);
+  expect(reads).toContain('members/mai');
+  expect(reads).toContain('beta2Media/other');
+});
 
 function textFirst(){
   const setup=fixture();
