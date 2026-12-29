@@ -11,7 +11,7 @@ import {rankFeed,rankedFeed} from './feed-ranking.ts';
 import {fastCover,regionalPreview} from './regional-preview.ts';
 import {workload} from './workload.ts';
 import {feedResponses,leadStream,requestLead,type LeadPhoto} from './lead-photo.ts';
-import {leadFeedRepresentation} from '@tripmate/api-contract/social';
+import {feedPlacesRepresentation, leadFeedRepresentation} from '@tripmate/api-contract/social';
 import {isEditorial,recommendationWidth,restoreDepth} from './recommendation/community-window.ts';
 import {confirmedPostAction,readWithConsent} from './recommendation/feedback.ts';
 import { pageReader, type PageReader, type BatchReader } from './page-reader.ts';
@@ -23,7 +23,7 @@ import { watchChange,watchState,watchedQuestion, ideaWrite, ideaEdit, personalId
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { resolveEditorial, detailSchema, placeDetail, discoverySchema, discoverPlaces } from './place-detail.ts';
 import {knownPlace,knownPlaces,ensurePlaces} from './world.ts';
-import { catalog } from './catalog.ts';
+import { catalog, placeSchema } from './catalog.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { placeOffers, questionPlaces, blocked, blockRefs, inDiscussion, resolveTripAccess } from './trip-access.ts';
 import { matchesAsset, attachedMediaMetadata, mediaForPost, rememberPublishedAlbum, readAttachedMedia, retireMedia, forgetPublicAlbum } from './media.ts';
@@ -657,6 +657,17 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   return { items, nextCursor, ...(restoredPages && { restoredPages }) };
 }
 
+// Community needs the full set of names to disambiguate tags, but not the
+// opening hours, research notes or search metadata for each place.
+const feedPlaceLimit = 256;
+const feedPlaces = z.object({
+  items: z.array(placeSchema.pick({
+    id: true, name: true, category: true, photo: true, coordinates: true,
+    destination: true, region: true, country: true, countryCode: true, timezone: true,
+  })).max(feedPlaceLimit),
+  nextCursor: z.null(),
+});
+
 export function registerCommunity({ app, db, member, browse, browsePost }: ApiScope & { browsePost: ApiScope['browse'] }) {
   app.openapi(createRoute({
     method: 'get', path: '/v1/place-areas',
@@ -666,15 +677,23 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     for (const { destination, region } of catalog.values()) areas.set(region + '/' + destination, { destination, region });
     return c.json({ items: [...areas.values()].sort((a, b) => a.destination.localeCompare(b.destination, 'vi')) }, 200);
   });
+  const directory = responses(pageOf(discoverySchema), 'Destination catalog with optional editorial matches');
   app.openapi(createRoute({
     method: 'get', path: '/v1/places',
     request: { query: z.object({ query: z.string().max(100).optional(), destination: z.string().max(80).optional(), cursor: entityId.optional(), discovery:z.enum(['1','places']).optional() }) },
-    responses: responses(pageOf(discoverySchema), 'Destination catalog with optional editorial matches'),
+    responses: { ...directory, 200: { ...directory[200], content: {
+      ...directory[200].content, [feedPlacesRepresentation]: { schema: feedPlaces },
+    } } },
   }), async c => {
     const { query, destination, cursor, discovery } = c.req.valid('query');
     const atlas=adminEnabled()?await readAtlas(db()):undefined;
     const places=atlas?catalogView(atlas,!query && !destination && !discovery):catalog;
     const items=discoverPlaces(query,destination,!!discovery,places).filter(item=>discovery!=='places'||!item.match);
+    c.header('Vary', 'Origin, Accept');
+    // Preserve the existing cursor protocol for filtered or larger catalogs.
+    if (c.req.header('accept') === feedPlacesRepresentation && !new URL(c.req.url).search && items.length <= feedPlaceLimit) {
+      return c.json(feedPlaces.parse({ items, nextCursor: null }), 200, { 'content-type': feedPlacesRepresentation });
+    }
     const index = cursor ? items.findIndex(item => item.id===cursor) : -1;
     const remaining = cursor && index<0 ? [] : items.slice(index+1);
     // Pickers collect public facts for the full map. Bound their round trips

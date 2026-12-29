@@ -3,7 +3,7 @@ import './schema-runtime';
 import { takeDiscoveryStart } from './discoveryStart';
 import { openingFeedPath, takeGuestFeed } from './communityStart';
 import { previewFiles as feedPhotos, readLeadingPage, wantsLeadPhoto } from './leadPhoto';
-import { firstAlbumAccept } from '@tripmate/api-contract/social';
+import { feedPlacesRepresentation, firstAlbumAccept } from '@tripmate/api-contract/social';
 import { bookmarkRepresentation, heartState, shelfRepresentation } from '@tripmate/api-contract/social';
 import { messageHeadRepresentation, shortcutRepresentation, storyPortraitRepresentation } from '@tripmate/api-contract/connection';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -98,9 +98,12 @@ let supportsPhotoDetail = false;
 export const isFeedPhoto = (file: Blob) => feedPhotos.has(file);
 export type PhotoResponse = Blob | { data: unknown };
 
-type ApiOptions = { exportId?:string; beforeSend?: AbortSignal; onDispatch?: (actor?: string) => void; bookmarkOnly?: boolean; storyPortrait?: boolean; feedPhoto?: boolean|'tile'; messageHead?: boolean; guidePreview?: boolean; inboxPreview?: boolean; priority?: RequestPriority; checkPhoto?: boolean; openingPhoto?: boolean; photoId?: string; method?: string; body?: unknown; signal?: AbortSignal; auth?: 'always' | 'never'; binary?: boolean; generation?: number };
+type ApiOptions = { exportId?:string; beforeSend?: AbortSignal; onDispatch?: (actor?: string) => void; bookmarkOnly?: boolean; storyPortrait?: boolean; feedPhoto?: boolean|'tile'; messageHead?: boolean; guidePreview?: boolean; feedPlaces?: boolean; inboxPreview?: boolean; priority?: RequestPriority; checkPhoto?: boolean; openingPhoto?: boolean; photoId?: string; method?: string; body?: unknown; signal?: AbortSignal; auth?: 'always' | 'never'; binary?: boolean; generation?: number };
 
-const readPlace = createPlaceCache(import.meta.env.VITE_TRIPMATE_ADMIN==='on' && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation'?0:undefined);
+const placeTTL = import.meta.env.VITE_TRIPMATE_ADMIN==='on' && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation'?0:undefined;
+const readPlace = createPlaceCache(placeTTL);
+// The feed projection cannot satisfy a map, picker or detail request.
+const readFeedPlaces = createPlaceCache(placeTTL);
 
 // Only requests that check the post itself can invalidate its open views.
 // Removing a personal bookmark does not check or confer post access.
@@ -151,7 +154,11 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
   // reader must not abort the other. The request still has a 12s timeout.
   options.signal?.throwIfAborted();
   const generation = options.generation ?? useSession.getState().generation;
-  const result = await readPlace(path, generation, () => request<T>(path, { auth: 'never', generation }));
+  const feedPlaces = options.feedPlaces && path === '/v1/places';
+  const read = feedPlaces ? readFeedPlaces : readPlace;
+  const result = await read(path, generation, () => request<T>(path, {
+    auth: 'never', generation, feedPlaces, priority: options.priority,
+  }));
   options.signal?.throwIfAborted();
   if (generation !== useSession.getState().generation) throw new DOMException('Account changed', 'AbortError');
   return result;
@@ -172,6 +179,7 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
     if(options.exportId && path.startsWith('/v1/account/export?'))headers.set('X-TripMate-Export',options.exportId);
     if (!options.method && !options.binary && wantsLeadPhoto(path)) headers.set('Accept',firstAlbumAccept);
     if (options.guidePreview && path === '/v1/guides') headers.set('Accept', shelfRepresentation);
+    if (options.feedPlaces && path === '/v1/places') headers.set('Accept', feedPlacesRepresentation);
     if (options.bookmarkOnly && !options.method) headers.set('Accept', bookmarkRepresentation);
     else if (options.messageHead) headers.set('Accept', messageHeadRepresentation);
     else if (options.inboxPreview && path === '/v1/inbox') headers.set('Accept', shortcutRepresentation);
@@ -210,7 +218,8 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
       }
     }
     return fetch(baseUrl + target, {
-      headers, method: options.method, priority: options.priority, cache: read ? 'default' : 'no-store', signal,
+      headers, method: options.method, priority: options.priority ?? (headers.get('Accept') === firstAlbumAccept ? 'high' : undefined),
+      cache: read ? 'default' : 'no-store', signal,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   };
@@ -321,6 +330,13 @@ export async function fetchCatalog<T>(path: string, signal: AbortSignal, selecti
       : readResource<Page<T>>(url.pathname + url.search, signal);
   };
   return collectCatalog(await load(), load, selection);
+}
+
+export async function fetchFeedPlaces<T>(path: string, signal: AbortSignal) {
+  const options = { generation: useSession.getState().generation, auth: 'never', priority: 'low', signal } as const;
+  const first = await api<Page<T>>(path, { ...options, feedPlaces: true });
+  // Old servers and catalogs over the projection limit still return pages.
+  return collectCatalog(first, cursor => api<Page<T>>(path + '?cursor=' + encodeURIComponent(cursor), options));
 }
 
 export function useCatalog<T>(enabled = true) {

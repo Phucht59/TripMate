@@ -350,6 +350,7 @@ export function assessGuide(value: Pick<z.infer<typeof publishedGuide>, 'destina
 }
 
 export const shelfRepresentation = 'application/vnd.tripmate.guide-shelf+json';
+export const feedPlacesRepresentation = 'application/vnd.tripmate.feed-places+json';
 export const guideShelf = z.object({
   items: z.array(guideDetail.pick({ id: true, title: true, cover: true }).extend({
     days: z.number().int().positive(), handle,

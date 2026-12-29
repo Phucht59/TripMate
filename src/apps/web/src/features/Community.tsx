@@ -1,7 +1,7 @@
 import {ServiceDelay} from '@/components/tripmate/ServiceDelay';
 import {observeFeedReads} from './feedReads';
 import {useCommunityLearning} from './CommunityLearning';
-import {usePlaceDirectory} from '@/lib/world';
+import {usePlaceDirectory, useWorldPlaces} from '@/lib/world';
 import {recordReturn,checkReturn} from '@/lib/returnSignals';
 import { canMove, motion } from '@/lib/motion';
 import {MemoryPlacePicker} from './MemoryPlacePicker';
@@ -49,7 +49,7 @@ import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { searchText } from '@tripmate/api-contract/search';
 import { usePostReading, useThreadPosition } from '@/lib/postReading';
 import { directOpening, hasLiveTile, readOpeningReplies, readPostOpen, takeOpeningPhoto } from '@/lib/postOpen';
-import { Component, createRef, memo, type ReactNode, type Ref, useImperativeHandle, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { Component, createRef, memo, type ReactNode, type Ref, useImperativeHandle, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Check, Pencil, Text, CalendarPlus, AtSign, Users, Camera, ChevronLeft, ChevronRight, ChevronDown, MapPin, MessageCircle, Plus, Route as RouteIcon, Send, X } from 'lucide-react';
 import type { z } from 'zod';
@@ -62,7 +62,7 @@ import { More, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { PostActions, photoCaption, photoLabel } from './PostCard';
 import { TripMateError, writePost } from '@/lib/api';
 import { PrivatePhoto, usePhotoAlbum } from '@/components/tripmate/PrivatePhoto';
-import { fetchCatalog, useCatalog, api, endpoint, operationKey, useMutation, usePaged, useVisiblePages, useResource, type Page } from '@/lib/api';
+import { fetchCatalog, fetchFeedPlaces, useCatalog, api, endpoint, operationKey, useMutation, usePaged, useVisiblePages, useResource, type Page } from '@/lib/api';
 import { DraftChanged, discardComposerDraft, saveComposerDraft } from '@/state/postDrafts';
 import { isDraftPhoto, prepareDraftPhotos, warmPhotos } from '@/lib/photoCodec';
 import { enqueue } from '@/state/postOutbox';
@@ -85,7 +85,7 @@ type Guide = z.infer<typeof guideDetail>;
 
 type Shelf = z.infer<typeof guideShelf>;
 async function loadShelf(path: string, signal: AbortSignal): Promise<Shelf> {
-  const result = await api<Shelf | Page<Guide>>(path, { signal, guidePreview: true });
+  const result = await api<Shelf | Page<Guide>>(path, { signal, guidePreview: true, priority: 'low' });
   // During a rolling upgrade the previous API can still serve full guides.
   return { items: result.items.slice(0, 4).map(item => 'itinerary' in item
     ? { id: item.id, title: item.title, cover: item.cover, days: item.itinerary.length, handle: item.author.handle }
@@ -195,7 +195,8 @@ function FollowingDiscovery({emptyFeed,railPlaces,watch,ask}: {emptyFeed:boolean
   const suggestions=pages.denied?[]:authors;
   // Use the rail's public place previews when available. A missing catalog
   // entry must never block following or delay the text of a public post.
-  const previews=useResource<Page<CatalogPlace>>(!railPlaces && suggestions.some(post=>post.placeIds.length===1)?'/v1/places':null);
+  const previews = useResource<Page<CatalogPlace>>(
+    !railPlaces && suggestions.some(post => post.placeIds.length === 1) ? '/v1/places' : null, fetchFeedPlaces<CatalogPlace>);
   const catalog=railPlaces??previews.data?.items;
   // Never promise a list of people until an eligible author has actually
   // loaded. The open question panel owns the only empty state in that view.
@@ -1057,8 +1058,13 @@ export function CommunityPage() {
   const inspiration = !groups && !groupId && mode === 'for-you' && emptyFeed;
   // Suggestions only need the first page. Keep the complete directory
   // available for tagged posts, which may reference any place.
-  const places = useResource<Page<CatalogPlace>>(rail || inspiration ? '/v1/places' : null);
-  const taggedPlaces = usePlaceDirectory(feed.items.flatMap(item=>item.placeIds),feed.items.some(item => item.placeIds.length > 0));
+  const tags = feed.items.flatMap(item => item.placeIds);
+  const places = useResource<Page<CatalogPlace>>(rail || inspiration || tags.length ? '/v1/places' : null, fetchFeedPlaces<CatalogPlace>);
+  const international = useWorldPlaces(tags);
+  const taggedPlaces = useMemo(() => {
+    const local = places.data?.items ?? noPlaces;
+    return international.length ? [...local, ...international] : local;
+  }, [places.data, international]);
   const shelf = !wide && !groups && !groupId && mode === 'for-you';
   const guides = useResource(!hidden && (rail || shelf) ? '/v1/guides' : null, loadShelf);
   const account = useCommunityProfile(rail && !!user);
@@ -1182,7 +1188,7 @@ export function CommunityPage() {
       <Message loading={feed.loading || pages.searching || (feed.refreshing && !!feed.error)} error={feed.error} retry={retryFeed} />
       {feed.data && !feed.items.length && !pages.searching && !pages.failure && <Empty>{feed.cursor
         ? t("Chưa có bài phù hợp trên trang này.") : t("Nhóm chưa có bài viết.")}</Empty>}
-      {feed.items.map(item => <FeedPost feedRefresh={refreshFeed} key={item.id} item={item} places={taggedPlaces.data?.items ?? noPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />)}
+      {feed.items.map(item => <FeedPost feedRefresh={refreshFeed} key={item.id} item={item} places={taggedPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />)}
       <Message error={feed.more.error} retry={pages.retry} />
       {!pages.searching && !pages.failure && <More cursor={feed.cursor} pending={feed.more.pending} onMore={pages.next} />}
     </div>
@@ -1262,7 +1268,7 @@ export function CommunityPage() {
           {ownQuestion && <button type="button" className="tm-inline-action" onClick={ownQuestion}>{t('Hỏi kinh nghiệm du lịch')}<ChevronRight size={16}/></button>}
         </section>}
         {!pages.denied && feed.items.map((item, index) => <div key={item.id} className="tm-feed-entry">
-          <FeedPost placePreview={taggedPlaces.loading ? 'pending' : 'ready'} feedRefresh={refreshFeed} item={item} places={taggedPlaces.data?.items ?? noPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
+          <FeedPost placePreview={places.loading ? 'pending' : 'ready'} feedRefresh={refreshFeed} item={item} places={taggedPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
           {index===afterOpening && mode==='for-you' && !feed.error && !pages.searching &&
             ((ownOnly && feed.cursor) || (!ownOnly && !feed.cursor && feed.items.length<=2)) && <section className="tm-sparse-feed" data-own={ownOnly}>
               {ownOnly ? <p>{t(feed.cursor?'Các bài vừa tải đều do bạn đăng.':'Hiện chỉ có bài của bạn trong bảng tin.')}</p>

@@ -29,6 +29,12 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --o
 
 Kiểm tra ảnh đi kèm trùng từng byte với ảnh đọc riêng, quyền sau khi thu hẹp phạm vi bài, thành viên bị khóa và lặp thao tác thích. Giả lập dùng gRPC. Trước khi chuyển tên miền, kiểm tra thêm yêu cầu đọc công khai trên bản chờ phát hành để xác minh kết nối REST với danh tính máy chủ thật. Nếu lỗi, giữ phiên bản đang chạy. Đặt `TRIPMATE_PACK_SDK=off` **khi đóng gói lại** để dùng cách nạp thư viện cũ. Nếu đã chuyển tên miền, có thể đưa bản API đã xác minh trước đó trở lại. Không cần thay đổi dữ liệu.
 
+### Địa điểm đính kèm bảng tin
+
+Cộng đồng yêu cầu `GET /v1/places` với `Accept: application/vnd.tripmate.feed-places+json` ở mức ưu tiên thấp. Tối đa 256 điểm được trả trong một lượt theo đúng thứ tự danh mục. Giữ đủ tên để phân biệt điểm trùng tên. Tìm kiếm, bản đồ và thông tin chi tiết vẫn lấy dữ liệu đầy đủ. Hai dạng phản hồi có vùng nhớ riêng trong trình duyệt.
+
+Khi có bộ lọc, con trỏ, danh mục lớn hơn giới hạn hoặc máy chủ cũ, web đọc tiếp theo `nextCursor`. Có thể quay lại phiên bản web hoặc API trước đó độc lập. Kiểm tra bằng `test/feed-places.test.ts` ở API và `src/lib/feedPlaces.test.ts` ở web. Khi đo ảnh đầu tiên, kiểm tra riêng số lần tải danh mục, dung lượng truyền và thời điểm ảnh xuất hiện.
+
 ### Chữ ở cột gợi ý Cộng đồng
 
 Tệp Newsreader WOFF2 giữ toàn bộ 564 ký tự, trục kích thước quang học và dải độ đậm 400–800. Các độ đậm 200–399 và trình duyệt thiếu WOFF2 dùng tệp TTF gốc. Giữ cả hai tệp cùng giấy phép OFL.
