@@ -30,7 +30,7 @@ export async function run({p,browser,baseURL,record,shot}){
       await tab.bringToFront();
       tab.setDefaultTimeout(13000);
       tab.on('pageerror',err=>errors.push(err.message));
-      let mode,requests,media;
+      let mode,requests,media,hold;
       const headers={'access-control-allow-origin':baseURL,'cache-control':'no-store'};
       await tab.route('**/v1/**',async route=>{
         const req=route.request(),url=new URL(req.url());
@@ -39,6 +39,7 @@ export async function run({p,browser,baseURL,record,shot}){
         if(url.pathname==='/v1/guides')return route.fulfill({headers,json:{items:guides}});
         if(url.pathname===photoPath){
           media++;
+          if(hold)await hold.promise;
           return route.fulfill({headers,contentType:feedPhotoRepresentation,body:image});
         }
         const account=url.pathname==='/v1/account' && url.searchParams.get('feed')==='for-you';
@@ -63,7 +64,18 @@ export async function run({p,browser,baseURL,record,shot}){
         for(mode of ['attached','after-text','json','truncated']){
           requests=[];media=0;
           const start=performance.now();
-          await tab.goto('/community',{waitUntil:'domcontentloaded'});
+          // Keep a real image pending until the accessible status can be inspected.
+          // The deferred JSON case includes this wait, so don't time it as delivery.
+          hold=mode==='json'?Promise.withResolvers():undefined;
+          try{
+            await tab.goto('/community',{waitUntil:'domcontentloaded'});
+            if(hold){
+              const pending=tab.locator('.tm-feed [data-slide-id="cover-photo-001"] .tm-photo-status[role=status]');
+              await pending.waitFor({state:'visible'});
+              assert.match(await pending.innerText(),/Đang tải ảnh/);
+              assert.equal(await pending.evaluate(el=>getComputedStyle(el,'::before').content),'none');
+            }
+          }finally{hold?.resolve()}
           const cover=tab.locator('.tm-feed .tm-post [data-slide-id="cover-photo-001"] img');
           await cover.waitFor({state:'visible'});
           if(mode==='after-text')assert.equal(await tab.locator('.tm-feed .tm-post').first().getAttribute('data-kind'),'status');
@@ -106,7 +118,7 @@ export async function run({p,browser,baseURL,record,shot}){
             assert(fonts.loaded);
             assert.deepEqual(fonts.files,['/assets/fonts/Newsreader-400-800.woff2']);
           }
-          const result={member,width,mode,ms,requests,media,dimensions};
+          const result={member,width,mode,ms,requests,media,dimensions,pendingChecked:!!hold};
           await record(result);
           if(mode==='attached')await shot(tab,(member?'member-':'guest-')+width);
           assert.deepEqual(dimensions,{width:size.width,height:size.height,inView:true});

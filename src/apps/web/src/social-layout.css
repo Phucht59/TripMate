@@ -67,15 +67,12 @@
   content:attr(data-album-size); inset:12px 12px auto auto; border-radius:99px; padding:5px 10px;
   font-size:.78rem; font-weight:var(--tm-weight-semibold); font-variant-numeric:tabular-nums; background:#091013ab;color:white;
 }
+/* Keep the status text and reserved photo size. The small gradient glyph
+   could still be rasterizing when the actual image was ready to paint. */
 .tm-main .tm-community .tm-feed .tm-post .tm-photo-status:not(.tm-photo-retry) {
-  display:grid;align-content:center;justify-items:center;gap:.65rem;
+  display:grid;align-content:center;justify-items:center;
   background:linear-gradient(135deg,var(--journey-soft),var(--journey-foam));color:var(--tm-ink-secondary);
   font-size:.8rem;
-}
-.tm-main .tm-community .tm-feed .tm-post .tm-photo-status[role=status]:not(.tm-photo-retry)::before {
-  content:"";width:28px; height:22px; border:1.7px solid currentColor;border-radius:6px;
-  background:radial-gradient(circle at 70% 28%,currentColor 2px,transparent 2.4px),
-  linear-gradient(140deg,transparent 48%,currentColor 49% 54%,transparent 55%) 1px 6px/15px 13px no-repeat;
 }
 .tm-main .tm-community .tm-feed .tm-post .tm-retry-slide {
   order:-2;align-self:center;min-height:44px;padding-inline:16px;color:var(--tm-accent-ink);
