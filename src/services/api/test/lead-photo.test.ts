@@ -164,12 +164,13 @@ it.each([
   expect((await reader.read()).done).toBe(true);
 });
 
-async function pendingRegional(){
+async function pendingRegional(afterDeadline=false){
   const fixtureData=fixture();
   const {app,reads}=fixtureData;
   let finish!:(value:Buffer|undefined)=>void;
   const pending=new Promise<Buffer|undefined>(resolve=>{finish=resolve});
-  const read=vi.fn(()=>pending);
+  const read=vi.fn((fallback?:{start:()=>Promise<unknown>})=>afterDeadline && fallback
+    ?Promise.race([pending,fallback.start().then(()=>undefined)]):pending);
   const save=vi.fn((bytes:Buffer)=>bytes.length && reads.filter(path=>path===mediaPath).length);
   const cache=vi.spyOn(regional,'regionalPreview').mockReturnValue({read,save});
   const response=await app.request(account,{headers:{...auth,accept}});
@@ -199,6 +200,35 @@ it('serves a regional preview to an eligible member only after a fresh access ch
   expect(getFile).not.toHaveBeenCalled();
   expect(save).not.toHaveBeenCalled();
 });
+
+it.each(['preview','origin','late miss','revoked','blocked','replaced'])(
+  'checks the winner of an overlapping regional and origin read once (%s)',async mode=>{
+    const {getFile,data,reads,release,finish,save,reader}=await pendingRegional(true);
+    await vi.waitFor(()=>expect(getFile).toHaveBeenCalledTimes(1));
+    const mark=reads.length;
+    if(mode==='revoked')data.set('beta2Posts/first',{...data.get('beta2Posts/first'),withdrawn:true});
+    if(mode==='blocked')data.set('beta2Accounts/mai/blocks/linh',{});
+    if(mode==='replaced')data.set(mediaPath,{...data.get(mediaPath),sha256:'f'.repeat(64)});
+    if(mode==='late miss')finish(undefined);
+    if(mode==='origin' || mode==='late miss')release();
+    else finish(preview);
+    try{
+      if(['revoked','blocked','replaced'].includes(mode)){
+        expect((await reader.read()).done).toBe(true);
+        expect(save).not.toHaveBeenCalled();
+      }else{
+        expect(Buffer.from((await reader.read()).value!).toString()).toBe('feed '+preview.length+'\n');
+        expect(Buffer.from((await reader.read()).value!).equals(preview)).toBe(true);
+        expect((await reader.read()).done).toBe(true);
+        expect(save).toHaveBeenCalledTimes(mode==='preview'?0:1);
+      }
+      expect(reads.slice(mark).filter(p=>p===mediaPath)).toHaveLength(1);
+      expect(getFile).toHaveBeenCalledTimes(1);
+    }finally{
+      release();
+      finish(undefined);
+    }
+  });
 
 it.each([
   ['beta2Posts/first',{visibility:'followers'}],['beta2Posts/first',{mediaIds:['other','image']}],

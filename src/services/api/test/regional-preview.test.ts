@@ -115,6 +115,50 @@ it('accepts a late definite miss before the origin returns, only once across rac
   expect(set).toHaveBeenCalledTimes(1);
 });
 
+it.each(['late hit','origin first','corrupt','cancel','disabled','expired','cache error'])(
+  'does not extend storage or preview lifetime on a slow lookup (%s)',async mode=>{
+    vi.useFakeTimers();
+    const {image,get,set,slot,cold,runtime,key,source}=fixture();
+    if(mode==='disabled')vi.stubEnv('TRIPMATE_FAST_COVER','off');
+    const writer=slot();
+    await writer.read();
+    writer.save(image);
+    const raw=Buffer.from(set.mock.calls[0][1],'base64');
+    if(mode==='corrupt')raw[raw.length-1]^=1;
+    if(mode==='expired')vi.advanceTimersByTime(3600000-200);
+    const other=await cold();
+    const request=other(runtime,key,'prod','post-a','photo-a',source)!;
+    get.mockImplementationOnce(()=>new Promise((resolve,reject)=>setTimeout(()=>{
+      if(mode==='cache error')reject(Error('unavailable'));
+      else resolve(raw.toString('base64'));
+    },210)));
+    const stop=new AbortController();
+    const start=vi.fn(()=>new Promise<void>(resolve=>setTimeout(resolve,mode==='origin first'?12:950)));
+    const began=Date.now();
+    let readyAt:number|undefined;
+    const result=request.read({start,signal:stop.signal}).then(value=>{
+      readyAt=Date.now()-began;
+      return value;
+    });
+    await vi.advanceTimersByTimeAsync(159);
+    expect(start).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(start).toHaveBeenCalledTimes(mode==='disabled'?0:1);
+    if(mode==='cancel')stop.abort();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(readyAt).toBe(mode==='disabled'?160:mode==='origin first'?172:210);
+    if(mode==='late hit')expect((await result)?.equals(image)).toBe(true);
+    else expect(await result).toBeUndefined();
+    expect(set).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalledTimes(2);
+    if(mode==='cancel' || mode==='origin first'){
+      // The discarded reply must not populate the local buffer.
+      get.mockResolvedValue(null);
+      expect(await other(runtime,key,'prod','post-a','photo-a',source)!.read()).toBeUndefined();
+      expect(get).toHaveBeenCalledTimes(3);
+    }
+  });
+
 it('prepares asynchronously without waiting for a reader and keeps the old six-minute switch',async()=>{
   const {image,runtime,slot,set}=fixture();
   let finish!:(value:Buffer)=>void;

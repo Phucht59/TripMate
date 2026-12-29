@@ -29,6 +29,10 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --o
 
 Kiểm tra ảnh đi kèm trùng từng byte với ảnh đọc riêng, quyền sau khi thu hẹp phạm vi bài, thành viên bị khóa và lặp thao tác thích. Giả lập dùng gRPC. Trước khi chuyển tên miền, kiểm tra thêm yêu cầu đọc công khai trên bản chờ phát hành để xác minh kết nối REST với danh tính máy chủ thật. Nếu lỗi, giữ phiên bản đang chạy. Đặt `TRIPMATE_PACK_SDK=off` **khi đóng gói lại** để dùng cách nạp thư viện cũ. Nếu đã chuyển tên miền, có thể đưa bản API đã xác minh trước đó trở lại. Không cần thay đổi dữ liệu.
 
+Khi mở Cộng đồng, nếu quá 160 ms mà bộ nhớ đệm vùng chưa trả lời, API bắt đầu đọc kho gốc. Bản ảnh hợp lệ từ vùng vẫn có thể về trước. API chỉ dùng một nguồn và kiểm tra lại quyền, trạng thái bài và định danh ảnh trước khi gửi. Một lượt đọc kho gốc đã bắt đầu có thể tiếp tục phục vụ yêu cầu khác. Không kéo dài thời hạn lưu ảnh.
+
+Trong thống kê `ops.window`, `covers.lateHits` là phần của `covers.hits` về sau mốc 160 ms nhưng trước kho gốc. Các cửa sổ cũ thiếu trường này chưa đo được hiện tượng đó. Để trở về cách chờ cũ, đặt `TRIPMATE_FAST_COVER=off` khi phát hành lại API. Cờ này đồng thời khôi phục thời hạn vùng sáu phút và tắt chuẩn bị ảnh khi đăng. Muốn chỉ lùi phần xử lý lượt đọc chậm, dùng lại bản API liền trước.
+
 ### Địa điểm đính kèm bảng tin
 
 Cộng đồng yêu cầu `GET /v1/places` với `Accept: application/vnd.tripmate.feed-places+json` ở mức ưu tiên thấp. Tối đa 256 điểm được trả trong một lượt theo đúng thứ tự danh mục. Giữ đủ tên để phân biệt điểm trùng tên. Tìm kiếm, bản đồ và thông tin chi tiết vẫn lấy dữ liệu đầy đủ. Hai dạng phản hồi có vùng nhớ riêng trong trình duyệt.

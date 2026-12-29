@@ -630,21 +630,30 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
           const identity=await attachedMediaMetadata(store,mediaId,postId,relationships);
           const started=performance.now();
           const slot=regionalPreview(postId,mediaId,identity);
-          const preview=await slot?.read();
+          // Keep the same origin promise on a timeout, late miss or
+          // failed validation. A second reader may also be using its bytes.
+          let origin:ReturnType<typeof readAttachedMedia>|undefined;
+          let originStart:number|undefined;
+          const start=()=>{
+            originStart??=performance.now();
+            return origin??=readAttachedMedia(store,mediaId,postId,relationships,true,true);
+          };
+          const preview=await slot?.read({start,signal:stop});
           const lookedUp=performance.now();
           stop.throwIfAborted();
           if(preview){
             await recheckPhoto(store,uid,postId,mediaId,original,identity,true);
             stop.throwIfAborted();
-            workload?.cover(true,false,lookedUp-started,0,performance.now()-lookedUp,preview.length);
+            workload?.cover(true,false,lookedUp-started,0,performance.now()-lookedUp,preview.length,!!origin);
             return {preview};
           }
-          const file=await readAttachedMedia(store,mediaId,postId,relationships,true,true);
+          const file=await start();
           const loaded=performance.now();
           stop.throwIfAborted();
           await recheckPhoto(store,uid,postId,mediaId,original,file.bytes,true);
           stop.throwIfAborted();
-          workload?.cover(false,file.waited,lookedUp-started,loaded-lookedUp,performance.now()-loaded,
+          const from=originStart??lookedUp;
+          workload?.cover(false,file.waited,from-started,loaded-from,performance.now()-loaded,
             (file.preview??file.bytes).length);
           // A previous regional lookup may have timed out while a verified
           // local file became ready. Repair only after a fresh grant and

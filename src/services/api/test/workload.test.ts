@@ -7,16 +7,18 @@ describe('Operational counters',()=>{
     let now=0;
     const lines:string[]=[];
     const meter=workloadWindow(row=>lines.push(JSON.stringify(row)),()=>now);
-    meter.cover(true,false,7.5,0,31,100000);
+    meter.cover(true,false,188,0,31,100000,true);
     meter.cover(false,true,159,807,40,100000);
     meter.cover(false,false,NaN,10,1,1);
     now=60001;
     meter.http('/v1/community',200,100);
     const old=JSON.parse(lines[0]);
     delete old.covers;
-    const report=await summarize([...lines,JSON.stringify(old)]);
-    expect(report).toMatchObject({windows:2,invalid:0,
-      covers:{served:2,hits:1,hitRatio:.5,fileWaits:1,lookupMs:167,fileMs:807,checkMs:71,bytes:200000}});
+    const prior=JSON.parse(lines[0]);
+    delete prior.covers.lateHits;
+    const report=await summarize([...lines,JSON.stringify(old),JSON.stringify(prior)]);
+    expect(report).toMatchObject({windows:3,invalid:0,
+      covers:{served:4,hits:2,lateHits:1,hitRatio:.5,fileWaits:2,lookupMs:694,fileMs:1614,checkMs:142,bytes:400000}});
   });
   it('counts coarse errors, latency, batched reads, public lookups and jobs without identifiers',()=>{
     let now=0;

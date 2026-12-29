@@ -8,7 +8,7 @@ type Runtime={
 };
 type Source={bytes:number;sha256:string};
 type Preview={
-  read:()=>Promise<Buffer|undefined>;
+  read:(fallback?:{start:()=>Promise<unknown>;signal:AbortSignal})=>Promise<Buffer|undefined>;
   save:(image:Buffer)=>void;
   prepare?:(image:Promise<Buffer|undefined>)=>void;
 };
@@ -50,7 +50,7 @@ export function previewSlot(runtime:Runtime,key:Buffer,scope:string,postId:strin
   };
   let missed=false;
   const slot:Preview={
-    async read(){
+    async read(fallback){
       const local=hot.get(id);
       if(local && local.expires>Date.now())return local.image;
       let timer:ReturnType<typeof setTimeout>|undefined;
@@ -62,9 +62,18 @@ export function previewSlot(runtime:Runtime,key:Buffer,scope:string,postId:strin
           if(value===null)missed=true;
           return value;
         });
-        const raw=await Promise.race([lookup,new Promise<undefined>(resolve=>{
-          timer=setTimeout(()=>resolve(undefined),160);
+        const timeout=Symbol();
+        let raw=await Promise.race([lookup,new Promise<typeof timeout>(resolve=>{
+          timer=setTimeout(()=>resolve(timeout),160);
         })]);
+        // The deadline starts the normal storage read. A valid regional
+        // response can still arrive first, especially on a cold worker.
+        // Never wait on a stalled cache once storage finishes, or decode
+        // a late result after cancellation. Publication has no fallback.
+        if(raw===timeout && fast && fallback && !fallback.signal.aborted){
+          raw=await Promise.race([lookup,fallback.start().then(()=>undefined)]);
+          if(fallback.signal.aborted)return;
+        }
         if(typeof raw!=='string' || raw.length>4*Math.ceil((limit+36)/3))return;
         const data=Buffer.from(raw,'base64');
         if(data.length<56 || data.length>limit+36)return;

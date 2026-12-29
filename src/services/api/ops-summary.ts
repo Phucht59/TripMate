@@ -14,7 +14,7 @@ const record=z.object({
   requests:count,latencyUpperMs:z.array(count).refine(row=>row.join()===buckets.join()),
   http:z.partialRecord(z.enum(components),sample),
   pages:shape(counters.pages),pool:shape(counters.pool),jobs:shape(counters.jobs),
-  covers:shape(counters.covers).optional(),
+  covers:shape(counters.covers).extend({lateHits:count.default(0)}).optional(),
 }).refine(row=>Object.values(row.http).reduce((n,m)=>n+m.calls,0)===row.requests);
 
 function parse(text:string){
