@@ -1,4 +1,5 @@
 /* Trip tools share one action colour. Reserve warning colour for errors and overdue tasks. */
+dialog.tm-dialog.tm-venue-save,
 .tm-main .tm-trip-create,
 dialog.tm-dialog:is(.tm-prep-dialog,.tm-dialog-expense,.tm-team-dialog,.tm-optimize,.tm-compare-sheet) {
   --action-ink:light-dark(#123933,#b0f1e0);
@@ -246,4 +247,49 @@ dialog.tm-dialog.tm-compare-sheet {
 @media(prefers-reduced-motion:no-preference){
   .tm-trip-create .tm-date-quick button,.tm-dialog-expense .tm-expense-categories button {transition:background-color .18s ease,color .18s ease,transform .18s ease}
   :is(.tm-trip-create .tm-date-quick,.tm-dialog-expense .tm-expense-categories) button:active {transform:scale(.97)}
+}
+
+.tm-main .tm-trip-create[data-saved-preview] {
+  & .tm-saved-hours:focus-visible {outline:2px solid var(--tm-teal);outline-offset:3px}
+  & .tm-chosen-names {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-block:3px}
+  & .tm-route-modes[data-direct] {
+    gap:4px 14px;align-items:center;
+    & .tm-set-times {
+      display:inline-flex;align-items:center;justify-content:center;gap:5px;
+      color:var(--action-text);font-weight:630;cursor:pointer;margin-left:auto;min-height:44px
+    }
+  }
+  & .tm-departure :is(input,select,summary,button:not(.tm-create-submit)) {scroll-margin-block:96px}
+  & .tm-create-footer {
+    position:sticky;z-index:3;bottom:0;padding-block:12px calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(transparent,var(--tm-surface-base) 12px);
+  }
+  @media (max-width:767px) {
+    & .tm-departure:has(input:focus,textarea:focus,select:focus) .tm-create-footer {position:static}
+    & .tm-route-modes[data-direct] {gap:4px 10px}
+  }
+}
+dialog.tm-dialog.tm-venue-save {
+  & .tm-note-options {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border:0;padding:0;margin:0;
+    & legend {font-weight:610;letter-spacing:-.02em;padding:0 0 10px}
+    & label {
+      display:flex;align-items:center;justify-content:center;gap:6px;position:relative;cursor:pointer;
+      min-height:46px;margin:0;padding:6px 8px;text-align:center;border-radius:14px;background:var(--control-face);
+      color:var(--tm-ink-primary);line-height:1.25;font-size:.92rem;overflow-wrap:anywhere;
+    }
+    & input {position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;margin:0}
+    & label:has(:focus-visible) {outline:2px solid var(--tm-teal);outline-offset:2px}
+    & label:has(:checked) {background:var(--action-wash);color:var(--action-text);font-weight:650;box-shadow:inset 0 0 0 1.5px currentColor}
+  }
+  & .tm-venue-pin {
+    display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+    border-bottom:1px solid var(--tm-line);padding-bottom:12px;
+    & span {font-weight:600;display:flex;gap:6px;align-items:center;overflow-wrap:anywhere}
+    & svg {flex:none}
+    & button[data-save-kind] {background:var(--action-ink);color:var(--action-paper);min-height:44px;font-size:.93rem;border-radius:99px;gap:6px;padding:8px 14px}
+    & button[aria-pressed=true] {color:var(--action-text);background:var(--action-wash)}
+  }
+  & .tm-private-idea-note textarea {min-height:60px;border-radius:14px;resize:none;background:var(--control-face)}
+  & .tm-dialog-body button.tm-button.tm-primary {background:var(--control-face);color:var(--action-text);border:0;border-radius:99px;min-height:48px;box-shadow:none}
 }

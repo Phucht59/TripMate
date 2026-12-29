@@ -1,7 +1,7 @@
 import {dropPrivateDraft} from '@/state/personalDrafts';
 import {companionEnabled} from '@/lib/companion';
 import {SavedDayClock} from './SavedDayClock';
-import {daySlots,stopEnd,type DayClock} from './savedClock';
+import {daySlots,firstClock,stopEnd,type DayClock} from './savedClock';
 import type {SavedTiming} from '@tripmate/api-contract/journey';
 import {intentCounter,useIntent} from './assistant/intentCounter';
 import {MobileTripHelp} from './assistant/HelpMenu';
@@ -366,7 +366,9 @@ function TripForm({ source }: { source?: RouteSource }) {
   const keepIntent=qa.keep;
   const language=useLanguage(s=>s.language);
   const plan=useWorkspace(s=>mode==='saved' && typeof state?.savedPlan==='string'?s.savedPlans.get(state.savedPlan):undefined);
-  const savedPreview=companionEnabled && !!plan;
+  const fromSavedSelection = mode==='saved' && !!state?.savedOrigin && !!state?.selected?.length;
+  const selectedRoute=companionEnabled && fromSavedSelection && state.selected.length>1;
+  const savedPreview=companionEnabled && (!!plan || selectedRoute);
   const [selection, setSelection] = useState<string[]>(draft?.selection ?? source?.placeIds ?? plan ?? state?.selected ?? []);
   const fromToday = mode === 'saved' ? params.get('trip') : null;
   const [choice, setTarget] = useState(draft?.choice ?? '');
@@ -449,6 +451,20 @@ function TripForm({ source }: { source?: RouteSource }) {
     transferIssue(leg.value,leg.from.day,route[i].day,undated?null:start,timezone));
   const invalidDay = schedule && route.some(stop => stop.day > span);
   const allowClock=companionEnabled && mode==='saved' && schedule && !undated && !!start && !invalidDay && !legs.some(Boolean);
+  const offerClock=selectedRoute && !planning && !undated && !!start && span===1 &&
+    route.length>0 && route.every(stop=>stop.day===1) && !legs.some(Boolean);
+  const focusTimes=useRef(false);
+  const draftRoute=useRef<HTMLElement>(null);
+  useLayoutEffect(()=>{
+    if(!focusTimes.current)return;
+    focusTimes.current=false;
+    const hours=draftRoute.current?.querySelector<HTMLElement>('.tm-saved-hours');
+    if(!hours)return;
+    hours.focus({preventScroll:true});
+    const bounds=hours.getBoundingClientRect();
+    if(bounds.bottom>window.innerHeight-96 || bounds.top<80)
+      hours.scrollIntoView({block:'center',behavior:'instant'});
+  },[planning]);
   const timings=new Map<string,SavedTiming>();
   const badClocks=new Set<number>();
   if(allowClock)for(const day of new Set(route.map(stop=>stop.day))){
@@ -479,7 +495,6 @@ function TripForm({ source }: { source?: RouteSource }) {
   const complete = chosen.length === selection.length && chosen.length > 0;
   // A trip started with selected stops should open on the selection, even
   // when the library contains dozens of other places.
-  const fromSavedSelection = mode==='saved' && !!state?.savedOrigin && !!state?.selected?.length;
   const singleSavedStop = fromSavedSelection && complete && chosen.length===1 ? chosen[0] : undefined;
   const write = useMutation(async ({form, createdAt}: {form: FormData; createdAt: number}) => {
     if(badClocks.size)throw new Error(language==='en'?'Check the times for each day.':'Kiểm tra giờ trong ngày.');
@@ -658,7 +673,10 @@ function TripForm({ source }: { source?: RouteSource }) {
               {singleSavedStop ? <>
                 <img width={46} height={46} src={singleSavedStop.photo} alt=""/>
                 <span><small>{t("Điểm đã chọn")}</small>{singleSavedStop.name}</span>
-              </> : <span>{t("Chọn điểm dừng")} · {chosen.length}</span>}
+              </> : selectedRoute && complete && chosen.length>1 ?
+                <span><small>{t("Chọn điểm dừng")} · {chosen.length}</small>
+                  <span className="tm-chosen-names">{chosen.map(p=>p.name).join(' → ')}</span>
+                </span> : <span>{t("Chọn điểm dừng")} · {chosen.length}</span>}
               <ChevronDown size={17} aria-hidden="true"/>
             </summary>
             <PlacePicker choices={available} selected={selection} change={setSelection} max={20} />
@@ -715,12 +733,17 @@ function TripForm({ source }: { source?: RouteSource }) {
             <summary>{undated ? t("Chọn ngày đi") : start + ' – ' + end} · {t("Điểm đến")}</summary>
             {departure}
           </details> : departure}
-          {mode !== 'blank' && complete && span > 0 && <section className="tm-route-draft">
-            {!source && <div className="tm-route-modes">
+          {mode !== 'blank' && complete && span > 0 && <section ref={draftRoute} className="tm-route-draft">
+            {!source && <div className="tm-route-modes" data-direct={selectedRoute || undefined}>
               <button type="button" aria-pressed={!planning} onClick={() => setPlanning(false)}>{t("Giữ làm ý tưởng")}</button>
               <button type="button" aria-pressed={planning} onClick={() => setPlanning(true)}>{t("Xếp thử theo ngày")}</button>
+              {offerClock && <button type="button" className="tm-set-times" onClick={()=>{
+                focusTimes.current=true;
+                setPlanning(true);
+                setSavedClocks(current=>current[1]?current:{...current,1:{...firstClock}});
+              }}><Clock3 size={16} aria-hidden/>{language==='en'?'Set times':'Đặt giờ'}</button>}
             </div>}
-            {!planning && <p className="tm-muted">{chosen.length} {t("địa điểm sẽ vào mục Ý tưởng để bạn xếp lịch sau.")}</p>}
+            {!planning && !offerClock && <p className="tm-muted">{chosen.length} {t("địa điểm sẽ vào mục Ý tưởng để bạn xếp lịch sau.")}</p>}
             {schedule && <>
 
               {undated && <label className="tm-route-length">{t("Số ngày dự kiến")}<select value={span} onChange={e => setDuration(Number(e.target.value))}>

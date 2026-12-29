@@ -18,7 +18,7 @@ export function SavedDayClock({value,onChange,label,date,invalid,count}:{
       </button>
     </div>
     {value&&<>
-      <div className="tm-saved-hours" role="group" aria-label={label}>
+      <div className="tm-saved-hours" role="group" tabIndex={-1} aria-label={label}>
         <label>{en?'Start':'Bắt đầu'}
           <input type="time" required value={value.start} aria-invalid={invalid}
             onChange={event=>onChange({...value,start:event.currentTarget.value})}/>

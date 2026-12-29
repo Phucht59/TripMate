@@ -3,9 +3,11 @@ import {Link} from 'react-router-dom';
 import type {z} from 'zod';
 import type {personalIdea} from '@tripmate/api-contract/social';
 import {matchesSearch} from '@tripmate/api-contract/search';
-import {Plus,Bookmark,Check,ChevronDown,LockKeyhole,CalendarPlus,Trash2,SquarePen,Search} from 'lucide-react';
+import {Plus,Bookmark,Check,ChevronDown,LockKeyhole,CalendarPlus,Trash2,SquarePen,Search,MapPin} from 'lucide-react';
+import {companionEnabled} from '@/lib/companion';
+import {SaveButton} from '@/components/tripmate/SaveButton';
 import {api,operationKey,usePaged,useMutation,TripMateError} from '@/lib/api';
-import {useTranslate} from '@/lib/language';
+import {useLanguage,useTranslate} from '@/lib/language';
 import {useWorkspace} from '@/state/workspace';
 import {usePageHidden} from '@/lib/pageVisibility';
 import {Message,More,Modal} from '@/components/tripmate/Controls';
@@ -25,6 +27,11 @@ export function NoteActions({note,place,destination,quickClose}:{quickClose?:()=
   const [done,confirm]=useState(false);
   const options=[...note.options??[],{id:'general',name:note.idea!}];
   const selection=options.filter(item=>choice==='both'?item.id!=='general':item.id===choice);
+  const en=useLanguage(s=>s.language==='en');
+  const chooseVenue=companionEnabled && !!quickClose && !!note.options?.length;
+  // Only a verified catalog place can become a pin. Notes always stay private.
+  const pin=chooseVenue && choice!=='both' && choice!=='general' && selection.length===1 ?
+    note.venues?.find(venue=>venue.name===selection[0].name && venue.placeId):undefined;
   const sources=selection.map(item=>({place,note:note.id,choice:item.id}));
   const scope=useMemo(()=>({operationId}),[operationId]);
   const save=useMutation(async()=>{
@@ -61,19 +68,23 @@ export function NoteActions({note,place,destination,quickClose}:{quickClose?:()=
       </button>}
     </div>}
     {trip && <AddPlaceToTrip place={trip} close={()=>add(undefined)}/>}
-    {noteOpen && <Modal title={t('Ý tưởng của tôi')} className="tm-keep-sheet" sheet busy={save.pending} close={quickClose??(()=>open(false))}>
+    {noteOpen && <Modal title={chooseVenue && !done?(en?'Save':'Lưu'):t('Ý tưởng của tôi')} className={chooseVenue?'tm-keep-sheet tm-venue-save':'tm-keep-sheet'} sheet busy={save.pending} close={quickClose??(()=>open(false))}>
       <div className="tm-stack">
         {quickClose && !done && note.options && picker}
-        <strong>{selection.map(item=>item.name).join(' · ') || note.subject}</strong>
-        {done?<><p className="tm-keep-confirmation" role="status"><Check size={18}/>{t('Đã giữ riêng trong Đã lưu.')}</p><Link to="/saved?ideas=1" className="tm-button tm-primary">{t('Xem ý tưởng của tôi')}</Link></>:<>
-          <label className="tm-private-idea-note">{t('Ghi chú riêng')}<textarea rows={3} value={personalNote} maxLength={500} disabled={save.pending}
+        {(!chooseVenue || done) && <strong>{selection.map(item=>item.name).join(' · ') || note.subject}</strong>}
+        {pin?.placeId && !done && <div className="tm-venue-pin">
+          <span><MapPin size={17} aria-hidden/>{pin.name}</span>
+          <SaveButton key={pin.placeId} kind="place" id={pin.placeId} context={pin.name}/>
+        </div>}
+        {done?<><p className="tm-keep-confirmation" role="status"><Check size={18}/>{chooseVenue?(en?'Saved to My ideas':'Đã lưu vào Ý tưởng của tôi'):t('Đã giữ riêng trong Đã lưu.')}</p><Link to="/saved?ideas=1" className="tm-button tm-primary">{t('Xem ý tưởng của tôi')}</Link></>:<>
+          <label className="tm-private-idea-note">{t('Ghi chú riêng')}<textarea rows={chooseVenue?2:3} value={personalNote} maxLength={500} disabled={save.pending}
             onChange={e=>{write(e.target.value);changeId(operationKey())}}/></label>
           <small className="tm-keep-privacy"><LockKeyhole size={16}/>{t('Chỉ bạn đọc được. Khi thêm vào chuyến, nhóm chỉ nhận tên đã chọn và nguồn biên tập.')}</small>
           {save.error instanceof TripMateError && save.error.status===409 ?
             <p role="alert">{t('Đã có ghi chú khác.')} <Link to="/saved?ideas=1">{t('Xem ý tưởng của tôi')}</Link></p>:
             <Message error={save.error}/>}
           <button type="button" className="tm-button tm-primary" disabled={!selection.length || save.pending} onClick={()=>void save.run(undefined)}>
-            {t(save.pending?'Đang lưu…':'Lưu riêng')}
+            {chooseVenue && !save.pending?(en?'Save private idea':'Lưu ý tưởng riêng'):t(save.pending?'Đang lưu…':'Lưu riêng')}
           </button>
         </>}
       </div>

@@ -391,7 +391,8 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
       (!local || data) && <small className="tm-map-note">{t(appliedArea?'Vùng đã chọn':'Bản đồ tổng quan')} · {scopeIndex+1}/{inScope.length}</small>)}
     {route && <details className="tm-road-info">
       <summary><RouteIcon size={18}/><span><small>{t('Cả chuyến')} · {t('Từng chặng')}</small>{loading?t('Đang tải tuyến…'):missing && missingPin?
-        <span className="tm-missing-leg" title={missingPin}>{t('Thiếu ghim')} · {missingPin}</span>:missing?t('Thiếu chặng'):legs.length?
+        <span className="tm-missing-leg" title={missingPin}>{t('Thiếu ghim')} · {missingPin}</span>:missing?
+        (companionEnabled?(en?'Route unavailable':'Chưa tính được tuyến'):t('Thiếu chặng')):legs.length?
         formatDistance(meters)+' · '+formatTime(seconds):t('Chưa đủ điểm')}</span><ChevronDown size={15}/></summary>
       <div>
         <strong>{t('Phương tiện từng chặng')}</strong>
