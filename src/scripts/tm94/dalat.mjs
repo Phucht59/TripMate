@@ -502,6 +502,7 @@ export async function run(env){
   if(process.env.TRIPMATE_DALAT_ONLY==='speech')return (await import('./speech.mjs')).run(env);
   if(process.env.TRIPMATE_DALAT_ONLY==='android')return (await import('./dalat-android.mjs')).checkAndroid(env);
   const fixture=JSON.parse(await readFile(new URL('./fixtures/companion.json',import.meta.url),'utf8'));
+  if(process.env.TRIPMATE_DALAT_ONLY==='c20-plan')return (await import('./c20-plan.mjs')).planCheck(env,fixture);
   const follow=[
     ['A29','./dalat-delay.mjs','checkDalatDelay'],
     ['A31+C06','./dalat-money.mjs','checkDalatMoney'],

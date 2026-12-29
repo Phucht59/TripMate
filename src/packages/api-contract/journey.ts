@@ -56,6 +56,15 @@ export function draftIssue(slots:DraftSlot[],start:string,end:string,zone:string
   })),slots.slice(1).map(()=>0));
   if(issue)return issue.reason==='travel'?'overlap':'clock';
 }
+// Clock choices belong to a saved route only after the traveler confirms the
+// preview. Validate the exact instants in route order, not request array order.
+const savedTiming=z.object({time:z.iso.time({precision:-1}),minutes:z.number().int().min(1).max(1440)}).strict();
+export type SavedTiming=z.infer<typeof savedTiming>;
+export function savedTimesFit(slots:SavedTiming[],date:string,zone:string){
+  if(!slots.length || !z.iso.date().safeParse(date).success || !timezone.safeParse(zone).success)return false;
+  if(slots.some(s=>!savedTiming.safeParse(s).success || !fitsVisit(minuteOfDay(s.time),{minutes:s.minutes})))return false;
+  return !routeIssue(zone,slots.map(s=>({date,time:s.time,visit:{minutes:s.minutes}})),slots.slice(1).map(()=>0));
+}
 export const tripCreate = z.object({
   secondEditorial:z.object({source:editorialOrigin,title:z.string().trim().min(1).max(120)}).strict().optional(),
   firstEditorial:editorialOrigin.optional(),firstIdea:z.literal(true).optional(),
@@ -64,7 +73,7 @@ export const tripCreate = z.object({
   ...dates, placeOrigin:placeOrigin.optional(), firstPlaceId: entityId.optional(), firstLocation: tripStop.shape.location, firstCoordinates:tripStop.shape.coordinates, savedPlaceIds: z.array(entityId).max(20),
   postPlaces: z.object({ postId: entityId, placeIds: z.array(entityId).min(1).max(8) }).strict().optional(),
   savedSchedule: z.array(z.object({
-    placeId: entityId, day: z.number().int().min(1).max(maxTripDays), transfer:transfer.optional(),
+    placeId: entityId, day: z.number().int().min(1).max(maxTripDays), transfer:transfer.optional(), timing:savedTiming.optional(),
   }).strict()).min(1).max(20).optional(),
 }).strict().refine(row => {
   if(row.firstIdea && (!row.firstLocation && !row.firstPlaceId || row.agenda))return false;
@@ -84,6 +93,17 @@ export const tripCreate = z.object({
   const ids = new Set(row.savedSchedule.map(item => item.placeId));
   const order=row.postPlaces?.placeIds ?? row.savedPlaceIds;
   const scheduled=[...row.savedSchedule].sort((a,b)=>a.day-b.day || order.indexOf(a.placeId)-order.indexOf(b.placeId));
+  if(scheduled.some(slot=>slot.timing)){
+    if(!row.startDate || !Number.isFinite(Date.parse(row.startDate)) || row.postPlaces || row.firstPlaceId ||
+      row.firstLocation || row.agenda || scheduled.some(slot=>slot.transfer) || new Set(order).size!==order.length)return false;
+    for(const day of new Set(scheduled.filter(slot=>slot.timing).map(slot=>slot.day))){
+      if(!Number.isInteger(day) || day<1 || day>maxTripDays)return false;
+      const rows=scheduled.filter(slot=>slot.day===day);
+      const times=rows.flatMap(slot=>slot.timing?[slot.timing]:[]);
+      const date=new Date(Date.parse(row.startDate)+(day-1)*86400000).toISOString().slice(0,10);
+      if(times.length!==rows.length || !savedTimesFit(times,date,row.timezone))return false;
+    }
+  }
   for(const [index,stop] of scheduled.entries()){
     const leg=stop.transfer;
     if(!leg)continue;

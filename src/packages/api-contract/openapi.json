@@ -24756,6 +24756,25 @@
                             "day"
                           ],
                           "additionalProperties": false
+                        },
+                        "timing": {
+                          "type": "object",
+                          "properties": {
+                            "time": {
+                              "type": "string",
+                              "format": "time"
+                            },
+                            "minutes": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1440
+                            }
+                          },
+                          "required": [
+                            "time",
+                            "minutes"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [

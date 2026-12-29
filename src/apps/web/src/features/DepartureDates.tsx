@@ -11,6 +11,7 @@ type Props = Period & {
   timezone: string;
   change: (range: Period) => void;
   flexible: boolean;
+  dateToggle?: boolean;
   setFlexible: (value: boolean) => void;
 };
 
@@ -35,7 +36,7 @@ function quickLabel({start,end}: Period, today:string) {
   return date(start)+' – '+date(end);
 }
 
-export function DepartureDates({start, end, timezone, flexible, setFlexible, change}: Props) {
+export function DepartureDates({start, end, timezone, flexible, dateToggle, setFlexible, change}: Props) {
   const t = useTranslate();
   const [picker, open] = useState<'start' | 'end'>();
   const id = useId();
@@ -74,7 +75,10 @@ export function DepartureDates({start, end, timezone, flexible, setFlexible, cha
   return <div className="tm-travel-dates">
     <div className="tm-travel-date-title">
       <strong><CalendarDays size={18}/>{t("Thời gian đi")}</strong>
-      <label className="tm-check"><input type="checkbox" checked={flexible} onChange={event=>setFlexible(event.target.checked)} />{t("Chưa chốt ngày")}</label>
+      {dateToggle ? <button type="button" aria-expanded={!flexible} onClick={()=>setFlexible(!flexible)}>
+        {t(flexible?'Chọn ngày đi':'Để sau')}
+      </button> :
+        <label className="tm-check"><input type="checkbox" checked={flexible} onChange={event=>setFlexible(event.target.checked)} />{t("Chưa chốt ngày")}</label>}
     </div>
     {!flexible && <>
       <div className="tm-date-pair">

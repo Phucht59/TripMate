@@ -1,5 +1,8 @@
 import {dropPrivateDraft} from '@/state/personalDrafts';
 import {companionEnabled} from '@/lib/companion';
+import {SavedDayClock} from './SavedDayClock';
+import {daySlots,stopEnd,type DayClock} from './savedClock';
+import type {SavedTiming} from '@tripmate/api-contract/journey';
 import {intentCounter,useIntent} from './assistant/intentCounter';
 import {MobileTripHelp} from './assistant/HelpMenu';
 import {BudgetSuggestion} from './assistant/BudgetSuggestion';
@@ -317,9 +320,10 @@ function ResumeCreation({ request }: { request: Creation }) {
     {body.agenda && <ol>{body.agenda.map((row,i)=><li key={i}>{t('Ngày')} {row.day} · {row.time} · {row.title??stops[0]?.name} · {row.minutes} {t('phút')}</li>)}</ol>}
     {!body.agenda && stops.some(Boolean) && <ol className="tm-resume-stops">{stops.map((place,index) => {
       if (!place) return null;
-      const day = body.savedSchedule?.find(item => item.placeId === place.id)?.day ?? (place.id === body.firstPlaceId ? 1 : null);
+      const slot = body.savedSchedule?.find(item => item.placeId === place.id);
+      const day = slot?.day ?? (place.id === body.firstPlaceId ? 1 : null);
       return <li key={index}><img src={place.photo} alt=""/><div>{place.name}
-        <small className="tm-muted">{day ? t('Ngày') + ' ' + day : t('Ý tưởng')}</small></div></li>;
+        <small className="tm-muted">{day ? t('Ngày') + ' ' + day : t('Ý tưởng')}{slot?.timing && ' · '+slot.timing.time+' – '+stopEnd(slot.timing)}</small></div></li>;
     })}</ol>}
   </section>;
 }
@@ -362,6 +366,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const keepIntent=qa.keep;
   const language=useLanguage(s=>s.language);
   const plan=useWorkspace(s=>mode==='saved' && typeof state?.savedPlan==='string'?s.savedPlans.get(state.savedPlan):undefined);
+  const savedPreview=companionEnabled && !!plan;
   const [selection, setSelection] = useState<string[]>(draft?.selection ?? source?.placeIds ?? plan ?? state?.selected ?? []);
   const fromToday = mode === 'saved' ? params.get('trip') : null;
   const [choice, setTarget] = useState(draft?.choice ?? '');
@@ -412,6 +417,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const [moves, setMoves] = useState<Record<string, number>>(()=>draft?.moves ?? Object.fromEntries((suggested??[]).map(row=>[row.placeId,row.day!])));
   const [timezone, setTimezone] = useState(draft?.timezone ?? (firstStop as Partial<CatalogPlace>|undefined)?.timezone ?? 'Asia/Ho_Chi_Minh');
   const [transfers,setTransfers]=useState<Record<string,Transfer>>(draft?.transfers??{});
+  const [savedClocks,setSavedClocks]=useState<Record<number,DayClock>>(draft?.savedClocks??{});
   const [mergeDays, setMergeDays] = useState<Record<string, number>>(draft?.mergeDays ?? {});
   // Keep only edits in this account's memory. Always resolve the source and permissions again.
   const latest = useRef<TripDraft | null>(null);
@@ -422,7 +428,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   }
   useLayoutEffect(() => {
     latest.current = {selection, choice, includeFirst, asIdea, inviteAfter, roundAfter, undated, title, destination, start, end,
-      planning, duration, moves, timezone, mergeDays,agenda,transfers};
+      planning, duration, moves, timezone, mergeDays,agenda,transfers,savedClocks};
   });
   useLayoutEffect(() => () => {
     const current = useWorkspace.getState();
@@ -442,6 +448,16 @@ function TripForm({ source }: { source?: RouteSource }) {
   const invalidLeg=schedule && legs.some((leg,i)=>leg &&
     transferIssue(leg.value,leg.from.day,route[i].day,undated?null:start,timezone));
   const invalidDay = schedule && route.some(stop => stop.day > span);
+  const allowClock=companionEnabled && mode==='saved' && schedule && !undated && !!start && !invalidDay && !legs.some(Boolean);
+  const timings=new Map<string,SavedTiming>();
+  const badClocks=new Set<number>();
+  if(allowClock)for(const day of new Set(route.map(stop=>stop.day))){
+    if(!day || !savedClocks[day])continue;
+    const rows=route.filter(stop=>stop.day===day);
+    const slots=daySlots(savedClocks[day],rows.length,shiftDate(start,day-1),timezone);
+    if(!slots)badClocks.add(day);
+    else rows.forEach(({place},index)=>timings.set(place.id,slots[index]));
+  }
   const dayLabel = (day: number) => day === 0 ? t('Ý tưởng') : t('Ngày') + ' ' + day;
   const dateLabel = (day: number) => !day || undated ? '' :
     shiftDate(start, day - 1).slice(5,10).split('-').reverse().join('/');
@@ -466,6 +482,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const fromSavedSelection = mode==='saved' && !!state?.savedOrigin && !!state?.selected?.length;
   const singleSavedStop = fromSavedSelection && complete && chosen.length===1 ? chosen[0] : undefined;
   const write = useMutation(async ({form, createdAt}: {form: FormData; createdAt: number}) => {
+    if(badClocks.size)throw new Error(language==='en'?'Check the times for each day.':'Kiểm tra giờ trong ngày.');
     if (mode !== 'blank' && (!complete || invalidDay)) throw new Error('Chọn lại các địa điểm còn trong Đã lưu.');
     if(activeAgenda && weekend){
       const error=validateAgenda(activeAgenda,weekend,timezone,consistent,language);
@@ -484,7 +501,8 @@ function TripForm({ source }: { source?: RouteSource }) {
       firstLocation: selectedSample ? (selectedSample.pin?undefined:selectedSample.stops[0][3]) : includeFirst && mode === 'blank' && !firstStop?.id ? firstStop?.name : undefined,
       savedPlaceIds: mode !== 'saved' ? [] : schedule ? route.map(stop => stop.place.id) : selection,
       postPlaces: source ? { postId: source.id, placeIds: schedule ? route.map(stop => stop.place.id) : selection } : undefined,
-      savedSchedule: schedule && route.some(stop => stop.day) ? route.flatMap((stop,i) => stop.day ? [{placeId:stop.place.id,day:stop.day,transfer:legs[i]?.value}] : []) : undefined,
+      savedSchedule: schedule && route.some(stop => stop.day) ? route.flatMap((stop,i) => stop.day ? [{placeId:stop.place.id,day:stop.day,transfer:legs[i]?.value,
+        ...(timings.has(stop.place.id) && {timing:timings.get(stop.place.id)})}] : []) : undefined,
       operationId: operationKey(),
     });
     if (!parsed.success) throw new Error('Kiểm tra lại tên chuyến, điểm đến và ngày đi.');
@@ -586,7 +604,7 @@ function TripForm({ source }: { source?: RouteSource }) {
               <small>{t('Lịch mẫu chỉ áp dụng khi có ngày và đúng điểm đến.')}</small>}
           </section>}
           {tooShort && <small role="alert">{t('Chọn đủ số ngày cho lịch mẫu')} · {sampleDays} {t('ngày')}</small>}
-          <DepartureDates timezone={timezone} start={start} end={end} flexible={undated} setFlexible={setUndated}
+          <DepartureDates timezone={timezone} start={start} end={end} flexible={undated} setFlexible={setUndated} dateToggle={savedPreview}
             change={range=>{
               const first=range.start && Date.parse(range.start);
               const auto=sampleDays>1 && typeof first==='number' && Number.isFinite(first) && range.start!==start &&
@@ -604,8 +622,8 @@ function TripForm({ source }: { source?: RouteSource }) {
       : source
       ? <button type="button" className="tm-icon-button" aria-label={t("Về bài viết")} onClick={() => navigate(-1)}><ArrowLeft size={20}/></button>
       : <Link to={state?.fromExplore ? '/explore' : fromToday ? '/today' : '/trips'} state={fromToday ? {todayTrip:fromToday} : undefined} aria-label={state?.fromExplore ? t("Quay lại Khám phá") : fromToday ? t("Về Hôm nay") : t("Về Chuyến đi")}><ArrowLeft size={20}/></Link>}<h1>{source ? t("Lên lịch từ bài viết") : fromToday ? t("Thêm từ Đã lưu") : plan && !target ? t("Lịch nháp từ Đã lưu") : t("Tạo chuyến đi")}</h1></header>
-    <div className="tm-screen-body tm-explore tm-stack tm-trip-create" data-mode={mode}>
-      {plan && !target && <div className="tm-saved-draft-intro">
+    <div className="tm-screen-body tm-explore tm-stack tm-trip-create" data-mode={mode} data-saved-preview={savedPreview || undefined}>
+      {plan && !target && !savedPreview && <div className="tm-saved-draft-intro">
         <small>{t('Bạn có thể đổi ngày hoặc giữ từng điểm làm ý tưởng. Chuyến đi chỉ được tạo khi bạn xác nhận.')}</small>
       </div>}
       {mode==='saved' && state?.savedPlan && !plan && !draft && <p role="status">{t('Phương án đã hết phiên.')}</p>}
@@ -645,9 +663,10 @@ function TripForm({ source }: { source?: RouteSource }) {
             </summary>
             <PlacePicker choices={available} selected={selection} change={setSelection} max={20} />
           </details> : <PlacePicker choices={available} selected={selection} change={setSelection} max={20} />)}
-          {complete && chosen.length > 1 && <details className="tm-journey-settings tm-picked-order" open={chosen.length<=3}>
-            <summary>{t("Thứ tự")} · {chosen.length} {t("địa điểm")}</summary>
-            {schedule && <small className="tm-muted">{language==='en'?'The suggested schedule groups stops by city. Check the final order below.':'Lịch gợi ý gom điểm theo thành phố. Xem thứ tự theo ngày ở dưới.'}</small>}
+          {complete && chosen.length > 1 && <details className="tm-journey-settings tm-picked-order" open={!savedPreview && chosen.length<=3}>
+            <summary>{savedPreview ? <><span>{t("Đổi thứ tự")}</span><ChevronDown size={17} aria-hidden/></>
+              : <>{t("Thứ tự")} · {chosen.length} {t("địa điểm")}</>}</summary>
+            {schedule && (!savedPreview || new Set(chosen.map(place=>place.destination)).size>1) && <small className="tm-muted">{language==='en'?'The suggested schedule groups stops by city. Check the final order below.':'Lịch gợi ý gom điểm theo thành phố. Xem thứ tự theo ngày ở dưới.'}</small>}
             {chosen.map((place,index)=><label key={place.id}>
               <span>{place.name}</span>
               <select value={index+1} disabled={write.pending} aria-label={t("Đổi thứ tự")+' · '+place.name}
@@ -665,7 +684,7 @@ function TripForm({ source }: { source?: RouteSource }) {
           </section>}
           {saved.data && places.data && !available.length && !removed.length && <Empty>{t("Chưa có địa điểm đã lưu.")} <Link to="/saved">{t("Mở Đã lưu")}</Link></Empty>}
         </>}
-        {mode !== 'blank' && !fromToday && (!source || existing.error || existing.cursor || existing.items.some(entry => entry.available &&
+        {mode !== 'blank' && !fromToday && ((!source && (!savedPreview || target)) || existing.error || existing.cursor || existing.items.some(entry => entry.available &&
           entry.trip.state === 'OPEN' && ['OWNER','EDITOR'].includes(entry.role))) && <><label className="tm-route-target"><span>{t("Thêm địa điểm vào")}</span>
             <select value={target} onChange={event => { setTarget(event.target.value); setMergeDays({}); }}>
               <option value="">{t("Chuyến đi mới")}</option>
@@ -710,14 +729,24 @@ function TripForm({ source }: { source?: RouteSource }) {
               {invalidDay && <p role="alert">{t("Chuyến đi đã ngắn hơn. Chọn lại ngày cho các điểm ngoài lịch.")}</p>}
               {route.map(({place,day}, index) => {
                 const leg=legs[index];
+                const timing=timings.get(place.id);
                 return <div key={place.id}>
                 {leg && <RegionTransfer from={leg.from} to={route[index]} value={leg.value} zone={timezone} start={undated?null:start}
                   change={value=>setTransfers(previous=>({...previous,[leg.key]:value}))}
                   idea={()=>setMoves(previous=>({...previous,[place.id]:0}))}/>}
-                {route[index-1]?.day !== day && <h3><span>{dayLabel(day)}</span><time>{dateLabel(day)}</time></h3>}
+                {route[index-1]?.day !== day && (allowClock && day>0 ?
+                  <SavedDayClock label={dayLabel(day)} date={dateLabel(day)} count={route.filter(stop=>stop.day===day).length}
+                    invalid={badClocks.has(day)} value={savedClocks[day]}
+                    onChange={value=>setSavedClocks(current=>{
+                      const next={...current};
+                      if(value)next[day]=value;
+                      else delete next[day];
+                      return next;
+                    })}/> :
+                  <h3><span>{dayLabel(day)}</span><time>{dateLabel(day)}</time></h3>)}
                 <div className="tm-route-line">
                   <img src={place.photo} alt="" loading="lazy" />
-                  <span><strong>{place.name}</strong><small>{place.destination}</small></span>
+                  <span><strong>{place.name}</strong>{timing?<time className="tm-saved-time" dateTime={timing.time}>{timing.time} – {stopEnd(timing)}</time>:<small>{place.destination}</small>}</span>
                   <span className="tm-route-move">
                     {day > span ? t("Chọn lại") : t("Chuyển")} <ChevronDown size={14} aria-hidden="true"/>
                     <select value={day} aria-label={t("Chuyển ngày") + ' · ' + place.name} aria-invalid={day > span}
@@ -747,7 +776,7 @@ function TripForm({ source }: { source?: RouteSource }) {
         {target ? <RouteMerge key={target} fromPlan={!!plan} selection={selection} refreshSaved={saved.refresh} days={mergeDays} setDays={setMergeDays} onSaved={forget} target={target} postId={source?.id} places={chosen} complete={complete} showTitle={!!fromToday}/> : <>
           <Message error={write.error} />
           <div className="tm-create-footer">
-            <button className="tm-button tm-primary tm-create-submit" disabled={write.pending || tooShort || tooLong || !!agendaProblem || invalidDay || invalidLeg || (mode !== 'blank' && !complete)}>
+            <button className="tm-button tm-primary tm-create-submit" disabled={write.pending || tooShort || tooLong || !!agendaProblem || invalidDay || invalidLeg || badClocks.size>0 || (mode !== 'blank' && !complete)}>
               {write.pending ? t("Đang tạo chuyến…") : inviteAfter && mode === 'blank' ? t("Tạo chuyến và chọn bạn") : t("Tạo chuyến đi")}<ArrowRight size={18}/>
             </button>
           </div>
