@@ -169,8 +169,12 @@ async function pendingRegional(afterDeadline=false){
   const {app,reads}=fixtureData;
   let finish!:(value:Buffer|undefined)=>void;
   const pending=new Promise<Buffer|undefined>(resolve=>{finish=resolve});
-  const read=vi.fn((fallback?:{start:()=>Promise<unknown>})=>afterDeadline && fallback
-    ?Promise.race([pending,fallback.start().then(()=>undefined)]):pending);
+  let origin:Promise<unknown>|undefined;
+  const read=vi.fn((fallback?:{start:()=>Promise<unknown>})=>{
+    if(!afterDeadline || !fallback)return pending;
+    origin=fallback.start();
+    return Promise.race([pending,origin.then(()=>undefined)]);
+  });
   const save=vi.fn((bytes:Buffer)=>bytes.length && reads.filter(path=>path===mediaPath).length);
   const cache=vi.spyOn(regional,'regionalPreview').mockReturnValue({read,save});
   const response=await app.request(account,{headers:{...auth,accept}});
@@ -183,7 +187,7 @@ async function pendingRegional(afterDeadline=false){
     bytes:file.length,sha256:createHash('sha256').update(file).digest('hex'),
   }));
   expect(reads.filter(path=>path===mediaPath)).toHaveLength(1);
-  return {...fixtureData,finish,save,reader};
+  return {...fixtureData,finish,save,reader,origin};
 }
 
 it('serves a regional preview to an eligible member only after a fresh access check',async()=>{
@@ -203,7 +207,7 @@ it('serves a regional preview to an eligible member only after a fresh access ch
 
 it.each(['preview','origin','late miss','revoked','blocked','replaced'])(
   'checks the winner of an overlapping regional and origin read once (%s)',async mode=>{
-    const {getFile,data,reads,release,finish,save,reader}=await pendingRegional(true);
+    const {getFile,data,reads,release,finish,save,reader,origin}=await pendingRegional(true);
     await vi.waitFor(()=>expect(getFile).toHaveBeenCalledTimes(1));
     const mark=reads.length;
     if(mode==='revoked')data.set('beta2Posts/first',{...data.get('beta2Posts/first'),withdrawn:true});
@@ -227,8 +231,30 @@ it.each(['preview','origin','late miss','revoked','blocked','replaced'])(
     }finally{
       release();
       finish(undefined);
+      // Do not let the losing read occupy an encoder in the next case.
+      const result=await origin;
+      if(mode!=='origin' && mode!=='late miss')expect(result).toMatchObject({preview:undefined});
     }
   });
+
+it('retains a shared download for another active reader when the regional preview wins',async()=>{
+  const {app,reader,release,finish,getFile,origin}=await pendingRegional(true);
+  await vi.waitFor(()=>expect(getFile).toHaveBeenCalledOnce());
+  finish(preview);
+  expect(Buffer.from((await reader.read()).value!).toString()).toBe('feed '+preview.length+'\n');
+  expect(Buffer.from((await reader.read()).value!).equals(preview)).toBe(true);
+  expect((await reader.read()).done).toBe(true);
+  vi.spyOn(regional,'regionalPreview').mockReturnValue(undefined);
+  const live=await app.request(feed,{headers:{accept}});
+  const joined=live.body!.getReader();
+  expect((await joined.read()).done).toBe(false);
+  release();
+  expect(await origin).toMatchObject({preview:undefined});
+  expect(Buffer.from((await joined.read()).value!).toString()).toBe('feed '+preview.length+'\n');
+  expect(Buffer.from((await joined.read()).value!).equals(preview)).toBe(true);
+  expect((await joined.read()).done).toBe(true);
+  expect(getFile).toHaveBeenCalledOnce();
+});
 
 it.each([
   ['beta2Posts/first',{visibility:'followers'}],['beta2Posts/first',{mediaIds:['other','image']}],

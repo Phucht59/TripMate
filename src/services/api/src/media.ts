@@ -45,7 +45,8 @@ function provider() {
 }
 
 type Representation = boolean|'portrait'|'tile';
-async function readValidatedObject(id: string, expected?: { bytes: number; sha256: string }, compact:Representation = false) {
+async function readValidatedObject(id: string, expected?: { bytes: number; sha256: string }, compact:Representation = false,
+  previewSignal?:AbortSignal) {
   const response = await provider().send(id, 'GET');
   if (response.status === 404 || response.status === 400) throw new ApiError(404, 'media-missing');
   if (!response.ok || !response.body) throw new ApiError(503, 'media-unavailable');
@@ -70,7 +71,9 @@ async function readValidatedObject(id: string, expected?: { bytes: number; sha25
   }
   const result = Buffer.concat(chunks, bytes);
   if (expected && !matchesAsset(result, expected)) throw new ApiError(422, 'media-format');
-  const decoded = await validateImage(result, compact);
+  // A faster regional hit may have already satisfied the leading reader.
+  // Keep the strict original validation for others sharing this download.
+  const decoded = await validateImage(result, previewSignal?.aborted ? false : compact);
   if (!decoded) throw new ApiError(422, 'media-format');
   return { bytes: result, ...decoded };
 }
@@ -307,9 +310,10 @@ function trackPreview(work: Variant['file']): Variant {
 }
 
 export async function readAttachedMedia(db: Firestore, mediaId: string, postId: string,
-  reader?: import('./page-reader.ts').PageReader, allowReuse = false, compact: boolean|'tile' = false) {
+  reader?: import('./page-reader.ts').PageReader, allowReuse = false, compact: boolean|'tile' = false,
+  previewSignal?:AbortSignal) {
   const row = await attachedMediaMetadata(db, mediaId, postId, reader);
-  const read = () => readValidatedObject(mediaId, row, allowReuse && compact);
+  const read = () => readValidatedObject(mediaId, row, allowReuse && compact, previewSignal);
   const fileStart = performance.now();
   if (!allowReuse) return { bytes: (await read()).bytes, waited: true, fileStart, preview: undefined };
   const entry = reusePublicFile(db, mediaId, postId, row, read);
@@ -317,6 +321,9 @@ export async function readAttachedMedia(db: Firestore, mediaId: string, postId: 
   // recheck its own access, even if another reader started the transfer.
   const waited = !entry.ready;
   const { bytes, variant: prepared, tile, size } = await entry.file;
+  // Never occupy an encoder on behalf of a finished or cancelled request.
+  // A still-active joiner can request its own preview from the same entry.
+  if(previewSignal?.aborted)return {bytes,waited,fileStart,preview:undefined};
   if (compact==='tile') {
     // Same digest, TTL, authorization and encoder semaphore as the larger feed preview.
     if (tile) entry.tile=tile;

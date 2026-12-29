@@ -636,7 +636,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
           let originStart:number|undefined;
           const start=()=>{
             originStart??=performance.now();
-            return origin??=readAttachedMedia(store,mediaId,postId,relationships,true,true);
+            return origin??=readAttachedMedia(store,mediaId,postId,relationships,true,true,stop);
           };
           const preview=await slot?.read({start,signal:stop});
           const lookedUp=performance.now();
