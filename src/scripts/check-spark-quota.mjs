@@ -37,20 +37,29 @@ async function liveFirestore() {
   const end=new Date(),start=pacificStart(end);
   console.log('Monitoring estimates',project,start.toISOString(),end.toISOString());
   const estimates={};
+  // These counters are DELTA samples. A one-hour ALIGN_SUM ending now can
+  // reach behind Pacific midnight and count part of yesterday's usage.
   for (const [key,metric] of [['firestoreReadsToday','read'],['firestoreWritesToday','write'],['firestoreDeletesToday','delete']]) {
     const {body}=await client.request({path,method:'GET',queryParams:{
       filter:'metric.type="firestore.googleapis.com/document/'+metric+'_count"',
-      'interval.startTime':start.toISOString(),'interval.endTime':end.toISOString(),
-      'aggregation.alignmentPeriod':'3600s','aggregation.perSeriesAligner':'ALIGN_SUM'
+      'interval.startTime':start.toISOString(),'interval.endTime':end.toISOString()
     },skipLog:{resBody:true}});
     if(body.nextPageToken || body.executionErrors?.length)throw Error('Incomplete Monitoring series');
-    const points=body.timeSeries?.flatMap(row=>row.points)??[];
+    const points=body.timeSeries?.flatMap(row=>{
+      if(row.metricKind!=='DELTA')throw Error('Expected a delta counter');
+      return row.points;
+    })??[];
     if(!points.length){
       if(metric==='read')throw Error('Read estimates are not available yet.');
       console.log(key,'no points');
       continue;
     }
-    estimates[key]=points.reduce((n,p)=>n+Number(p.value.int64Value),0);
+    estimates[key]=points.reduce((n,p)=>{
+      const count=Number(p.value.int64Value);
+      if(!(Date.parse(p.interval.startTime)>=start.getTime() && Date.parse(p.interval.endTime)<=end.getTime()) ||
+          !Number.isSafeInteger(count) || count<0)throw Error('Unexpected daily counter sample');
+      return n+count;
+    },0);
     console.log(key,estimates[key]);
   }
   return estimates;

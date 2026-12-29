@@ -1,6 +1,7 @@
 // node scripts/measure-first-feed-photo.mjs https://host.example/community [rounds]
 // TRIPMATE_PHOTO_ORDER=desktop runs just Edge 1440, mobile-first reverses
-// the Edge widths. TRIPMATE_PHOTO_DIAGNOSTICS=1 adds page-clock milestones.
+// the Edge widths. matrix runs Edge + Chrome desktop and Edge + WebKit phone.
+// TRIPMATE_PHOTO_DIAGNOSTICS=1 adds page-clock milestones.
 // Every visit uses a new anonymous browser context. Only print aggregate
 // timings and dimensions, never the page URL, user data or media identifiers.
 import {chromium,webkit} from 'playwright-core';
@@ -13,9 +14,9 @@ const rounds=Number(repetitions);
 const url=address && URL.canParse(address)?new URL(address):null;
 if(!url || !['https:','http:'].includes(url.protocol) || url.username || url.password ||
    !['/','/community'].includes(url.pathname) || url.search || url.hash ||
-   !['default','mobile-first','desktop'].includes(order) || !Number.isInteger(rounds) || rounds<1 || rounds>10){
+   !['default','mobile-first','desktop','matrix'].includes(order) || !Number.isInteger(rounds) || rounds<1 || rounds>10){
   console.error('Usage: node scripts/measure-first-feed-photo.mjs <web-origin-or-community-url> [1-10 rounds]');
-  console.error('Optional TRIPMATE_PHOTO_ORDER=default|mobile-first|desktop TRIPMATE_PHOTO_DIAGNOSTICS=1');
+  console.error('Optional TRIPMATE_PHOTO_ORDER=default|mobile-first|desktop|matrix TRIPMATE_PHOTO_DIAGNOSTICS=1');
   process.exit(2);
 }
 url.pathname='/community';
@@ -116,6 +117,22 @@ function serverTiming(header){
   ).join(', ')||undefined;
 }
 
+// Never assume Chromium-only diagnostics are available on WebKit. Report
+// unavailable timestamps as null instead of attributing them to the server.
+function phases(request){
+  if(!request)return null;
+  const t=request.timing();
+  const span=(a,b)=>a>=0 && b>=a?Math.round(b-a):null;
+  return {
+    dns:span(t.domainLookupStart,t.domainLookupEnd),
+    connect:span(t.connectStart,t.connectEnd),
+    tls:span(t.secureConnectionStart,t.connectEnd),
+    untilRequest:span(0,t.requestStart),
+    wait:span(t.requestStart,t.responseStart),
+    body:span(t.responseStart,t.responseEnd),
+  };
+}
+
 async function visit(browser,width){
   const mobile=width===390;
   const page=await browser.newPage({
@@ -145,7 +162,7 @@ async function visit(browser,width){
       const record=requests.get(request);
       if(record)record.endMs=now();
     });
-    await page.goto(url.href,{waitUntil:'commit',timeout:20000});
+    const main=await page.goto(url.href,{waitUntil:'commit',timeout:20000});
     const {path,ms,css,pixels,overflow,width:viewport,image}=await page.evaluate(visibleCover,diagnostics);
     await page.waitForTimeout(500); // Observe immediate retries without charging them to paint.
     const records=[...requests.values()];
@@ -168,15 +185,17 @@ async function visit(browser,width){
         network[key].ttfbMs=responseStart>=0?Math.round(responseStart):null;
       }
       result.timeline={...network,...image,visibleMs:ms};
+      result.phases={html:phases(main?.request()),feed:phases(feed[0].request),media:phases(media[0]?.request)};
     }
     return result;
   }finally{await page.close()}
 }
 
 const runs=order==='desktop'?[['Edge',chromium,[1440]]]
+  :order==='matrix'?[['Edge',chromium,[1440]],['Chrome',chromium,[1440]],['Edge',chromium,[390]],['WebKit',webkit,[390]]]
   :[['Edge',chromium,order==='mobile-first'?[390,1440]:[1440,390]],['WebKit',webkit,[390]]];
 for(const [name,engine,widths] of runs){
-  const browser=await engine.launch(engine===chromium?{channel:'msedge'}:{});
+  const browser=await engine.launch(engine===chromium?{channel:name==='Chrome'?'chrome':'msedge'}:{});
   try{
     for(let round=1;round<=rounds;round++)for(const width of widths){
       try{
