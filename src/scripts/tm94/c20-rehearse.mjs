@@ -35,12 +35,15 @@ export async function rehearse(env,fixture,session){
       await desk.locator('#watch').waitFor({timeout:22000});
       const tab=current.participant();
       assert(tab && tab.url()==='about:blank');
+      if(index===0)await tab.setViewportSize({width:1440,height:900});
+      const frame=await tab.evaluate(()=>({width:innerWidth,height:innerHeight}));
+      assert.deepEqual(frame,index?{width:390,height:844}:{width:1440,height:900});
       if(id==='P01'||id==='P02')await env.shot(tab,'c20-check-brief-'+index);
       await tab.locator('#start').click();
       await tab.waitForURL('**/community');
       await tab.locator('.tm-shell').waitFor();
       assert.equal(await tab.evaluate(()=>new Date().toISOString()),new Date(fixture.asOf).toISOString());
-      if(index)assert.equal(await tab.evaluate(()=>innerWidth),390);
+      assert.deepEqual(await tab.evaluate(()=>({width:innerWidth,height:innerHeight})),frame);
       for(const place of ['da-lat','vn-ca-phe-tung']){
         await tab.goto('/places/'+place);
         const area=tab.locator('.tm-place-tasks');
@@ -71,7 +74,7 @@ export async function rehearse(env,fixture,session){
       await desk.locator('#finish').waitFor();
       assert.equal(commits,1);
       assert.deepEqual(errs,[]);
-      await env.record({scope:'C20 setup only',synthetic:true,width:index?390:1280,
+      await env.record({scope:'C20 setup only',synthetic:true,...frame,
         fresh:true,confirmedSaves:2,stop:expire?'180s deadline':index?'close participant':'observer',participantWrites:0});
     }catch(e){
       console.error(e.stack?.split('\n').filter(l=>l.includes('c20-')).slice(0,2));
