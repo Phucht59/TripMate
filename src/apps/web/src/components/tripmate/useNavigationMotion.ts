@@ -64,7 +64,7 @@ export function useNavigationMotion(pathname:string, search:string, overlay:bool
       if (heading)effect(heading,[{translate:distance+'px '+(distance?0:6)+'px',opacity:.4},{translate:'0 0',opacity:1}],'heading',motion.sheetMs);
       if (cue==='profile' || cue==='feed') {
         // Limit the cascade to the first visible rows, never the whole list.
-        const children=target.querySelectorAll(':scope > :is(.tm-profile-story,.tm-guide-reshare,.tm-feed-entry):nth-child(-n+3)');
+        const children=target.querySelectorAll(':scope > :is(.tm-profile-story,.tm-log-entry,.tm-guide-reshare,.tm-feed-entry):nth-child(-n+3)');
         children.forEach((card,i)=>{
           effect(card,[{translate:'0 '+(5+2*i)+'px'},{translate:'0 0'}],'row',motion.standardMs+i*22);
         });

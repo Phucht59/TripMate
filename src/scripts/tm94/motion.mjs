@@ -38,7 +38,7 @@ export async function run({p,record,shot,wait,dir,browser,baseURL}) {
     await p.waitForFunction(list=>list.every(name=>window.trace.some(([key])=>key===name)),names,{timeout:2100})
       .catch(async()=>assert.fail(JSON.stringify({names,observed:await observed()})));
   };
-  const labels=['Ảnh','Bài chữ','Check-in đã chia sẻ','Cẩm nang'];
+  const labels=['Ảnh','Bài chữ','Hộ chiếu · Check-in đã chia sẻ','Cẩm nang'];
   const tabs=p.locator('.tm-profile-tabs');
   const choose=i=>tabs.getByRole('button',{name:labels[i],exact:true}).click();
   const data=p.locator('.tm-profile-grid[data-content=text]');
@@ -63,6 +63,10 @@ export async function run({p,record,shot,wait,dir,browser,baseURL}) {
       const y=await top();
       await reset();await choose(1);await data.waitFor();
       await expectMotion('tm-selection','tm-arrive-profile','tm-row-profile');
+      const rows=(await observed()).filter(([name])=>name==='tm-row-profile');
+      assert.equal(rows.length,Math.min(3,await data.locator(':scope > .tm-log-entry').count()));
+      assert.equal(await data.locator('.tm-log-entry').evaluateAll(nodes=>
+        nodes.some(node=>getComputedStyle(node).animationName.includes('tm-line-in'))),false);
       assert.equal(await data.locator('[data-text-only=false]').count(),0);
       assert.ok(Math.abs(await top()-y)<2);
       await clean();

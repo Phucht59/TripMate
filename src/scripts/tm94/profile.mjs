@@ -116,7 +116,8 @@ export async function run({p,login,record,shot,wait}){
   const res=await other.request.get(source+'/media/'+privatePost.mediaIds[0],{headers:guest.headers});assert.equal(res.status(),404);
   for(const key of ['map','private','memories']){
    await other.goto('/u/demo-owner?tab='+key);await other.locator('.tm-profile-story').first().waitFor();
-   assert.deepEqual((await other.locator(tabs).allInnerTexts()).map(s=>s.trim()),['Ảnh','Bài chữ','Check-in','Cẩm nang']);
+   assert.deepEqual((await other.locator(tabs).allInnerTexts()).map(s=>s.trim()),['Ảnh','Bài chữ','Hộ chiếu','Cẩm nang']);
+   assert.equal(await other.locator(tabs).nth(2).getAttribute('aria-label'),'Hộ chiếu · Check-in đã chia sẻ');
    const photos=feed.items.filter(row=>row.kind==='photo');
    const notes=feed.items.filter(row=>row.kind==='status');
    const shares=feed.items.filter(row=>row.kind==='trip');

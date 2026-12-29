@@ -58,7 +58,7 @@
  .tm-profile-story[data-text-only=false] > img{animation:tm-show-exposure .21s ease-out;transition:transform .45s cubic-bezier(.2,.8,.25,1)}
  .tm-grid-peek,.tm-grid-peek>span,.tm-studio-choices button,.tm-contact-kind button{transition:transform .24s ease,opacity .21s ease,background .2s ease}
  .tm-profile-story[data-text-only=false]:active img{transform:scale(.98)}
- .tm-log-entry,.tm-studio-contacts>a{animation:tm-line-in .26s ease-out}
+ .tm-studio-contacts>a{animation:tm-line-in .26s ease-out}
  .tm-studio-choices button:active{transform:scale(.96)}
  @keyframes tm-line-in{from{opacity:.3;transform:translateY(5px)}}
  @keyframes tm-show-exposure{from{opacity:.35}}

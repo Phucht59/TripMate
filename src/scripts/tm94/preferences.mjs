@@ -57,13 +57,20 @@ export async function run({p,shot,record,wait,f}){
     await filters.getByRole('button',{name:'Guides',exact:true}).click();
     await search.fill('tmqzxnonexistentguide');
     await search.press('Enter');
-    const empty=p.locator('.tm-empty').filter({hasText:'No matching guides.'});
-    const refine=empty.getByRole('button',{name:'Change search term',exact:true});
+    const empty=p.locator('.tm-guide-lookup').filter({hasText:'No matching guides.'});
+    const refine=empty.getByRole('button',{name:'Search places',exact:true});
     await refine.waitFor();
     await inspect('explore-empty-guides');
     await shot(p,'empty-guides-en');
     await refine.click();
+    const places=filters.getByRole('button',{name:'Places',exact:true,pressed:true});
+    await places.waitFor();
+    assert.ok(await places.evaluate(el=>el===document.activeElement));
+    assert.equal(await search.inputValue(),'tmqzxnonexistentguide');
+    await search.clear();
     await p.waitForFunction(()=>document.activeElement?.matches('.tm-explore-search input') && document.activeElement.value==='');
+    await search.press('Enter');
+    assert.ok(await search.evaluate(el=>el!==document.activeElement && el.value===''));
     await filters.getByRole('button',{name:'All',exact:true}).click();
    }
   }

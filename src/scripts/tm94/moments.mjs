@@ -55,7 +55,7 @@ export async function run({p,login,record,shot,wait,dir}){
     assert.equal(allPhotos.defaultView,'photos');
     assert.deepEqual(allPhotos.grid,[second.id,photo.id]);
     assert.equal(allPhotos.covers.find(item=>item.postId===photo.id).index,1);
-    await button('Check-in đã chia sẻ').click();
+    await button('Hộ chiếu · Check-in đã chia sẻ').click();
     await p.locator('.tm-studio-place').waitFor();
     const card=p.locator('.tm-keepsake[data-source=post]>button').filter({hasText:'Vịnh Hạ Long'}).first();
     const room=p.locator('dialog.tm-card-room[open]'),tool=name=>room.getByRole('button',{name,exact:true}).first();
@@ -229,7 +229,7 @@ export async function run({p,login,record,shot,wait,dir}){
         tabs:el.querySelectorAll('[aria-pressed=true]').length
       }));
       assert.ok(metrics.overflow<=1 && metrics.tabs===1 && metrics.buttons.every(([w,h])=>w>=44&&h>=44),JSON.stringify(metrics));
-      assert.deepEqual(metrics.labels,['Ảnh','Bài chữ','Check-in','Cẩm nang']);
+      assert.deepEqual(metrics.labels,['Ảnh','Bài chữ','Hộ chiếu','Cẩm nang']);
       await shot(visitor,'notes-'+width);await record({width,notes:metrics});
     }
     await visitor.setViewportSize({width:390,height:844});
