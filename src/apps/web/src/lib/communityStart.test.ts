@@ -12,12 +12,12 @@ const page={items:[{id:'public'}],nextCursor:null};
 
 function fixture(){
   const shell=Object.assign(new EventTarget(),{
-    hidden:false,querySelector:()=>({href:'https://api.example.test/'}),
+    hidden:false,querySelector:()=>({href:'https://api.example.test/',dataset:{tripmateGuest:'returning'}}),
   });
   const context={
     window:new EventTarget(),document:shell,
     location:{pathname:'/community',search:'',hash:''},history:{state:{key:''}},
-    localStorage:{length:0},sessionStorage:{length:0},navigator:{onLine:true,connection:{saveData:false}},
+    localStorage:{length:0,getItem:vi.fn<(name:string)=>string|null>(()=>null)},sessionStorage:{length:0},navigator:{onLine:true,connection:{saveData:false}},
     indexedDB:{databases:async():Promise<object[]>=>[]},
     fetch:vi.fn<(url:URL,options:RequestInit)=>Promise<Response>>(async()=>Response.json(page)),
     AbortController,URL,setTimeout,clearTimeout,
@@ -86,6 +86,72 @@ it('prevents an IndexedDB race from adding a read after the app starts',async()=
   settleGuestFeed(false);
   await Promise.all([starting,visit()]);
   expect(test.fetch).toHaveBeenCalledOnce();
+  expect(window.tripmateGuestFeed).toBeUndefined();
+});
+
+function returningGuest(rows=0){
+  const test=fixture();
+  const count=vi.fn(()=>({result:rows}));
+  const close=vi.fn();
+  const transaction=vi.fn(()=>{
+    const tx={objectStore:()=>({count}),oncomplete:()=>{},onabort:()=>{}};
+    queueMicrotask(()=>tx.oncomplete());
+    return tx;
+  });
+  const db={close,transaction,version:1,objectStoreNames:['firebaseLocalStorage']};
+  const open=vi.fn(()=>{
+    const req={result:db,onsuccess:()=>{},onerror:()=>{},onblocked:()=>{}};
+    queueMicrotask(()=>req.onsuccess());
+    return req;
+  });
+  const stores=[{name:'firebaseLocalStorageDb',version:1},{name:'firebase-heartbeat-database',version:1}];
+  Object.assign(test.indexedDB,{open,databases:async()=>stores});
+  return {...test,open,transaction,close,count,stores,db};
+}
+
+it('can disable returning guest reads without opening an existing store',async()=>{
+  const test=returningGuest();
+  test.document.querySelector=()=>({href:'https://api.example.test/',dataset:{tripmateGuest:''}});
+  await test.run();
+  expect(test.open).not.toHaveBeenCalled();
+  expect(test.fetch).not.toHaveBeenCalled();
+});
+
+it.each([false,true])('resumes an empty Firebase store without reading session data (preferences %s)',async prefs=>{
+  const test=returningGuest();
+  if(prefs){
+    test.localStorage.length=2;
+    test.localStorage.getItem.mockImplementation(key=>key==='tripmate.theme'?'dark':key==='tripmate.language'?'vi':null);
+  }
+  await test.run();
+  expect(test.transaction).toHaveBeenCalledWith('firebaseLocalStorage','readonly');
+  expect(test.count).toHaveBeenCalledOnce();
+  expect(test.close).toHaveBeenCalledOnce();
+  expect(test.fetch.mock.calls[0]?.[1]).toMatchObject({cache:'no-store',credentials:'omit'});
+  settleGuestFeed(false);
+  await expect(visit()).resolves.toEqual(page);
+  expect(test.fetch).toHaveBeenCalledOnce();
+});
+
+it.each([
+  'account','extra-database','extra-store','upgrade','local-auth','count-error','late-login','late-filter','late-local',
+])('leaves the first request to the verified session for %s',async reason=>{
+  const test=returningGuest(reason==='account'?1:0);
+  if(reason==='extra-database')test.stores.push({name:'drafts',version:1});
+  if(reason==='extra-store')test.db.objectStoreNames.push('other');
+  if(reason==='upgrade')test.stores[0].version=2;
+  if(reason==='local-auth')test.localStorage.length=1;
+  test.count.mockImplementationOnce(()=>{
+    if(reason==='count-error')throw Error('storage denied');
+    if(reason==='late-login')settleGuestFeed(true);
+    if(reason==='late-filter')test.location.search='?feed=following';
+    if(reason==='late-local')test.localStorage.length=1;
+    return {result:reason==='account'?1:0};
+  });
+  await test.run();
+  if(['extra-database','upgrade','local-auth'].includes(reason))expect(test.open).not.toHaveBeenCalled();
+  else expect(test.close).toHaveBeenCalledOnce();
+  expect(test.fetch).not.toHaveBeenCalled();
   expect(window.tripmateGuestFeed).toBeUndefined();
 });
 

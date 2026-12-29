@@ -33,6 +33,10 @@ Khi mở Cộng đồng, nếu quá 160 ms mà bộ nhớ đệm vùng chưa tr�
 
 Trong thống kê `ops.window`, `covers.lateHits` là phần của `covers.hits` về sau mốc 160 ms nhưng trước kho gốc. Các cửa sổ cũ thiếu trường này chưa đo được hiện tượng đó. Để trở về cách chờ cũ, đặt `TRIPMATE_FAST_COVER=off` khi phát hành lại API. Cờ này đồng thời khôi phục thời hạn vùng sáu phút và tắt chuẩn bị ảnh khi đăng. Muốn chỉ lùi phần xử lý lượt đọc chậm, dùng lại bản API liền trước.
 
+Khi khách quay lại `/community`, web có thể bắt đầu lấy bảng tin công khai nếu kho phiên Firebase phiên bản 1 còn trống và trình duyệt chỉ lưu lựa chọn ngôn ngữ hoặc giao diện. Web chỉ đếm bản ghi trong giao dịch đọc. Nếu kho có dữ liệu, có kho lạ, bị chặn, đang nâng cấp hoặc chưa rõ trạng thái, ứng dụng chờ Firebase xác nhận phiên. Yêu cầu sớm không mang thông tin đăng nhập. Chỉ phiên khách hiện hành được nhận kết quả.
+
+Từ `src`, chạy `node scripts/check-community-start.mjs` để thử với kho tạm của Edge và WebKit. Khi cần quay lại điều kiện cũ, đặt `TRIPMATE_RETURNING_GUEST=off` lúc dựng lại web. Lượt mở trong hồ sơ mới vẫn được tải sớm. Không cần đổi API hay xóa dữ liệu trình duyệt.
+
 ### Địa điểm đính kèm bảng tin
 
 Cộng đồng yêu cầu `GET /v1/places` với `Accept: application/vnd.tripmate.feed-places+json` ở mức ưu tiên thấp. Tối đa 256 điểm được trả trong một lượt theo đúng thứ tự danh mục. Giữ đủ tên để phân biệt điểm trùng tên. Tìm kiếm, bản đồ và thông tin chi tiết vẫn lấy dữ liệu đầy đủ. Hai dạng phản hồi có vùng nhớ riêng trong trình duyệt.

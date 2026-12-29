@@ -1,17 +1,47 @@
-// Bundled with the first paint hint. Never inspect user data or send credentials.
+// Bundled with the first paint hint. Never read account records or send credentials.
 (async () => {
+  if (location.pathname !== '/community') return;
+  const link = document.querySelector('link[rel=preconnect][data-tripmate-api]');
+  if (!link?.href) return;
+  const returning = link.dataset?.tripmateGuest === 'returning';
+  const preferencesOnly = () => !localStorage.length || (returning && localStorage.length ===
+    Number(localStorage.getItem('tripmate.theme') !== null) + Number(localStorage.getItem('tripmate.language') !== null));
   const fresh = () => location.pathname === '/community' && !location.search && !location.hash &&
     !window.tripmateCommunityStarted && !document.hidden && !document.prerendering &&
     navigator.onLine && !navigator.connection?.saveData && !history.state?.key &&
-    !localStorage.length && !sessionStorage.length;
-  if (!fresh() || !indexedDB.databases || (await indexedDB.databases()).length || !fresh()) return;
-  const api = document.querySelector('link[rel=preconnect][data-tripmate-api]')?.href;
-  if (!api) return;
+    !sessionStorage.length && preferencesOnly();
+  if (!fresh() || !indexedDB.databases) return;
+  const databases = await indexedDB.databases();
+  if (!fresh()) return;
+  if (databases.length) {
+    // Firebase leaves an empty v1 store even for a guest. Only count rows.
+    // Unknown schemas, blocked storage and upgrades defer to the normal SDK.
+    const name = 'firebaseLocalStorageDb';
+    if (!returning || !databases.some(db => db.name === name && db.version === 1) ||
+        databases.some(db => db.name !== name && db.name !== 'firebase-heartbeat-database')) return;
+    const empty = await new Promise(resolve => {
+      const request = indexedDB.open(name);
+      request.onblocked = request.onerror = () => resolve(false);
+      request.onupgradeneeded = () => { request.transaction.abort(); resolve(false); };
+      request.onsuccess = () => {
+        const db = request.result;
+        const store = 'firebaseLocalStorage';
+        try {
+          if (!fresh() || db.version !== 1 || db.objectStoreNames.length !== 1 || db.objectStoreNames[0] !== store) return resolve(false);
+          const tx = db.transaction(store, 'readonly');
+          const count = tx.objectStore(store).count();
+          tx.onabort = tx.onerror = () => resolve(false);
+          tx.oncomplete = () => resolve(count.result === 0);
+        } catch { resolve(false); } finally { db.close(); }
+      };
+    });
+    if (!empty || !fresh()) return;
+  }
   window.tripmateCommunityStarted = true;
   const path = '/v1/community?mode=for-you';
   const controller = new AbortController();
   const events = new AbortController();
-  const result = fetch(new URL(path, api), {
+  const result = fetch(new URL(path, link.href), {
     headers:{Accept:'application/vnd.tripmate.feed-photo;album=first'},
     credentials:'omit', referrerPolicy:'no-referrer', redirect:'error',
     cache:'no-store', signal:controller.signal, priority:'high',

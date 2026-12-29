@@ -55,7 +55,8 @@ const hintHash = createHash('sha256').update(hint).digest('base64');
 const hintPath = 'assets/language-' + createHash('sha256').update(hint).digest('hex').slice(0,16) + '.js';
 if (existingPolicy) await writeFile(join(out,hintPath),hint);
 const preload = existingPolicy ? `<script async src="/${hintPath}" blocking="render"></script>` : `<script>${hint}</script>`;
-const shell = html.replace('<head>',`<head>\n    <link rel="preconnect" href="${api}" data-tripmate-api crossorigin>\n    ${preload}`);
+const guestHint = process.env.TRIPMATE_RETURNING_GUEST === 'off' ? '' : ' data-tripmate-guest="returning"';
+const shell = html.replace('<head>',`<head>\n    <link rel="preconnect" href="${api}" data-tripmate-api crossorigin${guestHint}>\n    ${preload}`);
 // Direct destinations never wait on sign-in styles. Firebase serves the
 // static root and /auth first, ahead of the SPA fallback.
 // Only the public landing page needs this cover. Put the hints after the
