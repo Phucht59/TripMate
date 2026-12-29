@@ -19,6 +19,19 @@ function fixture(){
   return {key,source,image,get,set,runtime,slot,cold};
 }
 
+it('does not reuse a cover across encoder versions, including rollback',async()=>{
+  const {slot,get,image}=fixture();
+  vi.stubEnv('TRIPMATE_DETAIL_COVER','off');
+  const original=slot();
+  await original.read();
+  original.save(image);
+  vi.stubEnv('TRIPMATE_DETAIL_COVER','on');
+  expect(await slot().read()).toBeUndefined();
+  expect(get.mock.calls[0][0]).not.toBe(get.mock.calls[1][0]);
+  vi.stubEnv('TRIPMATE_DETAIL_COVER','off');
+  expect(await slot().read()).toEqual(image);
+});
+
 it('returns exactly the same bytes on another instance without storing identifiers or plaintext',async()=>{
   const {image,get,set,slot,cold,runtime,key,source}=fixture();
   const page=slot();

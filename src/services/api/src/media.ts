@@ -1,5 +1,5 @@
 import type { Sharp } from 'sharp';
-import { regionalPreview } from './regional-preview.ts';
+import { detailCover, regionalPreview } from './regional-preview.ts';
 import { createHash, createPrivateKey, randomBytes, sign } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
@@ -44,7 +44,7 @@ function provider() {
   return { base, bucket, send };
 }
 
-type Representation = boolean|'portrait'|'tile';
+type Representation = boolean|'portrait'|'tile'|'cover';
 async function readValidatedObject(id: string, expected?: { bytes: number; sha256: string }, compact:Representation = false,
   previewSignal?:AbortSignal) {
   const response = await provider().send(id, 'GET');
@@ -145,7 +145,7 @@ async function validateImage(bytes: Buffer, compact:Representation = false) {
     // If resizing fails, still require the normal decode before accepting it.
     const isTile = compact==='tile';
     const attempt = isTile ? bytes.length>=tileMinimum && await reserveTile() :
-      compact===true && bytes.length >= feedMinimum && encoding < 2 && needsResize(size);
+      (compact===true || compact==='cover') && bytes.length >= feedMinimum && encoding < 2 && needsResize(size);
     if (attempt) {
       if (!isTile) encoding++;
       try {
@@ -155,7 +155,7 @@ async function validateImage(bytes: Buffer, compact:Representation = false) {
         const {default: sharp} = await import('sharp');
         const image = sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } });
         if (isTile) return {size,variant:undefined,tile:trackPreview(encodeTile(image,bytes.length))};
-        return { size, variant: trackPreview(encodeFeed(image, bytes.length)) };
+        return { size, variant: trackPreview(encodePreview(image,bytes.length,compact==='cover')) };
       } catch {
         releaseEncoder();
       }
@@ -293,9 +293,21 @@ async function encodeFeed(image: Sharp, originalSize: number, quality=77, effort
   return small.length <= originalSize * .75 ? small : undefined;
 }
 
-async function feedVersion(bytes: Buffer) {
+async function encodePreview(image:Sharp,originalSize:number,cover:boolean){
+  if(cover && detailCover(originalSize)){
+    // libwebp's text preset preserves high-contrast edges. Use the resized
+    // original, never a previously encoded preview. Keep the same byte cap.
+    try{
+      const small=await image.clone().webp({preset:'text',quality:78,effort:4}).toBuffer();
+      if(small.length<=originalSize*.75)return small;
+    }catch{/* Use the standard encoder if this preset is unavailable. */}
+  }
+  return encodeFeed(image,originalSize);
+}
+
+async function feedVersion(bytes: Buffer,cover:boolean) {
   const image = await imageDecoder(bytes);
-  if (needsResize(await image.metadata())) return encodeFeed(fitFeed(image), bytes.length);
+  if (needsResize(await image.metadata())) return encodePreview(fitFeed(image),bytes.length,cover);
 }
 
 // The caller reserves one encoder before decoding. A missing derivative
@@ -310,7 +322,7 @@ function trackPreview(work: Variant['file']): Variant {
 }
 
 export async function readAttachedMedia(db: Firestore, mediaId: string, postId: string,
-  reader?: import('./page-reader.ts').PageReader, allowReuse = false, compact: boolean|'tile' = false,
+  reader?: import('./page-reader.ts').PageReader, allowReuse = false, compact: boolean|'tile'|'cover' = false,
   previewSignal?:AbortSignal) {
   const row = await attachedMediaMetadata(db, mediaId, postId, reader);
   const read = () => readValidatedObject(mediaId, row, allowReuse && compact, previewSignal);
@@ -341,7 +353,7 @@ export async function readAttachedMedia(db: Firestore, mediaId: string, postId: 
   if (prepared) entry.preview = prepared;
   if (!entry.preview && encoding < 2) {
     encoding++;
-    entry.preview = trackPreview(feedVersion(bytes));
+    entry.preview = trackPreview(feedVersion(bytes,compact==='cover'));
   }
   const version = entry.preview;
   const recheck = waited || Boolean(version && !version.ready);
@@ -360,7 +372,7 @@ export function rememberPublishedAlbum(db: Firestore, postId: string, assets: Aw
     const slot=regionalPreview(postId,ref.id,identity);
     if (!slot?.prepare) continue;
     encoding++;
-    entry.preview=trackPreview(feedVersion(file));
+    entry.preview=trackPreview(feedVersion(file,true));
     slot.prepare(entry.preview.file);
   }
 }

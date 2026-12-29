@@ -16,6 +16,9 @@ type Preview={
 // never renews its expiry and never substitutes for an audience check.
 const localTtl=360, regionalTtl=3600, limit=192*1024;
 export const fastCover=()=>process.env.TRIPMATE_FAST_COVER!=='off';
+// Only spend extra encoding time on a public cover larger than a whole
+// regional slot. Smaller images keep the existing fast path and cache keys.
+export const detailCover=(bytes:number)=>bytes>=limit && process.env.TRIPMATE_DETAIL_COVER!=='off';
 const hot=new Map<string,{expires:number;image:Buffer}>();
 
 // Production only. No new credentials for the storage provider. Missing or
@@ -37,7 +40,8 @@ export function regionalPreview(postId:string,mediaId:string,source:Source):Prev
 export function previewSlot(runtime:Runtime,key:Buffer,scope:string,postId:string,mediaId:string,source:Source):Preview|undefined{
   if(!Number.isSafeInteger(source.bytes) || source.bytes<40*1024 || !/^[0-9a-f]{64}$/.test(source.sha256))return;
   const id=createHash('sha256').update(key).update(JSON.stringify(
-    ['lead-feed-webp-v1',scope,postId,mediaId,source.bytes,source.sha256])).digest('hex');
+    [detailCover(source.bytes)?'lead-feed-webp-v2':'lead-feed-webp-v1',
+      scope,postId,mediaId,source.bytes,source.sha256])).digest('hex');
   const fast=fastCover();
   const ttl=fast?regionalTtl:localTtl;
   const cache=runtime.getCache();

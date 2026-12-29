@@ -676,7 +676,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
           let originStart:number|undefined;
           const start=()=>{
             originStart??=performance.now();
-            return origin??=readAttachedMedia(store,mediaId,postId,relationships,true,true,stop);
+            return origin??=readAttachedMedia(store,mediaId,postId,relationships,true,'cover',stop);
           };
           const preview=await slot?.read({start,signal:stop});
           const lookedUp=performance.now();
@@ -1344,8 +1344,10 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     c.header('X-TripMate-Post', postRepresentation);
     const started = performance.now();
     const tile=c.req.header('accept')===tilePhotoRepresentation;
+      const feed=c.req.header('accept')===feedPhotoRepresentation;
+      const cover=feed && result.kind==='photo' && original.mediaIds?.[0]===mediaId;
     const { bytes, waited, fileStart, preview } = await readAttachedMedia(store, mediaId, postId, reader,
-      result.visibility === 'public' && !result.groupId, tile?'tile':c.req.header('accept') === feedPhotoRepresentation);
+        result.visibility === 'public' && !result.groupId, tile?'tile':cover?'cover':feed);
     const received = performance.now();
     if(waited)await recheckPhoto(store,uid,postId,mediaId,original,bytes);
     const timing = c.get('readTiming');

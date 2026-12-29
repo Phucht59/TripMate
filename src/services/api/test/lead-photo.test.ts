@@ -24,7 +24,7 @@ const file=await readFile(new URL('../../../apps/web/public/assets/catalog/ha-lo
 const preview=await sharp(file).resize({width:840,height:1200,fit:'inside',withoutEnlargement:true})
   .webp({quality:77,effort:1}).toBuffer();
 
-function fixture(){
+function fixture(asset=file){
   vi.stubEnv('TRIPMATE_LEAD_PHOTO','on');
   vi.stubEnv('TRIPMATE_ADMIN','off');
   vi.stubEnv('TRIPMATE_RANKED_FEED','on');
@@ -36,7 +36,7 @@ function fixture(){
   const pending=new Promise<void>(resolve=>{release=resolve});
   const getFile=vi.fn(async()=>{
     await pending;
-    return new Response(file,{headers:{'content-type':'image/webp'}});
+    return new Response(asset,{headers:{'content-type':'image/webp'}});
   });
   vi.stubGlobal('fetch',getFile);
   const data=new Map<string,DocumentData>([
@@ -45,7 +45,7 @@ function fixture(){
     ['beta2Accounts/linh',{handle:'linh',displayName:'Linh',tastes:[]}],
     ['beta2Posts/first',{uid:'linh',visibility:'public',kind:'photo',body:'Mùa hè\nở Hạ Long',createdAt:1,
       mediaIds:['image'],placeIds:[]}],
-    [mediaPath,{bytes:file.length,sha256:createHash('sha256').update(file).digest('hex'),postId:'first'}],
+    [mediaPath,{bytes:asset.length,sha256:createHash('sha256').update(asset).digest('hex'),postId:'first'}],
   ]);
   const reads:string[]=[];
   const hooks:{onPosts?:()=>Promise<void>;onBatch?:(paths:string[])=>void}={};
@@ -72,6 +72,34 @@ function fixture(){
   const app=createAuthority({publicBrowsing:true,admin:admin as unknown as NonNullable<Parameters<typeof createAuthority>[0]>['admin']});
   return {app,data,reads,getFile,release,hooks};
 }
+
+it('delivers the same detailed large cover on independent readers without changing the original or other slides',async()=>{
+  const source=await readFile(new URL('../../../apps/web/public/assets/catalog/dai-noi.webp',import.meta.url));
+  const resized=()=>sharp(source).resize({width:840,height:1200,fit:'inside',withoutEnlargement:true});
+  const standard=await resized().webp({quality:77,effort:1}).toBuffer();
+  const expected=await resized().webp({preset:'text',quality:78,effort:4}).toBuffer();
+  expect(expected.length).toBeLessThan(standard.length);
+  const pixels=async(buf:Buffer)=>{const {width,height}=await sharp(buf).metadata();return [width,height]};
+  expect(await pixels(expected)).toEqual(await pixels(standard));
+  vi.stubEnv('TRIPMATE_DETAIL_COVER','on');
+  const initial=fixture(source);
+  initial.release();
+  const frame=Buffer.from(await (await initial.app.request(feed,{headers:{accept:firstAlbumAccept}})).arrayBuffer());
+  expect(frame.subarray(frame.indexOf(10,frame.indexOf(10)+1)+1).equals(expected)).toBe(true);
+  async function direct(first:boolean,accept:string){
+    const {app,release,data}=fixture(source);
+    if(!first)data.get('beta2Posts/first')!.mediaIds=['another','image'];
+    release();
+    const response=await app.request('/v1/posts/first/media/image',{headers:{accept}});
+    expect(response.status).toBe(200);
+    return Buffer.from(await response.arrayBuffer());
+  }
+  expect((await direct(true,feedPhotoRepresentation)).equals(expected)).toBe(true);
+  expect((await direct(false,feedPhotoRepresentation)).equals(standard)).toBe(true);
+  expect((await direct(true,'image/webp')).equals(source)).toBe(true);
+  vi.stubEnv('TRIPMATE_DETAIL_COVER','off');
+  expect((await direct(true,feedPhotoRepresentation)).equals(standard)).toBe(true);
+});
 
 it('overlaps only a warm public opening and never reuses an author grant',async()=>{
   const {app,data,reads,release,hooks}=fixture();
