@@ -1,7 +1,8 @@
 // Bundle the monorepo source without uploading workspace secrets, tests or fixtures.
 import { rolldown } from 'rolldown';
 import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { isBuiltin } from 'node:module';
 import assert from 'node:assert/strict';
 
 const target = process.argv[2];
@@ -45,6 +46,33 @@ try {
 } finally { await build.close(); }
 const bundled = await readFile(join(dest, 'api/index.mjs'), 'utf8');
 assert(!/demo-tripmate-foundation|@firebase\/rules-unit-testing|BEGIN PRIVATE KEY|synthetic-local-account-password|local-emulator-otp-secret/.test(bundled));
+// A fresh Community read must not open hundreds of SDK files before it
+// can check visibility. Keep the app-only secret check above (the SDKs
+// themselves contain PEM parser literals). Resolve from the locked API
+// workspace, never from a previous deployment's node_modules.
+if (process.env.TRIPMATE_PACK_SDK !== 'off') {
+  const entry = resolve('services/api/index.ts');
+  const runtimePackages = ['sharp', 'onnxruntime-node', '@vercel/functions'];
+  const external = id => isBuiltin(id) || runtimePackages.some(name => id === name || id.startsWith(name + '/'));
+  const packed = await rolldown({
+    input: entry, platform: 'node',
+    plugins: [{
+      name: 'checked-authority',
+      load(id) { if (id === entry) return { code: bundled, moduleType: 'js' }; },
+    }],
+    external,
+  });
+  try {
+    const { output } = await packed.generate({ format: 'esm', codeSplitting: false });
+    assert.equal(output.length, 1);
+    const [chunk] = output;
+    assert.equal(chunk.type, 'chunk');
+    assert(chunk.code.includes(release));
+    assert(!/demo-tripmate-foundation|@firebase\/rules-unit-testing|BEGIN (?:RSA |EC )?PRIVATE KEY-----\s*[A-Za-z0-9+/]{32}/.test(chunk.code));
+    assert([...chunk.imports, ...chunk.dynamicImports].every(external), 'Unexpected SDK dependency');
+    await writeFile(join(dest, 'api/index.mjs'), chunk.code);
+  } finally { await packed.close(); }
+}
 await save('package.json',{name:'tripmate-authority',private:true,type:'module',engines:{node:'24.x'},dependencies});
 if(smart){
   const cloud='scripts/disc/cloud';

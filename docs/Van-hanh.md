@@ -18,6 +18,17 @@
 
 Trên Windows, từ thư mục `src`, chạy `./scripts/tm94/regression.ps1` trong PowerShell 7 với Node 24 và JDK 21. Cả máy cá nhân lẫn GitHub dùng dự án giả lập `demo-tripmate-foundation`. Bước [xác minh](../src/scripts/tm94/verify-emulators.mjs) kiểm tra tên dự án và thực hiện thao tác đọc tại Auth cổng 19829 và Firestore cổng 19830 trên máy cục bộ. Nếu một dịch vụ chưa hoạt động, lệnh dừng để tránh bỏ qua bài kiểm thử. Không cần nạp khóa dịch vụ, mã đăng nhập Firebase hoặc dữ liệu từ tên miền chính.
 
+### Kiểm tra gói API phục vụ ảnh bảng tin
+
+Sau khi đóng gói, chạy [bài thử trên chính tệp phát hành](../src/scripts/check-packaged-feed.mjs) từ `src` với Auth và Firestore giả lập trống. Đặt `TRIPMATE_RUN_KIND=canonical-ephemeral`, dùng JDK 21 và thay `prod` bằng `stg` nếu kiểm tra gói thử nghiệm.
+
+```powershell
+$env:TRIPMATE_RUN_KIND='canonical-ephemeral'
+node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --only auth,firestore --project demo-tripmate-foundation --config firebase/afterglow-social-emulator.json "node scripts/check-packaged-feed.mjs prod"
+```
+
+Kiểm tra ảnh đi kèm trùng từng byte với ảnh đọc riêng, quyền sau khi thu hẹp phạm vi bài, thành viên bị khóa và lặp thao tác thích. Giả lập dùng gRPC. Trước khi chuyển tên miền, kiểm tra thêm yêu cầu đọc công khai trên bản chờ phát hành để xác minh kết nối REST với danh tính máy chủ thật. Nếu lỗi, giữ phiên bản đang chạy. Đặt `TRIPMATE_PACK_SDK=off` **khi đóng gói lại** để dùng cách nạp thư viện cũ. Nếu đã chuyển tên miền, có thể đưa bản API đã xác minh trước đó trở lại. Không cần thay đổi dữ liệu.
+
 ## Theo dõi hiệu năng và mức sử dụng
 
 API ghi sự kiện `ops.window` vào nhật ký hiện có khi một tiến trình xử lý đủ 256 yêu cầu hoặc có hoạt động sau 60 giây kể từ lần ghi trước. Chỉ số theo nhóm chức năng không chứa URL, mã tài khoản, mã yêu cầu hay nội dung. Hệ thống không ghi thêm tài liệu Firestore cho thống kê này. Đặt `TRIPMATE_OPS=off` để tắt. Một tiến trình kết thúc sớm có thể mất phần đang đếm, vì vậy cần báo kèm số cửa sổ và số yêu cầu quan sát được.
