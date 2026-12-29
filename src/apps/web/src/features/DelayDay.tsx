@@ -58,7 +58,14 @@ export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHi
   const projected=adjusted.rows??base.rows;
   const legs=transferMinutes(projected,travel);
   const input=adjusted.rows && (!kind||adjustment)?delayIntent.safeParse({first,minutes:Number(minutes),travel:legs,strategy,adjustment}).data:undefined;
-  const output=input && delayedDay(projected,base.zone,{...input,first:adjusted.first??first},base.now);
+  const outcome=(mode:typeof strategy)=>input && delayedDay(projected,base.zone,{...input,strategy:mode,first:adjusted.first??first},base.now);
+  const output=outcome(strategy);
+  function finalTime(mode:typeof strategy){
+    const result=mode===strategy?output:outcome(mode);
+    if(!result || !('times' in result))return null;
+    const time=result.times.at(-1);
+    return time?clock(minuteOfDay(time)+(projected.at(-1)?.visit?.minutes??60)):null;
+  }
   const changes=output && 'times' in output?output:undefined;
   const count=changes?projected.filter((row,i)=>{
     const prior=base.rows.find(old=>old.id===row.id);
@@ -124,8 +131,9 @@ export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHi
         t('Dùng số phút bạn nhập, không phải thời gian đo trên đường. Cùng vị trí tính 0 phút.')}</small>
       <div className="tm-actions" role="group" aria-label={t('Cách dời giờ')}>
         {(['absorb','shift'] as const).map(value=><button className="tm-chip" type="button" key={value}
-          aria-pressed={strategy===value} disabled={busy} onClick={()=>{qa.begin();pick(value)}}>
+          aria-describedby={input?'delay-finish-'+value:undefined} aria-label={t(value==='absorb'?'Tận dụng giờ trống':'Dời cả phần sau')} aria-pressed={strategy===value} disabled={busy} onClick={()=>{qa.begin();pick(value)}}>
           {t(value==='absorb'?'Tận dụng giờ trống':'Dời cả phần sau')}
+          {input && <small className="tm-delay-finish" id={'delay-finish-'+value}>{finalTime(value)??(en?'Conflict':'Vướng giờ')}</small>}
         </button>)}
       </div>
       <details className="tm-delay-options" open={!!kind || undefined}>

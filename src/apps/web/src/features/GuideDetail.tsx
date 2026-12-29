@@ -160,7 +160,7 @@ function GuideVisit({ guideId }: { guideId: string }) {
         <GuideArticle initialDay={linkedDay} highlight={linkedDay!==undefined?taggedId:null} guide={guide.data} catalog={catalog} author={guide.data.author.handle}>
             {user ? <div className="tm-actions"><button className="tm-button tm-primary" type="button" onClick={() => setCopyVersion(guide.data?.version)}>{t("Tạo chuyến riêng")}</button>
               <SaveButton short kind="guide" id={guide.data.id} /></div>
-              : <Link to="/auth" className="tm-button tm-primary" state={{ returnTo: `/guides/${guideId}?${params}` }}>{t("Tạo chuyến riêng")}</Link>}
+              : <Link to="/auth" className="tm-button tm-primary" state={{ returnTo: `/guides/${guideId}?${params}`, guideTitle:guide.data.title }}>{t("Tạo chuyến riêng")}</Link>}
         </GuideArticle>
         {user && account.data?.profile && guide.data.author.handle!==account.data.profile.handle &&
           <Link className="tm-inline-action" to={'/settings/privacy?guide='+encodeURIComponent(guide.data.id)+'#reports'}>

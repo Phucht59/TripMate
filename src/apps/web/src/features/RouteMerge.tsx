@@ -1,5 +1,9 @@
 import { visitsFor } from '@tripmate/api-contract/journey';
-import { maxTripDays } from '@tripmate/api-contract';
+import {recordReturn} from '@/lib/returnSignals';
+import {SavedDayClock} from './SavedDayClock';
+import {daySlots,stopEnd,type DayClock} from './savedClock';
+import {companionEnabled} from '@/lib/companion';
+import { inspectSlot, maxTripDays } from '@tripmate/api-contract';
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, ChevronDown } from 'lucide-react';
@@ -43,10 +47,23 @@ export function RouteMerge({ fromPlan, target, selection, refreshSaved, places, 
     return t('Ngày')+' '+day+(iso ? ' · '+iso.slice(5).split('-').reverse().join('/') : '');
   };
   const writable = trip?.state === 'OPEN' && (plan.data?.role === 'OWNER' || plan.data?.role === 'EDITOR');
-  const valid = writable && complete && additions.length > 0 && additions.every(place => (days[place.id] ?? 0) <= count);
+  const [clocks,setClocks]=useState<Record<number,DayClock|undefined>>({});
+  const scheduledDays=[...new Set(additions.map(p=>days[p.id]).filter(day=>day && day<=count))].sort((a,b)=>a-b);
+  const previews=scheduledDays.map(day=>{
+    const stops=additions.filter(place=>days[place.id]===day);
+    const iso=date(day);
+    const settings=companionEnabled && iso ? clocks[day] : undefined;
+    const slots=settings && trip && iso ? daySlots(settings,stops.length,iso,trip.timezone) : undefined;
+    const conflict=slots?.flatMap(slot=>inspectSlot(activities,
+      {date:iso,time:slot.time,visit:{minutes:slot.minutes}},trip?.timezone).overlaps)[0];
+    return {day,stops,slots,settings,conflict,invalid:!!settings && !slots};
+  });
+  const valid = previews.every(preview=>!preview.invalid && !preview.conflict) && writable && complete && additions.length > 0 && additions.every(place => (days[place.id] ?? 0) <= count);
   const save = useMutation(async () => {
     if (!valid || !trip) return;
-    const fields = { baseRevision: trip.revision,...(repeats.length && {repeatOf:repeats}), placeIds: additions.map(place => place.id),
+    const slots=new Map(previews.flatMap(({stops,slots})=>stops.map((stop,i)=>[stop.id,slots?.[i]??null] as const)));
+    const times=additions.map(place=>slots.get(place.id)??null);
+    const fields = { baseRevision: trip.revision,...(times.some(Boolean) && {times}),...(repeats.length && {repeatOf:repeats}), placeIds: additions.map(place => place.id),
       days: additions.map(place => days[place.id] || null) };
     const body = JSON.stringify([postId, fields]);
     const retry = intent.current?.body === body;
@@ -115,16 +132,19 @@ export function RouteMerge({ fromPlan, target, selection, refreshSaved, places, 
           </span>
         </div>;
       })}
-      {[...new Set(additions.map(place => days[place.id]).filter(day => day && day<=count))].sort((a,b)=>a-b).map(day=>{
+      {previews.map(({day,stops,slots,settings,conflict,invalid})=>{
         const previous = activities.filter(stop => first ? stop.date===date(day) : stop.dayIndex===day)
           .sort((a,b)=>(a.time??'99').localeCompare(b.time??'99'));
         return <div className="tm-merge-day" key={day}>
-          <strong>{dayLabel(day)}</strong>
+          {companionEnabled && first ? <SavedDayClock label={dayLabel(day)} date="" count={stops.length} invalid={invalid}
+            value={settings} onChange={value=>setClocks(prev=>({...prev,[day]:value}))}/> : <strong>{dayLabel(day)}</strong>}
+          {conflict && <p className="tm-window-conflict" role="alert">{language==='en'?'Overlaps':'Trùng giờ với'} {conflict.item.title} · {conflict.minutes} {language==='en'?'min':'phút'}</p>}
           {previous.map(stop=><p key={stop.id}>{stop.time || t('Chưa xếp giờ')} · {stop.title}</p>)}
-          {additions.filter(place=>days[place.id]===day).map(place=><p data-new key={place.id}>+ {place.name} · {t('Chưa xếp giờ')}</p>)}
+          {stops.map((place,i)=><p data-new key={place.id}>+ {place.name} · {slots?slots[i].time+' – '+stopEnd(slots[i]):t('Chưa xếp giờ')}</p>)}
         </div>;
       })}
     </div>}
+    {!!postId && !!additions.length && <small className="tm-muted">{language==='en'?'Confirm to update the trip for all members.':'Khi bạn xác nhận, cả nhóm sẽ thấy các điểm mới.'}</small>}
     <Message error={conflict ? undefined : save.error}/>
     {!additions.length && places.length ? <Link className="tm-inline-action" to={planner}>{t("Xem lịch trình")}</Link> :
       <button type="button" className="tm-button tm-primary" disabled={!valid || save.pending} onClick={async event=>{
@@ -137,6 +157,9 @@ export function RouteMerge({ fromPlan, target, selection, refreshSaved, places, 
         }
         onSaved();
         if (!form?.isConnected) return;
+        const planned=additions.filter(place=>days[place.id]);
+        for(const place of planned)recordReturn('plan-place',place.id);
+        if(postId && planned.length)recordReturn('plan-post',postId);
         if (!postId && !fromPlan) useWorkspace.getState().update('savedSelection',[]);
         const day = additions.map(place=>days[place.id]).find(Boolean);
         navigate(planner + (day ? (first ? '?day='+date(day) : '?dayIndex='+day) : '?ideas=1'), {replace:true});

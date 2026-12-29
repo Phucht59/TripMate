@@ -406,7 +406,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
     close();
   }}
     footer={!conflict && <button form={formId} className="tm-button tm-primary" disabled={action.pending || cannotSave}>
-      {emptySelection ? t("Chọn người để chia") : action.pending ? t(checking ? "Đang kiểm tra…" : "Đang lưu…") : retry ? t("Kiểm tra & thử lại") : t("Lưu khoản chi")}
+      {emptySelection ? t("Chọn người để chia") : action.pending ? t(checking ? "Đang kiểm tra…" : "Đang lưu…") : retry ? t("Kiểm tra & thử lại") : <>{t("Lưu khoản chi")} <span className="tm-receipt-scope" aria-hidden="true">{t(visibility==='private'?'Riêng':'Chung')}</span></>}
       {!solo && !emptySelection && checkPeople && !action.pending && !cannotSave && !!splitCount && (group || customSplit) && <span className="tm-save-count"> · {t('Chia {n} người',splitCount).replace('{n}',String(splitCount))}</span>}
     </button>}>
     {conflict ? <ExpenseConflict recheck={recheck} tripId={data.trip.id} base={conflict} uncertain={uncertain} members={roster?.members}

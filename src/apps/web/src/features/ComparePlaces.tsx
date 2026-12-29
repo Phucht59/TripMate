@@ -17,13 +17,13 @@ function metres([a,b]:Pin['coordinates'],[c,d]:Pin['coordinates']){
   return Math.round(12742000*Math.asin(Math.min(1,Math.sqrt(h))));
 }
 
-export function ComparePlaces({places,focus,add,directory}:{
+export function ComparePlaces({places,focus,add,directory,chosen,choose}:{
+  chosen:string[];choose:(ids:string[])=>void;
   places:CatalogPlace[];focus:(id:string)=>void;add?:(place:CatalogPlace)=>void;directory?:boolean
 }){
   const t=useTranslate();
   const en=useLanguage(s=>s.language==='en');
   const [open,show]=useState(false);
-  const [chosen,choose]=useState<string[]>([]);
   const [arrival,setArrival]=useState('');
   const [limit,setLimit]=useState('');
   const [expanded,setExpanded]=useState<boolean>();
@@ -42,6 +42,7 @@ export function ComparePlaces({places,focus,add,directory}:{
   if(!a || !b)return mapNotice || null;
   const cafes=companionEnabled && a.category==='Cà phê' && b.category==='Cà phê';
   const sharedMissing=cafes && left.missing && right.missing;
+  const origin=a.nearby && b.nearby && a.nearby.anchor===b.nearby.anchor?a.nearby.anchor:null;
   const checking=cafes && (left.loading || right.loading);
   const showCriteria=sharedMissing ? (expanded ?? Boolean(arrival || limit)) : !checking;
   const close=()=>{show(false);setExpanded(undefined)};
@@ -71,11 +72,11 @@ export function ComparePlaces({places,focus,add,directory}:{
             <label>{en?'Arrival (local time)':cafes?'Giờ địa phương':'Giờ ghé (giờ địa phương)'}
               <input type="time" aria-label={!en && cafes?'Giờ địa phương khi ghé quán':undefined} value={arrival} onChange={event=>setArrival(event.currentTarget.value)}/>
             </label>
-            <label>{en?'Admission limit (VND)':'Phí vào cửa tối đa (₫)'}
+            {!sharedMissing && <label>{en?'Admission limit (VND)':'Phí vào cửa tối đa (₫)'}
               <input type="text" inputMode="numeric" placeholder={en?'Optional':'Tùy chọn'} aria-invalid={invalidLimit}
                 value={limit} onChange={event=>setLimit(event.currentTarget.value)}/>
               {invalidLimit && <small role="alert">{en?'Enter 1–12 digits, e.g. 50000.':'Nhập 1–12 chữ số, ví dụ 50000.'}</small>}
-            </label>
+            </label>}
             {cafes && <small className="tm-drink-note" role="status" data-both-missing={sharedMissing || undefined}>
               {sharedMissing
                 ? en?'Neither café has confirmed hours, admission or drink prices.':'Chưa rõ giờ mở cửa, phí vào cửa và giá đồ uống của cả hai quán.'
@@ -100,6 +101,7 @@ export function ComparePlaces({places,focus,add,directory}:{
             <ArrowUpRight size={20} aria-hidden="true"/>
           </Link>
         </div>
+        {origin && p.nearby && <small className="tm-compare-origin">{origin} · <b>{distance(p.nearby.meters,document.documentElement.lang)}</b> {t('theo đường thẳng')}</small>}
         {p.lead && !p.nearby && <p>{p.lead}</p>}
         {companionEnabled && <CompareEvidence place={i?right:left} arrival={arrival} limit={limit} sharedMissing={sharedMissing}/>}
         <div className="tm-actions">

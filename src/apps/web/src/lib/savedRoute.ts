@@ -1,5 +1,9 @@
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
+export function suggestedDays(places: CatalogPlace[]) {
+  return Math.max(1, new Set(places.map(place => place.destination)).size, Math.ceil(places.length / 3));
+}
+
 // Keep cities in first-picked order and preserve the traveler's order within each city.
 // Partition up to 20 stops. Prefer city boundaries, then balance the number of stops.
 export function savedRoute(places: CatalogPlace[], days: number) {

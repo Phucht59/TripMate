@@ -6,7 +6,7 @@ import { checkTripSize } from './trip-size.ts';
 import {todayIndex, todayCandidates, directoryReaders, refreshPointers, tripPointer, indexLegacyCalendar} from './today-index.ts';
 import {leftVoluntarily} from './personal-balance.ts';
 import {requireSettledTrip} from './finance.ts';
-import {alternativeIssue,adjustDelay,delayedDay,relatedIdeas,visitsFor} from '@tripmate/api-contract/journey';
+import {alternativeIssue,adjustDelay,delayedDay,relatedIdeas,visitsFor,savedTimesFit} from '@tripmate/api-contract/journey';
 import { entryKey } from './idea-discussion.ts';
 import { randomUUID } from 'node:crypto';
 import { calendarChange } from '@tripmate/api-contract/journey';
@@ -592,7 +592,22 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
       tx.set(retired(input.stopId), { removed: true });
     }
     if (input.action === 'append-saved' || input.action === 'append-post') {
-      const { placeIds, days } = input;
+      const { placeIds, days, times } = input;
+      if(times){
+        if(!companionEnabled() || !summary.startDate || !days || times.length!==placeIds.length ||
+          times.some((slot,i)=>slot && !days[i]))throw new ApiError(422,'invalid-route');
+        for(const day of new Set(days)){
+          if(!day)continue;
+          const group=times.filter((_,i)=>days[i]===day);
+          const slots=group.filter(slot=>slot!==null);
+          if(!slots.length)continue;
+          const date=offsetDate(summary.startDate,day-1);
+          if(!date || slots.length!==group.length || !savedTimesFit(slots,date,summary.timezone) ||
+            slots.some(slot=>inspectSlot(activities,{date,time:slot.time,visit:{minutes:slot.minutes}},summary.timezone).overlaps.length)){
+            throw new ApiError(422,'invalid-route');
+          }
+        }
+      }
       if ((days && days.length !== placeIds.length) || new Set(placeIds).size !== placeIds.length) {
         throw new ApiError(422, 'invalid-route');
       }
@@ -608,7 +623,8 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
         if (!summary.startDate) return { ...stop, dayIndex: day };
         const date = offsetDate(summary.startDate, day - 1);
         if (!date || (summary.endDate && date > summary.endDate)) throw new ApiError(422, 'activity-outside-trip');
-        return { ...stop, date };
+        const timing=times?.[index];
+        return timing?{...stop,date,time:timing.time,visit:{minutes:timing.minutes}}:{ ...stop, date };
       });
       if(confirmed.size)throw new ApiError(409,'conflict',{currentRevision:trip.revision});
       activities = [...activities, ...additions];

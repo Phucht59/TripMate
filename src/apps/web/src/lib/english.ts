@@ -1,4 +1,5 @@
 export const english: Readonly<Record<string, string>> = {
+  "Riêng":"Private",
   "Khoản chi chưa gửi":"Unsent expense",
   "Bạn đang ghi chi riêng cho chuyến":"Your private expense is for",
   "Tiếp tục nhập":"Keep editing",

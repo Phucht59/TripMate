@@ -79,10 +79,11 @@ export const discoveryFeedback=z.object({events:z.array(z.object({
   display:discoveryDisplay,action:z.enum(['seen','open','bookmark','map']),
 }).strict()).min(1).max(16)}).strict();
 export const discoveryUpdate=discoveryPreferences.safeExtend({operationId});
+const topicTune=z.object({topic:z.enum(discoveryTopics),choice:z.enum(['more','less','auto'])}).strict();
 export const communityPreferences=z.object({
-  version:z.number().int().nonnegative(),enabled:z.boolean(),more:topicList,less:topicList,
+  version:z.number().int().nonnegative(),enabled:z.boolean(),more:topicList,less:topicList,tuned:z.array(topicTune).max(discoveryTopics.length).optional(),
 }).strict();
-export const communityUpdate=communityPreferences.pick({version:true,enabled:true}).extend({operationId}).strict();
+export const communityUpdate=communityPreferences.pick({version:true,enabled:true}).extend({operationId,tune:topicTune.optional()}).strict();
 export const communityFeedback=z.object({
   operationId,version:z.number().int().positive(),
   events:z.array(z.object({postId:entityId,action:z.enum(['read','skip','place'])}).strict()).min(1).max(8),

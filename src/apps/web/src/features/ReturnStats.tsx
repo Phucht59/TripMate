@@ -18,6 +18,8 @@ export function ReturnStats(){
       <small className="tm-muted">{en?'Optional. Only dates, actions and reference IDs for your account are kept in this browser for up to 30 days. Switching off clears them.':'Tùy chọn. Chỉ lưu thời điểm, thao tác và mã tham chiếu của tài khoản này trong trình duyệt tối đa 30 ngày. Tắt để xóa.'}</small>
       {failed && <small role="alert">{en?'Browser storage unavailable.':'Trình duyệt chưa cho phép lưu.'}</small>}
       {rows && <>
+        <div>{en?'Places viewed → saved → planned in 7 days':'Điểm đã xem → lưu → xếp lịch trong 7 ngày'} · <b>{totals.places[0]?totals.places.join(' → '):'—'}</b></div>
+        <div>{en?'Posts used for planning':'Bài viết đã dùng để lên lịch'} · <b>{totals.posts}</b></div>
         <div>{en?'Questions answered within 24 h':'Câu hỏi có người khác trả lời trong 24 giờ'} · <b>{ratio(totals.questions)}</b></div>
         <div>{en?'Opened suggestions':'Gợi ý đã mở'} · <b>{totals.opened}</b></div>
         <div>{en?'Added suggestions seen in plan after 24 h':'Gợi ý còn trong lịch khi mở lại sau 24 giờ'} · <b>{ratio(totals.planned)}</b></div>

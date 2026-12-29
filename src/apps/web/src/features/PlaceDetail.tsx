@@ -1,6 +1,9 @@
 import { postAnchor, returnToResults } from './resultScroll';
 import {VisitorFacts} from './VisitorFacts';
 import {companionEnabled} from '@/lib/companion';
+import {useDesktop} from '@/lib/useDesktop';
+import {HelpMenu} from './assistant/HelpMenu';
+import {recordReturn} from '@/lib/returnSignals';
 import {VisitEvidence} from './VisitEvidence';
 import {visitReliability} from './visitReliability';
 import {directionsTarget,factState,proofs,type VisitorPlace} from './placeVerification';
@@ -120,6 +123,11 @@ function PlaceEssentials({place,preview}:{place:Place;preview?:()=>void}){
       <strong>{preview && value.length>52?action:value}</strong>
     </span>;
   });
+  if(preview && facts && place.category==='Cà phê'){
+    if(!facts.hours.value && facts.hours.state!=='disputed')details.push(
+      <span key="missing-hours"><Clock3 size={17} aria-hidden/><strong>{en?'Hours unconfirmed':'Chưa rõ giờ mở cửa'}</strong></span>);
+    details.push(<span key="drink"><Ticket size={17} aria-hidden/><strong>{en?'Drink prices unconfirmed':'Chưa rõ giá đồ uống'}</strong></span>);
+  }
   if(preview && facts?.hours.state==='disputed')details.unshift(
     <span key="hours-conflict"><Clock3 size={17} aria-hidden/><strong>{en?'Opening hours unconfirmed':'Chưa xác nhận giờ mở cửa'}</strong></span>);
   if(facts && preview && !details.length)return <button type="button" className="tm-visit-summary" onClick={preview}>
@@ -165,6 +173,9 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const [visit, setVisit] = useState(() => ({
     hidden: globalThis.document?.hidden ?? false, postDepth: view?.postDepth, guideDepth: view?.guideDepth, reviewDepth: view?.reviewDepth,
   }));
+  useEffect(()=>{
+    if(!visit.hidden && user && place.data?.id===placeId)recordReturn('view-place',placeId);
+  },[user,visit.hidden,placeId,place.data?.id]);
   const related=!state?.nearbyId && !!place.data?.sameArea?.length;
   const leadSource=!place.data?.lead && !requestedNote && !place.data?.notes?.[0]?.revision?place.data?.notes?.[0]:undefined;
   const lead=place.data?.lead ?? leadSource?.text;
@@ -461,6 +472,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   },own??undefined);
   useSelectionMotion(angles, current?.id);
   const cover=!storyId && !missingChapter && !(requestedNote && !note) && !place.error && !place.loading && place.data && current;
+  const desktop=useDesktop();
   return <section onClickCapture={rememberLink} className="tm-screen tm-place-page" data-cover={!!cover} data-atlas={!storyId}>
     <header className="tm-page-header tm-guide-nav">
       {(state?.viaStory || state?.viaOverview) && window.history.state?.idx>0 ? <button className="tm-inline-action" type="button" onClick={()=>navigate(-1)}><ArrowLeft size={18}/>{t('Quay lại')}</button> :
@@ -480,6 +492,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
       </Link>}
       {storyId && place.data && <Link className="tm-story-context" to={pathname} state={{viaStory:true,fromPostId:storyId}}>{place.data.name}</Link>}
       {!storyId && user && place.data && <ShareDiscovery type="place" id={place.data.id} title={place.data.name} detail={place.data.destination} photo={place.data.photo} />}
+      {companionEnabled && !desktop && !storyId && <HelpMenu/>}
       {cover && place.data && <PlaceShortcuts jump={selectChapter} name={place.data.name} thumb={cover.thumb}
         album={()=>{choose(cover.id);openAlbum()}} experiences={notes.length || related ? experienceTitle : undefined}/>}
       {!place.data && <h1>{t("Địa điểm")}</h1>}
@@ -548,6 +561,10 @@ function PlaceDetail({ placeId }: {placeId: string}) {
               <div className="tm-visit-brief">
                 {lead && <p className="tm-place-summary">{lead}</p>}
                 <PlaceEssentials preview={()=>selectChapter('practical')} place={place.data}/>
+                {companionEnabled && !storyId && !visitReliability(place.data).hours.value &&
+                  <button type="button" className="tm-inline-action tm-hours-question" onClick={()=>selectChapter('questions')}>
+                    <MessageCirclePlus size={17}/>{en?'Ask about opening hours':'Hỏi giờ mở cửa'}
+                  </button>}
                 {leadSource && <a className="tm-note-source" target="_blank" rel="noopener noreferrer" href={leadSource.source}>
                   {new URL(leadSource.source).hostname} · {leadSource.checkedAt.split('-').reverse().join('/')} ↗</a>}
               </div>
@@ -711,8 +728,11 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 <MessagesSquare className="tm-panel-mark" size={32} aria-hidden="true"/><p role="status">{en?'No questions yet. What would you like to know?':'Chưa có câu hỏi nào. Bạn muốn biết điều gì?'}</p>
                 {user?<div className="tm-question-starters">
                   {[
+                    companionEnabled && place.data.category==='Cà phê' && !visitReliability(place.data).hours.value?
+                      (en?'Is the café open at 8 am? When did you last visit?':'Quán có mở lúc 8 giờ sáng không nhỉ? Bạn ghé hôm nào vậy?'):
                     notes.some(n=>n.id==='tren-vinh')?t('Tàu dừng ở đâu và có bao lâu để chèo kayak?'):
                       (en?'What is the quietest time to visit?':'Ghé lúc nào thì vắng khách nhất nhỉ?'),
+                    place.data.category==='Cà phê'?(en?'How much is a cup of coffee here?':'Một ly cà phê ở đây khoảng bao nhiêu vậy?'):
                     en?'What should I budget for a visit?':'Mình nên dự trù chi phí bao nhiêu?',
                     en?'How do I get here without a car?':'Có tuyến xe buýt nào đến đây không?',
                   ].map(prompt=><button key={prompt} type="button" onClick={()=>compose(true,prompt)}>{prompt}<PenLine size={15}/></button>)}

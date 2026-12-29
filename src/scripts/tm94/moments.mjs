@@ -107,7 +107,8 @@ export async function run({p,login,record,shot,wait,dir}){
     assert.equal(saved.design.layers[4].rotation,14);
     assert.equal((await call(other,artwork)).design,null);
     await p.reload();await openCard();
-    await tool('Công khai').click();await saveCard();
+    await tool('Công khai').click();await tool('Xem lại').click();
+    await room.locator('.tm-print-sharing').waitFor();await saveCard();
     assert.equal((await call(other,artwork)).design.layers[4].text,'Hẹn mùa gió tới');
     await openCard();await tool('Xóa bản thiết kế').click();
     await button('Xóa thiết kế').click();await room.waitFor({state:'hidden'});
@@ -159,7 +160,30 @@ export async function run({p,login,record,shot,wait,dir}){
     await call(other,story+'/highlight',{title:'Hồ'},'PUT',404);
     await p.reload();await p.locator('.tm-passport-nav summary').click();await button('Kho riêng').click();
     await p.locator('.tm-moment-thumb img').first().waitFor();
-    await shot(p,'archive');await button('Ghim tin nổi bật').click();
+    await shot(p,'archive');
+    await button('Ghim vào chuyến').click();
+    const privateAlbum=p.getByRole('dialog',{name:'Ghim vào chuyến',exact:true});
+    const tripField=privateAlbum.locator('select').first();
+    await tripField.locator('option').nth(1).waitFor({state:'attached'});
+    const chosen=await tripField.selectOption({index:1});
+    await privateAlbum.getByRole('button',{name:'Lưu vào album riêng'}).click();
+    await privateAlbum.waitFor({state:'hidden'});
+    assert.equal(await button('Ghim vào chuyến').getAttribute('aria-pressed'),'true');
+    assert.equal(await status(other),404);
+    const album=await p.context().newPage();
+    try {
+      for(const width of [390,1440]){
+        await album.setViewportSize({width,height:width===390?844:900});
+        await album.goto('/trips/'+chosen[0]+'/memories');
+        await album.locator('.tm-pinned-stories img').first().waitFor({timeout:9000});
+        await album.getByRole('button',{name:'Mở khoảnh khắc 1'}).click();
+        await album.locator('.tm-story-print img').waitFor({timeout:9000});
+        await shot(album,'pin-'+width);
+        await album.keyboard.press('Escape');
+      }
+    }finally{await album.close();await p.bringToFront()}
+    await record({privateTripPin:true,widths:[390,1440],other:404});
+    await button('Ghim tin nổi bật').click();
     await p.locator('dialog[open] input[maxlength="32"]').fill('Đà Lạt');
     await button('Ghim lên hồ sơ').click();
     await button('Sửa tin nổi bật').waitFor();await p.keyboard.press('Escape');

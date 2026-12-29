@@ -47,7 +47,9 @@ export function helpScreen(pathname: string) {
   }
   if (/^\/today\/?$/.test(pathname)) return 'today';
   if (/^\/trips(\/new)?\/?$/.test(pathname)) return 'trips';
-  if (/^\/community(\/|$)/.test(pathname)) return 'community';
+  if (/^\/places\/[^/?#]+\/?$/.test(pathname)) return 'place';
+  if (/^\/(explore|search)\/?$/.test(pathname)) return 'search';
+  if (/^\/(community|posts)(\/|$)/.test(pathname)) return 'community';
   return 'general';
 }
 export type HelpScreen = ReturnType<typeof helpScreen> | 'access' | 'offline';
@@ -56,11 +58,13 @@ export const screenNames: Record<HelpScreen, readonly [string,string]> = {
   expenses: ['Chi phí','Expenses'], planner: ['Lịch trình','Itinerary'],
   members: ['Thành viên','Members'], today: ['Hôm nay','Today'],
   trips: ['Chuyến đi','Trips'], memories: ['Kỷ niệm','Memories'],
+  place: ['Địa điểm','Place'], search: ['Khám phá','Explore'],
   community: ['Cộng đồng','Community'], access: ['Quyền truy cập','Access'],
   offline: ['Mất kết nối','Offline'], general: ['TripMate','TripMate'],
 };
 
 export function supportNote(screen: HelpScreen, english: boolean) {
+  if(screen==='general') return english ? 'I need help using TripMate. What can I try next?' : 'Mình cần hỗ trợ sử dụng TripMate. Mình nên thử bước nào tiếp theo?';
   const name = screenNames[screen][english ? 1 : 0];
   return english
     ? 'I need help with ' + name + ' in TripMate. What should I check next?'

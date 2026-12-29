@@ -31,7 +31,7 @@ export const invite = z.object({
   note: invitationNote, expiresAt: z.number().int(), state: z.enum(['pending', 'accepted']),
 });
 export const leaveMembership = z.object({ operationId, grantVersion }).strict();
-export const tripMember = z.object({ chatVersion: grantVersion.nullable().optional(), grantVersion: grantVersion.optional(), uid: entityId, name: z.string(), handle: handle.optional(), role: z.enum(['OWNER', 'EDITOR', 'COMPANION', 'VIEWER']) });
+export const tripMember = z.object({ managesFund:z.literal(true).optional(), chatVersion: grantVersion.nullable().optional(), grantVersion: grantVersion.optional(), uid: entityId, name: z.string(), handle: handle.optional(), role: z.enum(['OWNER', 'EDITOR', 'COMPANION', 'VIEWER']) });
 export const messageHeadRepresentation = 'application/vnd.tripmate.message-head+json';
 export const messageHead = z.object({ items: z.array(z.object({ id: entityId, createdAt: z.number().int() })).max(1) });
 export const shortcutRepresentation = 'application/vnd.tripmate.inbox-preview+json';
@@ -57,6 +57,7 @@ export const noticeVersion = z.string().regex(/^\d{1,12}_\d{1,9}$/);
 export const pinRevision = z.number().int().nonnegative();
 export const conversationPin = z.object({ pinned: z.boolean(), revision: pinRevision }).strict();
 const chatState = z.object({
+  unreadPreview:z.object({at:z.number().int().nonnegative(),place:z.string().optional()}).optional(),
   pinned: z.literal(true).optional(),
   requestState: z.enum(['waiting', 'declined']).optional(),
   unreadNotice: z.object({ id: entityId, version: noticeVersion }).optional(), id: entityId, pending: z.boolean(), canAccept: z.boolean() });

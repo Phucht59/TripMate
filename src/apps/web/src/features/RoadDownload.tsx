@@ -1,4 +1,4 @@
-import {useLayoutEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Download} from 'lucide-react';
 import {Modal} from '@/components/tripmate/Controls';
 import {useTranslate} from '@/lib/language';
@@ -11,12 +11,40 @@ type Plan=Exclude<TripResult,{role:'VIEWER'}>;
 export function RoadDownload({plan}:{plan:Plan}){
   const t=useTranslate();
   const [open,show]=useState(false);
+  const user=useSession(s=>s.user);
+  const [local,remember]=useState<Pick<Pack,'trip'|'grant'|'downloaded'|'until'> & {owner:string}>();
+  useEffect(()=>{
+    if(!user || open)return;
+    let ignore=false;
+    let expiry:number|undefined;
+    void getPack(user.uid).then(value=>{
+      if(ignore)return;
+      if(!value){remember(undefined);return;}
+      const {trip,grant,downloaded,until}=value.pack;
+      if(until<=Date.now() || value.pack.login!==(user.metadata.lastSignInTime??'')){remember(undefined);return}
+      expiry=window.setTimeout(()=>remember(undefined),Math.max(0,until-Date.now()));
+      remember({trip,grant,downloaded,until,owner:user.uid});
+    }).catch(()=>{if(!ignore)remember(undefined)});
+    return ()=>{ignore=true;window.clearTimeout(expiry)};
+  },[user,open]);
+  const valid=user && local && local.owner===user.uid && local.trip===plan.trip.id &&
+    local.grant===plan.offlineGrant && !open;
   return <>
+    {valid && <div className="tm-road-shortcut">
+      <a className="tm-button" href={roadPath}>{t('Mở bản đã tải')}</a>
+      <DownloadTime pack={local}/>
+    </div>}
     <button type="button" className="tm-text-button tm-prep-open" onClick={()=>show(true)}>
       <Download size={18}/>{t('Mang theo khi mất mạng')}
     </button>
     {open && <DownloadForm plan={plan} close={()=>show(false)}/>}
   </>;
+}
+
+function DownloadTime({pack}:{pack:Pick<Pack,'downloaded'|'until'>}){
+  const en=document.documentElement.lang==='en';
+  const date=new Intl.DateTimeFormat(en?'en-GB':'vi-VN',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'});
+  return <small>{en?'Selected stops':'Điểm đã chọn'} · {date.format(pack.downloaded)} → {date.format(pack.until)}</small>;
 }
 
 function DownloadForm({plan,close}:{plan:Plan;close:()=>void}){
@@ -43,7 +71,7 @@ function DownloadForm({plan,close}:{plan:Plan;close:()=>void}){
     submit.current?.focus({preventScroll:true});
   }
   const [message,setMessage]=useState('');
-  const [done,setDone]=useState(false);
+  const [done,setDone]=useState<Pick<Pack,'downloaded'|'until'>>();
   useLayoutEffect(()=>{if(done)saved.current?.focus()},[done]);
   const stops=plan.activities.filter(stop=>stop.date).sort((a,b)=>(a.date!+(a.time??'~')).localeCompare(b.date!+(b.time??'~')));
   const selectedStops=stops.filter(stop=>selected.includes(stop.id)).map(stop=>({
@@ -83,7 +111,7 @@ function DownloadForm({plan,close}:{plan:Plan;close:()=>void}){
       // boundary, never report success until the transaction completes.
       setPhase('save');
       await setPack(user.uid,old?.stamp,pack);
-      setDone(true);
+      setDone({downloaded,until:pack.until});
     }catch(error){
       if(!signal.aborted)setMessage(error instanceof TripMateError?error.message:error instanceof Error && error.message===race?race:storeFailure);
     }finally{
@@ -96,7 +124,7 @@ function DownloadForm({plan,close}:{plan:Plan;close:()=>void}){
   return <Modal title={t('Mang theo khi mất mạng')} close={close} dismissInPlace={busy} busy={writing} className="tm-road-dialog">
     <div className="tm-stack">
       <strong>{plan.trip.title}</strong>
-      {done?<p role="status">{t('Đã tải. Mở và đánh dấu trang này để dùng khi mất mạng.')}</p>:
+      {done?<div role="status"><p>{t('Đã tải. Mở và đánh dấu trang này để dùng khi mất mạng.')}</p><DownloadTime pack={done}/></div>:
         <form className="tm-stack" onSubmit={e=>{e.preventDefault();void save(new Date().getTime())}}>
           <p>{t('Chọn điểm để lưu tên, ngày và giờ trên thiết bị cá nhân tối đa 24 giờ. Bản tải cũ của chuyến này sẽ được thay thế.')}</p>
           {stops.length?<fieldset disabled={busy}>

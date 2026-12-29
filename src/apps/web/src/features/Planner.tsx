@@ -627,6 +627,7 @@ export function PlannerPage() {
   const [compactStops,setCompactStops]=useState(false);
   const [coverInk,setCoverInk]=useState(readInk);
   const [map, setMap] = useState(false);
+  const [wholeTrip,setWholeTrip]=useState(false);
   const [picker,setPicker]=useState<{tripId:string;day?:string;point?:Point;stop?:Stop;revision:number}>();
   // A new pin belongs to a day, not to the ordering of its other stops.
   // Only an existing stop carries fields from the captured plan revision.
@@ -792,7 +793,11 @@ export function PlannerPage() {
     day:dayLabel(stop.date || 'Ngày '+stop.dayIndex),stopId:stop.id,arrival:stop.arrival,
     date:stop.date,dayIndex:stop.dayIndex,priority:stop.priority,timezone:trip.timezone,title:stop.title,time:stop.time,timeLocked:stop.timeLocked,visit:stop.visit,place:pinFor(stop)
   }));
-  const routePlaces=Array.from(new Map(visits.flatMap(({place})=>
+  const dailyVisits=focused?visits.filter(v=>v.day===dayLabel(focused)):[];
+  const canScope=dailyVisits.some(v=>hasCoordinates(v.place?.coordinates)) && visits.length>dailyVisits.length;
+  const inDay=canScope && !wholeTrip;
+  const mapVisits=inDay?dailyVisits:visits;
+  const routePlaces=Array.from(new Map(mapVisits.flatMap(({place})=>
     place && hasCoordinates(place.coordinates)?[[place.id,place] as const]:[])).values());
   const currentStops=plan.get(focused) ?? [];
   const dayStops=ordered.filter(stop=>currentStops.includes(stop));
@@ -872,7 +877,7 @@ export function PlannerPage() {
   const transport=useMutation(async (value:TripMutation)=>applyTrip(trip.id,value),trip);
   usePlannerDenial(transport.error);
   const anchor=activePin?.coordinates??routePlaces[0]?.coordinates??undefined;
-  const driving=useDriving(visits,(!wide && !showOverview) || !routePlaces.length || !!inspectorOpen,focused?dayLabel(focused):undefined);
+  const driving=useDriving(mapVisits,(!wide && !showOverview) || !routePlaces.length || !!inspectorOpen,focused?dayLabel(focused):undefined);
   const transfers=new Map(driving.legs.filter(leg=>leg.road && leg.from.day===leg.to.day).map(leg=>[leg.to.stopId,leg]));
   const roads=new Map(Array.from(transfers,([id,leg])=>[id!,leg.road!.seconds]));
   const pins = Array.from(new Map(activities.map(pinFor).filter((place):place is MapPlace & {coordinates:[number,number]}=>
@@ -968,8 +973,9 @@ export function PlannerPage() {
   </button>;
   const overview=pendingMap ? <section className="tm-atlas tm-pending-map" data-route="true" aria-busy="true" aria-label={t('Bản đồ')}>
     <span role="status">{t('Đang tải bản đồ…')}</span>
-  </section> : routePlaces.length>0 && <TravelMap key={String(map)} places={routePlaces} route={visits} driving={driving} activeDay={focused ? dayLabel(focused) : undefined} street={onlineMaps && map}
-    missingPin={firstMissing?.title}
+  </section> : routePlaces.length>0 && <TravelMap key={String(map)} places={routePlaces} route={mapVisits} driving={driving}
+    dayScope={canScope?{daily:inDay,change:()=>{setWholeTrip(inDay);setFocusPin('')}}:undefined} activeDay={focused ? dayLabel(focused) : undefined} street={onlineMaps && map}
+    missingPin={inDay?unpinned.find(s=>currentStops.includes(s))?.title:firstMissing?.title}
     actions={!wide && role!=='VIEWER' ? mapDetail : undefined}
     placePin={onlineMaps && canEdit && !refreshing && !transport.pending?(point,id)=>{
       const stop=id?[...currentStops,...ordered].find(s=>pinFor(s)?.id===id):undefined;

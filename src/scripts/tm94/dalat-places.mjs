@@ -78,6 +78,10 @@ export async function checkFilters({p,baseURL,record,shot},width){
   const venues=items.filter(place=>!place.match && place.coordinates);
   assert(new Set(venues.map(place=>place.destination)).size>1);
   await p.locator('[data-result="place-vn-ca-phe-tung"] .tm-location-link').waitFor();
+  const related=p.locator('.tm-related-reading');
+  await related.waitFor();
+  assert.equal(await related.evaluate(node=>node.open),false);
+  await related.locator('summary').press('Enter');
   await p.locator('.tm-moment[data-note=true]').first().waitFor();
   await p.evaluate(()=>document.fonts.ready);
   await query.blur();
@@ -293,11 +297,11 @@ export async function checkPlaces({p,record,shot,baseURL},width){
     await capture(disclosure,'coffee-compact');
     await openCriteria();
     await sheet.locator('input[type=time]').fill(missing.input.arrival);
-    await sheet.locator('input[inputmode=numeric]').fill('50000');
+    assert.equal(await sheet.locator('input[inputmode=numeric]').count(),0);
     await disclosure.click();
     assert.equal(await sheet.locator('input').count(),0);
     await openCriteria();
-    assert.equal(await sheet.locator('input[inputmode=numeric]').inputValue(),'50000');
+    assert.equal(await sheet.locator('input[inputmode=numeric]').count(),0);
     assert.match(await sheet.innerText(),/191 m theo đường thẳng/);
     assert.match(await sheet.innerText(),/Chưa có thời gian di chuyển/);
     const shared=sheet.locator('.tm-drink-note[data-both-missing]');
@@ -384,6 +388,7 @@ export async function checkPlaces({p,record,shot,baseURL},width){
     await b.selectOption('da-lat');
     await sheet.locator('.tm-compare-evidence[data-place="da-lat"]').waitFor();
     assert.equal(await shared.count(),0);
+    await sheet.locator('input[inputmode=numeric]').fill('50000');
     const original=cards.first();
     assert.equal(await original.locator('[data-field=hours] [data-fit]').getAttribute('data-fit'),missing.expect.openAtArrival);
     assert.equal(await original.locator('[data-field=admission] [data-fit]').getAttribute('data-fit'),missing.expect.withinBudget);
@@ -392,7 +397,11 @@ export async function checkPlaces({p,record,shot,baseURL},width){
     assert.equal(await original.locator('[data-field=admission] [data-fit=unknown]').innerText(),'Chưa rõ');
     await b.selectOption(second);
     await shared.waitFor();
+    assert.equal(await sheet.locator('input[inputmode=numeric]').count(),0);
+    await b.selectOption('da-lat');
     assert.equal(await sheet.locator('input[inputmode=numeric]').inputValue(),'50000');
+    await b.selectOption(second);
+    await shared.waitFor();
     await cards.first().getByRole('link',{name:'Xem hỏi đáp tại đây'}).click();
     await p.locator('#questions').waitFor();
     assert.equal(new URL(p.url()).pathname,'/places/'+first);

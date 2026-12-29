@@ -130,7 +130,7 @@ export async function run({p,login,record,shot,wait}){
   assert.equal((await expense).status(),200);await sheet.waitFor({state:'hidden'});
   assert.equal((await call(member,ledger+'/overview')).sharedActual.VND,125000);await denied(ledger+'/overview');
   for(let n=1;n<=3;n++){
-   const ack=posted(trip+'/apply');await btn('Hoàn tất').click();
+   const ack=posted(trip+'/apply');await btn('Đã ghé').click();await btn('Lưu kỷ niệm riêng').click();
    assert.equal((await ack).status(),200);await count(n);await wait(370);
   }
   const memories=async actor=>(await call(actor,'/v1/memories?tripId='+id)).items;

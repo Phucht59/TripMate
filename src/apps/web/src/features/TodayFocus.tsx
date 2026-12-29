@@ -152,6 +152,7 @@ export function TodayFocus({plan,stage,clock,stop,budget,missing,destination,pla
     {ready?<p>{t(stage==='tomorrow'?'Kiểm tra vé, giấy tờ và điểm hẹn của bạn.':'Soạn hành lý và kiểm tra xác nhận đặt chỗ. Chưa có dự báo thời tiết.')}</p>
       :budget!==undefined && <p>{budget?t('Ngân sách chung')+' · '+money(budget.amount,budget.currency):t('Chưa đặt ngân sách chung.')}</p>}
     <div>
+      {ready && plan.preparation && <Preparation plan={plan} clock={clock}/>}
       {ready && open && suggest && (plan.role==='OWNER'||plan.role==='EDITOR') && <>
         {empty.length>0 && <Link className="tm-empty-day" to={planner+'?day='+empty[0]}>
           {empty.length} {t('ngày chưa có lịch')} · {t('Xếp ngày')} {empty[0].slice(5).split('-').reverse().join('/')}
@@ -160,7 +161,6 @@ export function TodayFocus({plan,stage,clock,stop,budget,missing,destination,pla
           {missing.length} {t('điểm thiếu ghim')} · {missing[0].title}
         </Link>}
       </>}
-      {ready && plan.preparation && <Preparation plan={plan} clock={clock}/>}
       {tasks}
       {!ready && <Link to={root+'/expenses'}>{t('Xem ngân sách')}</Link>}
     </div>

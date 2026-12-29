@@ -1,5 +1,6 @@
 import './memoryPrivacy.css';
 import {MemoryPin} from './MemoryPin';
+import {PrivateTripStories,useAlbumPins,type StoryLink} from './PersonalAlbum';
 import {VisitList} from './VisitedPlaces';
 import {guideSharingWarning,sharingWarning} from './sharingWarning';
 import {companionEnabled} from '@/lib/companion';
@@ -262,7 +263,8 @@ function CatalogCover({ src, caption }: { src: string; caption?: string }) {
   return caption ? <figure>{image}<figcaption>{caption}</figcaption></figure> : image;
 }
 
-function MemoryPhotos({ item, onDenied }: { item: Memory; onDenied: () => void }) {
+function MemoryPhotos({ item, onDenied,cover,choose,failed }: { item: Memory; onDenied: () => void; cover?:string; choose?:(id:string)=>boolean;failed?:React.ReactNode }) {
+  const en=document.documentElement.lang==='en';
   const t = useTranslate();
   const [selected, setSelected] = useState('');
   const path = (id: string) => `/v1/memories/${item.id}/media/${id}`;
@@ -275,6 +277,10 @@ function MemoryPhotos({ item, onDenied }: { item: Memory; onDenied: () => void }
     </div>
     {index >= 0 && <Modal title={label(index)} close={() => setSelected('')} wide>
       <div className="tm-memory-view"><PrivatePhoto retryable onDenied={onDenied} path={path(selected)} alt={label(index)} /></div>
+      {choose && <button type="button" className="tm-button" aria-pressed={selected===cover} onClick={()=>{if(choose(selected))setSelected('')}}>
+        {selected===cover?(en?'Remove day cover':'Gỡ bìa ngày'):(en?'Use as day cover on this device':'Đặt làm bìa ngày trên máy này')}
+      </button>}
+      {failed}
     </Modal>}
   </>;
 }
@@ -314,6 +320,8 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
   const [picked,pick] = useState<string[]>([]);
   const [selecting, setSelecting] = useState(false);
   const panelId = useId();
+  const albumPins=useAlbumPins();
+  const stories=albumPins.list.filter((row):row is StoryLink=>row.kind==='story' && row.trip===tripId);
   const selectionPanel = useRef<HTMLElement>(null);
   const hasGuide = useWorkspace(state=>!!state.guideDraft);
   const posts = usePaged<Post>(tripId && !footprint ? endpoint('/v1/community', { albumTripId: tripId }) : null);
@@ -440,6 +448,8 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
     <div className="tm-stack" inert={checking} style={checking ? { display: 'none' } : undefined}>
     <Message error={entries.error ?? entries.more.error} loading={entries.loading} retry={entries.refresh} />
     {tripId && !footprint && <>
+      {!suspended && !entries.error && entries.data && <PrivateTripStories rows={stories} remove={pin=>albumPins.change(pin,true)}/>}
+      {albumPins.error}
       <Message error={posts.error ?? posts.more.error} loading={posts.loading} retry={posts.refresh} />
       {Boolean(posts.items.length || posts.cursor) && <section className="tm-stack tm-trip-posts">
         <h3>{t("Ảnh bạn đăng trong chuyến")}</h3>
@@ -447,7 +457,7 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
         <More cursor={posts.cursor} pending={posts.more.pending} onMore={() => void posts.more.run(undefined)} />
       </section>}
     </>}
-    {entries.data && !entries.items.length && (footprint || !tripId || (posts.data && !posts.items.length && !posts.cursor)) &&
+    {entries.data && !entries.items.length && (footprint || !tripId || (!stories.length && posts.data && !posts.items.length && !posts.cursor)) &&
       <Empty>{footprint ? t("Đánh dấu Đã ghé trong Hôm nay để xem các điểm dừng trên bản đồ.") :
         tripId ? t("Đăng ảnh kèm chuyến đi hoặc đánh dấu Đã ghé để lưu kỷ niệm ở đây.") : t("Đánh dấu Đã ghé trong Hôm nay để tạo album.")}
         {' '}<Link className="tm-inline-action" to={tripId ? '/trips/'+tripId+'/planner' : '/today'}>{tripId ? t("Xem lịch trình") : t("Hôm nay")}</Link></Empty>}
@@ -529,14 +539,27 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
       return <TripAlbum photo={featured && '/v1/memories/' + featured.id + '/media/' + featured.mediaIds[0]} key={id} title={title} date={date} cover={cover} count={placesVisited.size}
         photos={photos} partial={Boolean(entries.cursor)} open={() => setOpenAlbum({ id, title, role: trip?.available && trip.role !== 'VIEWER' ? trip.role : undefined, visit: 0 })}
         guidePath={trip?.available && trip.role === 'OWNER' ? '/trips/' + id + '/memories' : undefined} />;
-    }) : displayed.map(item => {
+    }) : displayed.map((item,index) => {
+      const day=localDate(item.timezone,new Date(item.visitedAt));
+      const cover=tripId && !footprint ? albumPins.list.find(row=>row.kind==='cover' && row.trip===tripId && row.day===day) : undefined;
+      const media=cover?.kind==='cover'?cover:undefined;
+      const owner=media && displayed.find(row=>row.id===media.item && row.mediaIds.includes(media.photo) &&
+        localDate(row.timezone,new Date(row.visitedAt))===day);
+      const firstDayPhoto=owner && !displayed.slice(0,index).some(row=>localDate(row.timezone,new Date(row.visitedAt))===day);
       const place = item.placeId ? catalog.get(item.placeId) : undefined;
       const marker=markers.get(markerId(item)??'');
       return <article className="tm-card tm-stack tm-memory-card" data-selected={footprint && !!pin && marker?.id === pin.id || undefined} key={item.id}>
-        {!footprint && place?.photo && item.mediaIds.length === 0 &&
+        {firstDayPhoto && media && owner && <div className="tm-private-day-cover">
+          <PrivatePhoto key={media.photo} retryable path={'/v1/memories/'+owner.id+'/media/'+media.photo} alt={owner.title} onDenied={()=>verify(owner.id)}/>
+          <time dateTime={day}>{new Date(day).toLocaleDateString(document.documentElement.lang,{timeZone:'UTC',day:'numeric',month:'long'})}</time>
+        </div>}
+        {!firstDayPhoto && !footprint && place?.photo && item.mediaIds.length === 0 &&
           <CatalogCover key={place.photo} src={place.photo} caption={t("Ảnh địa điểm ·") + ' ' + place.name} />}
         <div className="tm-actions tm-page-with-actions"><h3>{item.title}</h3>{(!footprint || !pin) && <span className="tm-muted"><LockKeyhole size={15} /> {item.mediaIds.length?t("Ghi chú riêng"):t("Chỉ mình tôi")}</span>}</div>
         <time className="tm-muted" dateTime={new Date(item.visitedAt).toISOString()}>{new Date(item.visitedAt).toLocaleDateString(document.documentElement.lang, { timeZone: item.timezone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>
+        {!footprint && place && <Link className="tm-inline-action tm-memory-print" to={'/places/'+place.id+'?chapter=postcard'}>
+          <MapPin size={16} aria-hidden/>{document.documentElement.lang==='en'?'Make a postcard':'Tạo bưu thiếp'}
+        </Link>}
         {footprint ? <div className="tm-visit-links">
           {place && <Link className="tm-inline-action" to={`/places/${place.id}`}><MapPin size={16} /> {place.name}</Link>}
           {marker && hasCoordinates(marker.coordinates) ? <>
@@ -562,7 +585,9 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
             }}>{t("Đã chọn")} · {chosen.length}<ArrowUp size={16}/></button>}
           </div>}
           {item.note && <p className="tm-journal-note">{item.note}</p>}
-          {item.mediaIds.length > 0 && <MemoryPhotos item={item} onDenied={() => verify(item.id)} />}
+          {item.mediaIds.length > 0 && <MemoryPhotos item={item} onDenied={() => verify(item.id)}
+            cover={media?.item===item.id?media.photo:undefined} failed={albumPins.error}
+            choose={tripId && !footprint ? photo=>albumPins.change({kind:'cover',item:item.id,trip:tripId,day,photo},media?.item===item.id && media.photo===photo):undefined} />}
           {groupAlbum && !!item.mediaIds.length && <PhotoPermissions item={item} verify={()=>verify(item.id)}/>}
           <button className="tm-button" type="button" onClick={() => setEditing(item)}>{t("Thêm ảnh hoặc ghi chú")}</button>
         </>}

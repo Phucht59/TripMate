@@ -1,5 +1,6 @@
 import {dropPrivateDraft} from '@/state/personalDrafts';
 import {companionEnabled} from '@/lib/companion';
+import {recordReturn} from '@/lib/returnSignals';
 import {SavedDayClock} from './SavedDayClock';
 import {daySlots,firstClock,stopEnd,type DayClock} from './savedClock';
 import type {SavedTiming} from '@tripmate/api-contract/journey';
@@ -48,7 +49,7 @@ import { useDisconnected, usePageHidden, usePageVisibility } from '@/lib/pageVis
 import { useTripGrantSignal } from '@/lib/chatSignal';
 import { useSession } from '@/lib/session';
 import { RouteMerge } from './RouteMerge';
-import { savedRoute,reorderSelection } from '@/lib/savedRoute';
+import { suggestedDays,savedRoute,reorderSelection } from '@/lib/savedRoute';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import type { guideDetail } from '@tripmate/api-contract/social';
 import { useTranslate,useLanguage } from '@/lib/language';
@@ -59,7 +60,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, CalendarDays, UserRoundP
 import type { z } from 'zod';
 import type { expensesOverview } from '@tripmate/api-contract/journey';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
-import { More, Empty, Message } from '@/components/tripmate/Controls';
+import { More, Empty, Message, Modal } from '@/components/tripmate/Controls';
 
 import { useCatalog, fetchCatalog, api, operationKey, TripMateError, useMutation, usePaged, useResource } from '@/lib/api';
 import type { Creation } from '@/state/createRecovery';
@@ -122,7 +123,7 @@ function TripHubCard({ entry, photo, clock, onDay, plan }: { plan?:TripResult; c
       </div>
     </Link>
     {active && entry.role!=='VIEWER' && <div className="tm-hub-tools" data-wallet={!hasTotals}>
-      <Link className="tm-day-launch" to="/today" state={{todayTrip:entry.id}}><CalendarDays/>{t("Hôm nay")}</Link>
+      <Link className="tm-day-launch" to="/today" state={{todayTrip:entry.id}}><CalendarDays/>{preview?.next?t('Hoạt động tiếp theo'):t("Hôm nay")}</Link>
       {!hasTotals && <Link to={`/trips/${entry.id}/expenses`}><Wallet/>{t("Chi phí")}</Link>}
       <Link to={`/trips/${entry.id}/memories`}><Images/>{t("Kỷ niệm")}</Link>
       <Link to={`/trips/${entry.id}/members`} state={invite?{inviteHandle:''}:undefined}><UserRoundPlus/>{t(invite ? "Mời bạn" : "Thành viên")}</Link>
@@ -246,6 +247,13 @@ async function createOnce(request: Creation) {
   try {
     const result = await api<CreatedTrip>('/v1/trips', { method: 'POST', body: request.body });
     if (!result?.id) throw new TripMateError(503, 'authority-unavailable');
+    if(useWorkspace.getState().actor===actor){
+      const {savedSchedule,postPlaces,firstPlaceId,firstIdea,placeOrigin}=request.body;
+      for(const item of savedSchedule??[])recordReturn('plan-place',item.placeId);
+      if(firstPlaceId && !firstIdea)recordReturn('plan-place',firstPlaceId);
+      const source=postPlaces?.postId??placeOrigin?.postId;
+      if(source && (savedSchedule?.length || (firstPlaceId && !firstIdea)))recordReturn('plan-post',source);
+    }
     attempt?.confirmed();
     finish();
     return result;
@@ -381,7 +389,8 @@ function TripForm({ source }: { source?: RouteSource }) {
   const [asIdea,keepIdea]=useState(draft?.asIdea??Boolean(manual?.idea));
   const [includeFirst, setIncludeFirst] = useState(draft?.includeFirst ?? true);
   const origin = useTripOrigin();
-  const [undated, setUndated] = useState(draft?.undated ?? Boolean(source || plan || manual?.idea));
+  const previewPair=selectedRoute && !!state?.previewPair && selection.length===2;
+  const [undated, setUndated] = useState(draft?.undated ?? Boolean(source || plan || previewPair || manual?.idea));
   const weekend=useWorkspace(store=>weekendDemo && mode==='blank'?store.weekends.get(state?.weekend):undefined);
   const [agenda,setAgenda]=useState<Agenda|undefined>(draft?draft.agenda:weekend?.suggested);
   const firstStop: StopSource | undefined = weekend?.place ?? (state?.place?.id ? state.place : manual);
@@ -413,7 +422,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const selectedTrip=labels.find(row=>row.item.id===target);
   const removed=selection.filter(id=>!chosen.some(item=>item.id===id));
   const [showPast,setShowPast]=useState(false);
-  const [planning, setPlanning] = useState(draft?.planning ?? Boolean(source || plan));
+  const [planning, setPlanning] = useState(draft?.planning ?? Boolean(source || plan || previewPair));
   const suggested=source?.sequence?.kind==='itinerary'?source.sequence.stops:undefined;
   const [duration, setDuration] = useState(draft?.duration??suggested?.at(-1)?.day);
   const [moves, setMoves] = useState<Record<string, number>>(()=>draft?.moves ?? Object.fromEntries((suggested??[]).map(row=>[row.placeId,row.day!])));
@@ -440,7 +449,7 @@ function TripForm({ source }: { source?: RouteSource }) {
     keepIntent(latest.current);
     if (drafts.size > 24) drafts.delete(drafts.keys().next().value!);
   }, [drafts, key, keepIntent]);
-  const autoDays = Math.max(1, new Set(chosen.map(place => place.destination)).size, Math.ceil(chosen.length / 3));
+  const autoDays = suggestedDays(chosen);
   const span = undated ? duration ?? autoDays : Math.min(length, maxTripDays);
   const route = savedRoute(chosen, span).map(({ place, day }) => ({
     place, day: moves[place.id] ?? day,
@@ -450,7 +459,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const invalidLeg=schedule && legs.some((leg,i)=>leg &&
     transferIssue(leg.value,leg.from.day,route[i].day,undated?null:start,timezone));
   const invalidDay = schedule && route.some(stop => stop.day > span);
-  const allowClock=companionEnabled && mode==='saved' && schedule && !undated && !!start && !invalidDay && !legs.some(Boolean);
+  const allowClock=companionEnabled && mode!=='blank' && schedule && !undated && !!start && !invalidDay && !legs.some(Boolean);
   const offerClock=selectedRoute && !planning && !undated && !!start && span===1 &&
     route.length>0 && route.every(stop=>stop.day===1) && !legs.some(Boolean);
   const focusTimes=useRef(false);
@@ -1140,13 +1149,17 @@ export function TodayPage() {
   const plannerPath = plan ? '/trips/' + plan.trip.id + '/planner' + (active ? '?day=' + (carryOnly?plan.trip.endDate:today) : '') : '';
   const stops = plan?.activities.filter(stop => stop.date === today || liveIds.has(stop.id))
     .sort(compareTripTime) ?? [];
+  const [visitPrompt,askVisit]=useState<string>();
+  const [localStops,finishLocally]=useState<{scope:string;ids:string[]}>({scope:'',ids:[]});
+  const visitScope=JSON.stringify([useSession(s=>s.generation),plan?.trip.id,today]);
+  const localDone=localStops.scope===visitScope?localStops.ids:[];
   const visited = new Set(personal.data?.visited);
   // More than one write can finish before the next private list arrives.
   if (checked && personal.data) for (const id of receipt.confirmed) visited.add(id);
   const now = new Intl.DateTimeFormat('en-GB', { timeZone: plan?.trip.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(clock);
   const skipped = new Map(personal.data?.skipped?.filter(row=>row.date===today && !visited.has(row.stopId))
     .map(row=>[row.stopId,row.operationId]));
-  const remaining = active && personal.data ? stops.filter(stop => !visited.has(stop.id) && !skipped.has(stop.id)) : [];
+  const remaining = active && personal.data ? stops.filter(stop => !visited.has(stop.id) && !skipped.has(stop.id) && !localDone.includes(stop.id)) : [];
   const underway=remaining.find(stop=>liveIds.has(stop.id));
   const minuteStart=Math.floor(clock.getTime()/60000)*60000;
   const upcomingStop=remaining.find(stop=>!liveIds.has(stop.id) && stop.date===today &&
@@ -1158,6 +1171,7 @@ export function TodayPage() {
   const selectedStop = selection && selection.trip===plan?.trip.id && selection.date===today
     ? remaining.find(stop=>stop.id===selection.id) : undefined;
   const next = selectedStop ?? automatic;
+  const visitKey=JSON.stringify([visitScope,next?.id,plan?.trip.revision]);
   const arrivedHere=!!next && arrived?.id===next.id;
   const arrivalId=arrivedHere?mark?.operationId:undefined;
   const hero = useRef<HTMLElement>(null);
@@ -1216,6 +1230,8 @@ export function TodayPage() {
   const point = next && (hasCoordinates(next.coordinates) ? next.coordinates : place?.coordinates);
   const destination = hasCoordinates(point) ? point.join(',') : null;
   const searchName = next && (place ? [place.name, place.destination].join(', ') : next.location?.trim());
+  const directionsFirst=!!destination && !!next?.time && !arrivedHere && !overdue &&
+    (next.occurrence!==undefined?next.occurrence>clock.getTime():next.time>now);
   const missingPlace = !!next?.placeId && !destination && !place && !searchName;
   const finished = !active && plan && phase(plan.trip, clock) === 'past';
   const editable = plan?.trip.state === 'OPEN' && (plan.role === 'OWNER' || plan.role === 'EDITOR');
@@ -1226,7 +1242,7 @@ export function TodayPage() {
   const stage = plan ? t(phaseLabels[active?'active':phase(plan.trip, clock)]) : '';
   const pinned=companionEnabled && !!plan && plan.trip.id===remembered && selectedTripId===remembered;
   const dayNumber = plan?.trip.startDate && active && !carryOnly ? (Date.parse(today) - Date.parse(plan.trip.startDate)) / 86_400_000 + 1 : null;
-  const checkedCount = stops.filter(stop => visited.has(stop.id)).length;
+  const checkedCount = stops.filter(stop => visited.has(stop.id) || localDone.includes(stop.id)).length;
   const skippedCount = stops.filter(stop => skipped.has(stop.id)).length;
   const canSwitchTrip = haveChoice || options.length > 1 || !!trips.cursor;
   const dayStatus = !personal.data ? t("Lịch hôm nay") : skippedCount ? t("Không còn điểm nào trong hôm nay") :
@@ -1355,6 +1371,10 @@ export function TodayPage() {
 
       {plan && focus && <div className="tm-today-layout" data-phase={focus} data-preview={otherDay}>
         <div className="tm-stack tm-live-column">
+          {localDone.length>0 && <div className="tm-checkin-receipt" role="status">
+            <strong>{locale==='vi-VN'?'Đã ghé · Chưa lưu album':'Visited · No album entry'} · {stops.find(s=>s.id===localDone.at(-1))?.title}</strong>
+            <button type="button" className="tm-inline-action" onClick={()=>finishLocally({scope:visitScope,ids:localDone.slice(0,-1)})}>{t('Hoàn tác')}</button>
+          </div>}
           {checked && <>
             <div role="status" className="tm-checkin-receipt">
               <strong>{t('Vừa đánh dấu đã ghé')} · {receipt.title}</strong>
@@ -1407,12 +1427,17 @@ export function TodayPage() {
               </div>
               {active && stops.length>0 && personal.data && <small className="tm-day-count">{checkedCount}/{stops.length} {t('điểm đã ghé')}{skippedCount>0 && ' · '+skippedCount+' '+t('đã bỏ qua')}</small>}
               {stops.length > 0 && <div className="tm-day-progress" aria-hidden="true">
-                {stops.map(stop => <span key={stop.id} data-visited={visited.has(stop.id)} />)}
+                {stops.map(stop => <span key={stop.id} data-visited={visited.has(stop.id) || localDone.includes(stop.id)} />)}
               </div>}
               {/* The minute tick or a remote edit can replace the stop between
                   pointerdown and pointerup. Do not reuse its action targets. */}
               <div className="tm-actions" key={JSON.stringify([plan.trip.id, next?.id, plan.trip.revision])}>
-                {next && <button type="button" className="tm-button tm-primary" aria-describedby="tm-today-visit-help" disabled={visitBusy || personal.refreshing || plan.trip.state === 'CLOSED'}
+                {next && <button type="button" className={directionsFirst?'tm-button':'tm-button tm-primary'} aria-describedby="tm-today-visit-help" disabled={visitBusy || personal.refreshing || plan.trip.state === 'CLOSED'}
+                  aria-haspopup="dialog" onClick={()=>askVisit(visitKey)}><Check size={16}/>{locale==='vi-VN'?'Đã ghé':'Visited'}</button>}
+                {next && visitPrompt===visitKey && <Modal sheet title={next.title} busy={visitBusy} close={()=>askVisit(undefined)}>
+                  <div className="tm-visit-choice">
+                    <p>{locale==='vi-VN'?'Lưu điểm này vào kỷ niệm riêng?':'Add this stop to your private memories?'}</p>
+                    <button type="button" className="tm-button tm-primary" disabled={visitBusy || personal.refreshing}
                   onPointerDown={event => {
                     press.current = { button: event.currentTarget, touch: event.pointerType === 'touch' };
                   }}
@@ -1437,6 +1462,7 @@ export function TodayPage() {
                     }
                     const visit = await check.run(undefined);
                     if (visit) {
+                      askVisit(undefined);
                       const tripId = plan.trip.id;
                       chooseStop(undefined);
                       setReceipt(previous => ({
@@ -1446,7 +1472,14 @@ export function TodayPage() {
                       }));
                       personal.refresh();
                     }
-                  }}><Check size={16} /> {t('Hoàn tất')}</button>}
+                  }}><Check size={16}/>{locale==='vi-VN'?'Lưu kỷ niệm riêng':'Save private memory'}</button>
+                    <button type="button" className="tm-button" disabled={visitBusy || personal.refreshing || !!check.error}
+                      onClick={()=>{finishLocally({scope:visitScope,ids:[...localDone,next.id]});askVisit(undefined);chooseStop(undefined)}}>
+                      {locale==='vi-VN'?'Chỉ đánh dấu trong phiên này':'Mark for this session only'}
+                    </button>
+                    <TodayError error={check.error} reload={reloadPlan}/>
+                  </div>
+                </Modal>}
                 {next && overdue && plan.trip.state==='OPEN' && import.meta.env.VITE_TRIPMATE_SKIP_TODAY!=='off' &&
                   <button type="button" className="tm-button tm-skip-today" disabled={visitBusy || personal.refreshing}
                     aria-label={t('Bỏ qua')+' · '+next.title} aria-describedby="tm-today-visit-help"
@@ -1456,14 +1489,14 @@ export function TodayPage() {
                   <button type="button" className="tm-button tm-arrival" aria-describedby="tm-today-visit-help" disabled={visitBusy || personal.refreshing}
                     aria-pressed={arrivedHere} onKeyDown={event=>{if(event.repeat)event.preventDefault()}}
                     onClick={event=>{if(event.detail<=1)void arrival.run(undefined)}}>
-                    {t(arrivedHere?'Hủy đã đến':'Đã đến')}
+                    {locale==='vi-VN'?(arrivedHere?'Bỏ dấu ở đây':'Đang ở đây'):(arrivedHere?'Clear arrival':'Here now')}
                   </button>}
                 {/* Keep the retry target in place so a second tap cannot mark the stop visited. */}
                 {missingPlace && (places.error || places.loading) && <button type="button" className="tm-button tm-retry-place"
                   disabled={places.loading} aria-busy={places.loading} onClick={places.refresh}>
                   <RotateCw size={16} aria-hidden="true"/>{t("Tải lại địa điểm")}
                 </button>}
-                {next && destination && <a className="tm-button" target="_blank" rel="noreferrer" href={'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination)}><MapPin size={16}/>{t("Chỉ đường")}</a>}
+                {next && destination && <a className={directionsFirst?'tm-button tm-primary tm-directions-first':'tm-button'} target="_blank" rel="noreferrer" href={'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination)}><MapPin size={16}/>{t("Chỉ đường")}</a>}
                 {searchName && !destination && <a className="tm-button" target="_blank" rel="noreferrer" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(searchName)}><Search size={16}/>{t("Tìm trên bản đồ")}</a>}
                 {finished && <Link className="tm-button tm-primary" to={`/trips/${plan.trip.id}/memories`}>{t("Xem kỷ niệm")}</Link>}
                 {offerSaved && <Link className="tm-button tm-primary" to={`/trips/new?from=saved&trip=${plan.trip.id}`}><Bookmark size={16}/>{t("Thêm từ Đã lưu")}</Link>}
@@ -1474,10 +1507,10 @@ export function TodayPage() {
           </article>
           {selectedStop && <button className="tm-inline-action tm-resume-today" type="button" disabled={check.pending || undo.pending}
             onClick={()=>{focusAfterSelection.current=true; chooseStop(undefined);}}><RotateCw size={16}/>{t("Trở lại lịch tự động")}</button>}
-          {next && <small id="tm-today-visit-help" role="status" className="tm-visit-hint">{arrivedHere?
-            t('“Đã đến” chỉ hiện hôm nay. “Hoàn tất” lưu kỷ niệm riêng.'):
-            t('“Hoàn tất” lưu vào kỷ niệm riêng.')+(personal.data && !arrived && plan.trip.state==='OPEN'?' '+t('“Đã đến” chỉ hiện hôm nay, riêng bạn.'):'')+
-            (overdue && plan.trip.state==='OPEN' && import.meta.env.VITE_TRIPMATE_SKIP_TODAY!=='off'?' '+t('Bỏ qua chỉ thay đổi Hôm nay của bạn.'):'')}</small>}
+          {next && <small id="tm-today-visit-help" role="status" className="tm-visit-hint">
+            {locale==='vi-VN'?'Đã ghé cho bạn chọn có lưu kỷ niệm riêng.':'Visited lets you choose whether to keep a private memory.'}
+            {personal.data && (!arrived || arrivedHere) && plan.trip.state==='OPEN'?(locale==='vi-VN'?' “Đang ở đây” chỉ hiện hôm nay, riêng bạn.':' “Here now” is private and only lasts today.'):''}
+          </small>}
           {active && personal.data && (overdue || !remaining.length) && (later || tomorrow) && <Link className="tm-review-next"
             to={'/trips/'+plan.trip.id+'/planner?'+(later ? 'stop='+later.id : 'day='+tomorrow)}>
             <span><small>{t(later?.date===today?'Tiếp theo':'Ngày mai')}</small><br/>

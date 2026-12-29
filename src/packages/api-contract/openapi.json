@@ -27444,6 +27444,33 @@
                         },
                         "minItems": 1,
                         "maxItems": 20
+                      },
+                      "times": {
+                        "type": "array",
+                        "items": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "time": {
+                              "type": "string",
+                              "format": "time"
+                            },
+                            "minutes": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1440
+                            }
+                          },
+                          "required": [
+                            "time",
+                            "minutes"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "maxItems": 20
                       }
                     },
                     "required": [
@@ -27501,6 +27528,33 @@
                           ],
                           "minimum": 1,
                           "maximum": 366
+                        },
+                        "minItems": 1,
+                        "maxItems": 20
+                      },
+                      "times": {
+                        "type": "array",
+                        "items": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "time": {
+                              "type": "string",
+                              "format": "time"
+                            },
+                            "minutes": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1440
+                            }
+                          },
+                          "required": [
+                            "time",
+                            "minutes"
+                          ],
+                          "additionalProperties": false
                         },
                         "minItems": 1,
                         "maxItems": 20
@@ -47257,6 +47311,43 @@
                         ]
                       },
                       "maxItems": 10
+                    },
+                    "tuned": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "topic": {
+                            "type": "string",
+                            "enum": [
+                              "Ẩm thực",
+                              "Cà phê",
+                              "Văn hóa",
+                              "Thiên nhiên",
+                              "Đi bộ",
+                              "Biển đảo",
+                              "Lưu trú",
+                              "Đi tự túc",
+                              "Nhiếp ảnh",
+                              "Đi nhóm"
+                            ]
+                          },
+                          "choice": {
+                            "type": "string",
+                            "enum": [
+                              "more",
+                              "less",
+                              "auto"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "topic",
+                          "choice"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 10
                     }
                   },
                   "required": [
@@ -47333,6 +47424,39 @@
                   "operationId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9]{20}$"
+                  },
+                  "tune": {
+                    "type": "object",
+                    "properties": {
+                      "topic": {
+                        "type": "string",
+                        "enum": [
+                          "Ẩm thực",
+                          "Cà phê",
+                          "Văn hóa",
+                          "Thiên nhiên",
+                          "Đi bộ",
+                          "Biển đảo",
+                          "Lưu trú",
+                          "Đi tự túc",
+                          "Nhiếp ảnh",
+                          "Đi nhóm"
+                        ]
+                      },
+                      "choice": {
+                        "type": "string",
+                        "enum": [
+                          "more",
+                          "less",
+                          "auto"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "topic",
+                      "choice"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -47395,6 +47519,43 @@
                           "Nhiếp ảnh",
                           "Đi nhóm"
                         ]
+                      },
+                      "maxItems": 10
+                    },
+                    "tuned": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "topic": {
+                            "type": "string",
+                            "enum": [
+                              "Ẩm thực",
+                              "Cà phê",
+                              "Văn hóa",
+                              "Thiên nhiên",
+                              "Đi bộ",
+                              "Biển đảo",
+                              "Lưu trú",
+                              "Đi tự túc",
+                              "Nhiếp ảnh",
+                              "Đi nhóm"
+                            ]
+                          },
+                          "choice": {
+                            "type": "string",
+                            "enum": [
+                              "more",
+                              "less",
+                              "auto"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "topic",
+                          "choice"
+                        ],
+                        "additionalProperties": false
                       },
                       "maxItems": 10
                     }
@@ -48545,6 +48706,12 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "managesFund": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
                           "chatVersion": {
                             "type": [
                               "string",
@@ -49447,6 +49614,21 @@
                           {
                             "type": "object",
                             "properties": {
+                              "unreadPreview": {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "place": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "at"
+                                ]
+                              },
                               "pinned": {
                                 "type": "boolean",
                                 "enum": [
@@ -49523,6 +49705,21 @@
                           {
                             "type": "object",
                             "properties": {
+                              "unreadPreview": {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "place": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "at"
+                                ]
+                              },
                               "pinned": {
                                 "type": "boolean",
                                 "enum": [
@@ -50360,6 +50557,21 @@
                     {
                       "type": "object",
                       "properties": {
+                        "unreadPreview": {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "place": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "at"
+                          ]
+                        },
                         "pinned": {
                           "type": "boolean",
                           "enum": [
@@ -50436,6 +50648,21 @@
                     {
                       "type": "object",
                       "properties": {
+                        "unreadPreview": {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "place": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "at"
+                          ]
+                        },
                         "pinned": {
                           "type": "boolean",
                           "enum": [

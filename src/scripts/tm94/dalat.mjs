@@ -25,7 +25,7 @@ import {checkFeed} from './dalat-feed.mjs';
 import {checkFollowing} from './dalat-following.mjs';
 import {checkLearning,checkLibrary} from './dalat-library.mjs';
 import {checkLoad} from './dalat-load.mjs';
-import {checkFlip,checkComments} from './dalat-social.mjs';
+import {checkPlanFromPost,checkFlip,checkComments} from './dalat-social.mjs';
 import {checkGroups} from './dalat-groups.mjs';
 import {checkPostDraft,checkStory} from './dalat-writing.mjs';
 import {checkNotices} from './dalat-notices.mjs';
@@ -411,7 +411,8 @@ async function checkBudget({p,shot,record},width){
   try{
     await p.goto('/trips/new');
     const form=p.locator('.tm-companion-budget');
-    await form.locator('summary').click();
+    await form.waitFor();
+    assert.equal(await form.evaluate(node=>node.open),true,'Companion should be open on arrival');
     const phrase=form.getByRole('textbox',{name:'Số người và ngân sách'});
     await phrase.fill('4 người, 1,5 triệu, Đà Lạt');
     await byName(form,'Mỗi người').waitFor();
@@ -465,7 +466,8 @@ async function checkBudget({p,shot,record},width){
 async function checkPlainText({p,record,shot},width){
   await p.goto('/trips/new');
   const form=p.locator('.tm-companion-budget');
-  await form.locator('summary').click();
+  await form.waitFor();
+    assert.equal(await form.evaluate(node=>node.open),true,'Companion should be open on arrival');
   const destination=p.locator('[name=destination]');
   await destination.fill('Đà Lạt');
   const field=form.getByRole('textbox',{name:'Số người và ngân sách'});
@@ -498,6 +500,7 @@ async function checkPlainText({p,record,shot},width){
 
 export async function run(env){
   localOnly(env);
+  if(process.env.TRIPMATE_DALAT_ONLY==='release')return (await import('./dalat-release.mjs')).checkRelease(env);
   if(process.env.TRIPMATE_DALAT_ONLY==='screens')return (await import('./companion-screens.mjs')).checkScreens(env);
   if(process.env.TRIPMATE_DALAT_ONLY==='c20-simulation')return (await import('./c20-simulation.mjs')).simulate(env);
   if(['c20','c20-check'].includes(process.env.TRIPMATE_DALAT_ONLY))return (await import('./c20-session.mjs')).openSession(env);
@@ -522,16 +525,18 @@ export async function run(env){
     ['A02',checkFeed],['A03',checkFollowing]];
   const library=[['A11',checkLearning],['A19',checkLibrary]];
   const load=[['C18',checkLoad]];
-  const social=[['A01',checkGroups],['C12',checkClock],['A05',checkFlip],['A06',checkComments]];
+  const social=[['post-plan',checkPlanFromPost],['A01',checkGroups],['C12',checkClock],['A05',checkFlip],['A06',checkComments]];
   const sharing=[['A36',checkNotices],['A08',checkPostDraft],['A09',checkStory]];
   const stories=[['A17',checkReviews],['A39',checkMemories],['A20',checkCopyGuide],['A40',checkGuidePrivacy]];
   const effort=[['steps',checkEffort]];
   const access=[['C14-zoom',checkZoom]];
   const groups={finance,daily,explore,community,library,social,load,sharing,stories,effort,access};
   const checks=Object.entries(groups).flatMap(([group,items])=>items.map(([id,run])=>[id,run,group]));
+  const validate=focus==='regression';
+  if(validate)await (await import('./dalat-release.mjs')).checkRelease(env);
   const layout=focus==='layout';
   const reading=focus==='reading';
-  if(focus)assert(['journey','layout','reading',...Object.keys(groups),...checks.map(([code])=>code)].includes(focus),'Invalid subset');
+  if(focus)assert(['journey','layout','reading','regression',...Object.keys(groups),...checks.map(([code])=>code)].includes(focus),'Invalid subset');
   for(const width of [1440,390]){
     const p=width===1440?env.p:(await env.login(8)).tab;
     const tabErrors=[];
@@ -543,7 +548,7 @@ export async function run(env){
     let stage='openDalat';
     try{
       for(const [id,check,group] of checks){
-        if(reading ? !['C02','C08','C09','A14','A37','A11','A36','route','A35','C03-prepare','C14-zoom'].includes(id) :
+        if(validate ? !['A13','post-plan','A02'].includes(id) : reading ? !['C02','C08','C09','A14','A37','A11','A36','route','A35','C03-prepare','C14-zoom'].includes(id) :
           layout ? !['C02','C08','C03-prepare','C14-zoom','C19'].includes(id) : focus && focus!==group && focus!==id)continue;
         try{
           await check(ctx,width);

@@ -140,15 +140,7 @@ export function PrivacyPage() {
   return <SettingsLayout title={t("Quyền riêng tư & Dữ liệu")}>
     <div className="tm-stack tm-privacy-sections">
       <p className="tm-muted">{t("Xem quy tắc hiển thị, quản lý giao diện và dữ liệu cá nhân của bạn.")}</p>
-      <section className="tm-stack">
-        <h2>{t("Hiển thị mặc định")}</h2>
-        <small className="tm-muted">{t('Các quy tắc dưới đây chỉ để tham khảo. Bạn có thể chỉnh gu du lịch trong hồ sơ.')}</small>
-        <div className="tm-card tm-privacy-defaults">
-          <div><LockKeyhole size={19} /><p><strong>{t("Kỷ niệm chuyến đi riêng tư mặc định")}</strong><small>{t("Kỷ niệm cá nhân nằm trong album riêng tư của bạn.")}</small></p></div>
-          <div><MessageCircle size={19} /><p><strong>{t("Tin nhắn chờ từ người bạn chưa theo dõi")}</strong><small>{t("Tin nhắn đầu tiên từ người bạn chưa theo dõi cần được chấp nhận.")}</small></p></div>
-          <div><Globe2 size={19} /><p><strong>{t("Hiển thị gu du lịch trên hồ sơ")}</strong><small>{t("Các sở thích bạn chọn xuất hiện trên hồ sơ du lịch.")}</small></p></div>
-        </div>
-      </section>
+      {user && <Link to="/profile" state={{guestPreview:true}} className="tm-inline-action"><Globe2 size={18} aria-hidden/>{t('Xem như khách')}</Link>}
       {user && <CommunityLearning/>}
       {user && <h2>{t('Quản lý bài ẩn và tài khoản đã chặn')}</h2>}
       {user && <ReturnStats key={'stats:'+user.uid}/>}
@@ -157,6 +149,15 @@ export function PrivacyPage() {
       <section className="tm-stack">
         <h2>{t("Giao diện nhanh")}</h2><ThemePicker />
       </section>
+      <details className="tm-account-rules">
+        <summary>{t("Hiển thị mặc định")}</summary>
+        <small className="tm-muted">{t('Các quy tắc dưới đây chỉ để tham khảo. Bạn có thể chỉnh gu du lịch trong hồ sơ.')}</small>
+        <div className="tm-card tm-privacy-defaults">
+          <div><LockKeyhole size={19} /><p><strong>{t("Kỷ niệm chuyến đi riêng tư mặc định")}</strong><small>{t("Kỷ niệm cá nhân nằm trong album riêng tư của bạn.")}</small></p></div>
+          <div><MessageCircle size={19} /><p><strong>{t("Tin nhắn chờ từ người bạn chưa theo dõi")}</strong><small>{t("Tin nhắn đầu tiên từ người bạn chưa theo dõi cần được chấp nhận.")}</small></p></div>
+          <div><Globe2 size={19} /><p><strong>{t("Hiển thị gu du lịch trên hồ sơ")}</strong><small>{t("Các sở thích bạn chọn xuất hiện trên hồ sơ du lịch.")}</small></p></div>
+        </div>
+      </details>
       <section className="tm-stack">
         <h2>{t("Dữ liệu cá nhân & Xóa tài khoản")}</h2>
         <div className="tm-card tm-stack tm-privacy-actions">

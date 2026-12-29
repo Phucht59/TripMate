@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { api, TripMateError, writePost } from './api';
 import { notifySavedTabs, useSavedSignal } from './savedSignal';
 import { useSession } from './session';
+import {recordReturn} from './returnSignals';
 
 type State<T> = { value?: T; pending?: boolean; error?: Error };
 type Entry<T> = { state: State<T>; listeners: Set<() => void> };
@@ -74,6 +75,10 @@ export function savedPlaces(ids:string[],generation:number){
 export async function writeBookmark(path: string, generation: number, enabled: boolean, destination?: string, restoreOnly?:true, display?:string) {
   const notify = (status: SaveChange['status']) => {
     listeners.forEach(fn => fn({ path, generation, status, destination }));
+    if(status==='saved' && useSession.getState().generation===generation){
+      const place=/^\/v1\/saved\/place\/([^/?]+)$/.exec(path)?.[1];
+      if(place)recordReturn('save-place',place);
+    }
     if (status === 'saved' || status === 'removed') notifySavedTabs(generation, path);
   };
   notify('pending');

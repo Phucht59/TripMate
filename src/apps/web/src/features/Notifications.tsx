@@ -339,7 +339,7 @@ function NotificationRow({ stamp, item, changed, refresh, remember, retire, posi
           {changed && !item.read && <small role="status">{t("Có cập nhật mới nên thông báo này vẫn chưa đọc.")}</small>}
           <Message error={mark.error} retry={markRead} />
         </div>
-        {!item.read && <button type="button" className="tm-icon-button tm-mark-read" aria-label={t("Đánh dấu đã đọc")+' · '+noticeLabel(item, english)+' · '+position} title={t("Đánh dấu đã đọc")}
+        {!item.read && <button type="button" className="tm-icon-button tm-mark-read" data-action={t("Đánh dấu đã đọc")} aria-label={t("Đánh dấu đã đọc")+' · '+noticeLabel(item, english)+' · '+position} title={t("Đánh dấu đã đọc")}
           disabled={mark.pending} onClick={markRead} />}
       </article>;
 }

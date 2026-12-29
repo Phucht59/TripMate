@@ -276,7 +276,8 @@ export function PostcardStudio({place,initial,view,path,audience,report,onSave,o
   }
   const name=(l:CardLayer)=>l.kind==='text'?l.text||txt('Chữ','Text'):l.kind==='photo'?txt('Ảnh','Photo'):l.kind==='drawing'?txt('Nét vẽ','Drawing'):l.kind==='memory'?(l.source==='post'?txt('Bài viết','Post'):txt('Khoảnh khắc','Moment')):(en?stickerEN:stickerNames)[marks.indexOf(l.mark)];
   const exit=()=>{if(busy)return;if(confirm)ask(null);else if(changed)ask('discard');else close()};
-  const saveLabel=txt('Lưu','Save');
+  const reviewAudience=visibility!=='private' && changed && !preview;
+  const saveLabel=reviewAudience?txt('Xem lại','Review'):txt('Lưu','Save');
   return <Modal wide title={txt('Bưu thiếp','Postcard')} className="tm-card-room" close={exit} busy={busy}
     onKeyDown={e=>{
       if(!reading || e.altKey || e.metaKey || e.ctrlKey || !['ArrowLeft','ArrowRight'].includes(e.key))return;
@@ -287,8 +288,9 @@ export function PostcardStudio({place,initial,view,path,audience,report,onSave,o
       {!reading && <><button type="button" aria-label={txt('Hoàn tác','Undo')} disabled={busy||!past.length} onClick={()=>rewind(false)}><Undo2/></button>
         <button type="button" aria-label={txt('Làm lại','Redo')} disabled={busy||!future.length} onClick={()=>rewind(true)}><Redo2/></button></>}
       <button type="button" aria-label={txt('Tải bưu thiếp','Download postcard')} disabled={!ready||busy} onClick={download}><Download/></button>
-      {view?.editable && (!reading||changed) && <button type="button" className="tm-room-save" disabled={!ready||busy} onClick={()=>void save()}>{busy?'…':saveLabel}</button>}
+      {view?.editable && (!reading||changed) && <button type="button" className="tm-room-save" disabled={!ready||busy} onClick={()=>{if(reviewAudience){show(true);switchTo(-1)}else void save()}}>{busy?'…':saveLabel}</button>}
     </div>}>
+    {preview && changed && visibility!=='private' && <small role="status" className="tm-print-sharing">{visibility==='public'?txt('Công khai','Public'):txt('Bạn bè','Friends')} · {txt('Kiểm tra các mặt trước khi lưu','Review all pages before saving')}</small>}
     <div className="tm-room-space" data-view={!editable||preview} data-stamp={!!onRemove}>
       <div className="tm-print-table" ref={table}>
         <PageRibbon index={face} count={book.length-1} edit={!reading} move={flip} act={pageAction}/>
@@ -364,6 +366,7 @@ export function PostcardStudio({place,initial,view,path,audience,report,onSave,o
             <span aria-hidden="true">{['◎','№','◉','✈︎','♥','★'][i]}</span>{(en?stickerEN:stickerNames)[i]}</button>)}
         </div>}
         {mode==='layer' && item && <div className="tm-print-block">
+          {item.kind==='text' && <div className="tm-letter-proof" style={{fontStyle:item.font==='pen'?'italic':'normal'}}>{item.text}</div>}
           {item.kind==='text' && <TextStyling item={item} patch={changeLayer}/>}
           {(item.kind==='text'||item.kind==='drawing') && <Swatches color={item.color} apply={color=>changeLayer({color})}/>}
           {item.kind==='drawing' && <label>{txt('Nét','Nib')}<input type="range" min={1} max={32} value={item.thickness} onChange={e=>changeLayer({thickness:+e.target.value})}/><output>{item.thickness}</output></label>}

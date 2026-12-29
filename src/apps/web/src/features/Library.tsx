@@ -234,7 +234,8 @@ export function SavedPage() {
   const choices=checkingTrips?plans.items.filter(comparableTrip):[];
   const target=choices.find(item=>item.id===compareId) ?? nearestTrip(choices,new Date()) ?? choices[0];
   const comparison=usePlanComparison(target);
-  const scheduled=new Set(comparison.data?.activities.map(a=>a.placeId));
+  const scheduled=new Map(comparison.data?.activities.flatMap(a=>a.placeId?[[a.placeId,
+    a.date?a.date.slice(5).split('-').reverse().join('/'):a.dayIndex?t('Ngày')+' '+a.dayIndex:''] as const]:[]));
   // A filter applies only to the trip the visitor selected. A different
   // permission set or a failed recheck must never silently hide anything.
   const filtering=!!comparison.data && hideExisting && compareId===target?.id;
@@ -523,7 +524,7 @@ export function SavedPage() {
         }
       }}>
         {displayed.map(row => <article className="tm-library-item" data-saved-post={row.kind==='post' ? row.id : undefined} key={row.kind + '/' + row.id}>
-          {row.available ? <SavedPreview planned={row.kind==='place' && scheduled.has(row.id)?(en?'Already in trip':'Đã có trong chuyến'):undefined} denyPhoto={denyPhoto} row={row} places={photos} selecting={selecting} checked={selected.includes(row.id)} limitReached={selected.length >= 20}
+          {row.available ? <SavedPreview planned={row.kind==='place' && scheduled.has(row.id)?[(en?'Already in trip':'Đã có trong chuyến'),scheduled.get(row.id)].filter(Boolean).join(' · '):undefined} denyPhoto={denyPhoto} row={row} places={photos} selecting={selecting} checked={selected.includes(row.id)} limitReached={selected.length >= 20}
             change={checked => update('savedSelection', checked ? [...new Set([...selected, row.id])].slice(0,20) : selected.filter(id => id !== row.id))} />
             : row.kind === 'post' && paused.includes(row.id) && !withdrawn.includes(row.id)
               ? <RetrySavedPost id={row.id} missing={missingPhotos.has(row.id)} />
@@ -556,8 +557,8 @@ export function SavedPage() {
       <button type="button" className="tm-button tm-primary" disabled={!selected.length || selected.length > 20}
         onClick={() => {
           update('savedView', {key:entryKey, query, kind, stopQuery, depth:entries.depth, scrollTop:window.scrollY});
-          navigate('/trips/new?from=saved', { state: { selected, savedOrigin:true } });
-        }}>{t("Thêm vào chuyến đi")}</button>
+          navigate('/trips/new?from=saved', { state: { selected, savedOrigin:true, previewPair:selected.length===2 } });
+        }}>{selected.length===2?(en?'Preview day':'Xem lịch nháp'):t("Thêm vào chuyến đi")}</button>
       <button type="button" className="tm-button" onClick={() => update('savedSelection', [])}>{t("Bỏ chọn")}</button>
     </div>}
     {deleting && <Modal title={t('Xóa bộ sưu tập?')} busy={removeCollection.pending} close={()=>confirmDelete(undefined)}>
@@ -742,14 +743,14 @@ export function ProfilePage() {
   const other = useResource<Profile>(handle && (!hidden || ownHandle) ? `/v1/profiles/${handle}` : null, undefined, true);
   const current = handle ? other.data : self.data?.profile;
   const owner = Boolean(current && self.data?.profile?.handle === current.handle);
-  const [preview,setPreview]=useState(false);
+  const location = useLocation();
+  const [preview,setPreview]=useState(()=>location.state?.guestPreview===true);
   const [archive,setArchive]=useState(false);
   const isSelf=owner && !preview;
   const publicOnly=owner && preview;
   const [inviteTarget, setInviteTarget] = useState('');
   const [editing, setEditing] = useState(false);
   const [params, setParams] = useSearchParams();
-  const location = useLocation();
   const withdrawn = useWorkspace(state => state.withdrawnPosts);
   useEffect(() => {
     const value = params.get('tab');
@@ -949,6 +950,17 @@ export function ProfilePage() {
         <Message error={follow.error ?? block.error ?? direct.error} />
         {isSelf && display.error && <Message error={display.error} retry={display.refresh}/>}
         {!hidden && user && !publicOnly && !other.data?.groupId && publicSection && <ProfileHighlights key={current.handle} handle={current.handle} isSelf={isSelf} library={archive && isSelf} show={setArchive}/>}
+        {tab==='Bài viết' && !guideSection && <Message error={featured.error} retry={featured.refresh}/>}
+        {!other.data?.groupId && <div ref={profileFilters} className="tm-page-tabs tm-profile-tabs" role="group" aria-label={t("Nội dung hồ sơ")} aria-busy={openingPending || undefined}>
+          {formats.map(({key,name,Icon})=>
+            <button key={key} type="button" aria-pressed={profileView===key} title={t(name)} aria-label={key==='visits'?(english?'Passport · Shared check-ins':'Hộ chiếu · Check-in đã chia sẻ'):t(name)}
+              onClick={()=>{if(profileView!==key)setParams({view:key},{replace:true,preventScrollReset:true})}}>
+              <Icon size={18} aria-hidden/><span>{key==='visits'?(english?'Postcards':'Bưu thiếp'):t(name)}</span>
+              <i aria-hidden="true" className="tm-selection"/>
+            </button>)}
+          <button type="button" aria-pressed={guideSection} aria-label={t('Cẩm nang')} title={t('Cẩm nang')} onClick={()=>{if(!guideSection)setSelected('Cẩm nang')}}>
+            <BookOpen size={18} aria-hidden/><span>{t('Cẩm nang')}</span><i aria-hidden="true" className="tm-selection"/></button>
+        </div>}
         {publicSection && chosen && !(guideSection && published.has(chosen.id)) && <Link className="tm-profile-feature" state={{fromProfile:true}} to={`/guides/${chosen.id}?version=${chosen.version}`}>
           {chosen.cover && <img className="tm-pinned-cover" src={chosen.cover} alt=""/>}
           <span>
@@ -959,17 +971,6 @@ export function ProfilePage() {
           </span>
           <ChevronRight size={19}/>
         </Link>}
-        {tab==='Bài viết' && !guideSection && <Message error={featured.error} retry={featured.refresh}/>}
-        {!other.data?.groupId && <div ref={profileFilters} className="tm-page-tabs tm-profile-tabs" role="group" aria-label={t("Nội dung hồ sơ")} aria-busy={openingPending || undefined}>
-          {formats.map(({key,name,Icon})=>
-            <button key={key} type="button" aria-pressed={profileView===key} title={t(name)} aria-label={key==='visits'?(english?'Passport · Shared check-ins':'Hộ chiếu · Check-in đã chia sẻ'):t(name)}
-              onClick={()=>{if(profileView!==key)setParams({view:key},{replace:true,preventScrollReset:true})}}>
-              <Icon size={18} aria-hidden/><span>{key==='visits'?(english?'Passport':'Hộ chiếu'):t(name)}</span>
-              <i aria-hidden="true" className="tm-selection"/>
-            </button>)}
-          <button type="button" aria-pressed={guideSection} aria-label={t('Cẩm nang')} title={t('Cẩm nang')} onClick={()=>{if(!guideSection)setSelected('Cẩm nang')}}>
-            <BookOpen size={18} aria-hidden/><span>{t('Cẩm nang')}</span><i aria-hidden="true" className="tm-selection"/></button>
-        </div>}
         {tab!=='Bài viết' && tab!=='Cẩm nang' && !(tab==='Bản đồ dấu chân' && isSelf && self.data?.profileMap) && <div className="tm-private-title"><LockKeyhole size={16}/>{t(tab==='Bản đồ dấu chân'?'Bản đồ riêng':tab)}</div>}
         {openingPending && <Message loading />}
         {tab === 'Bài viết' && !openingPending && !guideSection && <>

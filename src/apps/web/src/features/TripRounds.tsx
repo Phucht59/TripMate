@@ -333,21 +333,29 @@ function AnswerForm({round:r,send}:{round:Round;send:Send}){
 
 function Preview({round:r,data,send}:{round:Round;data:TripResult;send:Send}){
   const t=useTranslate();
-  const [start,setStart]=useState(r.dates[0].start);
+  const [start,setStart]=useState(r.dates.find(d=>d.available>0)?.start??r.dates[0].start);
+  const [choice,choose]=useState('');
+  const [reason,setReason]=useState('');
   const date=r.dates.find(d=>d.start===start)!;
   const most=Math.max(...r.counts);
   const winners=r.counts.flatMap((n,i)=>n===most?[i]:[]);
   const explain=winners.length>1 || date.available<r.total;
   const changed=calendarChange(data.activities,data.trip.startDate,date.start,date.end).filter(row=>row.changed || row.outside);
   const blocked=changed.some(row=>row.before.timeLocked || row.outside);
+  const selected=winners.length===1?String(winners[0]):choice;
+  const incomplete=!date.available || selected==='' || !winners.includes(Number(selected)) || (explain && !reason.trim());
   return <form className="tm-form" onSubmit={event=>{
     event.preventDefault();
     const f=new FormData(event.currentTarget);
+    if(blocked||incomplete)return;
     send({action:'finalize',baseRevision:data.trip.revision,start,choice:Number(f.get('choice')),reason:f.get('reason')});
   }}>
+    <div className="tm-vote-summary"><b>{date.available}/{r.total}</b> {displayDay(date.start)} – {displayDay(date.end)}
+      <small>{t('Thay đổi lịch chung')} · {changed.length}</small>
+    </div>
     {winners.length>1 && <strong>{t('Hòa phiếu. Chọn một phương án và giải thích hoặc mở vòng mới.')}</strong>}
     <label>{r.setup.kind==='destination'?t('Cập nhật điểm đến'):t('Thêm hoạt động vào Ý tưởng')}
-      <select name="choice" required defaultValue={winners.length>1?'':winners[0]}>
+      <select name="choice" required value={selected} onChange={event=>choose(event.currentTarget.value)}>
         <option value="" disabled>{t('Chọn một')}</option>
         {winners.map(i=><option key={i} value={i}>{r.setup.options[i]} · {most}</option>)}
       </select>
@@ -356,13 +364,12 @@ function Preview({round:r,data,send}:{round:Round;data:TripResult;send:Send}){
       {r.dates.filter(d=>d.available>0).map(d=><option key={d.start} value={d.start}>{displayDay(d.start)} – {displayDay(d.end)} · {d.available}/{r.total}</option>)}
     </select></label>
     {date.available<r.total && <p>{t('Chưa đủ cả nhóm. Danh sách thành viên vẫn giữ nguyên.')}</p>}
-    <strong>{t('Thay đổi lịch chung')} · {changed.length}</strong>
     {changed.map(row=><p key={row.before.id}>{row.before.title} · {row.before.date?displayDay(row.before.date):t('Ngày')+' '+row.before.dayIndex} → {row.after.date && displayDay(row.after.date)}</p>)}
     {data.role!=='VIEWER' && data.teamIdeas && !!changed.length && <TaskChanges tripId={data.trip.id} changes={changed}/>}
     {data.role!=='VIEWER' && data.preparation && data.trip.startDate!==date.start &&
       <PreparationChanges tripId={data.trip.id} start={data.trip.startDate} next={date.start}/>}
     {blocked && <p role="alert">{t('Có hoạt động bị khóa hoặc vượt số ngày. Hãy xem lại lịch trước khi chốt.')}</p>}
-    <label>{t('Lý do gửi nhóm')}{explain?' *':''}<textarea name="reason" maxLength={300} required={explain}/></label>
-    <button className="tm-button tm-primary" disabled={blocked}>{t('Chốt và cập nhật lịch chung')}</button>
+    <label>{t('Lý do gửi nhóm')}{explain?' *':''}<textarea name="reason" maxLength={300} required={explain} value={reason} onChange={event=>setReason(event.currentTarget.value)}/></label>
+    <button className="tm-button tm-primary" disabled={blocked||incomplete}>{t('Chốt và cập nhật lịch chung')}</button>
   </form>;
 }

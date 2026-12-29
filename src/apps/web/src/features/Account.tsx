@@ -1,4 +1,4 @@
-import {SampleCollection,sampleByKey} from './TripSamples';
+import {SampleCard,sampleByKey} from './TripSamples';
 import { LanguagePicker } from '@/components/tripmate/LanguagePicker';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -119,14 +119,19 @@ export function AuthPage() {
   const next=returnPath(state);
   const sample=next.startsWith('/trips/new?')?sampleByKey(new URLSearchParams(next.split('?')[1]).get('sample')):undefined;
   const saving=next.startsWith('/places/') && typeof state?.saveName==='string'?state.saveName.slice(0,110):null;
+  const goal=next==='/community?feed=following'?(en?'Sign in to see people you follow':'Đăng nhập để xem người bạn theo dõi'):
+    next.startsWith('/guides/')?(en?'Create a trip from this guide':'Tạo chuyến từ cẩm nang'):
+    next==='/trips/new?from=post'?(en?'Continue planning your trip':'Tiếp tục lên lịch cho chuyến đi'):null;
+  const context=next.startsWith('/guides/')?state?.guideTitle:state?.planName;
   if (user) return <Navigate to={verified ? returnPath(state) : '/auth/otp'} state={state} replace />;
 
   return <AuthFrame title={creating ? t("Tạo tài khoản") : t("Đăng nhập")}>
-    {saving || sample?<p role="status" className="tm-auth-context">
+    {goal?<p role="status" className="tm-auth-context">{goal} {typeof context==='string' && <strong>{context.slice(0,100)}</strong>}</p>:saving || sample?<p role="status" className="tm-auth-context">
       {saving?t('Đăng nhập để quay lại lưu địa điểm'):t('Đăng nhập để dùng lịch mẫu')} <strong>{saving || sample?.name}</strong>
     </p>:!creating && <div className="tm-guest-start">
       <Link to="/explore" className="tm-inline-action">{t('Khám phá không cần đăng nhập')} <ChevronRight size={18}/></Link>
     </div>}
+    {!creating && !saving && !sample && !goal && <div className="tm-auth-sample"><SampleCard compact/></div>}
     <button type="button" className="tm-button tm-google" disabled={google.pending || action.pending} onClick={() => void google.run(undefined)}>
       <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
         <path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h6a5.2 5.2 0 0 1-2.2 3.4v2.8h3.6c2.1-2 3.2-4.8 3.2-8.2Z"/>
@@ -159,10 +164,8 @@ export function AuthPage() {
       }}>{creating ? t("Đã có tài khoản") : t("Tạo tài khoản")}</button>
       {!creating && <Link to="/auth/reset" state={state}>{t("Quên mật khẩu")}</Link>}
     </div>
-    {!creating && !saving && !sample ? <div className="tm-auth-preview">
-      <details className="tm-auth-sample"><summary>{t('Xem chuyến mẫu')}<ChevronRight aria-hidden size={16}/></summary>
-        <SampleCollection/>
-      </details>
+    {!creating && !saving && !sample && !goal ? <div className="tm-auth-preview">
+
       <Link className="tm-guest-entry" aria-label={t("Xem Cộng đồng không cần đăng nhập")} to="/community" replace>
         {t('Cộng đồng')}<ChevronRight size={16} aria-hidden/>
       </Link>

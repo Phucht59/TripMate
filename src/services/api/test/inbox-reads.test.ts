@@ -142,16 +142,17 @@ it('checks group members, trip access and unread sender once per path, then rech
   const { app, data, reads } = fixture();
   const id = writeKey('room', 'message');
   data.set('beta2Accounts/linh/notifications/' + id, {
-    type: 'message', targetId: 'room', read: false, actor: 'mai',
+    type: 'message', targetId: 'room', read: false, actor: 'mai', placePin:'ha-long',createdAt:1000,
   });
   const open = () => app.request('/v1/inbox/room?unread=1');
-  expect(await (await open()).json()).toMatchObject({ tripId: 'tour', unreadNotice: { id, version: '23_5' } });
+  expect(await (await open()).json()).toMatchObject({ tripId: 'tour',unreadPreview:{at:1000,place:'Vịnh Hạ Long'}, unreadNotice: { id, version: '23_5' } });
   expect(reads).toHaveLength(10);
   expect(new Set(reads).size).toBe(reads.length);
   data.set('beta2Accounts/mai/blocks/linh', {});
   const blocked = await (await open()).json();
   expect(blocked).toMatchObject({ title: 'Nhóm chuyến đi', members: [{ handle: 'linh' }] });
   expect(blocked).not.toHaveProperty('unreadNotice');
+  expect(blocked).not.toHaveProperty('unreadPreview');
   data.delete('beta2Threads/room');
   expect((await open()).status).toBe(404);
 });

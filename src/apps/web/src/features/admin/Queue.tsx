@@ -246,7 +246,10 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
         {row.proof.prior && <p>{en?'Original decision':'Quyết định gốc'} · {row.proof.prior}</p>}
         {row.proof.source && <p>{en?'Additional source':'Nguồn bổ sung'} · {row.proof.source}</p>}
         {row.proof.statement && <p>{row.proof.statement}</p>}
-        {row.proof.excerpt && <p>{row.proof.excerpt}</p>}
+        {row.proof.excerpt && <div className="tm-case-reader">
+          <small>{en?'Reported excerpt':'Trích đoạn bị báo cáo'}</small>
+          <p>{row.proof.excerpt}</p>
+        </div>}
         {row.proof.media?.map((id,i)=><CasePhoto key={id} path={path+'/photos/'+i} alt={(en?'Case photo ':'Ảnh trong vụ ')+row.id+' · '+(i+1)}/>)}
         {row.decision && <>
           <strong>{label(row.decision.outcome)}{row.decision.hours?' · '+row.decision.hours+(en?' hours':' giờ'):''}</strong>
@@ -323,6 +326,12 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
             {(row.kind==='report'?['hold','dismiss']:['restore','uphold']).map(value=>
               <option key={value} value={value} disabled={!row.proof?.current && value!=='dismiss'}>{label(value)}</option>)}
           </select></label>
+          {outcome && <p className="tm-case-impact" role="status">{({
+            hold:en?'If approved, the item will be hidden for the selected period.':'Khi được duyệt, nội dung sẽ tạm ẩn trong khoảng thời gian đã chọn.',
+            dismiss:en?'Close the report without hiding the item.':'Đóng báo cáo, giữ nguyên nội dung.',
+            restore:en?'If approved, lift the restriction. Original visibility still applies.':'Khi được duyệt, gỡ hạn chế và giữ phạm vi xem ban đầu.',
+            uphold:en?'Keep the original decision.':'Giữ nguyên quyết định trước đó.'
+          })[outcome]}</p>}
           {outcome==='hold' && <label>{en?'Hours':'Số giờ'}<input name="hours" type="number" min="1" max="168" required defaultValue={24}/></label>}
         </>}
         {choice==='assign' && <label>{en?'Staff ID':'Mã người nhận'}<input name="assignee" required defaultValue={session.staff.id}/></label>}

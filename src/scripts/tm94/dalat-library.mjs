@@ -206,7 +206,7 @@ export async function checkLibrary({p,login,baseURL,record,shot},width){
       await page;
     }
     await choices.selectOption(plan.id);
-    await row.getByText('Đã có trong chuyến',{exact:true}).waitFor();
+    await row.getByText(/^Đã có trong chuyến( · (Ngày \d+|\d{2}\/\d{2}))?$/).waitFor();
     await button(p,'Ẩn điểm đã có').click();
     await row.waitFor({state:'detached'});
     const reset=button(p,'Hiện cả điểm đã có');

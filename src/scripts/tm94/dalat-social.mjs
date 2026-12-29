@@ -13,6 +13,81 @@ const button=(node,name)=>node.getByRole('button',{name,exact:true});
 const write=(tab,path)=>tab.waitForResponse(r=>new URL(r.url()).pathname===path && r.request().method()==='POST');
 const fit=async tab=>assert(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 
+// Start with no session, then use an emulator member. Never send a write to production.
+export async function checkPlanFromPost({p,browser,baseURL,record,shot,login,f},width){
+  localOnly(p,baseURL);
+  const phone=width<768;
+  const writer=await login(6);
+  const context=await browser.newContext({baseURL,ignoreHTTPSErrors:true,locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh',
+    viewport:{width,height:phone?844:900},isMobile:phone,hasTouch:phone,colorScheme:phone?'light':'dark',serviceWorkers:'block'});
+  let post;
+  try{
+    post=await makePhotoPost(writer,{body:'Hẹn ở Hạ Long · '+key().slice(0,5),visibility:'public',placeIds:['ha-long'],
+      files:[['ha-long','Vịnh · lumoplank · CC0']]});
+    await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+    const tab=await context.newPage();
+    tab.setDefaultTimeout(12000);
+    const create=[];
+    tab.on('request',req=>{if(req.method()==='POST' && new URL(req.url()).pathname==='/v1/trips')create.push(req.postDataJSON())});
+    const card=tab.locator('.tm-feed .tm-post[data-feed-id="'+post.id+'"]');
+    const plan=card.locator('.tm-post-plan');
+    const tap=el=>phone?el.tap():el.click();
+    await tab.goto('/community');
+    await tap(plan);
+    await tab.locator('.tm-preview-route a[href="/places/ha-long"]').waitFor();
+    await fit(tab);
+    await shot(tab,'post-guest-'+width);
+    await tap(tab.getByRole('link',{name:'Đăng nhập để tiếp tục'}));
+    await tab.locator('.tm-auth-context').waitFor();
+    await tab.locator('[name=email]').fill(f.accounts[6]);
+    await tab.locator('[name=password]').fill(f.password);
+    await tap(button(tab,'Đăng nhập'));
+    const confirm=tab.locator('.tm-create-submit:enabled');
+    await confirm.waitFor();
+    assert.equal(create.length,0);
+    await tab.goto('/community');
+    await tap(plan);
+    await confirm.waitFor();
+    assert.equal(create.length,0);
+    await fit(tab);
+    await shot(tab,'post-plan-'+width);
+    await tap(confirm);
+    await tab.waitForURL(/\/trips\/[^/]+\/planner/);
+    await tab.locator('.tm-plan-line .tm-plan-row').filter({hasText:'Vịnh Hạ Long'}).first().waitFor();
+    assert.equal(create.length,1);
+    assert.deepEqual(create[0].postPlaces,{postId:post.id,placeIds:['ha-long']});
+    assert.equal(create[0].savedSchedule[0].day,1);
+    await fit(tab);
+    await shot(tab,'post-created-'+width);
+    await record({id:'post-plan',width,guestPreview:true,authReturn:true,memberActions:2,creates:create.length,day:1});
+    const group=await newPlan(writer,{title:'Cùng đi vịnh '+key().slice(0,5),destination:'Hạ Long'});
+    await group.add({title:'Gặp ở bến',time:'08:00',visit:{minutes:60}});
+    const before=await group.read();
+    await tab.goto('/community');await tap(plan);
+    await tab.locator('.tm-route-target select').selectOption(group.id);
+    const merge=tab.locator('.tm-route-merge');
+    await merge.locator('.tm-route-move select').selectOption('1');
+    await tap(merge.locator('.tm-saved-clock button'));
+    await merge.locator('.tm-window-conflict').filter({hasText:'Gặp ở bến'}).waitFor();
+    const submit=button(merge,'Thêm vào chuyến đi');
+    assert(await submit.isDisabled());
+    await fit(tab);await shot(tab,'post-conflict-'+width);
+    await merge.locator('input[type=time]').fill('09:30');
+    assert(await submit.isEnabled());
+    assert.deepEqual((await group.read()).activities,before.activities);
+    await tap(submit);
+    await tab.waitForURL(url=>url.pathname==='/trips/'+group.id+'/planner');
+    const after=await group.read();
+    assert.equal(after.trip.revision,before.trip.revision+1);
+    assert.equal(after.activities.filter(s=>s.placeId==='ha-long' && s.time==='09:30').length,1);
+    await record({id:'post-merge',width,conflictBlocked:true,unchangedUntilConfirm:true,confirmed:'09:30'});
+  }finally{
+    await context.close();
+    if(post)await call(writer,'/v1/posts/'+post.id,undefined,'DELETE');
+    await writer.tab.context().close();
+  }
+}
+
 // Deliberately use the second photo. A carousel reset to the cover is
 // invisible to tests that only flip the first image of a post.
 export async function checkFlip({p,baseURL,record,shot,login},width){

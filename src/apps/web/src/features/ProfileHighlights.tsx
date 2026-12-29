@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {HighlightEditor} from './HighlightEditor';
-import {Star} from 'lucide-react';
+import {Star,MapPin} from 'lucide-react';
+import {ChooseStoryTrip,useAlbumPins,type StoryLink} from './PersonalAlbum';
 import type {z} from 'zod';
 import type {profileMoment} from '@tripmate/api-contract/connection';
 import {useTranslate} from '@/lib/language';
@@ -35,6 +36,9 @@ function Moments({handle,isSelf,library,show}:Props){
   const t=useTranslate();
   const [setTitle,editSet]=useState<string>();
   const [creating,setCreating]=useState(false);
+  const [link,linkTrip]=useState<string>();
+  const pins=useAlbumPins();
+  const linked=(id:string)=>pins.list.find((pin):pin is StoryLink=>pin.kind==='story' && pin.item===id);
   const createStory=()=>{editSet(undefined);show(false);setCreating(true)};
   const [choice,select]=useState<Choice>();
   const [paused,pause]=useState(true);
@@ -101,15 +105,20 @@ function Moments({handle,isSelf,library,show}:Props){
         <button className="tm-moment-thumb" aria-label={item.caption||t('Xem tin')} onClick={()=>open(item,'archive')}>
           {thumbnail(item)}<span>{new Date(item.createdAt).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</span>
         </button>
+        <div className="tm-archive-choices">
         <button className="tm-moment-star" aria-label={item.highlight?t('Sửa tin nổi bật'):t('Ghim tin nổi bật')}
           onClick={()=>{rename(item);name(item.highlight??'')}}>
           <Star size={17} fill={item.highlight?'currentColor':'none'}/><span>{item.highlight||t('Ghim')}</span>
         </button>
+        <button className="tm-archive-pin" type="button" aria-label={document.documentElement.lang==='en'?'Pin to your trip':'Ghim vào chuyến'}
+          aria-pressed={!!linked(item.id)} onClick={()=>linkTrip(item.id)}><MapPin size={17} aria-hidden/></button>
+        </div>
       </article>)}</div>
       {!archive.items.length && archive.data && !archive.cursor && !archive.error && !archive.loading && <button type="button" className="tm-button tm-primary" onClick={createStory}>{t('Tạo tin')}</button>}
       <Message loading={archive.loading} error={archive.error??archive.more.error} retry={archive.refresh}/>
       <More cursor={archive.cursor} pending={archive.more.pending} onMore={()=>void archive.more.run(undefined)}/>
     </Modal>}
+    {isSelf && library && link && archive.items.some(row=>row.id===link) && <ChooseStoryTrip id={link} prior={linked(link)} onSave={pins.change} error={pins.error} close={()=>linkTrip(undefined)}/>}
     {edit&&<Modal title={t('Tin nổi bật')} sheet close={()=>rename(undefined)} busy={save.pending}>
       <form className="tm-form" onSubmit={event=>{event.preventDefault();if(title.trim())void commit(title.trim())}}>
         <label>{t('Tên bộ tin')}<input required maxLength={32} value={title} onChange={e=>name(e.target.value)} placeholder={t('Ví dụ, Mùa hè ở Huế')}/></label>

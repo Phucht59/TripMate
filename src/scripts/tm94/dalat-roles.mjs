@@ -21,6 +21,7 @@ export async function checkDalatRoles({p,baseURL,login,shot,record},width=1440){
     assert.equal(grant.manage,!manage);
     const input={uid,manage,expected:grant.expected,operationId:key()};
     await call(owner,trip+'/finance/permissions',input,'PUT');
+    assert.equal(!!(await roster()).find(row=>row.uid===uid)?.managesFund,manage);
     await call(owner,trip+'/finance/permissions',{...input,operationId:key()},'PUT',409);
   };
   const changeRole=async(uid,role)=>{

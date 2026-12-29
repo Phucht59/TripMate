@@ -7,7 +7,7 @@ import { useLanguage,useTranslate } from '@/lib/language';
 import { GuideArticle } from './GuideArticle';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { CheckCircle2, Circle, ArrowLeft, ArrowDown, ArrowUp, Ellipsis, MapPin, Plus, Trash2 } from 'lucide-react';
+import { GripVertical, CheckCircle2, Circle, ArrowLeft, ArrowDown, ArrowUp, Ellipsis, MapPin, Plus, Trash2 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { ConfirmRemoval, Message, Modal } from '@/components/tripmate/Controls';
@@ -26,6 +26,13 @@ function DayEditor({ day, number, destination, places, change, remove }: {
   const [active, setActive] = useState(day.stops.at(-1)?.key);
   const [pasteError, setPasteError] = useState('');
   const stops = day.stops;
+  const [over,mark]=useState<number>();
+  const moving=useRef<{pointer:number;key:string}|undefined>(undefined);
+  const en=useLanguage(s=>s.language==='en');
+  function targetAt(x:number,y:number,root:HTMLElement){
+    const row=document.elementFromPoint(x,y)?.closest<HTMLElement>('[data-guide-stop]');
+    return row && root.closest('.tm-guide-stops')===row.closest('.tm-guide-stops')?Number(row.dataset.guideStop):undefined;
+  }
   function move(from: number, to: number) {
     const next = [...stops];
     next.splice(to, 0, ...next.splice(from, 1));
@@ -40,7 +47,29 @@ function DayEditor({ day, number, destination, places, change, remove }: {
       const patch = (fields: Partial<DraftStop>) => change(stops.map(s => s.key === stop.key ? { ...s, ...fields } : s));
       const choices = !stop.placeId && active === stop.key ? suggestions(places, destination, stop.title) : [];
       const linked = places.find(place => place.id === stop.placeId);
-      return <div className="tm-guide-row" key={stop.key}>
+      return <div className="tm-guide-row" key={stop.key} data-guide-stop={i} data-over={over===i || undefined}>
+        {stops.length>1 && <button type="button" className="tm-stop-move" aria-label={(en?'Reorder stop ':'Đổi thứ tự điểm ')+(i+1)}
+          title={en?'Drag or use the arrow keys':'Kéo hoặc dùng phím mũi tên'}
+          onPointerDown={e=>{
+            if(e.button!==0 || !e.isPrimary)return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            moving.current={pointer:e.pointerId,key:stop.key};
+          }}
+          onPointerMove={e=>{if(moving.current?.pointer===e.pointerId)mark(targetAt(e.clientX,e.clientY,e.currentTarget))}}
+          onLostPointerCapture={()=>{moving.current=undefined;mark(undefined)}}
+          onPointerUp={e=>{
+            if(moving.current?.pointer!==e.pointerId)return;
+            const from=stops.findIndex(s=>s.key===moving.current?.key);
+            const to=targetAt(e.clientX,e.clientY,e.currentTarget);
+            moving.current=undefined;mark(undefined);
+            if(to!==undefined && from>=0 && from!==to)move(from,to);
+          }}
+          onKeyDown={e=>{
+            if(e.key!=='ArrowDown' && e.key!=='ArrowUp')return;
+            e.preventDefault();
+            const to=i+(e.key==='ArrowDown'?1:-1);
+            if(to>=0 && to<stops.length)move(i,to);
+          }}><GripVertical size={18} aria-hidden/></button>}
         <div className="tm-guide-stop-title">
           {linked ? <img src={linked.photo} alt="" /> : <span aria-hidden="true">{i + 1}</span>}
           <input id={stop.key} type="text" aria-label={t('Điểm dừng')+' ' + (i + 1)} placeholder={t("Địa điểm hoặc hoạt động")} value={stop.title}
@@ -157,6 +186,7 @@ export function GuideEditorPage() {
       {state?.quickCreate && window.history.state?.idx>0 ? <button type="button" className="tm-icon-button" aria-label={t("Quay lại")} onClick={()=>returnFromCreate(()=>navigate(-1))}><ArrowLeft size={20}/></button> : <Link to="/community" aria-label={t("Về Cộng đồng")}><ArrowLeft size={20}/></Link>}<h1>{t("Viết cẩm nang")}</h1>
       {stored && <button className="tm-text-button" type="button" disabled={save.pending} onClick={()=>setConfirm('draft')}>{t("Xóa nháp")}</button>}
     </header>
+    <div className="tm-guide-desk">
     <form className="tm-screen-body tm-form tm-explore tm-write-guide" onSubmit={event=>event.preventDefault()}>
       {draft.guideId && <p>{en?'Editing version':'Đang sửa phiên bản'} {draft.expectedVersion} · <Link to={'/guides/'+draft.guideId}>
         {en?'View published guide':'Xem bản đã đăng'}</Link></p>}
@@ -216,6 +246,20 @@ export function GuideEditorPage() {
         {!uncertain && <button type="button" onClick={publish} className="tm-button tm-primary" disabled={tooLarge || save.pending || incomplete>=0 || !draft.title.trim() || !draft.destination.trim()}>{save.pending?t("Đang xuất bản…"):t("Xuất bản cẩm nang")}</button>}
       </fieldset>
     </form>
+    <aside className="tm-guide-side" aria-label={en?'Reader preview':'Bản người đọc sẽ thấy'}>
+      <small>{t('Xem trước')} · {t(draft.visibility==='public'?'Công khai':'Thành viên TripMate')}</small>
+      {incomplete<0 && !!draft.title.trim() && !!draft.destination.trim()?
+        <div className="tm-guide-story">
+          <GuideArticle catalog={catalog} guide={{...payload,cover:catalog.get(payload.itinerary.flatMap(day=>day.placeIds)[0])?.photo??null}}/>
+        </div>:<>
+          <h2>{draft.title || draft.destination || t('Lịch trình')}</h2>
+          {days.map((day,i)=><section key={day.key}>
+            <h3>{day.label || t('Ngày')+' '+(i+1)}</h3>
+            {day.stops.map((stop,j)=><p key={stop.key}><b>{stop.time || (j+1)}</b> {stop.title || t('Điểm dừng')}</p>)}
+          </section>)}
+        </>}
+    </aside>
+    </div>
     {preview && <Modal title={t("Xem trước")} wide close={()=>setPreview(false)}
       footer={<button type="button" className="tm-text-button" onClick={()=>setPreview(false)}>{t("Tiếp tục viết")}</button>}>
       <div className="tm-guide-story">

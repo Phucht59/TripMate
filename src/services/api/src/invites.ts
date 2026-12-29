@@ -1,7 +1,7 @@
 import { clearPin } from './inbox-pins.ts';
 import {pointerForMember,refreshPointers,todayIndex,writePointer} from './today-index.ts';
 import {retireRoundOnTransfer} from './rounds.ts';
-import {twoParty} from './finance.ts';
+import {twoParty,rosterManagers} from './finance.ts';
 import { pageReader, type PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
@@ -114,6 +114,11 @@ export function registerInvites({ app, db, member }: ApiScope) {
       const guarded = role.role === 'OWNER' && process.env.TRIPMATE_MEMBER_PRECONDITIONS === 'on';
       const chat = guarded && grants.length ? await reader.get(store.doc('beta2Threads/'+writeKey(uid,'trip-chat:'+tripId))) : undefined;
       const group = chat?.data();
+      const managers=await rosterManagers(reader,store,tripId,role,grants.filter(row=>row.data().role!=='VIEWER')
+        .flatMap(row=>{
+          const grant=grantSnapshot(row.updateTime);
+          return grant?[{uid:row.id,grant}]:[];
+        }));
       const identities = grants.map(row => ({ uid: row.id,
         ...(guarded && {chatVersion: group?.startedBy===uid && group.tripId===tripId && group.people.includes(row.id)
           ? grantSnapshot(chat?.updateTime) : null}),
@@ -122,7 +127,7 @@ export function registerInvites({ app, db, member }: ApiScope) {
       const items = await Promise.all(rows.map(async row => {
         if (await blocked(store, reader, uid, row.uid)) return null;
         const account = (await reader.get(store.doc(`beta2Accounts/${row.uid}`))).data();
-        return tripMember.parse({ ...row, name: account?.displayName ?? 'Thành viên', handle: account?.handle });
+        return tripMember.parse({ ...row, ...(managers.has(row.uid) && {managesFund:true}), name: account?.displayName ?? 'Thành viên', handle: account?.handle });
       }));
       return { items: items.filter(item => item !== null), nextCursor: page.nextCursor };
     }, { readOnly: true });

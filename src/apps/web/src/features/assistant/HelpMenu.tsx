@@ -194,7 +194,13 @@ function HelpPanel({id, trigger, close, screen, en, label}: {
     {screen === 'community' && topic(en?'A post asks for my private details':'Bài viết yêu cầu thông tin riêng?',
       en?'Posts are written by community members. Never share a sign-in code, payment details or your private itinerary. Use the post menu to report the post.'
         :'Bài viết là nội dung của thành viên. Đừng chia sẻ mã đăng nhập, thông tin thanh toán hay lịch riêng. Bạn có thể báo cáo ở menu bài viết.')}
-    {screen !== 'offline' && screen !== 'community' && access}
+    {screen === 'place' && <>
+        {topic(en?'Is this place open?':'Xem giờ mở cửa ở đâu?',en?'Open Before you go for hours and sources. If hours are missing, check with the venue or ask in Q&A.':'Mở Trước khi đi để xem giờ và nguồn. Nếu chưa có giờ, liên hệ địa điểm hoặc đặt câu hỏi ở Hỏi đáp.')}
+        {topic(en?'How do I add a stop?':'Thêm vào lịch thế nào?',en?'Sign in and choose Add to trip. Pick a trip and a day, then review before saving.':'Đăng nhập và chọn Thêm vào chuyến đi. Chọn chuyến, ngày rồi xem lại trước khi lưu.')}
+        {topic(en?'Is the pin wrong?':'Ghim trên bản đồ bị sai?',en?'Check the address in the map. Copy a description of the problem below. Leave out private addresses.':'Đối chiếu địa chỉ trên bản đồ. Bạn có thể soạn và sao chép mô tả bên dưới. Nhớ bỏ địa chỉ riêng tư.')}
+      </>}
+      {screen === 'search' && topic(en?'How do I search nearby?':'Tìm quanh một nơi thế nào?',en?'Try “cà phê gần Hồ Xuân Hương”. Distances are straight lines. If a pin is missing, search by city.':'Thử “cà phê gần Hồ Xuân Hương”. Khoảng cách tính theo đường thẳng. Nếu thiếu ghim, thử tìm theo thành phố.')}
+      {['planner','expenses','members','memories','trips','today','access'].includes(screen) && access}
     {topic(en?'Describe an issue':'Soạn mô tả sự cố',
       en?'Live support is unavailable. TripMate won’t send this note.'
         :'Chưa có hỗ trợ trực tiếp. TripMate không gửi nội dung này.',

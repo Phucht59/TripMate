@@ -11,6 +11,7 @@ import {initialCard} from './postcardScene';
 const Studio=lazy(()=>import('./PostcardStudio').then(m=>({default:m.PostcardStudio})));
 export function Postcard(place:CardPlace){
   const [studio,open]=useState(false);
+  const [editing,start]=useState(false);
   const {destination,placeId,category}=place;
   const en=useLanguage(s=>s.language==='en');
   const signed=useSession(s=>!!(s.verified && s.user));
@@ -34,8 +35,9 @@ export function Postcard(place:CardPlace){
   return <div className="tm-place-postcard">
     <h2>{en?'A postcard from ':'Bưu thiếp từ '}{destination}</h2>
     <CardSurface place={place} art={art} canvas={canvas} ready={setReady}/>
-    <div className="tm-postcard-edit">
-      <PlaceCheckIn place={{...place,id:placeId}} initial={art}/>
+    {!editing?<button type="button" className="tm-button tm-primary tm-start-card" onClick={()=>start(true)}>
+      <PenLine size={17}/>{en?'Make a postcard':'Tạo bưu thiếp'}
+    </button>:<div className="tm-postcard-edit">
       <label><PenLine size={17}/><input type="text" autoComplete="off" maxLength={42}
         aria-label={en?'Your message':'Lời nhắn trên bưu thiếp'} placeholder={en?'Write a message…':'Viết vài dòng gửi bạn…'}
         value={message} onChange={event=>write(event.target.value)}/></label>
@@ -43,10 +45,10 @@ export function Postcard(place:CardPlace){
         <span style={{background:'linear-gradient(155deg,'+inks[i][0]+' 48%,'+inks[i][5]+' 49%)'}}>{tone===i && <Check size={17}/>}</span>
       </button>)}
       <button className="tm-print-postcard" disabled={!ready} type="button" onClick={download}><Download size={18}/>{en?'Save image':'Tải ảnh'}</button></div>
-      {!signed && <button type="button" className="tm-design-print" onClick={()=>open(true)}><PenLine size={17}/>{en?'Design your own':'Tự thiết kế'}</button>}
+      {signed?<PlaceCheckIn place={{...place,id:placeId}} initial={art}/>:<button type="button" className="tm-design-print" onClick={()=>open(true)}><PenLine size={17}/>{en?'Design your own':'Tự thiết kế'}</button>}
       {studio && <Suspense fallback={<small>…</small>}><Studio initial={art} place={place} close={()=>open(false)}/></Suspense>}
       <small>{en?'Check in to save both sides in your profile.':'Check-in để lưu cả hai mặt vào Hồ sơ.'}</small>
       {error && <span role="alert">{en?'Couldn’t save. Please try again.':'Chưa thể tải ảnh. Vui lòng thử lại.'}</span>}
-    </div>
+    </div>}
   </div>;
 }

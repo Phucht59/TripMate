@@ -17,11 +17,12 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
   const [text,setText]=useState('');
   const [choice,select]=useState<Choice>();
   const [used,mark]=useState(false);
+  const [visible,setVisible]=useState(!!applyPlan);
   const sheet=useRef<HTMLDetailsElement>(null);
   function finish(){
     mark(true);
     if(!sheet.current)return;
-    sheet.current.open=false;
+    setVisible(false);
     const toggle=sheet.current.querySelector('summary');
     toggle?.focus({preventScroll:true});
     requestAnimationFrame(()=>toggle?.scrollIntoView({block:'nearest'}));
@@ -32,7 +33,7 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
   const range=period && [period.start,period.end].map(day=>day.split('-').reverse());
   const dates=range && (range[0].slice(1).join()===range[1].slice(1).join()?
     range[0][0]+'–'+range[1].join('/'):range.map(day=>day.join('/')).join(' – '));
-  return <details className="tm-companion-budget" ref={sheet} data-applied={used || undefined}>
+  return <details className="tm-companion-budget" open={visible} onToggle={e=>setVisible(e.currentTarget.open)} ref={sheet} data-applied={used || undefined}>
     <summary>
       {used && budget?.totalVND ? <span className="tm-ticket-fold">
         {applyPlan ? <span className="tm-estimate-label">

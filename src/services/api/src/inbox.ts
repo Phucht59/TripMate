@@ -78,8 +78,16 @@ async function threadView(store: Firestore, tx: PageReader, id: string, uid: str
   if (!unread || process.env.TRIPMATE_INBOX_RECEIPTS === 'off') return thread;
   const doc = await tx.get(store.doc('beta2Accounts/' + uid + '/notifications/' + writeKey(id, 'message')));
   if (doc.updateTime && doc.get('type') === 'message' && doc.get('targetId') === id && doc.get('read') === false &&
-      (thread.kind!=='trip' || await visibleGroupNotice(store,tx,id,uid,doc.data()!)))
+      (thread.kind!=='trip' || await visibleGroupNotice(store,tx,id,uid,doc.data()!))){
     thread.unreadNotice = { id: doc.id, version: noticeVersionOf(doc.updateTime) };
+    // Do not duplicate message bodies or sender identities on the inbox.
+    // Only resolve a currently public place from an authorized unread receipt.
+    const at=doc.get('createdAt'),pin=doc.get('placePin');
+    if(!thread.pending && Number.isSafeInteger(at) && at>=0 && at<=8.64e15){
+      const place=typeof pin==='string'?catalog.get(pin):undefined;
+      thread.unreadPreview={at,...(place && {place:place.name})};
+    }
+  }
   return thread;
 }
 
@@ -224,6 +232,7 @@ export async function sendMessage(store: Firestore, uid: string, threadId: strin
     for (const recipient of recipients) {
       tx.set(store.doc(`beta2Accounts/${recipient}/notifications/${writeKey(threadId, 'message')}`), {
         type: 'message', targetId: threadId, read: false, createdAt: now, latest: id, ...(chat.kind==='trip' && {actor:uid}),
+        ...(storedAttachment?.type==='place' && {placePin:storedAttachment.id}),
       });
     }
     return id;

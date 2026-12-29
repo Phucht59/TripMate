@@ -18,6 +18,8 @@ import { createPortal, flushSync } from 'react-dom';
 import { AddPlaceToTrip, type StopSource } from './AddPlaceToTrip';
 import { Interaction, TaggedText } from './PostInteraction';
 import catalogImages from './catalog-images.json';
+import {CommunityLearning} from './CommunityLearning';
+import {savedRoute, suggestedDays} from '@/lib/savedRoute';
 import { ArrowUpRight, CalendarPlus, Camera, ChevronLeft, ChevronRight, MapPin, Search } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -166,7 +168,33 @@ function PostByline({ item, place, postcard }: { item: Post; postcard?:boolean; 
   </>;
 }
 
-export function PostActions({ item, detail, tools, discussion }: { item: Post; detail: boolean; tools?:(node:HTMLElement|null)=>void;discussion?:ReactNode }) {
+function PostPlan({item, stops, compact, detail}: {item:Post; stops:CatalogPlace[]; compact?:boolean; detail?:boolean}) {
+  const en=useLanguage(s=>s.language==='en');
+  const member=useSession(s=>!!s.user);
+  const [preview,show]=useState(false);
+  const label=en?'Plan from this post':'Lên lịch từ bài viết';
+  const path='/trips/new?from=post';
+  const state={sourcePost:item.id,...(detail && {tripOrigin:'post'})};
+  const className=compact?'tm-post-plan':'tm-inline-action';
+  const content=compact?<><CalendarPlus aria-hidden size={19}/><b>{en?'Plan':'Lên lịch'}</b></>:<><RouteIcon aria-hidden size={18}/>{label}</>;
+  if(member)return <Link className={className} aria-label={label} title={label} to={path} state={state}>{content}</Link>;
+  if(item.visibility!=='public')return null;
+  const sequence=item.sequence?.kind==='itinerary'?item.sequence.stops:undefined;
+  return <>
+    <button type="button" aria-label={label} title={label} aria-haspopup="dialog" className={className} onClick={()=>show(true)}>{content}</button>
+    {preview && <Modal sheet title={en?'Your draft':'Lịch nháp của bạn'} close={()=>show(false)}>
+      <ol className="tm-preview-route">
+        {savedRoute(stops,sequence?.at(-1)?.day??suggestedDays(stops)).map(({place,day})=>
+          <li key={place.id}><small>{en?'Day':'Ngày'} {sequence?.find(s=>s.placeId===place.id)?.day??day}</small>
+            <Link to={'/places/'+place.id} state={{fromPostId:item.id}}>{place.name}</Link></li>)}
+      </ol>
+      <p className="tm-muted">{en?'Unsaved · Review the dates before creating your trip.':'Chưa lưu · Bạn có thể đổi ngày trước khi tạo chuyến.'}</p>
+      <Link className="tm-button tm-primary tm-preview-continue" to="/auth" state={{...state,returnTo:path,planName:stops[0]?.destination}}>{en?'Sign in to continue':'Đăng nhập để tiếp tục'}</Link>
+    </Modal>}
+  </>;
+}
+
+export function PostActions({ item, detail, tools, discussion, stops }: { stops?:CatalogPlace[]; item: Post; detail: boolean; tools?:(node:HTMLElement|null)=>void;discussion?:ReactNode }) {
   const t = useTranslate();
   const [shareResult, setShareResult] = useState<'copied' | 'failed'>();
   const location = useLocation();
@@ -207,6 +235,7 @@ export function PostActions({ item, detail, tools, discussion }: { item: Post; d
       </button>}
       </Interaction>
       {!groupShare && share}
+      {stops && <PostPlan compact item={item} stops={stops}/>}
       <SaveButton kind="post" id={item.id} compact />
     </footer>
   );
@@ -331,7 +360,8 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
   const [adding, setAdding] = useState<StopSource>();
   const caption = photoCaption(item);
   const tagged = item.placeIds.flatMap(id => places.filter(place => place.id === id));
-  const canPlan = !item.trip && tagged.length > 1 && tagged.length <= 8;
+  const showPlan = !item.trip && tagged.length > 0 && tagged.length === item.placeIds.length && tagged.length <= 8;
+  const canPlan = showPlan && (detail || tagged.length > 1);
   const locationName = item.location?.trim();
   const distinctLocation = locationName && !tagged.some(place => place.name.trim().toLocaleLowerCase('vi') === locationName.toLocaleLowerCase('vi'));
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -520,6 +550,10 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
         <div className="tm-stack">
           <p>{initial.feedHint==='interest'?(useLanguage.getState().language==='en'?'Related to topics you chose to personalize in Community.':'Cùng chủ đề với những bài bạn quan tâm trong Cộng đồng.'):t(initial.feedHint==='saved'?'Bài viết nhắc đến một địa điểm bạn đã lưu.':initial.feedHint==='following'?'Bạn đang theo dõi tác giả này.':initial.feedHint==='variety'?'Thêm một nơi khác để bạn khám phá.':initial.feedHint==='experience'?'Bài viết có cẩm nang hoặc trải nghiệm gắn với địa điểm.':'Bài viết nằm trong nhóm nội dung gần đây bạn có thể xem.')}</p>
           <small>{t('TripMate cân nhắc độ mới và thay đổi tác giả, địa điểm để giảm lặp. Lịch và dấu ghé riêng không tham gia xếp hạng.')}</small>
+          {user && <details className="tm-topic-sheet">
+            <summary>{useLanguage.getState().language==='en'?'Adjust recommendations':'Chỉnh chủ đề gợi ý'}</summary>
+            <CommunityLearning compact/>
+          </details>}
           <button className="tm-button" onClick={()=>setExplain(false)}>{t('Đóng')}</button>
         </div>
       </Modal>}
@@ -683,16 +717,14 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
         </div>
     </GuideAttachment>}
     {item.kind === 'trip' && !trip && <Empty>{t("Lịch trình này hiện không khả dụng.")}</Empty>}
-    {canPlan && user && <div className="tm-post-route">
+    {canPlan && <div className="tm-post-route">
       {!detail && !item.sequence && <div>{tagged.map(place => <Link to={'/places/' + place.id} key={place.id} state={{fromPostId:item.id}}>
         {placeLabel(place, places)}
       </Link>)}</div>}
-      <Link to="/trips/new?from=post" state={{ sourcePost: item.id, ...(detail && { tripOrigin: "post" }) }} className="tm-inline-action">
-        <RouteIcon size={18} aria-hidden="true"/>{t("Lên lịch từ bài viết")}
-      </Link>
+      <PostPlan item={item} stops={tagged} detail={detail}/>
     </div>}
-    {!detail && !item.sequence && !onlyPlace && !(canPlan && user) && <PlaceTags ids={item.placeIds} places={places} postId={item.id} />}
-    {!detail && <PostActions item={item} detail={false} />}
+    {!detail && !item.sequence && !onlyPlace && !canPlan && <PlaceTags ids={item.placeIds} places={places} postId={item.id} />}
+    {!detail && <PostActions item={item} detail={false} stops={showPlan && !canPlan?tagged:undefined}/>}
     {copy && trip && <GuideCopyDialog guide={trip} onUnavailable={() => { setUnavailableGuide(trip); setCopy(false); }} close={() => setCopy(false)} />}
   </article>;
 }

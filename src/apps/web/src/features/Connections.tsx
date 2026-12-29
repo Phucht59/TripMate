@@ -33,6 +33,7 @@ import { useViewportSpace } from '@/lib/useViewportSpace';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUp, ChevronLeft, Info, ListFilter, MailOpen, MessageCircle, ChevronDown, ChevronRight, Ellipsis, LockKeyhole, MapPin, NotebookPen, PanelRightClose, Paperclip, Pencil, Pin, Plus, Route, Search, SquarePen, Users, X } from 'lucide-react';
 import type { z } from 'zod';
+import {AddPlaceToTrip} from './AddPlaceToTrip';
 import type { messageHead, attachment, chatMessage, chatThread, invite, tripMember } from '@tripmate/api-contract/connection';
 import type { guideDetail } from '@tripmate/api-contract/social';
 import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
@@ -158,7 +159,7 @@ function TripMembers() {
     {roster.map(member => <div className="tm-member" key={member.uid}>
       <Avatar handle={member.handle ?? member.uid} name={member.name}/>
       <div><strong>{member.handle ? <Link className="tm-roster-profile" to={'/u/'+member.handle}>{member.name}</Link> : member.name}</strong>
-        <p className="tm-muted">{t(roles[member.role])}{member.handle && <> · <bdi className="tm-member-handle">@{member.handle}</bdi></>}</p>
+        <p className="tm-muted">{t(roles[member.role])}{member.managesFund && <span className="tm-role-finance"> · {t('Quản lý quỹ')}</span>}{member.handle && <> · <bdi className="tm-member-handle">@{member.handle}</bdi></>}</p>
       </div>
       <div className="tm-roster-tools">
         {viewerId && viewerId!==member.uid && member.handle && <Link to={endpoint('/inbox',{to:member.handle})}
@@ -1223,19 +1224,23 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         {offers && box==='main' && !selecting && !onlyUnread && <OfferInbox/>}
         <Message error={threads.error} loading={threads.loading} retry={threads.refresh} />
         {matching.map(thread => {
-          const latest = current.data && thread.id === threadId ? messages.items[0] : undefined;
+          const latest = current.data && thread.id === threadId && !denied ? messages.items[0] : undefined;
+          const receipt=hasUnread(thread) && !thread.pending && !threads.error && !threads.refreshing &&
+            !(thread.id===threadId && denied)?thread.unreadPreview:undefined;
+          const at=latest?.createdAt??receipt?.at;
+          const sharedPlace=latest?(latest.attachment?.available && latest.attachment.type==='place'?latest.attachment.title:undefined):receipt?.place;
           return <Link className="tm-thread-link" key={thread.id} aria-current={threadId === thread.id ? 'page' : undefined}
           data-unread={hasUnread(thread)} replace={selecting} to={endpoint(`/inbox/${thread.id}`, { trip: selecting ? trip : undefined })}>
           <RoomPortrait thread={thread}/>
           {hasUnread(thread) && <span className="sr-only">{t("Chưa đọc")}</span>}
           <div className="tm-inbox-name"><div className="tm-thread-title">
             <strong>{thread.kind === 'trip' ? thread.title : thread.participant.displayName}</strong>
-            {latest && <time dateTime={new Date(latest.createdAt).toISOString()} title={new Date(latest.createdAt).toLocaleString(document.documentElement.lang)}>
-              {chatDate(latest.createdAt,new Date(latest.createdAt).toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' }),t("Hôm qua"))}
+            {at!==undefined && <time dateTime={new Date(at).toISOString()} title={new Date(at).toLocaleString(document.documentElement.lang)}>
+              {chatDate(at,new Date(at).toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' }),t("Hôm qua"))}
             </time>}
           </div>
             <small>{box==='main' && !thread.pending && !latest && <DraftFlag id={thread.id}/>}
-              {thread.requestState === 'declined' ? t("Đã từ chối") : latest?.text || latest?.placeName ||
+              {thread.requestState === 'declined' ? t("Đã từ chối") : sharedPlace?(en?'Shared ':'Vừa gửi ')+sharedPlace:latest?.text || latest?.placeName ||
               (latest?.attachment?.available ? t(attachmentOptions[latest.attachment.type].label,1) :
                 thread.kind === 'trip' ? thread.members.length + ' ' + t("người trong chat") : '@' + thread.participant.handle)}</small>
           </div>
@@ -1462,6 +1467,7 @@ function ChatAttachment({ item, thread, rich = false }: { thread?: Thread | null
   const location = useLocation();
   const post = item.type === 'post';
   const preview = post && item.previewId;
+  const [adding,setAdding]=useState(false);
   const { tile, visible } = useNearTile(Boolean(preview));
   const access = useWorkspace(state => !post ? 'visible'
     : state.withdrawnPosts.includes(item.id) ? 'removed'
@@ -1507,6 +1513,10 @@ function ChatAttachment({ item, thread, rich = false }: { thread?: Thread | null
     <div className="tm-chat-saveable">
       {link}<SaveButton kind={item.type} id={item.id} compact />
     </div>
+    {item.type==='place' && place.data && !place.error && !background && <div className="tm-chat-plan">
+      <button type="button" className="tm-inline-action" aria-haspopup="dialog" onClick={()=>setAdding(true)}>{t('Thêm vào lịch')}</button>
+      {adding && <AddPlaceToTrip place={place.data} close={()=>setAdding(false)}/>}
+    </div>}
     {item.type === 'place' && thread?.kind === 'trip' && thread.tripId &&
       <GroupIdeas tripId={thread.tripId} venueId={item.id} meeting={[title, place.data?.destination].filter(Boolean).join(' · ')} />}
   </> : link;

@@ -820,6 +820,24 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect(amended.trip.revision).toBe(2);
     expect(amended.activities).toMatchObject([{placeId:'hoi-an',date:'2027-01-01'}]);
     expect(JSON.stringify(amended)).not.toContain(postId);
+    vi.stubEnv('VITE_TRIPMATE_COMPANION','on');
+    try {
+      const timing={time:'08:45',minutes:60};
+      const timed={...planFromPost,operationId:key(),startDate:'2027-01-01',endDate:'2027-01-01',
+        savedSchedule:[{placeId:'hoi-an',day:1,timing}]};
+      const dayPlan=await (await call(reader,'/v1/trips',timed)).json();
+      expect(dayPlan.initial.activities).toMatchObject([{placeId:'hoi-an',time:'08:45',visit:{minutes:60}}]);
+      expect(await (await call(reader,'/v1/trips',timed)).json()).toEqual({id:dayPlan.id});
+      const edit='/v1/trips/'+dayPlan.id+'/apply';
+      const second={...append,operationId:key(),days:[1],repeatOf:[dayPlan.initial.activities[0].id],times:[timing]};
+      expect((await call(reader,edit,second)).status).toBe(422);
+      expect((await call(reader,edit,{...second,days:[null]})).status).toBe(422);
+      const fits={...second,operationId:key(),times:[{...timing,time:'09:45'}]};
+      for(let i=0;i<2;i++)expect((await call(reader,edit,fits)).status).toBe(200);
+      const updated=await (await call(reader,'/v1/trips/'+dayPlan.id)).json();
+      expect(updated.activities).toMatchObject([{time:'08:45'},{time:'09:45'}]);
+      expect(updated.trip.revision).toBe(2);
+    }finally{vi.unstubAllEnvs()}
     const path = `/v1/posts/${postId}/comments`;
     const message = { operationId: key(), body: 'Thử đến Sơn Trà.', placeIds: ['son-tra'], placeNames: ['Quán Mơ & Mây, 12 Bạch Đằng'] };
     for (const placeNames of [[' '], ['a'.repeat(121)], ['A','a'], ['a','b','c','d']]) {

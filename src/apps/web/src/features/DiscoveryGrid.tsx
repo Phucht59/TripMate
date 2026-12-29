@@ -29,7 +29,7 @@ const openingStory=editionUI && import.meta.env.VITE_TRIPMATE_DISC_OPENING==='st
 type Guide = z.infer<typeof guideDetail>;
 type Item = {kind:'place'; value:CatalogPlace} | {kind:'post'; value:Post} | {kind:'guide'; value:Guide};
 export type Suggestion=Item & {id:string;reason:string;topic?:string;display:string;version:number;cover?:string;catalogPhoto?:string;save:boolean};
-type Props = {directory?:{compare:ReactNode};vicinity?:{clearOrigin:()=>void;compare:ReactNode};suggestions?:Suggestion[];explain?:(entry:Suggestion)=>void;reasons?:Map<string,string>;places:CatalogPlace[]; guides:Guide[]; posts:Post[]; pin?:string; focusPin:(id:string)=>void;
+type Props = {directory?:{compare:ReactNode;reading:boolean;showReading:(open:boolean)=>void};vicinity?:{clearOrigin:()=>void;compare:ReactNode};suggestions?:Suggestion[];explain?:(entry:Suggestion)=>void;reasons?:Map<string,string>;places:CatalogPlace[]; guides:Guide[]; posts:Post[]; pin?:string; focusPin:(id:string)=>void;
   add?:(place:CatalogPlace)=>void; searching:boolean; query:string; reloadPosts:()=>void};
 
 function arrange({places,guides,posts,searching}:Props) {
@@ -194,16 +194,19 @@ export function DiscoveryGrid(props:Props) {
   };
   if(props.directory){
     const venues=cards.filter(c=>c.kind==='place' && !c.value.match);
-    const reading=cards.filter(c=>c.kind==='place' && c.value.match);
+    const reading=cards.filter(c=>c.kind!=='place' || c.value.match);
     return <div className="tm-category-results">
       <section>
         {props.directory.compare}
         <div className="tm-category-venues">{venues.map(renderCard)}</div>
       </section>
       {reading.length>0 && <aside>
-        <h2>{t('Đọc trước khi đi')}</h2>
-        <small className="tm-unmapped-results">{t('Chưa có ghim riêng')}</small>
-        {reading.map((card,i)=>renderCard(card,venues.length+i))}
+        <details className="tm-related-reading" key={props.query} open={props.directory.reading}
+          onToggle={event=>props.directory?.showReading(event.currentTarget.open)}>
+          <summary>{t('Đọc trước khi đi')} · {reading.length}</summary>
+          {reading.every(c=>c.kind==='place') && <small className="tm-unmapped-results">{t('Chưa có ghim riêng')}</small>}
+          {reading.map((card,i)=>renderCard(card,venues.length+i))}
+        </details>
       </aside>}
     </div>;
   }

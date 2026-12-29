@@ -91,18 +91,22 @@ export async function run({p,login,record,shot,wait}){
   await shot(p,'evening-1440');await p.setViewportSize({width:390,height:844});await wait(220);
   const help=p.locator('#tm-today-visit-help');
   await help.waitFor({state:'visible'});
-  assert.equal(await button('Đã đến').getAttribute('aria-describedby'),'tm-today-visit-help');
-  assert.match(await help.innerText(),/Đã đến.*chỉ hiện hôm nay, riêng bạn/);
-  assert.match(await help.innerText(),/Hoàn tất.*kỷ niệm riêng/);
+  assert.equal(await button('Đang ở đây').getAttribute('aria-describedby'),'tm-today-visit-help');
+  assert.match(await help.innerText(),/Đang ở đây.*chỉ hiện hôm nay, riêng bạn/);
+  assert.match(await help.innerText(),/Đã ghé.*kỷ niệm riêng/);
   assert.deepEqual((await privateOf(owner)).visited,['lake']);assert.ok(!(await privateOf(owner)).skipped?.length);
   await shot(p,'evening-390');
   await record({id:'TM-070',clock:'19:00',overdue:'08:00',visited:'09:15',tomorrow:'07:00',automaticWrites:0});
-  await button('Đã đến').click();await button('Hủy đã đến').waitFor();
+  await button('Đang ở đây').click();await button('Bỏ dấu ở đây').waitFor();
   assert.equal((await privateOf(owner)).arrival.stopId,'meal');assert.deepEqual(await privateOf(member),original);
   assert.equal(await count(owner),1);await shot(p,'arrived');
-  await button('Hủy đã đến').click();await button('Đã đến').waitFor();assert.equal((await privateOf(owner)).arrival,undefined);
+  await button('Bỏ dấu ở đây').click();await button('Đang ở đây').waitFor();assert.equal((await privateOf(owner)).arrival,undefined);
+  await button('Đã ghé').click();
+  await button('Chỉ đánh dấu trong phiên này').click();
+  assert.equal(await count(owner),1);
+  await p.locator('.tm-checkin-receipt button').click();
   for(let attempt=0;attempt<2;attempt++){
-    await button('Hoàn tất').click();await p.locator('.tm-checkin-receipt').waitFor();
+    await button('Đã ghé').click();await button('Lưu kỷ niệm riêng').click();await p.locator('.tm-checkin-receipt').waitFor();
     assert.equal(await count(owner),2);assert.equal(await count(member),0);
     assert.deepEqual(await privateOf(member),original);
     await shot(p,'completed');

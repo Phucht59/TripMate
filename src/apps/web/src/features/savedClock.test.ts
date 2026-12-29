@@ -40,11 +40,16 @@ describe('timing saved places',()=>{
     expect(ok({savedSchedule:[first,{...next,day:3}]})).toBe(false);
     expect(ok({savedSchedule:[first,{...next,timing:{time:'23:50',minutes:30}}]})).toBe(false);
   });
-  it('keeps older date-free requests, and never accepts timed stops outside a dated saved route',()=>{
+  it('keeps older date-free requests, and requires a dated route and ordered, non-overlapping times even for post pins',()=>{
     expect(ok({startDate:null,endDate:null,savedSchedule:[first,next].map(({placeId,day})=>({placeId,day}))})).toBe(true);
     expect(ok({startDate:null,endDate:null})).toBe(false);
     expect(ok({savedPlaceIds:[...body.savedPlaceIds,first.placeId]})).toBe(false);
     expect(ok({firstLocation:'Quán nhỏ'})).toBe(false);
-    expect(ok({savedPlaceIds:[],postPlaces:{postId:'travel',placeIds:body.savedPlaceIds}})).toBe(false);
+    const fromPost={savedPlaceIds:[],postPlaces:{postId:'travel',placeIds:body.savedPlaceIds}};
+    expect(ok(fromPost)).toBe(true);
+    expect(ok({...fromPost,startDate:null,endDate:null})).toBe(false);
+    expect(ok({...fromPost,savedPlaceIds:body.savedPlaceIds})).toBe(false);
+    expect(ok({...fromPost,postPlaces:{...fromPost.postPlaces,placeIds:[next.placeId,first.placeId]}})).toBe(false);
+    expect(ok({...fromPost,savedSchedule:[first,{...next,timing:{time:'08:30',minutes:30}}]})).toBe(false);
   });
 });

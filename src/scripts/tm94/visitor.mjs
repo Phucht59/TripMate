@@ -146,6 +146,7 @@ export async function run({p,record,shot,wait}){
     await openChapter('postcard');
     assert.equal(await angles.nth(1).getAttribute('aria-pressed'),'true','Changing chapters keeps the selected photo');
     const art=p.locator('#postcard canvas');
+    await p.locator('#postcard .tm-start-card').click();
     const save=p.locator('.tm-print-postcard:enabled');
     await save.waitFor();
     const artwork=()=>art.evaluate(c=>c.toDataURL());

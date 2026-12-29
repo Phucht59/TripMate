@@ -20,6 +20,22 @@ it('keeps city words inside a selected lodging name and rejects ambiguous aliase
   expect(discoverPlaces('cà phê gần '+hotel.name,'Huế',true)).toEqual([]);
 });
 
+it('publishes the Companion hotel even without the emulator, not the other trial pins',async()=>{
+  vi.stubEnv('GCLOUD_PROJECT','demo-other');
+  vi.stubEnv('TRIPMATE_PILOT_PLACES','off');
+  vi.stubEnv('TRIPMATE_COMPANION','on');
+  const {catalog,verifyPlaces}=await import('../src/catalog.ts');
+  const {discoverPlaces}=await import('../src/place-detail.ts');
+  expect(catalog.has('hai-cafe')).toBe(false);
+  const search=(q:string)=>discoverPlaces(q,undefined,true);
+  expect(search('Dalat Palace Heritage Hotel').map(p=>p.id)).toContain('dalat-palace');
+  expect(search('cà phê gần Dalat Palace Heritage Hotel').map(p=>p.nearby?.meters)).toEqual([321,480,843,902]);
+  expect(search('cà phê gần Khách sạn Đà Lạt Palace')).toHaveLength(4);
+  expect(search('cà phê gần Ga Đà Lạt')).toHaveLength(3);
+  expect(search('cà phê gần Hồ Xuân Hương')).toHaveLength(4);
+  expect(()=>verifyPlaces(['dalat-palace'])).not.toThrow();
+});
+
 it('keeps the base catalog outside the local pilot, including nearby suggestions', async()=>{
   vi.stubEnv('GCLOUD_PROJECT','demo-other');
   vi.stubEnv('TRIPMATE_PILOT_PLACES',undefined);

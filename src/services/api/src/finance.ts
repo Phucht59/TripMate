@@ -123,6 +123,20 @@ function permission(access: Access, uid: string, grant: string, snapshot: Fireba
     manage: row?.membership === version && row?.manage === true };
 }
 
+// Read only grants for the currently visible roster page. A revoked and
+// re-invited member must not inherit the old badge.
+export async function rosterManagers(reader:PageReader, store:Firestore, tripId:string, access:Access,
+  members:{uid:string;grant:string}[]){
+  if(!twoParty())return new Set<string>();
+  const docs=members.length?await reader.getAll(...members.map(row=>store.doc('beta2Trips/'+tripId+'/financeGrants/'+row.uid))):[];
+  const active=new Set([access.ownerUid]);
+  docs.forEach((doc,i)=>{
+    const {uid,grant}=members[i];
+    if(permission(access,uid,grant,doc).manage)active.add(uid);
+  });
+  return active;
+}
+
 // Never reuse these snapshots across requests or transaction retries.
 export function scopedFinanceReads() {
   return twoParty() && process.env.TRIPMATE_SCOPED_FINANCE_READS !== 'off';

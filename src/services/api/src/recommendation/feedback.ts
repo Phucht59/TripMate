@@ -8,7 +8,7 @@ import {digest} from '../digest.ts';
 import {dueAt,expiryQueue} from './expiry.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from '../http.ts';
 import {pageReader,type PageReader} from '../page-reader.ts';
-import {accumulate,activeBuckets,affinity,communityTopics,type InterestAction,type Observation} from './interests.ts';
+import {tuneTopic,accumulate,activeBuckets,affinity,communityTopics,type InterestAction,type Observation} from './interests.ts';
 
 type Packet=z.infer<typeof communityFeedback>;
 type Confirmed={action:'plan'|'save';postId:string;version:number};
@@ -28,7 +28,10 @@ export async function readWithConsent(tx:Transaction,ref:DocumentReference,uid:s
 export function preferences(raw?:DocumentData,now=Date.now()){
   const enabled=raw?.enabled===true;
   const scores=enabled?affinity(raw?.buckets,now):{};
+  const tuned=enabled?activeBuckets(raw?.buckets,now).flatMap(row=>Object.entries(row.picks??{}).map(
+    ([topic,score])=>({topic,choice:score===1?'more':'less'}))):[];
   return communityPreferences.parse({
+    ...(tuned.length && {tuned}),
     version:raw?.version??0,enabled,
     more:discoveryTopics.filter(topic=>(scores[topic]??0)>.12),
     less:discoveryTopics.filter(topic=>(scores[topic]??0)<-.12),
@@ -120,6 +123,16 @@ export function registerCommunityLearning({app,db,member}:ApiScope){
         return preferences(raw);
       }
       if(input.version!==(raw?.version??0))throw new ApiError(409,'conflict');
+      if(input.tune){
+        if(!input.enabled || !raw?.enabled || !learningEnabled())throw new ApiError(409,'conflict');
+        const now=Date.now();
+        const buckets=tuneTopic(raw.buckets,now,input.tune.topic,input.tune.choice);
+        const next={version:input.version+1,enabled:true,operationId:input.operationId,digest:digest(input),buckets};
+        const due=dueAt(buckets),queue=store.collection(expiryQueue).doc(uid);
+        if(due)tx.set(queue,{due});else tx.delete(queue);
+        tx.set(ref,next);
+        return preferences(next,now);
+      }
       // Replace, never merge. Turning this off or resetting deletes every
       // learned bucket and retry marker atomically, even under a disable flag.
       const next={...input,version:input.version+1,digest:digest(input)};

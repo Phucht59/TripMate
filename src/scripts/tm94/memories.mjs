@@ -74,6 +74,12 @@ export async function run({p,login,record,shot,wait,dir}){
   const path=entry+'/media/'+photo.mediaIds[0];
   const mediaStatus=async actor=>(await actor.tab.request.get(path,{headers:actor.headers})).status();
   assert.equal(await mediaStatus(user),200);assert.equal(await mediaStatus(owner),404);
+  await card(first).locator('.tm-memory-open').first().click();
+  await btn('Đặt làm bìa ngày trên máy này').click();
+  await q.locator('.tm-private-day-cover img').waitFor();
+  await q.reload();await q.locator('.tm-private-day-cover img').waitFor();
+  await shot(q,'day-cover');
+  assert.equal(await mediaStatus(owner),404);
   await q.locator('.tm-journal-toggle').click();
   await card(first).locator('.tm-journal-pick input').check();await card(second).locator('.tm-journal-pick input').check();
   const selection=q.locator('.tm-journal-selection');await selection.scrollIntoViewIfNeeded();

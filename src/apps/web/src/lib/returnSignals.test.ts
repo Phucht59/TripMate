@@ -1,6 +1,17 @@
 import {expect,it} from 'vitest';
 import {observe,summary,type Signal} from './returnSignals';
 const day=86400000;
+it('counts only ordered outcomes on the same place once the seven day window closes',()=>{
+  const rows:Signal[]=[
+    {kind:'view-place',ref:'one',at:0},{kind:'view-place',ref:'two',at:0},
+    {kind:'plan-place',ref:'two',at:day},{kind:'save-place',ref:'one',at:day},
+    {kind:'save-place',ref:'two',at:2*day},{kind:'plan-place',ref:'one',at:7*day},
+    {kind:'plan-place',ref:'two',at:7*day+1},{kind:'plan-post',ref:'story',at:day},
+  ];
+  expect(summary(rows,6*day).places).toEqual([0,0,0]);
+  expect(summary(rows,8*day)).toMatchObject({places:[2,2,1],posts:1});
+  expect(summary(rows,42*day).places).toEqual([0,0,0]);
+});
 it('only counts qualifying observations and never double counts a matching question',()=>{
   const sent:Signal[]=[{kind:'question',at:0,ref:'post'},{kind:'question',at:0,ref:'other'}];
   const first=observe(sent,'question',new Set(['post']),day);

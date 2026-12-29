@@ -83,6 +83,7 @@ export function SampleCard({sample=defaultSample,compact=false,budget,showStart=
     </button>
     {open && <Modal sheet title={sample.city+' · '+days+' '+t('ngày',days)} close={()=>setOpen(false)} className="tm-sample-sheet">
       <h3>{t(sample.name)}</h3><p>{t(sample.note)}</p>
+      <Link className="tm-button tm-primary" to={'/trips/new?sample='+sample.key+'&destination='+encodeURIComponent(sample.city)}>{t('Dùng lịch này')}</Link>
       {sample.party && <p>{sample.party} {t('người')} · {t('Lịch tham khảo cho nhóm. Chưa xác nhận chỗ trống và giá theo số người.')}</p>}
       {budget!==undefined && <section className="tm-sample-budget">
         <label>{t('Chia ngân sách cho nhóm')}
@@ -101,7 +102,6 @@ export function SampleCard({sample=defaultSample,compact=false,budget,showStart=
       <SampleTimeline sample={sample}/>
       <p className="tm-muted">{t('Giờ và thời lượng do TripMate gợi ý. Bạn có thể đổi sau khi tạo chuyến.')}</p>
       <a href={sample.source} target="_blank" rel="noopener noreferrer" className="tm-inline-action"><MapPin size={16}/>{t('Nguồn địa điểm')} · {new URL(sample.source).hostname} <ArrowUpRight size={16}/></a>
-      <Link className="tm-button tm-primary" to={'/trips/new?sample='+sample.key+'&destination='+encodeURIComponent(sample.city)}>{t('Dùng lịch này')}</Link>
     </Modal>}
   </div>;
 }

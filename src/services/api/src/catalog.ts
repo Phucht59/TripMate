@@ -122,7 +122,12 @@ const pilot: Place[] = [
 // Keep IDs resolvable for existing plans and saves when the pilot is taken out of discovery.
 export const pilotAvailable = process.env.TRIPMATE_PILOT_PLACES === 'on' ||
   (process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation' && !!process.env.FIRESTORE_EMULATOR_HOST);
-const entries=[...places,...(pilotAvailable?pilot:[]),...localPlaces];
+// A published landmark must resolve on the same public directory used for
+// detail, saving, and route validation. Keep the other trial entries gated.
+const companionPins = new Set(['dalat-palace']);
+const livePins=process.env.TRIPMATE_COMPANION==='on'
+  ? pilot.filter(place=>companionPins.has(place.id)) : [];
+const entries=[...places,...(pilotAvailable?pilot:livePins),...localPlaces];
 const external=new Map<string,Place>();
 export function rememberWorld(place:Place){
   external.set(place.id,place);
@@ -142,6 +147,7 @@ export function discoverable(place: Place) {
   // Only the public pin ships by default. Keep old pilot references valid
   // but never show both editions of the station in a search or map.
   if(place.id==='vn-ga-da-lat' && catalog.has('ga-da-lat'))return process.env.TRIPMATE_PILOT_PLACES==='off';
+  if(companionPins.has(place.id) && process.env.TRIPMATE_COMPANION==='on')return true;
   return process.env.TRIPMATE_PILOT_PLACES !== 'off' || !pilot.some(p=>p.id===place.id);
 }
 

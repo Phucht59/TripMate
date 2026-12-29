@@ -56,7 +56,7 @@ export function draftIssue(slots:DraftSlot[],start:string,end:string,zone:string
   })),slots.slice(1).map(()=>0));
   if(issue)return issue.reason==='travel'?'overlap':'clock';
 }
-// Clock choices belong to a saved route only after the traveler confirms the
+// Clock choices belong to a route only after the traveler confirms the
 // preview. Validate the exact instants in route order, not request array order.
 const savedTiming=z.object({time:z.iso.time({precision:-1}),minutes:z.number().int().min(1).max(1440)}).strict();
 export type SavedTiming=z.infer<typeof savedTiming>;
@@ -94,7 +94,7 @@ export const tripCreate = z.object({
   const order=row.postPlaces?.placeIds ?? row.savedPlaceIds;
   const scheduled=[...row.savedSchedule].sort((a,b)=>a.day-b.day || order.indexOf(a.placeId)-order.indexOf(b.placeId));
   if(scheduled.some(slot=>slot.timing)){
-    if(!row.startDate || !Number.isFinite(Date.parse(row.startDate)) || row.postPlaces || row.firstPlaceId ||
+    if(!row.startDate || !Number.isFinite(Date.parse(row.startDate)) || row.firstPlaceId ||
       row.firstLocation || row.agenda || scheduled.some(slot=>slot.transfer) || new Set(order).size!==order.length)return false;
     for(const day of new Set(scheduled.filter(slot=>slot.timing).map(slot=>slot.day))){
       if(!Number.isInteger(day) || day<1 || day>maxTripDays)return false;
@@ -207,9 +207,9 @@ export const mutation = z.discriminatedUnion('action', [
   z.object({ action: z.literal('save-stop'), editorial:editorialOrigin.optional(), repeatOf:entityId.optional(), placeOrigin:placeOrigin.optional(), operationId, baseRevision: revision, stopId: entityId,
     fields: editFields, privateNote: z.string().max(2000) }).strict(),
   z.object({ action: z.literal('remove-stop'), operationId, baseRevision: revision, stopId: entityId }).strict(),
-  z.object({ action: z.literal('append-saved'), repeatOf:z.array(entityId).max(20).optional(), operationId, baseRevision: revision, placeIds: z.array(entityId).min(1).max(20), days: routeDays }).strict(),
+  z.object({ action: z.literal('append-saved'), repeatOf:z.array(entityId).max(20).optional(), operationId, baseRevision: revision, placeIds: z.array(entityId).min(1).max(20), days: routeDays, times:z.array(savedTiming.nullable()).min(1).max(20).optional() }).strict(),
   z.object({ action: z.literal('append-post'), repeatOf:z.array(entityId).max(8).optional(), operationId, baseRevision: revision, postId: entityId,
-    placeIds: z.array(entityId).min(1).max(8), days: routeDays }).strict(),
+    placeIds: z.array(entityId).min(1).max(8), days: routeDays, times:z.array(savedTiming.nullable()).min(1).max(20).optional() }).strict(),
   z.object({ action: z.literal('state'), operationId, baseRevision: revision, state: z.enum(['OPEN', 'CLOSED']) }).strict(),
   z.object({ action: z.literal('dates'), operationId, baseRevision: revision, ...dates,
     overflow: z.enum(['ideas','last-day']).optional(), timezone: timezone.optional() }).strict(),

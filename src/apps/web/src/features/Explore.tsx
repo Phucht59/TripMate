@@ -20,7 +20,7 @@ import { useFeedVisibilitySignal } from '@/lib/feedVisibility';
 import { TravelMap,useSideMap,inMapArea,type MapArea } from './TravelMap';
 import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
 import { hasCoordinates } from '@/lib/placeCoordinates';
-import { useTranslate } from '@/lib/language';
+import { useLanguage, useTranslate } from '@/lib/language';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { useEffect,useEffectEvent,useLayoutEffect,useRef,useState } from 'react';
 import { BookOpen, Compass, Images, RefreshCw,Map as MapIcon,SlidersHorizontal,MapPin,Plus,Search } from 'lucide-react';
@@ -76,6 +76,7 @@ const discoveryVisit=discoveryVisitId();
 export function ExplorePage() {
   const rememberLink=useReadingReturn();
   const t = useTranslate();
+  const english=useLanguage(s=>s.language==='en');
   const draft = useWorkspace(state => state.explore);
   const set = useWorkspace(state => state.update);
   const restore = useRef(draft.scrollTop);
@@ -414,6 +415,10 @@ export function ExplorePage() {
   // Keep the complete set of pins for a stable camera. Re-evaluate only the
   // permitted items we have loaded as more pages arrive or access changes.
   const scoped=choicesBlocked || hidden?[]:area?ranked.filter(place=>inMapArea(place.coordinates,area)):ordered;
+  const nearParts=query?.trim().split(/\s+g[ầa]n\s+/iu);
+  const retryArea=nearParts?.length===2 && intent.near && !settling && !ranked.length && !placesPage.error &&
+    !placesPage.loading && !choicesBlocked && !hidden && !allFailed && intent.locations.length<2
+      ? [...new Set([nearParts[0].trim(),intent.locations[0]].filter(Boolean))].join(' ') : '';
   const landmark=!settling && intent.near && ranked[0]?.nearby?.anchor;
   const included=new Set(scoped.map(place=>place.id));
   const localPosts=area?readablePosts.filter(post=>post.placeIds.some(id=>included.has(id))):readablePosts;
@@ -466,8 +471,13 @@ export function ExplorePage() {
   // Split an exact category lookup into places and reading. Don't re-rank
   // guides, posts, named matches, nearby searches or personal recommendations.
   const direct=area?scoped:ranked;
-  const directory=companionEnabled && searching && !dynamic && !landmark && !localPosts.length && !localGuides.length &&
-    !!term && direct.length>1 && direct.every(p=>hasCoordinates(p.coordinates) && searchText(p.category)===term) &&
+  const category=direct[0] && searchText(direct[0].category);
+  const city=direct[0] && searchText(direct[0].destination);
+  const cityQuery=!!city && (term===category+' '+city || term===city+' '+category) &&
+    direct.every(p=>searchText(p.destination)===city);
+  const directory=companionEnabled && searching && !dynamic && !landmark && !mapOpen &&
+    !!term && (cityQuery || category===term) && direct.length>1 &&
+    direct.every(p=>hasCoordinates(p.coordinates) && searchText(p.category)===category) &&
     !scoped.some(p=>p.match?.scope==='here');
   const [subject,originText,extraOrigin]=query.normalize('NFC').split(/(?:^|\s)g(?:ầ|a)n\s/iu);
   const clearOrigin=()=>changeFilter({query:subject.trim()});
@@ -481,8 +491,10 @@ export function ExplorePage() {
     activePin={mapOpen?selectedPin:undefined} onMap={place=>{
       setBounds(undefined);setZoom(0);focusPlace(place.id);
     }}/>;
+  const [readingQuery,rememberReading]=useState<string>();
+  const [pair,rememberPair]=useState<{query:string;ids:string[]}>({query:'',ids:[]});
   const compare=searching && !dynamic && !settling && !hidden && !choicesBlocked && !choices.query.loading &&
-    <ComparePlaces key={'compare:'+query} places={directory?direct:scoped} directory={directory} focus={focusPlace} add={signedIn?planPin:undefined}/>;
+    <ComparePlaces key={'compare:'+query} chosen={pair.query===query?pair.ids:[]} choose={ids=>rememberPair({query,ids})} places={directory?direct:scoped} directory={directory} focus={focusPlace} add={signedIn?planPin:undefined}/>;
   return <section onClickCapture={rememberLink} className="tm-screen tm-discover-page" data-searching={!!draft.query.trim() || undefined} data-atlas={mapped && mapOpen} data-compact-map={compactMap}>
     <header className="tm-page-header tm-explore-header"><h1>{t("Khám phá")}</h1>
       {filter!=='Bài viết' && filter!=='Cẩm nang' && <button disabled={!mapped && !mapOpen} type="button" className="tm-atlas-toggle" aria-label={t(mapOpen?'Ẩn bản đồ':'Xem bản đồ')} aria-expanded={mapOpen} onClick={()=>toggleMap(!mapOpen)}>
@@ -654,7 +666,12 @@ export function ExplorePage() {
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="m5 5 10 10M5 15 15 5"/></svg>
         </button>
       </div>}
-      {!landmark && !singleArea && !settling && query && !!intent.parts.length && <div className="tm-understood" role="group" aria-label={t('Điều kiện tìm kiếm')}>
+      {retryArea && nearParts && <section className="tm-anchor-retry">
+        <div><MapPin size={18} aria-hidden/><strong>{nearParts[1]}</strong></div>
+        <p>{english?'No nearby matches for this pin.':'Chưa có kết quả quanh mốc này.'}</p>
+        <button type="button" onClick={()=>changeFilter({query:retryArea})}>{english?'Try':'Thử tìm'} “{retryArea}”</button>
+      </section>}
+      {!retryArea && !landmark && !singleArea && !settling && query && !!intent.parts.length && <div className="tm-understood" role="group" aria-label={t('Điều kiện tìm kiếm')}>
         {intent.parts.map(({kind,label,remove},i)=><button type="button" className="tm-chip" key={i}
           aria-label={t('Bỏ điều kiện')+' · '+label}
           onClick={()=>changeFilter({query:remove})}>{kind==='area' && <MapPin size={15}/>}{label} ×</button>)}
@@ -699,20 +716,20 @@ export function ExplorePage() {
       {hidden || choicesBlocked ? null : settling || choices.query.loading || ((result.loading || guides.loading || posts.loading || (searching && places.loading)) &&
           (dynamic || (!scoped.length && !localGuides.length && !localPosts.length)))
         ? <div className="tm-discovery-wait" aria-label={t("Đang tải…")} role="status">{Array.from({length:10},(_,i)=><span key={i}/>)}</div>
-        : <DiscoveryGrid directory={directory?{compare}:undefined} vicinity={around?{clearOrigin,compare}:undefined} suggestions={dynamic?stream.items.filter(c=>c.kind==='post'?localPosts.includes(c.value):
+        : <DiscoveryGrid directory={directory?{compare,reading:readingQuery===query,showReading:open=>rememberReading(open?query:undefined)}:undefined} vicinity={around?{clearOrigin,compare}:undefined} suggestions={dynamic?stream.items.filter(c=>c.kind==='post'?localPosts.includes(c.value):
             c.kind==='guide'?localGuides.includes(c.value):scoped.includes(c.value)):undefined} explain={c=>explain(c.display)} reasons={reasons} places={scoped} guides={localGuides} posts={localPosts} pin={mapOpen ? selectedPin : undefined}
             focusPin={focusPlace} add={signedIn ? planPin : undefined} searching={!!area || searching || mapOpen || filter!=='Tất cả'} query={query} reloadPosts={posts.refresh}/>}
       <div className="tm-result-sources" data-nearby={nearbyGroup || undefined}>
         {!hidden && !choicesBlocked && !settling && ranked.some(p=>p.id.startsWith("vn-")) && <MapCredits/>}
-        {nearbyGroup && worldwide && <details key={query} className="tm-other-sources">
+        {(nearbyGroup || retryArea) && worldwide && <details key={query} className="tm-other-sources">
           <summary aria-label={t('Tìm thêm trên bản đồ')}><MapIcon size={17} aria-hidden/>{t('Tìm thêm')}</summary>
           {worldwide}
         </details>}
       </div>
-      {!nearbyGroup && worldwide}
+      {!nearbyGroup && !retryArea && worldwide}
       {filter !== 'Cẩm nang' && filter !== 'Bài viết' && <section className="tm-stack">
         <Message error={allFailed?undefined:result.error} retry={result.refresh} />
-        {!area && !worldPin && result.data && !settling && !matches.length && !result.cursor && <DestinationMatches query={interest || intentSearch ? '' : query} area={draft.destination} fallback={
+        {!retryArea && !area && !worldPin && result.data && !settling && !matches.length && !result.cursor && <DestinationMatches query={interest || intentSearch ? '' : query} area={draft.destination} fallback={
           <div className="tm-manual-destination">
             {intentSearch && !showSample && (filter==='Địa điểm' || noStories) && <>
               <p>{t(filter==='Địa điểm'?'Chưa có địa điểm xác minh phù hợp.':'Chưa tìm thấy kết quả đáp ứng đủ điều kiện.')}</p>

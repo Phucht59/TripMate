@@ -61,10 +61,15 @@ export async function checkScreens({browser,baseURL,f,record,shot}){
           assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
           assert.doesNotMatch(await main.innerText(),/Không tìm thấy trang|Something went wrong|Ứng dụng gặp lỗi/i);
           if(id==='profile'){
+            const row=main.locator('.tm-profile-tabs');
+            const offset=()=>row.evaluate(el=>el.getBoundingClientRect().top+scrollY);
+            const top=await offset();
             for(const label of ['Bài chữ','Ảnh']){
               const tab=main.locator('.tm-profile-tabs [aria-label="'+label+'"]');
               await tab.click();
               await main.locator('.tm-profile-tabs [aria-label="'+label+'"][aria-pressed=true]').waitFor();
+              await p.waitForTimeout(300);
+              assert(Math.abs(await offset()-top)<2,'profile tab row shifted');
             }
           }
           if(id==='inbox'){

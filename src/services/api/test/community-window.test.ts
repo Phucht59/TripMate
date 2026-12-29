@@ -1,9 +1,20 @@
 import {describe,it,expect,vi,afterEach} from 'vitest';
 import type {FeedPost} from '../src/feed-ranking.ts';
 import {isEditorial,mixWindow,recommendationWidth,restoreDepth,type Preferences} from '../src/recommendation/community-window.ts';
-import {accumulate,activeBuckets,affinity,communityTopics} from '../src/recommendation/interests.ts';
+import {tuneTopic,accumulate,activeBuckets,affinity,communityTopics} from '../src/recommendation/interests.ts';
 
 const now=Date.UTC(2026,11,27);
+it('applies a bounded personal preference, restores learned scores and expires without renewal',()=>{
+  const day=86400000;
+  const learned=accumulate(undefined,[{action:'plan',topics:['Cà phê','Đi bộ']}],now);
+  const tuned=tuneTopic(learned,now,'Cà phê','less');
+  expect(affinity(tuned,now)['Cà phê']).toBe(-1);
+  expect(affinity(tuned,now)['Đi bộ']).toBe(affinity(learned,now)['Đi bộ']);
+  expect(tuneTopic(tuned,now,'Cà phê','auto')).toEqual(learned);
+  const later=accumulate(tuned,[{action:'read',topics:['Đi bộ']}],now+29*day);
+  expect(affinity(later,now+30*day)['Cà phê']).toBeUndefined();
+  expect(affinity(tuneTopic([],now,'Nhiếp ảnh','more'),now)['Nhiếp ảnh']).toBe(1);
+});
 const blank:Preferences={now,saved:new Set(),following:new Set()};
 const day=86_400_000;
 

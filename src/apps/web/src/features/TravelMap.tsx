@@ -77,12 +77,13 @@ export function inMapArea(point:CatalogPlace['coordinates'],area:MapArea) {
   return lon>=area.west && lon<=area.east && mercator(lat)>=area.south && mercator(lat)<=area.north;
 }
 
-export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLevel,onZoom,offsetView,onOffset,route,driving,activeDay,detail=false,street=false,localOnly=false,actions,placePin,repairPin,missingPin,changeMode,saving,transportError}:{
+export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLevel,onZoom,offsetView,onOffset,route,driving,activeDay,dayScope,detail=false,street=false,localOnly=false,actions,placePin,repairPin,missingPin,changeMode,saving,transportError}:{
   searchArea?:(area:MapArea)=>void;appliedArea?:MapArea;
   places:CatalogPlace[];selected?:string;choose?:(id:string)=>void;route?:Visit[];driving?:ReturnType<typeof useDriving>;activeDay?:string;detail?:boolean;street?:boolean;
   localOnly?:boolean; actions?:ReactNode; zoomLevel?:number; onZoom?:(level:number)=>void;
   offsetView?:{viewKey:string;x:number;y:number};onOffset?:(value:{viewKey:string;x:number;y:number})=>void;
   repairPin?:(id:string)=>void;
+  dayScope?:{daily:boolean;change:()=>void};
   missingPin?:string;
   placePin?:(point:Point,id?:string)=>void;
   changeMode?:(from:string,to:string,mode:Mode)=>void;saving?:boolean;transportError?:boolean
@@ -390,11 +391,14 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
       </div> :
       (!local || data) && <small className="tm-map-note">{t(appliedArea?'Vùng đã chọn':'Bản đồ tổng quan')} · {scopeIndex+1}/{inScope.length}</small>)}
     {route && <details className="tm-road-info">
-      <summary><RouteIcon size={18}/><span><small>{t('Cả chuyến')} · {t('Từng chặng')}</small>{loading?t('Đang tải tuyến…'):missing && missingPin?
+      <summary><RouteIcon size={18}/><span><small>{dayScope?.daily?activeDay:t('Cả chuyến')} · {t('Từng chặng')}</small>{loading?t('Đang tải tuyến…'):missing && missingPin?
         <span className="tm-missing-leg" title={missingPin}>{t('Thiếu ghim')} · {missingPin}</span>:missing?
         (companionEnabled?(en?'Route unavailable':'Chưa tính được tuyến'):t('Thiếu chặng')):legs.length?
         formatDistance(meters)+' · '+formatTime(seconds):t('Chưa đủ điểm')}</span><ChevronDown size={15}/></summary>
       <div>
+        {dayScope && <button type="button" className="tm-inline-action tm-map-scope" onClick={dayScope.change}>
+          {dayScope.daily?(en?'Show whole trip':'Xem cả chuyến'):(en?'Follow selected day':'Theo ngày đang xem')}
+        </button>}
         <strong>{t('Phương tiện từng chặng')}</strong>
         {!legs.length && !loading && <p>{t('Cần hai địa điểm khác nhau để tính tuyến.')}</p>}
         {transportError && <p role="alert">{t('Chưa lưu được phương tiện. Tải lại lịch trình và thử lại.')}</p>}

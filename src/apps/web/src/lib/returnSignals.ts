@@ -2,7 +2,7 @@
 // leave this browser. IDs are used solely for joining outcomes across visits.
 import {useSession} from './session';
 const day=86400000;
-type Action='question'|'answer'|'suggestion'|'recap'|'hide'|'opened'|'optout';
+type Action='question'|'answer'|'suggestion'|'recap'|'hide'|'opened'|'optout'|'view-place'|'save-place'|'plan-place'|'plan-post';
 export type Signal={kind:Action;at:number;ref?:string;outcome?:number};
 export function summary(rows:Signal[],now:number){
   const observed=rows.filter(r=>r.at>now-30*day && r.at<=now);
@@ -12,7 +12,17 @@ export function summary(rows:Signal[],now:number){
   };
   const actions=observed.filter(r=>['question','answer','suggestion','recap'].includes(r.kind));
   const first=actions[0]?.at;
+  // Count unique pins over a complete 7-day window. Direct planning is a
+  // separate outcome, never infer a bookmark from creating a new trip.
+  const views=observed.filter(r=>r.ref && r.kind==='view-place' && now>=r.at+7*day);
+  const saves=views.flatMap(view=>observed.find(row=>row.kind==='save-place' && row.ref===view.ref &&
+    row.at>=view.at && row.at<=view.at+7*day)?[view]:[]);
+  const plannedFromSave=saves.filter(view=>{
+    const saved=observed.find(row=>row.kind==='save-place' && row.ref===view.ref && row.at>=view.at)!;
+    return observed.some(row=>row.kind==='plan-place' && row.ref===view.ref && row.at>=saved.at && row.at<=view.at+7*day);
+  });
   return {questions:count('question',day),planned:count('suggestion',day),recaps:count('recap',7*day),
+    places:[views.length,saves.length,plannedFromSave.length],posts:observed.filter(r=>r.kind==='plan-post').length,
     hides:observed.filter(r=>r.kind==='hide').length,opened:observed.filter(r=>r.kind==='opened').length,
     optedOut:observed.filter(r=>r.kind==='optout').length,
     d7:first===undefined || now<first+8*day?null:actions.some(r=>r.at>=first+7*day && r.at<first+8*day)};
@@ -59,7 +69,8 @@ function write(change:(rows:Signal[])=>Signal[]){
 }
 export function recordReturn(kind:Action,ref?:string){
   write(rows=>{
-    if(ref && rows.some(r=>r.kind===kind && r.ref===ref))return rows;
+    if(ref && (kind==='view-place' ? rows.some(r=>r.kind===kind && r.ref===ref && r.at>Date.now()-7*day) :
+      rows.some(r=>r.kind===kind && r.ref===ref && (!kind.endsWith('-place') || r.at>Date.now()-60_000))))return rows;
     return [...rows,{kind,at:Date.now(),ref}];
   });
 }

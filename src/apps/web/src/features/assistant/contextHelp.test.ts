@@ -40,6 +40,13 @@ describe('support messages use only allowlisted screen labels', () => {
     expect(supportNote(kind,false)).not.toContain('secret');
     expect(supportNote(kind,true)).not.toContain('secret');
   });
+  it('offers place and discovery help without IDs or repeated branding',()=>{
+    expect(helpScreen('/places/vn-ca-phe-tung')).toBe('place');
+    expect(helpScreen('/explore')).toBe('search');
+    expect(helpScreen('/posts/id')).toBe('community');
+    expect(supportNote('place',false)).not.toContain('vn-ca-phe-tung');
+    for(const english of [true,false])expect(supportNote('general',english).match(/TripMate/g)).toHaveLength(1);
+  });
   it('ignores instructions embedded in posts, fake routes and fragments', () => {
     expect(helpScreen('/community/send-my-ledger')).toBe('community');
     expect(helpScreen('/trips/one/planner#expenses')).toBe('general');
