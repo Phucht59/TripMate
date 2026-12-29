@@ -59,7 +59,9 @@ Có thể chỉ định một mã đầu nhóm như A14, A25 hoặc C03-prepare 
 
 Mỗi phiên ở 1440 và 390 px đo 32 yêu cầu cho từng tổ hợp ba API và hai quy mô. Sau khi thêm đủ 100 bài, 20 điểm và bốn thành viên, mỗi đợt gửi đồng thời bốn yêu cầu từ bốn phiên đăng nhập tách biệt. Lặp tám lần cho từng API gồm bảng tin, lịch, thành viên và ghi chú riêng. Đo đến khi đọc xong JSON, gồm cả 404 theo quyền của Viewer ở hai API cuối. Kiểm tra vai trò ở từng phản hồi, chỉ chủ chuyến đọc được nội dung ghi chú đánh dấu. Kết quả không ghi nội dung hay thông tin đăng nhập.
 
-Đọc trường `parallel` cạnh `before` và `after`. P95 tính từ thời gian của từng yêu cầu. Bộ đếm theo dõi cả đợt và quy đổi trên 1.000 yêu cầu, không coi việc hai người đọc cùng khóa là một lượt đọc thừa. `bytes` đo JSON sau khi mã hóa lại. Không cộng số tài liệu trả về với số khóa để suy ra hóa đơn hoặc số mục chỉ mục. Cả hai kích thước dùng API trên cùng máy, cỡ màn hình chỉ phân biệt phiên. Bài thử dùng bài chữ, không đo thời gian lên ảnh.
+Đọc trường `parallel` cạnh `before` và `after`. P95 tính từ thời gian của từng yêu cầu. Bộ đếm theo dõi cả đợt và quy đổi trên 1.000 yêu cầu, không coi việc hai người đọc cùng khóa là một lượt đọc thừa. `bytes` đo JSON sau khi mã hóa lại. Cả hai kích thước dùng API trên cùng máy, cỡ màn hình chỉ phân biệt phiên. Bài thử dùng bài chữ, không đo thời gian lên ảnh.
+
+`keys` đã gồm cả khóa tìm thấy và khóa thiếu. `results` chỉ đếm số tài liệu trả về qua truy vấn. `emptyQueries` đếm truy vấn không trả về tài liệu, theo dõi riêng từng luồng kể cả khi có nhiều người đọc cùng lúc. Để ước tính, có thể giả định một đơn vị cho mỗi khóa, mỗi tài liệu qua truy vấn và mỗi truy vấn rỗng. Tổng này chưa tính mục chỉ mục, hạn mức miễn phí hay truyền tải. Đối chiếu đơn giá theo vùng của cơ sở dữ liệu trước khi quy đổi.
 
 ## Kiểm tra mã và hồi quy
 
@@ -80,6 +82,8 @@ Khi cần lùi, ngừng cờ Companion ở máy chủ, tắt cờ khi dựng l�
 
 
 ## Bàn phím Android và TalkBack
+
+Mặc định bộ kiểm tra chỉ đối chiếu nhãn trong cây trợ năng. Để nghe TalkBack, khởi động riêng thiết bị thử bên dưới và bỏ đối số `-no-audio`. Không bật chuyển tiếp micrô. Chọn giọng tiếng Việt trên thiết bị thử và nghe câu mẫu trước. Đặt `$env:TRIPMATE_QA_TALKBACK='record'` trước khi chạy bộ Android. Trình thử ghi màn hình và âm thanh phát ra từ trình giả lập vào `.local/tm94/qa-avd/TripMate-voice.webm` sau đăng nhập với tài khoản tổng hợp. Nghe lại tên nút thêm, ô ghi chú riêng và thứ tự khi chuyển tiêu điểm. Kiểm tra ghi chú không bị đọc thành ghi chú chung. Bản ghi chỉ dành cho máy thử, không đưa vào Git. Hết lượt thử đặt `$env:TRIPMATE_QA_TALKBACK=$null`. Mã thoát 0 chưa chứng minh tệp có lời đọc hay phát âm đúng.
 
 Bài thử Android là tùy chọn riêng. Cần SDK tại ANDROID_HOME, trình giả lập, Java, ảnh hệ thống Android 35 có Chrome, TalkBack và bàn phím. Trên máy đang thử, thiết bị riêng nằm dưới `.local/tm94/qa-avd`. Chỉ tạo thiết bị trống khi chưa có và cổng 5584 đang rảnh. Không dùng hồ sơ Android của người dùng. Không chạy chung với bộ giả lập Firebase khác.
 
@@ -102,4 +106,4 @@ $env:TRIPMATE_DALAT_ONLY='android'
 $env:TRIPMATE_DALAT_ONLY=$null
 ```
 
-Khi đã xong, xác nhận lại đúng máy thử vừa khởi động trước khi chạy `adb -s emulator-5584 emu kill`. Ảnh chụp và nút trong cây trợ năng không xác nhận được cách phát âm của TalkBack. Máy ảo này không phát loa.
+Với lệnh khởi động mặc định ở trên, máy ảo tắt âm thanh. Khi ghi âm, nếu Android liên tục hỏi quyền hiện thông báo của Android Accessibility Suite, chỉ xử lý trên máy thử trống. Ghi lại trạng thái ban đầu và thu hồi quyền đã cấp tạm sau khi thử. Kiểm tra lại việc tắt trợ năng và gỡ chuyển tiếp cổng. Xác nhận đúng máy thử vừa khởi động trước khi chạy `adb -s emulator-5584 emu kill`. Ảnh chụp và nút trong cây trợ năng không xác nhận được cách phát âm của TalkBack.

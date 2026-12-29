@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
-import {writeFile} from 'node:fs/promises';
+import {stat,writeFile} from 'node:fs/promises';
 import {_android} from 'playwright-core';
 import {key,newPlan,ownerOf} from './trip-fixture.mjs';
 import {call} from '../m6-pilot.mjs';
@@ -145,10 +145,67 @@ export async function checkAndroid({f,p:desktop,baseURL,dir,record}){
       ui=await tree();
     }
     await shot('reader');
-    const chrome=(await shell('dumpsys window | grep mCurrentFocus')).includes('com.android.chrome');
-    const labels=['Thêm vào lịch','Chỉ mình tôi','Cả nhóm'].map(name=>ui.includes(name));
-    await record({id:'C14-android',width:screen.width,active,chrome,labels,speechVerified:false});
-    assert(chrome && labels.every(Boolean),'Check Android accessibility labels');
+    const inChrome=async()=>{
+      // The device shell can truncate a large window dump. Check the actual
+      // foreground activity plus the package owning the accessibility tree.
+      const state=adb('shell','dumpsys window | grep -e mCurrentFocus -e mFocusedApp');
+      const top=adb('shell','dumpsys activity activities | grep -e topResumedActivity -e mResumedActivity');
+      const foreground=/mCurrentFocus=.*com\.android\.chrome\//.test(state);
+      const resumed=/(?:topResumedActivity|mResumedActivity).*com\.android\.chrome\//.test(top);
+      const chromeTree=ui.includes('package="com.android.chrome"') && !ui.includes('package="com.google.android.permissioncontroller"');
+      const visible=await p.evaluate(()=>document.visibilityState==='visible');
+      console.log('Device screen', {foreground,resumed,chromeTree,visible});
+      return (foreground || resumed) && chromeTree && visible;
+    };
+    const readLabels=()=>['Thêm vào lịch','Chỉ mình tôi','Cả nhóm'].map(name=>ui.includes(name));
+    let chrome=await inChrome(),labels=readLabels();
+    // First-run speech and permission windows can overlap Chrome startup.
+    // Require a fresh hierarchy and focused Chrome at the same time.
+    for(let retry=0;retry<4 && (!chrome || !labels.every(Boolean));retry++){
+      await p.bringToFront();
+      await wait(1250);
+      ui=await tree();
+      chrome=await inChrome();
+      labels=readLabels();
+    }
+    assert(chrome && labels.every(Boolean),'Android Chrome '+chrome+' labels '+labels.join(','));
+    let capture;
+    if(process.env.TRIPMATE_QA_TALKBACK==='record'){
+      // Record the isolated device display only, after browser sign-in.
+      // The capture is evidence for listening, never an automatic voice pass.
+      assert.equal(new URL(p.url()).origin,baseURL);
+      const path=resolve('.local/tm94/qa-avd/TripMate-voice.webm');
+      const start=adb('emu','screenrecord','start','--size','360x800','--time-limit','43',path);
+      assert.match(start,/OK/);
+      try{
+        await wait(700);
+        await button.focus();
+        await wait(4200);
+        await shell('input keyevent KEYCODE_TAB');
+        await wait(4200);
+        const close=p.locator('.tm-plan-inspector-sheet .tm-dialog-header button[aria-label="Đóng"]');
+        assert(await close.evaluate(el=>el===document.activeElement && document.hasFocus()),'Tab left the activity sheet');
+        await shell('input keycombination KEYCODE_SHIFT_LEFT KEYCODE_TAB');
+        await wait(3800);
+        assert(await button.evaluate(el=>el===document.activeElement && document.hasFocus()),'Shift+Tab left the activity sheet');
+        const scope=notes.locator('button[aria-pressed="true"]');
+        assert((await scope.innerText()).includes('Chỉ mình tôi'));
+        await scope.focus();
+        await wait(4800);
+        await shell('input keyevent KEYCODE_TAB');
+        await wait(6600);
+        assert(await field.evaluate(el=>el===document.activeElement && document.hasFocus()),'Private note skipped');
+        await shell('input keyevent KEYCODE_TAB');
+        await wait(4600);
+        await button.focus();
+        await wait(3800);
+        await shot('reader-focus');
+      }finally{adb('emu','screenrecord','stop')}
+      capture={displayBytes:(await stat(path)).size,requiresListening:true,dialogTabCycle:true,privateScope:true};
+      assert(capture.displayBytes>0);
+      assert.deepEqual((await plan.read()).activities,[]);
+    }
+    await record({id:'C14-android',width:screen.width,active,chrome,labels,speechVerified:false,capture});
     assert.ok(dock.gap>=6 && dock.alignment<=2,'Planner dock overlap');
   }catch(error){
     if(!['launch','login'].includes(stage))await shot('error-'+stage).catch(()=>{});

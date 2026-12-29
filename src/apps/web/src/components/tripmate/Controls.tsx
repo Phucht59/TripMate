@@ -33,6 +33,29 @@ function queueDialogOpen(dialog: HTMLDialogElement, show: () => void) {
   else queueMicrotask(show);
 }
 
+// showModal makes the page inert, but browsers can still move Tab into
+// their address bar. Keep native navigation inside the form and only wrap
+// its two boundaries. Recompute when tabbing: sections and buttons change.
+const cycleDialog: KeyboardEventHandler<HTMLDialogElement> = event => {
+  const dialog = event.currentTarget;
+  if (event.key !== 'Tab' || event.defaultPrevented || event.nativeEvent.isComposing ||
+      event.ctrlKey || event.altKey || event.metaKey || !dialog.open ||
+      !(event.target instanceof HTMLElement) || event.target.closest('dialog') !== dialog) return;
+  const active = event.target;
+  const targets = Array.from(dialog.querySelectorAll<HTMLElement>(
+    'button,a[href],input,select,textarea,summary,[contenteditable="true"],[tabindex],video[controls],audio[controls],iframe',
+  )).filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') &&
+    el.closest('dialog') === dialog && el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+  // Do not trap a field with its own internal Tab order (date, media, etc.).
+  const heading = dialog.querySelector('.tm-dialog-header h2');
+  if (active !== heading && !active.matches('button,summary,a[href],textarea,input[type="checkbox"]')) return;
+  const first = targets[0], last = targets.at(-1);
+  const next = event.shiftKey ? (active === first || active === heading) && last : active === last && first;
+  if (!next) return;
+  next.focus();
+  if (document.activeElement === next) event.preventDefault();
+};
+
 export function Modal({ onKeyDown, dismissInPlace, title, emblem, headerAction, children, close, footer, className = '', preset = 'modal-surface', wide = false, alert = false, busy = false, sheet = false, drawer = false }: {
   onKeyDown?: KeyboardEventHandler<HTMLDialogElement>;
   dismissInPlace?: boolean;
@@ -107,6 +130,7 @@ export function Modal({ onKeyDown, dismissInPlace, title, emblem, headerAction, 
   }, []);
   return <dialog ref={ref} onKeyDown={event => {
     onKeyDown?.(event);
+    cycleDialog(event);
     // A second native cancellation can be non-cancelable in Chromium.
     // Handle the editor's steps before the browser tears down the dialog.
     if (className !== 'tm-dialog-composer' || event.key !== 'Escape' ||

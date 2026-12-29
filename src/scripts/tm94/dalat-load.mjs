@@ -8,7 +8,7 @@ import {joinPlan,key,newPlan,ownerOf} from './trip-fixture.mjs';
 // A shared meter covers one batch at a time. Keys read by two different users
 // are not evidence of duplicate work within one request.
 async function measure(fn,verify,clients=[undefined]){
-  const meter=installMeter({trackRepeated:clients.length===1});
+  const meter=installMeter({trackRepeated:clients.length===1,trackEmptyQueries:true});
   const times=[],totals={},n=32;
   assert.equal(n%clients.length,0);
   try{
@@ -24,6 +24,9 @@ async function measure(fn,verify,clients=[undefined]){
       meter.end();
       assert.equal(ops.writes,0);
       assert(ops.keys+ops.queries>0);
+      assert.equal(ops.found+ops.missing,ops.keys);
+      assert(ops.emptyQueries>=0 && ops.emptyQueries<=ops.queries);
+      assert(ops.results>=ops.queries-ops.emptyQueries);
       for(const [key,count] of Object.entries(ops))totals[key]=(totals[key]??0)+count;
       for(const [i,r] of group.entries()){
         if(r.status==='rejected')throw r.reason;

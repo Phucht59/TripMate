@@ -223,17 +223,32 @@ function AskOnly({en}: {en:boolean}) {
 function SupportNote({screen,en}: {screen:HelpScreen; en:boolean}) {
   const input = useRef<HTMLTextAreaElement>(null);
   const [copied,setCopied] = useState<boolean>();
+  const [pending,setPending] = useState(false);
+  const [empty,setEmpty] = useState(false);
   async function copy() {
-    const text = input.current?.value.trim();
-    if (!text) return;
-    try { await navigator.clipboard.writeText(text); setCopied(true); }
-    catch { setCopied(false); input.current?.select(); }
+    const field = input.current;
+    const text = field?.value.trim();
+    if (!field || !text || pending) return;
+    setPending(true);
+    setCopied(undefined);
+    // A permission dialog can outlive this panel or the text the user chose.
+    // Never announce or select a new draft for the previous copy request.
+    const current = () => input.current === field && field.value.trim() === text;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (current()) setCopied(true);
+    } catch {
+      if (current()) { setCopied(false); field.select(); }
+    } finally {
+      setPending(false);
+    }
   }
   return <>
     <textarea ref={input} rows={3} maxLength={500} autoComplete="off" spellCheck={false}
       aria-label={en?'Support note':'Mô tả cần hỗ trợ'} defaultValue={supportNote(screen,en)}
-      onChange={()=>setCopied(undefined)}/>
-    <button type="button" className="tm-help-action" onClick={copy}>{en?'Copy note':'Sao chép mô tả'}</button>
+      onChange={event=>{setEmpty(!event.currentTarget.value.trim()); setCopied(undefined);}}/>
+    <button type="button" className="tm-help-action" onClick={copy} disabled={empty}
+      aria-disabled={pending || empty} aria-busy={pending}>{en?'Copy note':'Sao chép mô tả'}</button>
     {copied !== undefined && <p role="status">{copied ? en?'Copied.':'Đã sao chép.'
       : en?'Copy the selected text manually.':'Hãy sao chép thủ công phần đã chọn.'}</p>}
   </>;

@@ -23,6 +23,7 @@
 .tm-help-panel button {width:100%;border:0;background:none;color:inherit}
 .tm-help-panel header button {width:44px;flex:none;justify-content:center;border-radius:50%;background:var(--tm-mist)}
 .tm-help-panel .tm-help-action {color:var(--tm-accent-ink)}
+.tm-help-panel .tm-help-action[aria-disabled=true] {color:var(--tm-ink-secondary);cursor:default}
 .tm-help-panel summary::-webkit-details-marker {display:none}
 .tm-help-panel svg {flex:none}
 .tm-help-panel details[open] summary svg {rotate:180deg}
