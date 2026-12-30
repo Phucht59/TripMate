@@ -467,9 +467,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   }, [drafts, key, keepIntent]);
   const autoDays = suggestedDays(chosen);
   const span = undated ? duration ?? autoDays : Math.min(length, maxTripDays);
-  const route = savedRoute(chosen, span).map(({ place, day }) => ({
-    place, day: moves[place.id] ?? day,
-  })).sort((a, b) => a.day - b.day);
+  const route = savedRoute(chosen, span, moves);
   const schedule = mode !== 'blank' && !target && planning && span > 0;
   const legs=route.map((stop,i)=>transferFor(route[i-1],stop,transfers));
   const invalidLeg=schedule && legs.some((leg,i)=>leg &&

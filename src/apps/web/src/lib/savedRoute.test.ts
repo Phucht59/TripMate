@@ -9,6 +9,12 @@ it('keeps cities together and respects first picks without inventing times', () 
     ['0',1], ['2',1], ['4',1], ['1',2], ['3',2],
   ]);
 });
+it('orders the return to an earlier city by assigned day and respects moves to ideas', () => {
+  const loop=places.slice(0,3);
+  const route=savedRoute(loop,3,{'0':1,'1':2,'2':3});
+  expect(route.map(({place,day})=>[place.id,day])).toEqual([['0',1],['1',2],['2',3]]);
+  expect(savedRoute(loop,3,{'2':0})[0]).toEqual({place:loop[2],day:0});
+});
 it('never drops or duplicates stops even with fewer days or empty days', () => {
   for (const days of [1,2,3,5,10,365]) {
     const route = savedRoute(places, days);

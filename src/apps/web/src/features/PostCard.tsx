@@ -170,7 +170,8 @@ function PostByline({ item, place, postcard }: { item: Post; postcard?:boolean; 
 
 function PostPlan({item, stops, compact, detail}: {item:Post; stops:CatalogPlace[]; compact?:boolean; detail?:boolean}) {
   const en=useLanguage(s=>s.language==='en');
-  const member=useSession(s=>!!s.user);
+  const member=useSession(s=>!!s.user && s.verified);
+  const verify=useSession(s=>!!s.user && !s.verified);
   const [preview,show]=useState(false);
   const label=en?'Plan from this post':'Lên lịch từ bài viết';
   const path='/trips/new?from=post';
@@ -180,16 +181,19 @@ function PostPlan({item, stops, compact, detail}: {item:Post; stops:CatalogPlace
   if(member)return <Link className={className} aria-label={label} title={label} to={path} state={state}>{content}</Link>;
   if(item.visibility!=='public')return null;
   const sequence=item.sequence?.kind==='itinerary'?item.sequence.stops:undefined;
+  const days=sequence && Object.fromEntries(sequence.map(s=>[s.placeId,s.day!]));
   return <>
     <button type="button" aria-label={label} title={label} aria-haspopup="dialog" className={className} onClick={()=>show(true)}>{content}</button>
     {preview && <Modal sheet title={en?'Your draft':'Lịch nháp của bạn'} close={()=>show(false)}>
       <ol className="tm-preview-route">
-        {savedRoute(stops,sequence?.at(-1)?.day??suggestedDays(stops)).map(({place,day})=>
-          <li key={place.id}><small>{en?'Day':'Ngày'} {sequence?.find(s=>s.placeId===place.id)?.day??day}</small>
+        {savedRoute(stops,sequence?.at(-1)?.day??suggestedDays(stops),days).map(({place,day})=>
+          <li key={place.id}><small>{en?'Day':'Ngày'} {day}</small>
             <Link to={'/places/'+place.id} state={{fromPostId:item.id}}>{place.name}</Link></li>)}
       </ol>
       <p className="tm-muted">{en?'Unsaved · Review the dates before creating your trip.':'Chưa lưu · Bạn có thể đổi ngày trước khi tạo chuyến.'}</p>
-      <Link className="tm-button tm-primary tm-preview-continue" to="/auth" state={{...state,returnTo:path,planName:stops[0]?.destination}}>{en?'Sign in to continue':'Đăng nhập để tiếp tục'}</Link>
+      <Link className="tm-button tm-primary tm-preview-continue" to={verify?'/auth/otp':'/auth'} state={{...state,returnTo:path,planName:stops[0]?.destination}}>
+        {verify?(en?'Verify email to continue':'Xác minh email để tiếp tục'):(en?'Sign in to continue':'Đăng nhập để tiếp tục')}
+      </Link>
     </Modal>}
   </>;
 }

@@ -6,7 +6,7 @@ export function suggestedDays(places: CatalogPlace[]) {
 
 // Keep cities in first-picked order and preserve the traveler's order within each city.
 // Partition up to 20 stops. Prefer city boundaries, then balance the number of stops.
-export function savedRoute(places: CatalogPlace[], days: number) {
+export function savedRoute(places: CatalogPlace[], days: number, assigned?: Readonly<Record<string, number>>) {
   const groups = new Map<string, CatalogPlace[]>();
   for (const place of places) {
     const key = place.destination.trim().toLowerCase();
@@ -29,7 +29,11 @@ export function savedRoute(places: CatalogPlace[], days: number) {
     prior = next;
   }
   const ends = prior.get(stops.length)?.ends ?? [];
-  return stops.map((place, index) => ({ place, day: ends.findIndex(end => index < end) + 1 }));
+  // Both the guest and editable previews must restore the author's days
+  // after grouping by city, including return legs such as A → B → A.
+  return stops.map((place, index) => ({
+    place, day: assigned && Object.hasOwn(assigned,place.id) ? assigned[place.id] : ends.findIndex(end => index < end) + 1,
+  })).sort((a,b)=>a.day-b.day);
 }
 
 type Location=Pick<CatalogPlace,'id'|'destination'|'region'>;

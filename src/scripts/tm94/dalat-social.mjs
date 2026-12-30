@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {getFirebaseAdmin,usesFirebaseEmulators} from '../../services/api/lib/firebase-admin.mjs';
 import {call,makePhotoPost} from '../m6-pilot.mjs';
 import {joinPlan,key,newPlan,ownerOf} from './trip-fixture.mjs';
 
@@ -108,6 +109,36 @@ export async function checkPlanFromPost({p,browser,baseURL,record,shot,login,f},
     assert.equal(placed[0].date,current.date(0));
     assert.equal(actions,3);
     await record({id:'post-existing',width,memberActions:actions,input:phone?'tap':'click',day:2,place:placed[0].placeId});
+
+    // A signed-in reader with an outstanding email check must keep the
+    // source post through verification. Only the local Auth emulator changes.
+    assert(usesFirebaseEmulators());
+    const {auth,app}=getFirebaseAdmin();
+    assert.equal(app.options.projectId,'demo-tripmate-foundation');
+    const uid='post-pending-'+key(),email=uid+'@tripmate.example.test',password=crypto.randomUUID();
+    const pending=await browser.newContext({baseURL,ignoreHTTPSErrors:true,locale:'vi-VN',hasTouch:phone,
+      viewport:{width,height:phone?844:900},isMobile:phone,serviceWorkers:'block'});
+    try{
+      await pending.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+      await auth.createUser({uid,email,password,emailVerified:false});
+      const reader=await pending.newPage();
+      reader.setDefaultTimeout(12000);
+      await reader.goto('/auth');
+      await reader.locator('input[name=email]').fill(email);
+      await reader.locator('input[name=password]').fill(password);
+      await button(reader,'Đăng nhập').click();
+      await reader.waitForURL('**/auth/otp');
+      await reader.goto('/community');
+      await reader.locator('.tm-feed .tm-post[data-feed-id="'+post.id+'"] .tm-post-plan').click();
+      await reader.getByRole('link',{name:'Xác minh email để tiếp tục'}).click();
+      await reader.waitForURL('**/auth/otp');
+      await auth.updateUser(uid,{emailVerified:true});
+      await reader.reload();
+      await reader.waitForURL('**/trips/new?from=post');
+      await reader.locator('.tm-route-line').filter({hasText:'Vịnh Hạ Long'}).waitFor();
+      await record({id:'post-verified-return',width,sourceRestored:true,emulator:true});
+    }finally{await pending.close();await auth.deleteUser(uid)}
+
   }finally{
     await context.close();
     if(post)await call(writer,'/v1/posts/'+post.id,undefined,'DELETE');
