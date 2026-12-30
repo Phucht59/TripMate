@@ -1,6 +1,7 @@
 import { useLanguage, useTranslate } from '@/lib/language';
 import type { Stop } from './journey';
 import {occurrenceLabel} from './ClockChoice';
+import './tripOperations.css';
 
 export function SlotChange({stop,compact=false}:{stop:Stop;compact?:boolean}) {
   const t=useTranslate();

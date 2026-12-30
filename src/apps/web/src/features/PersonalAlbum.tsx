@@ -1,4 +1,6 @@
 import {useState} from 'react';
+import {MapPin,PinOff} from 'lucide-react';
+import './private-moments.css';
 import {Link} from 'react-router-dom';
 import {entityId} from '@tripmate/api-contract';
 import {z} from 'zod';
@@ -88,16 +90,16 @@ export function PrivateTripStories({rows,remove}:{rows:StoryLink[];remove:(pin:S
   const row=rows.find(pin=>pin.item===current);
   const photo=(item:string)=>'/v1/stories/'+encodeURIComponent(item)+'/photo';
   if(!rows.length)return null;
-  return <section className="tm-stack">
+  return <section className="tm-stack tm-private-moments">
     <h3>{en?'Your moments · On this device':'Khoảnh khắc riêng · Trên máy này'}</h3>
     <div className="tm-pinned-stories">{rows.map((pin,i)=><button type="button" key={pin.item} aria-label={(en?'Open moment ':'Mở khoảnh khắc ')+(i+1)} onClick={()=>select(pin.item)}>
       <PrivatePhoto path={photo(pin.item)} storyPortrait alt="" feedPriority="low"/>
     </button>)}</div>
-    {row && <Modal title={en?'Your moment':'Khoảnh khắc riêng'} close={()=>select(undefined)}>
+    {row && <Modal className="tm-print-viewer" title={en?'Your moment':'Khoảnh khắc riêng'} close={()=>select(undefined)}>
       <div className="tm-story-print"><PrivatePhoto path={photo(row.item)} storyPortrait alt={en?'Moment':'Khoảnh khắc'}/></div>
       <div className="tm-actions">
-        {row.stop && <Link className="tm-button" to={'/trips/'+row.trip+'/planner?stop='+encodeURIComponent(row.stop)}>{en?'View stop':'Xem điểm trong lịch'}</Link>}
-        <button type="button" className="tm-inline-action" onClick={()=>{if(remove(row))select(undefined)}}>{en?'Unpin':'Gỡ ghim'}</button>
+        {row.stop && <Link className="tm-button" to={'/trips/'+row.trip+'/planner?stop='+encodeURIComponent(row.stop)}><MapPin size={17} aria-hidden/>{en?'View stop':'Xem điểm trong lịch'}</Link>}
+        <button type="button" className="tm-inline-action" onClick={()=>{if(remove(row))select(undefined)}}><PinOff size={17} aria-hidden/>{en?'Unpin':'Gỡ ghim'}</button>
       </div>
     </Modal>}
   </section>;

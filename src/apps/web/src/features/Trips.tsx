@@ -733,7 +733,10 @@ function TripForm({ source }: { source?: RouteSource }) {
         {mode !== 'blank' && !fromToday && ((!source && (!savedPreview || target)) || existing.error || existing.cursor || existing.items.some(entry => entry.available &&
           entry.trip.state === 'OPEN' && ['OWNER','EDITOR'].includes(entry.role))) && <>
           {!!directTrips.length && <div className="tm-direct-trips">{directTrips.map(directTrip=><button key={directTrip.item.id} className="tm-direct-trip" type="button" disabled={write.pending}
-            onClick={()=>{chooseTarget(directTrip.item.id);targetPicker.current?.focus({preventScroll:true});}}>
+            onClick={event=>{
+              chooseTarget(directTrip.item.id);
+              if(event.detail===0)targetPicker.current?.focus({preventScroll:true});
+            }}>
             <CalendarDays size={20} aria-hidden/>
             <span><small>{t(tripGroups[directTrip.group])} · {datesForTarget(directTrip.item.trip.startDate,directTrip.item.trip.endDate)}</small>
               <strong>{directTrip.item.trip.title}</strong>

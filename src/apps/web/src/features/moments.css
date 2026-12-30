@@ -17,11 +17,16 @@
   text-wrap:balance;font-weight:550;
 }
 .tm-moment-chip img,.tm-moment-thumb img {width:100%;height:100%;object-fit:cover;min-height:0}
-.tm-moment-library .tm-dialog-body > p {font-size:.91rem;line-height:1.5;color:var(--tm-ink-secondary);margin-bottom:18px}
-.tm-moment-tiles {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 6px}
+.tm-moment-library .tm-dialog-body > p {font-size:.9375rem;line-height:1.45;letter-spacing:-.006em;color:var(--tm-ink-secondary);margin-bottom:16px;text-wrap:pretty}
+.tm-moment-tiles {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px}
 .tm-moment-thumb {display:block;padding:0;border:0;background:var(--tm-mist);width:100%;aspect-ratio:3/4;border-radius:12px;overflow:hidden;position:relative}
-.tm-moment-thumb > span {position:absolute;inset:auto 6px 8px;padding:4px 6px;color:white;background:#080b10b8;border-radius:8px;font-size:.78rem}
-.tm-moment-star {display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;width:100%;border:0;background:none;color:var(--tm-accent-ink);font-size:.82rem}
+.tm-moment-thumb > span {
+  position:absolute;inset:auto 0 0;padding:24px 8px 8px;
+  color:white;background:linear-gradient(transparent,#080b10b8 64%,#080b10db);
+  text-align:start;text-shadow:0 1px 2px #0008;font-weight:590;font-size:.8125rem;
+  font-variant-numeric:tabular-nums;line-height:1.3;text-wrap:balance;
+}
+.tm-moment-star {display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;width:100%;border:0;background:none;color:var(--tm-accent-ink);font-size:.84375rem;font-weight:570}
 .tm-moment-star svg {flex:none}
 .tm-moment-star span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){
@@ -42,7 +47,7 @@
 .tm-highlight-editor .tm-moment-thumb[aria-pressed=true] {outline:3px solid var(--tm-accent-ink);outline-offset:-3px}
 .tm-highlight-editor .tm-moment-thumb>svg {position:absolute;top:6px;right:6px;background:#151719;color:white;border-radius:50%;padding:3px}
 .tm-highlight-editor :is(label,input,.tm-moment-tiles) {min-width:0;max-width:100%}
-.tm-highlight-editor .tm-moment-tiles {gap:5px}
+.tm-highlight-editor .tm-moment-tiles {gap:8px}
 .tm-dialog.tm-moment-library {width:min(100%,500px)}
 .tm-moment-list .tm-moment-chip:not([data-recent]):has(strong)>span {outline:1px solid var(--studio-edge);outline-offset:2px}
 .tm-moment-list .tm-moment-chip:not([data-recent]):has(strong) {text-decoration:none}

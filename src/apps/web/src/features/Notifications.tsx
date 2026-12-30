@@ -1,6 +1,6 @@
 import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import { useSelectionSlide } from '@/components/tripmate/useSelectionSlide';
-import { AtSign, Bell, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ListFilter, MessageCircle, Send, UserPlus } from 'lucide-react';
+import { AtSign, Bell, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ListFilter, MessageCircle, Send, UserPlus } from 'lucide-react';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -323,9 +323,9 @@ function NotificationRow({ stamp, item, changed, refresh, remember, retire, posi
             if (!item.read) void mark.run(item);
             post?.onClick(event);
           }}><span>{noticeLabel(item, english)}
-            {item.href.startsWith('/invites/') && <strong className="tm-open-invited-trip">{t("Xem lời mời")} →</strong>}
+            {item.href.startsWith('/invites/') && <strong className="tm-open-invited-trip">{t("Xem lời mời")} <ChevronRight size={15} aria-hidden/></strong>}
             {item.type === 'invite' && item.href.startsWith('/trips/') &&
-              <strong className="tm-open-invited-trip">{t('Mở chuyến đi')} →</strong>}</span></Link> : <p className="tm-muted">{acceptInvite.error ? t("Lời mời chuyến đi") : noticeLabel(item, english)}</p>}
+              <strong className="tm-open-invited-trip">{t('Mở chuyến đi')} <ChevronRight size={15} aria-hidden/></strong>}</span></Link> : <p className="tm-muted">{acceptInvite.error ? t("Lời mời chuyến đi") : noticeLabel(item, english)}</p>}
           <div className="tm-notice-meta tm-muted">
             {!item.read && <span className="sr-only">{t("Chưa đọc")}</span>}
             {item.href && <span>{t(categories[item.type])} · </span>}

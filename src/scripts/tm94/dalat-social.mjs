@@ -93,6 +93,12 @@ export async function checkPlanFromPost({p,browser,baseURL,record,shot,login,f},
     const direct=tab.locator('.tm-direct-trip').filter({hasText:title});
     await direct.waitFor();
     assert.match(await direct.innerText(),/Chuyến đang đi/);
+    const targetSize=async control=>{
+      const {width:w,height:h}=await control.boundingBox();
+      assert(w>=43.5 && h>=43.5,'Route action has a small target');
+      return [Math.round(w),Math.round(h)];
+    };
+    const choiceSize=await targetSize(direct);
     await fit(tab);await shot(tab,'post-pick-'+width);
     await tap(direct);
     await merge.locator('.tm-merge-day').waitFor();
@@ -100,6 +106,7 @@ export async function checkPlanFromPost({p,browser,baseURL,record,shot,login,f},
     assert.equal((await current.read()).activities.length,0);
     assert(await submit.isEnabled());
     await fit(tab);
+    const confirmSize=await targetSize(submit);
     await shot(tab,'post-today-'+width);
     await tap(submit);
     await tab.waitForURL(url=>url.pathname==='/trips/'+current.id+'/planner');
@@ -108,7 +115,7 @@ export async function checkPlanFromPost({p,browser,baseURL,record,shot,login,f},
     assert.equal(placed[0].placeId,'ha-long');
     assert.equal(placed[0].date,current.date(0));
     assert.equal(actions,3);
-    await record({id:'post-existing',width,memberActions:actions,input:phone?'tap':'click',day:2,place:placed[0].placeId});
+    await record({id:'post-existing',width,choiceSize,confirmSize,memberActions:actions,input:phone?'tap':'click',day:2,place:placed[0].placeId});
 
     // A signed-in reader with an outstanding email check must keep the
     // source post through verification. Only the local Auth emulator changes.

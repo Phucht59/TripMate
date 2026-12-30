@@ -12,7 +12,7 @@ import {FeedRefresh} from './FeedRefresh';
 import {companionEnabled} from '@/lib/companion';
 import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
 import {authorSamples} from './feedOrder';
-import {AlignLeft,Bookmark,ListFilter,Tags} from 'lucide-react';
+import {AlignLeft,Bookmark,ChartNoAxesColumn,ListFilter,LockKeyhole,Tags} from 'lucide-react';
 import {CommunityTrips} from './CommunityTrips';
 import {Distribution,discoveryEnabled} from './Distribution';
 import {alignSequence,SequenceFields,SequenceSummary} from './PostSequence';
@@ -73,6 +73,7 @@ import { phase, type TripEntry } from './journey';
 import { groupHints, likeDetailPhoto, TaggedText,type Contact } from './PostInteraction';
 import { Maximize2 } from 'lucide-react';
 import './post-reader.css';
+import './community-board.css';
 import { captureStops } from '@/lib/captureStop';
 import { composerChanged, blankPost, useWorkspace, type PostKind } from '@/state/workspace';
 import { PhotoPreview } from './PhotoPreview';
@@ -617,11 +618,11 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
       </div>
     </div> : <form className="tm-form tm-composer-form" data-photo={draft.kind==='photo'} id={composeForm} onSubmit={submit}>
       {preview && <article className="tm-draft-preview tm-stack" aria-label={t("Bản xem trước")}>
-        <header className="tm-inline-meta">{user.data?.profile && <>
+        <header className="tm-preview-byline">{user.data?.profile && <>
           <Avatar handle={user.data.profile.handle} name={user.data.profile.displayName}/>
           <strong>{user.data.profile.displayName}</strong></>}
+          <small className="tm-inline-meta tm-preview-audience">{groupId ? <Users size={14}/> : <AudienceIcon size={14}/>}{audienceLabel}</small>
         </header>
-        <small className="tm-inline-meta tm-preview-audience">{groupId ? <Users size={15}/> : <AudienceIcon size={15}/>}{audienceLabel}</small>
         {sharedVisit && <strong>{t('Tôi đã ghé')} · {attached[0]?.name}</strong>}
         {purpose && <strong>{t(purpose==='review'?'Kể trải nghiệm':'Hỏi đáp')}</strong>}
         <ExperienceNote value={experience}/>
@@ -642,6 +643,7 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
       </article>}
       {companionEnabled && preview && albumId && album?.available && !unavailable && !trips.refreshing && !trips.error &&
         <aside className="tm-preview-album">
+          <LockKeyhole size={16} aria-hidden/>
           <strong>{en ? 'Your trip album' : 'Album của bạn'} · {album.trip.title}</strong>
           <small>{en ? 'The post won’t include the album name, itinerary, private notes or ledger entries.' :
             'Bài viết không kèm tên album, lịch trình, ghi chú riêng hay các khoản trong sổ chi phí.'}</small>
@@ -1243,16 +1245,28 @@ export function CommunityPage() {
     <div className="tm-feed tm-stack" style={{ maxWidth: '44rem', marginInline: 'auto' }}>
       <div className="tm-actions tm-page-with-actions">
         <Link className="tm-inline-action" to="/community?feed=groups">{t("← Nhóm")}</Link>
-        <Link className="tm-inline-action" to={'/inbox/' + encodeURIComponent(groupId)}>{t("Hội thoại")}</Link>
+        <Link className="tm-inline-action" to={'/inbox/' + encodeURIComponent(groupId)}><MessageCircle size={17} aria-hidden/>{t("Hội thoại")}</Link>
       </div>
-      <h1 style={{overflowWrap:'anywhere'}}>{room ? room.title : t("Bài viết nhóm")}</h1>
-      {companionEnabled && room && <Link className="tm-inline-action tm-board-trip"
-        to={room.tripId ? '/trips/' + encodeURIComponent(room.tripId) + '/planner' : '/trips'}>
-        {room.tripId ? (en ? 'Open itinerary' : 'Mở lịch trình') : (en ? 'View trip list' : 'Xem danh sách chuyến đi')}
-      </Link>}
-      {feed.data && board.data && user && !restoring && <button type="button" className="tm-inline-action" onClick={()=>setParams({groupId,create:'post'})}><Camera size={18}/> {boardDraft ? t("Viết tiếp bản nháp"):t("Chia sẻ với nhóm")}</button>}
+      <header className="tm-board-cover">
+        <svg className="tm-board-hills" viewBox="0 0 360 150" fill="none" aria-hidden="true">
+          <path fill="currentColor" opacity=".09" d="M0 150 123 110Q139 105 150 109L190 123 283 52Q292 46 300 51L360 86V150Z"/>
+          <path fill="currentColor" opacity=".16" d="M65 150 217 103Q228 99 240 103L283 117 360 68V150Z"/>
+          <path fill="currentColor" opacity=".22" d="M173 150 302 114Q318 108 334 114L360 124V150Z"/>
+          <path d="M214 151C230 128 302 144 292 117S252 108 288 71" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 5" strokeLinecap="round"/>
+          <circle cx="292" cy="65" r="5" fill="currentColor"/><circle cx="292" cy="65" r="9" stroke="currentColor"/>
+          <circle cx="326" cy="32" r="16" fill="var(--tm-accent-ink)" opacity=".68"/>
+        </svg>
+        <h1>{room ? room.title : t("Bài viết nhóm")}</h1>
+        {companionEnabled && room && <Link className="tm-inline-action tm-board-trip"
+          to={room.tripId ? '/trips/' + encodeURIComponent(room.tripId) + '/planner' : '/trips'}>
+          <RouteIcon size={17} aria-hidden/>
+          {room.tripId ? (en ? 'Open itinerary' : 'Mở lịch trình') : (en ? 'View trip list' : 'Xem danh sách chuyến đi')}
+          <ChevronRight size={16} aria-hidden/>
+        </Link>}
+      </header>
+      {feed.data && board.data && user && !restoring && <button type="button" className="tm-inline-action tm-board-compose" onClick={()=>setParams({groupId,create:'post'})}><Camera size={20} aria-hidden/> {boardDraft ? t("Viết tiếp bản nháp"):t("Chia sẻ với nhóm")}</button>}
       {room?.tripId && emptyFeed && !restoring && <div className="tm-board-next">
-        <Link to={'/trips/'+encodeURIComponent(room.tripId)+'/planner?round=1'}>{en?'Trip polls':'Bình chọn chuyến đi'}</Link>
+        <Link to={'/trips/'+encodeURIComponent(room.tripId)+'/planner?round=1'}><ChartNoAxesColumn size={17} aria-hidden/>{en?'Trip polls':'Bình chọn chuyến đi'}</Link>
         <button type="button" onClick={()=>setParams({groupId,create:'post',pick:'place'})}><MapPin size={16}/>{en?'Share a place':'Gửi địa điểm'}</button>
       </div>}
       {user && !restoring && !checkingBoard && !board.error && !feed.error && params.get('create')==='post' && <BoardComposer key={generation + ':' + groupId} board={groupId}
@@ -1260,7 +1274,7 @@ export function CommunityPage() {
         posted={()=>{close();feed.refresh();}}/>}
       <Message loading={board.loading && !!feed.data} error={board.error} retry={board.refresh} />
       <Message loading={feed.loading || pages.searching || (feed.refreshing && !!feed.error)} error={feed.error} retry={retryFeed} />
-      {feed.data && !feed.items.length && !pages.searching && !pages.failure && <Empty>{feed.cursor
+      {feed.data && !feed.items.length && !pages.searching && !pages.failure && <Empty><Users size={26} strokeWidth={1.6} aria-hidden/>{feed.cursor
         ? t("Chưa có bài phù hợp trên trang này.") : t("Nhóm chưa có bài viết.")}</Empty>}
       {feed.items.map(item => <FeedPost feedRefresh={refreshFeed} key={item.id} item={item} places={taggedPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />)}
       <Message error={feed.more.error} retry={pages.retry} />

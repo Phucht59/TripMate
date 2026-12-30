@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useLocation,useSearchParams} from 'react-router-dom';
 import {Check,ChevronLeft,ListChecks} from 'lucide-react';
+import './tripOperations.css';
 import type {z} from 'zod';
 import {tripStop} from '@tripmate/api-contract';
 import {relatedIdeas} from '@tripmate/api-contract/journey';

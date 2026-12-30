@@ -1,4 +1,6 @@
 import { ContentReport } from './ContentReport';
+import './tripOperations.css';
+import { Wallet } from 'lucide-react';
 import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import { useSelectionSlide } from '@/components/tripmate/useSelectionSlide';
 import { canMove, motion } from '@/lib/motion';
@@ -158,8 +160,11 @@ function TripMembers() {
     </p>}
     {roster.map(member => <div className="tm-member" key={member.uid}>
       <Avatar handle={member.handle ?? member.uid} name={member.name}/>
-      <div><strong>{member.handle ? <Link className="tm-roster-profile" to={'/u/'+member.handle}>{member.name}</Link> : member.name}</strong>
-        <p className="tm-muted">{t(roles[member.role])}{member.managesFund && <span className="tm-role-finance"> · {t('Quản lý quỹ')}</span>}{member.handle && <> · <bdi className="tm-member-handle">@{member.handle}</bdi></>}</p>
+      <div className="tm-roster-identity">
+        <div><strong>{member.handle ? <Link className="tm-roster-profile" to={'/u/'+member.handle}>{member.name}</Link> : member.name}</strong>
+          {member.handle && <bdi className="tm-member-handle">@{member.handle}</bdi>}
+        </div>
+        <p className="tm-muted"><span>{t(roles[member.role])}</span>{member.managesFund && <span className="tm-role-finance"><Wallet size={14} aria-hidden="true"/>{t('Quản lý quỹ')}</span>}</p>
       </div>
       <div className="tm-roster-tools">
         {viewerId && viewerId!==member.uid && member.handle && <Link to={endpoint('/inbox',{to:member.handle})}

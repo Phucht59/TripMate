@@ -27,6 +27,8 @@ import './preferences.css';
 import './motion.css';
 import './features/assistant/tripControls.css';
 import './features/travel-polish.css';
+import './features/route-sheet.css';
+import './features/personal-controls.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing TripMate root');

@@ -534,9 +534,15 @@ export async function run(env){
   const checks=Object.entries(groups).flatMap(([group,items])=>items.map(([id,run])=>[id,run,group]));
   const validate=focus==='regression';
   if(validate)await (await import('./dalat-release.mjs')).checkRelease(env);
-  const layout=focus==='layout';
-  const reading=focus==='reading';
-  if(focus)assert(['journey','layout','reading','regression',...Object.keys(groups),...checks.map(([code])=>code)].includes(focus),'Invalid subset');
+  const subsets={
+    regression:['A13','post-plan','A02'],
+    reading:['C02','C08','C09','A14','A37','A11','A36','route','A35','C03-prepare','C14-zoom'],
+    layout:['C02','C08','C03-prepare','C14-zoom','C19'],
+    // Paired screenshots of high-use flows in addition to the shell sweep.
+    visuals:['A35','A37','A13','A02','A03','A11','post-plan','A01','A36','A08','A09','A17','A20'],
+  };
+  if(focus)assert(['journey',...Object.keys(subsets),...Object.keys(groups),...checks.map(([code])=>code)].includes(focus),'Invalid subset');
+  const selected=subsets[focus];
   for(const width of [1440,390]){
     const p=width===1440?env.p:(await env.login(8)).tab;
     const tabErrors=[];
@@ -548,8 +554,7 @@ export async function run(env){
     let stage='openDalat';
     try{
       for(const [id,check,group] of checks){
-        if(validate ? !['A13','post-plan','A02'].includes(id) : reading ? !['C02','C08','C09','A14','A37','A11','A36','route','A35','C03-prepare','C14-zoom'].includes(id) :
-          layout ? !['C02','C08','C03-prepare','C14-zoom','C19'].includes(id) : focus && focus!==group && focus!==id)continue;
+        if(selected ? !selected.includes(id) : focus && focus!==group && focus!==id)continue;
         try{
           await check(ctx,width);
         }catch(err){

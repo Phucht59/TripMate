@@ -1,0 +1,42 @@
+/* The reader and the author's preview share a single typographic register. */
+.tm-main .tm-guide-story :is(.tm-reading-spread,.tm-draft-spread) {
+  & .tm-guide-intro {gap:12px}
+  & .tm-guide-credit time {margin-inline-start:auto;font-variant-numeric:tabular-nums;font-size:.8125rem}
+  & .tm-route-label {font-size:.9375rem;letter-spacing:-.01em;font-weight:600;color:var(--tm-teal)}
+  & .tm-guide-tips {border:0;padding:16px 20px;background:var(--tm-lagoon);border-radius:4px 20px 20px}
+  & .tm-guide-tips h2 {font-size:.8125rem;letter-spacing:0;color:var(--tm-teal);font-weight:620;overflow-wrap:anywhere}
+  & .tm-guide-tips p {font:500 1.125rem/1.45 var(--tm-editor);text-wrap:pretty}
+  & .tm-guide-route>h2 {font-size:1.35rem;letter-spacing:-.035em;line-height:1.25;margin-bottom:12px}
+  & .tm-guide-visit time {font-weight:610;font-size:.875rem;letter-spacing:-.01em;color:var(--tm-teal)}
+  & .tm-guide-visit a {gap:12px}
+  & .tm-guide-visit strong {font-weight:630;line-height:1.35;letter-spacing:-.015em}
+  & .tm-guide-visit small {margin-top:4px}
+}
+.tm-main .tm-reading-spread .tm-guide-cover {
+  --title-inset:clamp(16px,5vw,32px);
+  & h1 {font:550 clamp(1.875rem,4vw,3.25rem)/1.12 var(--tm-editor);letter-spacing:-.032em}
+  & img,&[data-below=false]:has(img)::after {border-radius:20px}
+}
+.tm-main .tm-guide-desk .tm-write-guide {
+  &>fieldset>label {font-size:.875rem;font-weight:600;gap:8px;color:var(--tm-ink-secondary)}
+  & .tm-writing-title input {font:540 1.625rem/1.3 var(--tm-editor);letter-spacing:-.025em}
+  & .tm-guide-stops h2 {font-size:1.125rem;letter-spacing:-.022em}
+  & .tm-guide-more summary {
+    list-style:none;display:flex;justify-content:space-between;gap:16px;align-items:center;
+    min-height:48px;font-size:.9375rem;line-height:1.35;font-weight:580;cursor:pointer;
+    padding:12px 16px;color:var(--tm-ink-primary);background:var(--tm-mist);border-radius:14px;
+  }
+  & .tm-guide-more summary::-webkit-details-marker {display:none}
+  & .tm-guide-more summary svg {flex:none;color:var(--tm-teal)}
+  & .tm-guide-more[open] summary svg {transform:rotate(180deg)}
+  & .tm-guide-voice {margin-top:16px}
+  & .tm-guide-checklist {gap:12px;line-height:1.45}
+  @media(prefers-reduced-motion:no-preference){
+    & .tm-guide-more summary svg {transition:transform .2s cubic-bezier(.2,.75,.3,1)}
+  }
+}
+@media(max-width:640px){
+  .tm-main .tm-guide-desk .tm-write-guide {padding-inline:clamp(16px,5vw,20px)}
+  .tm-main .tm-guide-story .tm-reading-spread {gap:20px}
+  .tm-main .tm-guide-story .tm-reading-spread .tm-guide-lead {gap:12px}
+}

@@ -9,7 +9,7 @@ import {daySuggestion} from './daySuggestion';
 import {sameDestination} from './useTripChoices';
 import {useWorkspace} from '@/state/workspace';
 import type {CatalogPlace} from '@/components/tripmate/PlacePicker';
-import {ArrowUpRight,Clock3,CloudRain} from 'lucide-react';
+import {ArrowUpRight,Clock3,CloudRain,Wallet,Images,NotebookPen,ChevronRight} from 'lucide-react';
 import {useLanguage,useTranslate} from '@/lib/language';
 import {companionEnabled} from '@/lib/companion';
 import {leaveAt,todayPhase} from './todayTiming';
@@ -103,11 +103,11 @@ export function TodayFocus({plan,stage,clock,stop,budget,missing,destination,pla
       </div>
     </section>;
   }
-  if(stage==='returned')return <section className="tm-day-focus">
+  if(stage==='returned')return <section className="tm-day-focus tm-return-list">
     <h2>{t('Khép lại chuyến đi')}</h2>
-    <div><Link to={root+'/expenses'}>{t('Kiểm tra số dư')}</Link>
-      <Link to={root+'/memories'}>{t(plan.recap?'Album và tổng kết':'Album chuyến đi')}</Link>
-      {plan.role==='OWNER' && <button className="tm-inline-action" onClick={()=>show(true)}>{t('Biến thành cẩm nang')}</button>}
+    <div><Link to={root+'/expenses'}><Wallet size={19} aria-hidden/>{t('Kiểm tra số dư')}<ChevronRight size={16} aria-hidden/></Link>
+      <Link to={root+'/memories'}><Images size={19} aria-hidden/>{t(plan.recap?'Album và tổng kết':'Album chuyến đi')}<ChevronRight size={16} aria-hidden/></Link>
+      {plan.role==='OWNER' && <button className="tm-inline-action" onClick={()=>show(true)}><NotebookPen size={19} aria-hidden/>{t('Biến thành cẩm nang')}<ChevronRight size={16} aria-hidden/></button>}
       {publish && plan.role==='OWNER' && <ShareTrip data={plan} close={()=>show(false)} initialTab="guide"/>}
     </div>
   </section>;

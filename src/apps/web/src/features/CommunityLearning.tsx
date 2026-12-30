@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {discoveryTopics} from '@tripmate/api-contract/social';
+import {Compass,ChevronDown,RotateCcw,Undo2} from 'lucide-react';
 import type {z} from 'zod';
 import type {communityPreferences,communityFeedback} from '@tripmate/api-contract/social';
 import {Message} from '@/components/tripmate/Controls';
@@ -60,7 +61,7 @@ export function CommunityLearning({compact=false}:{compact?:boolean}={}){
   const topic=selected??current?.more[0]??current?.less[0]??discoveryTopics[0];
   const choice=current?.tuned?.find(row=>row.topic===topic)?.choice??'auto';
   return <section className="tm-stack" id="community-learning">
-    {!compact && <h2>{en?'Community recommendations':'Gợi ý trong Cộng đồng'}</h2>}
+    {!compact && <h2><Compass size={19} aria-hidden/>{en?'Community recommendations':'Gợi ý trong Cộng đồng'}</h2>}
     <Message loading={state.loading} error={state.error} retry={state.refresh}/>
     {current && <div className="tm-card tm-stack">
       <label className="tm-check">
@@ -69,29 +70,38 @@ export function CommunityLearning({compact=false}:{compact?:boolean}={}){
         <strong>{en?'Learn my travel interests':'Học sở thích du lịch của tôi'}</strong>
       </label>
       <small className="tm-muted">{en?
-        'Use public posts you read, scroll past, save or use to visit a place page or plan a trip. Only broad topics from the past 30 days shape your feed. Switching off clears these interests.':
-        'Dựa vào bài công khai bạn đọc, lướt qua, lưu, mở địa điểm hoặc thêm vào lịch. Chỉ chủ đề trong 30 ngày gần nhất ảnh hưởng đến gợi ý. Tắt để xóa các sở thích này.'}</small>
+        'Uses topics from public posts you read, skip, save or use to open places or plan trips in the last 30 days.':
+        'Gợi ý theo chủ đề bài công khai bạn đọc, lướt qua, lưu, mở địa điểm hoặc lên lịch trong 30 ngày qua.'}
+        {' '}<strong>{en?'Switching off clears your interests.':'Tắt để xóa sở thích.'}</strong></small>
       {current.enabled && <>
         <div className="tm-topic-tune">
+          <div className="tm-tune-picker">
           <select aria-label={en?'Travel topic':'Chủ đề du lịch'} value={topic} disabled={change.pending}
             onChange={e=>select(e.target.value as Tune['topic'])}>
             {discoveryTopics.map(name=><option value={name} key={name}>{t(name)}</option>)}
           </select>
+          <ChevronDown size={17} aria-hidden/>
+          </div>
           <div role="group" aria-label={t(topic)}>
             {(['less','auto','more'] as const).map(key=><button type="button" key={key} disabled={change.pending || state.refreshing}
               aria-pressed={key===choice} onClick={()=>{if(key!==choice){select(topic);void save(true,{topic,choice:key})}}}>
               {key==='auto'?(en?'Auto':'Tự động'):key==='less'?(en?'Less':'Ít hơn'):(en?'More':'Nhiều hơn')}
             </button>)}
           </div>
-          {undo && undo.version===current.version && <button type="button" disabled={change.pending || state.refreshing}
-            className="tm-inline-action" onClick={()=>{select(undo.previous.topic);void save(true,undo.previous,true)}}>
-            {t('Hoàn tác')} · {t(undo.previous.topic)}
-          </button>}
+          <div className="tm-tune-receipt">
+            <div role="status">
+              {!!current.more.length && <small>{en?'More':'Nhiều hơn'} · <b>{current.more.map(name=>t(name)).join(', ')}</b></small>}
+              {!!current.less.length && <small>{en?'Less':'Ít hơn'} · <b>{current.less.map(name=>t(name)).join(', ')}</b></small>}
+            </div>
+            {undo && undo.version===current.version && <button type="button" disabled={change.pending || state.refreshing}
+              aria-label={t('Hoàn tác')+' · '+t(undo.previous.topic)}
+              className="tm-inline-action" onClick={()=>{select(undo.previous.topic);void save(true,undo.previous,true)}}>
+              <Undo2 size={16} aria-hidden/>{t('Hoàn tác')}
+            </button>}
+          </div>
         </div>
-        {!!current.more.length && <small>{en?'Show more of ':'Xem nhiều hơn về '}{current.more.map(name=>t(name)).join(', ')}</small>}
-        {!!current.less.length && <small>{en?'Show less of ':'Xem ít hơn về '}{current.less.map(name=>t(name)).join(', ')}</small>}
         {!compact && <button type="button" className="tm-text-button" disabled={change.pending||state.refreshing}
-          onClick={()=>void save(true)}>{en?'Clear interests and start over':'Xóa sở thích và học lại'}</button>}
+          onClick={()=>void save(true)}><RotateCcw size={15} aria-hidden/>{en?'Clear interests and start over':'Xóa sở thích và học lại'}</button>}
       </>}
       <Message error={change.error} retry={state.refresh}/>
     </div>}

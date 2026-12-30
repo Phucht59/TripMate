@@ -560,11 +560,13 @@ function PlaceDetail({ placeId }: {placeId: string}) {
               <div className="tm-place-stamp-slot"><PlaceCheckIn place={place.data}/></div>
               <div className="tm-visit-brief">
                 {lead && <p className="tm-place-summary">{lead}</p>}
-                <PlaceEssentials preview={()=>selectChapter('practical')} place={place.data}/>
-                {companionEnabled && !storyId && !visitReliability(place.data).hours.value &&
-                  <button type="button" className="tm-inline-action tm-hours-question" onClick={()=>selectChapter('questions')}>
-                    <MessageCirclePlus size={17}/>{en?'Ask about opening hours':'Hỏi giờ mở cửa'}
-                  </button>}
+                <div className="tm-visit-ledger">
+                  <PlaceEssentials preview={()=>selectChapter('practical')} place={place.data}/>
+                  {companionEnabled && !storyId && !visitReliability(place.data).hours.value &&
+                    <button type="button" className="tm-inline-action tm-hours-question" onClick={()=>selectChapter('questions')}>
+                      <MessageCirclePlus size={17}/>{en?'Ask about opening hours':'Hỏi giờ mở cửa'}
+                    </button>}
+                </div>
                 {leadSource && <a className="tm-note-source" target="_blank" rel="noopener noreferrer" href={leadSource.source}>
                   {new URL(leadSource.source).hostname} · {leadSource.checkedAt.split('-').reverse().join('/')} ↗</a>}
               </div>

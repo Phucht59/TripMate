@@ -1,6 +1,7 @@
 import {BookingPhoto,type ConfirmationChange} from './BookingPhoto';
+import './tripOperations.css';
 import {BookingFields,readReservation,states} from './BookingFields';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
 import type {z} from 'zod';
 import {tripSpan} from '@tripmate/api-contract';
 import {expenseCategories,prepDate,type PrepBook,type PrepEntry,type prepPreview} from '@tripmate/api-contract/journey';
@@ -69,13 +70,16 @@ export function Preparation({plan,clock}:{plan:TripResult;clock?:Date}){
   const urgent=clock?preview.data?.items.filter(row=>!row.done && due(row,trip.startDate,trip.timezone,clock))
     .sort((a,b)=>(b.daysBefore??0)-(a.daysBefore??0))??[]:[];
   const first=urgent[0];
+  const dueId=useId();
   return <>
-    <button aria-label={t('Chuẩn bị')+' · '+t('Hành lý và đặt chỗ')+(urgent.length?' · '+t('Cần xem')+' '+urgent.length:'')} type="button" className="tm-text-button tm-prep-open" onClick={()=>setShow(true)}>
-      <BriefcaseBusiness size={16}/><span className="tm-tool-name">{t('Hành lý và đặt chỗ')}</span><span className="tm-tool-compact" aria-hidden="true">{t('Chuẩn bị')}</span>{!!urgent.length && <span> · {t('Cần xem')} {urgent.length}</span>}
+    <button aria-label={t('Chuẩn bị')+' · '+t('Hành lý và đặt chỗ')+(urgent.length?' · '+t('Cần xem')+' '+urgent.length:'')}
+      aria-describedby={first?dueId:undefined} data-preview={!!clock} type="button" className="tm-text-button tm-prep-open" onClick={()=>setShow(true)}>
+      <BriefcaseBusiness size={16} aria-hidden="true"/><span className="tm-tool-name">{t('Hành lý và đặt chỗ')}</span><span className="tm-tool-compact" aria-hidden="true">{t('Chuẩn bị')}</span>
+      {first && <span id={dueId} className="tm-prep-first">
+        <b>{t('Cần xem')} {urgent.length}</b><span>{first.title}</span>
+      </span>}
+      {clock && <ChevronRight size={16} aria-hidden="true"/>}
     </button>
-    {first && <button type="button" className="tm-prep-first" onClick={()=>setShow(true)}>
-      <span>{first.title}</span>{urgent.length>1 && <small>+{urgent.length-1}</small>}
-    </button>}
     {clock && <Message error={preview.error} retry={preview.refresh}/>}
     {show && !hidden && <PreparationPanel key={trip.id} plan={plan} close={()=>setShow(false)}/>}
   </>;

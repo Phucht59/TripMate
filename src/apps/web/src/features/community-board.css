@@ -1,0 +1,87 @@
+/* The cover uses no trip data of its own. A chat-only guest sees the same
+   illustration as a trip member, and only the authorised heading and link. */
+.tm-shell[data-community] .tm-main .tm-community-board .tm-feed {
+  gap:12px;
+  width:100%;
+  --board-wash:color-mix(in srgb,var(--tm-teal) 8%,var(--tm-bg-canvas));
+  & > .tm-page-with-actions {
+    display:flex;align-items:center;justify-content:space-between;
+    gap:4px 12px;padding:0;margin:0;
+  }
+  & > .tm-page-with-actions .tm-inline-action {
+    display:inline-flex;align-items:center;gap:8px;min-height:44px;
+    font-size:.9375rem;letter-spacing:-.012em;font-weight:570;
+    color:var(--tm-ink-secondary);padding:0 4px;
+  }
+  & > .tm-page-with-actions .tm-inline-action:last-child {color:var(--tm-teal)}
+  & .tm-board-cover {
+    position:relative;isolation:isolate;overflow:hidden;border-radius:20px;
+    display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+    min-height:156px;gap:8px;padding:24px clamp(16px,4vw,24px) 16px;
+    background:linear-gradient(135deg,var(--board-wash),color-mix(in srgb,var(--tm-teal) 14%,var(--tm-bg-canvas)));
+  }
+  & .tm-board-hills {
+    position:absolute;bottom:0;right:0;z-index:-1;width:100%;max-width:360px;
+    height:auto;color:var(--tm-teal);pointer-events:none;
+    mask-image:linear-gradient(to left,black 20%,transparent 72%);
+  }
+  & .tm-board-cover h1 {
+    display:block;position:static;overflow-wrap:anywhere;text-wrap:balance;
+    margin:0;max-width:77%;color:var(--tm-ink-primary);
+    font-size:clamp(1.5rem,4vw,1.875rem);line-height:1.16;letter-spacing:-.035em;font-weight:710;
+  }
+  & .tm-board-cover .tm-board-trip {
+    display:inline-flex;gap:8px;align-items:center;min-height:44px;
+    max-width:80%;padding:0;text-align:start;color:var(--tm-teal);font-size:.9375rem;font-weight:620;
+    line-height:1.35;letter-spacing:-.012em;
+  }
+  & .tm-board-trip svg {flex:none}
+  & .tm-board-compose {
+    align-self:stretch;display:flex;align-items:center;justify-content:center;gap:8px;
+    padding:12px 16px;min-height:48px;width:100%;border-radius:14px;
+    background:var(--tm-ink-primary);color:var(--tm-bg-canvas);
+    font-size:1rem;font-weight:620;line-height:1.4;letter-spacing:-.016em;
+  }
+  & .tm-board-next {
+    display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);
+    gap:8px;align-items:stretch;
+  }
+  & .tm-board-next :is(a,button) {
+    min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;
+    min-height:48px;padding:8px;background:var(--tm-mist);border-radius:14px;
+    text-decoration:none;text-align:center;text-wrap:balance;
+    color:var(--tm-ink-primary);line-height:1.3;font-size:.9rem;font-weight:560;letter-spacing:-.012em;
+  }
+  & .tm-board-next svg {flex:none;color:var(--tm-teal)}
+  & > .tm-empty {
+    display:flex;flex-direction:column;gap:12px;align-items:center;
+    margin:8px 0 0;padding:32px 16px;border:0;border-radius:0;
+    border-top:1px solid var(--tm-fine-line);background:none;color:var(--tm-ink-secondary);
+    font-size:.9375rem;line-height:1.4;text-align:center;letter-spacing:-.01em;
+  }
+  & > .tm-empty svg {color:var(--tm-ink-secondary)}
+  @media(width < 360px) {
+    & .tm-board-next {grid-template-columns:minmax(0,1fr)}
+    & .tm-board-cover {min-height:136px;padding-block:16px 12px}
+  }
+  @media(hover:hover) {
+    & .tm-board-next :is(a,button):hover {background:var(--board-wash);color:var(--tm-teal)}
+    & .tm-board-compose:hover {background:color-mix(in srgb,var(--tm-ink-primary) 80%,var(--tm-teal))}
+    & .tm-board-trip:hover svg:last-child {transform:translateX(3px)}
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    & .tm-board-trip svg:last-child,& .tm-board-compose,& .tm-board-next :is(a,button) {
+      transition:transform .2s cubic-bezier(.2,.7,.2,1),background-color .16s ease-out;
+    }
+    & .tm-board-compose:active,& .tm-board-next :is(a,button):active {transform:scale(.98)}
+  }
+  @media(forced-colors:active) {
+    & .tm-board-hills {display:none}
+    & .tm-board-compose,& .tm-board-next :is(a,button) {border:1px solid ButtonText}
+  }
+}
+.tm-main .tm-group-boards .tm-group-index {
+  & > strong {font-size:1.0625rem;letter-spacing:-.018em;font-weight:650}
+  & > input[type=search] {border-radius:14px;background:var(--tm-mist);padding-inline:16px;min-height:46px}
+  & > a {min-height:44px;display:inline-flex;align-items:center;color:var(--tm-teal);font-weight:580}
+}

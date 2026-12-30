@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { Vote } from 'lucide-react';
+import { ChevronLeft, Users, Vote } from 'lucide-react';
+import './tripOperations.css';
 import type { z } from 'zod';
 import { calendarChange } from '@tripmate/api-contract/journey';
 import { roundInput, type roundHistory, type roundOverview, type Answer } from '@tripmate/api-contract/rounds';
@@ -120,7 +121,7 @@ function RoundDialog({close}:{close:()=>void}){
   const canDraft=editable && owner && (!round || ['final','cancelled','draft'].includes(round.state));
   return <Modal title={showHistory?t('Các vòng đã kết thúc'):t('Bình chọn nhóm')} close={close} busy={mutation.pending} className="tm-round-dialog">
     <div className="tm-stack tm-round">
-      {(edit || showHistory) && <button className="tm-text-button" disabled={mutation.pending} onClick={reset}>← {t('Quay lại')}</button>}
+      {(edit || showHistory) && <button className="tm-text-button tm-round-back" disabled={mutation.pending} onClick={reset}><ChevronLeft size={18} aria-hidden="true"/>{t('Quay lại')}</button>}
       <Message loading={query.loading} error={query.error} retry={recheck}/>
       {edit && query.refreshing && <small role="status">{t('Đang cập nhật bình chọn…')}</small>}
       {changed && <p role="alert">{t('Bình chọn đã thay đổi. Xem lại lựa chọn của bạn rồi quay lại để mở phiếu mới.')}</p>}
@@ -350,10 +351,11 @@ function Preview({round:r,data,send}:{round:Round;data:TripResult;send:Send}){
     if(blocked||incomplete)return;
     send({action:'finalize',baseRevision:data.trip.revision,start,choice:Number(f.get('choice')),reason:f.get('reason')});
   }}>
-    <div className="tm-vote-summary"><b>{date.available}/{r.total}</b> {displayDay(date.start)} – {displayDay(date.end)}
+    <div className="tm-vote-summary"><b><Users size={18} aria-hidden="true"/>{date.available}/{r.total}</b>
+      <span>{displayDay(date.start)} – {displayDay(date.end)}</span>
       <small>{t('Thay đổi lịch chung')} · {changed.length}</small>
     </div>
-    {winners.length>1 && <strong>{t('Hòa phiếu. Chọn một phương án và giải thích hoặc mở vòng mới.')}</strong>}
+    {winners.length>1 && <strong className="tm-round-tie"><Vote size={19} aria-hidden="true"/>{t('Hòa phiếu. Chọn một phương án và giải thích hoặc mở vòng mới.')}</strong>}
     <label>{r.setup.kind==='destination'?t('Cập nhật điểm đến'):t('Thêm hoạt động vào Ý tưởng')}
       <select name="choice" required value={selected} onChange={event=>choose(event.currentTarget.value)}>
         <option value="" disabled>{t('Chọn một')}</option>

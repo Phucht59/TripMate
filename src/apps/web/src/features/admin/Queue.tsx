@@ -234,11 +234,15 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
     {query.loading && <p role="status">{en?'Loading…':'Đang tải…'}</p>}
     {query.error && <Failure error={query.error} retry={()=>{refresh();query.refresh()}}/>}
     {row && <>
-      <p className="tm-admin-stamp">{row.id} · {row.priority} · {label(row.region)}</p>
-      <h1>{row.title}</h1>
-      <p>{label(row.state)} · {row.assignee??label('unassigned')} · {en?'Due':'Hạn'} {time(row.dueAt)} GMT+7</p>
+      <header className="tm-case-title">
+        <p className="tm-admin-stamp"><span>{row.id}</span><strong>{row.priority}</strong>{label(row.region)}</p>
+        <h1>{row.title}</h1>
+        <p><b>{label(row.state)}</b><span>{row.assignee??label('unassigned')}</span>
+          <time dateTime={new Date(row.dueAt).toISOString()}>{en?'Due':'Hạn'} {time(row.dueAt)} GMT+7</time>
+        </p>
+      </header>
       {confirmed && <p role="status">{en?'Recorded':'Đã ghi nhận'} · {confirmed}</p>}
-      {!!row.evidence.length && <p>{en?'Evidence':'Bằng chứng'} · {row.evidence.join(', ')}</p>}
+      {!!row.evidence.length && <p className="tm-case-references">{en?'Evidence':'Bằng chứng'} · {row.evidence.join(', ')}</p>}
       {row.proof && <article className="tm-admin-change">
         <h2>{en?'Evidence':'Chứng cứ'} · {label(row.proof.type)}</h2>
         <p>{en?'Version':'Phiên bản'} {row.proof.revision} · {row.proof.mediaCount} {en?'photos':'ảnh'}</p>
@@ -342,7 +346,7 @@ function Detail({id,back,session,refresh}:{id:string;back:string;session:Session
       </form>}
       {mutation.error && <Failure error={mutation.error} retry={()=>{choose(undefined);refresh();query.refresh()}}/>}
       <h2>{en?'History':'Lịch sử'}</h2>
-      <ol>{row.history.map(event=><li key={event.version}>{time(event.at)} · {label(event.action)}</li>)}</ol>
+      <ol className="tm-case-history">{row.history.map(event=><li key={event.version}><time dateTime={new Date(event.at).toISOString()}>{time(event.at)}</time>{label(event.action)}</li>)}</ol>
     </>}
   </section>;
 }

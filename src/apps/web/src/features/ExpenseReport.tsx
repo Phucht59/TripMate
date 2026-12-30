@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {ChartNoAxesColumn} from 'lucide-react';
 import type {z} from 'zod';
 import {type expense,type expensesOverview,type CategoryPlan} from '@tripmate/api-contract/journey';
 import {api,TripMateError,useMutation} from '@/lib/api';
@@ -47,7 +48,9 @@ export function ExpenseReport({category,rows,uid,zone,scope,names,tripId,plan,pa
     breakdown(rows,scope,mode,uid,zone);
   const label=(key:string)=>mode==='date'?key.split('-').reverse().join('/'):mode==='payer'?names.get(key)??t('Thành viên cũ'):t(key);
   return <>
-    <button type="button" className="tm-text-button tm-report-open" onClick={()=>open(true)}>{t('Xem báo cáo chi phí')}</button>
+    <button type="button" className="tm-text-button tm-report-open" onClick={()=>open(true)} aria-label={t('Xem báo cáo chi phí')}>
+      <ChartNoAxesColumn size={18} aria-hidden="true"/><span>{t('Báo cáo chi phí')}</span>
+    </button>
     {show && <Modal title={preview?t('Xem trước tệp CSV'):t('Báo cáo chi phí')} close={()=>{open(false);check(undefined)}} busy={exportReport.pending}>
       <div className="tm-stack tm-cost-report">
         <strong>{scopeLabel} · {t(category || 'Tất cả danh mục')}</strong>

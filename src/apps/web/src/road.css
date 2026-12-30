@@ -39,4 +39,32 @@ article button{padding:7px 14px;background:var(--soft);border-radius:12px;margin
 
 .road-state{padding:10px 0;font-size:.95rem;line-height:1.5}
 .road-state strong{color:var(--accent)}
-.road-size{display:block;margin-top:4px;overflow-wrap:anywhere}
+.road-size{display:block;margin-top:6px;overflow-wrap:anywhere}
+
+/* Downloaded routes render without the app or any external resources. */
+:root{--sea:light-dark(#105955,#9ce1d6);--paper:light-dark(#f4f6f6,#1d2224)}
+body{background:var(--paper);font-variant-numeric:tabular-nums}
+header{margin-bottom:20px;font-size:.94rem}
+header b{font-size:1.18rem;letter-spacing:-.04em}
+.road-pass {
+  padding:clamp(16px,3vw,28px);border-radius:20px;
+  background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--sea) 9%,transparent),transparent 75%),var(--bg);
+  & h1 {margin:4px 0 8px;letter-spacing:-.035em}
+  & .label,& .road-state strong {color:var(--sea);font-size:.9rem}
+  & .road-state {padding:0 0 12px}
+  &[data-expired=true] .road-state strong{color:var(--accent)}
+  & .stamps {padding-top:12px;border-top:1px dashed color-mix(in srgb,var(--sea) 38%,transparent)}
+  & small{line-height:1.45;font-size:.82rem}
+}
+.columns{gap:20px;align-items:start;margin-block:20px}
+.columns>section{background:var(--bg);padding:clamp(16px,2.4vw,24px);border-radius:20px;min-width:0}
+.columns h2{font-size:1.15rem;letter-spacing:-.02em;margin:0 0 4px}
+.columns li{position:relative;gap:16px;padding-block:16px;grid-template-columns:5rem minmax(0,1fr)}
+.columns li time{border-inline-end:1px dashed var(--line);font-weight:520}
+.columns li time b{color:var(--sea);font-size:1.12rem}
+.columns label{font-weight:560}
+.columns :is(input,select){background:var(--paper);border:1px solid var(--line);min-width:0;margin-top:8px}
+.columns .primary{background:var(--sea);color:var(--bg);margin-top:16px}
+.columns .primary:disabled{opacity:1;background:var(--paper);color:var(--muted)}
+.columns article button{min-height:44px}
+@media(max-width:680px){.columns{gap:16px;margin-top:16px}header{margin-bottom:16px}}

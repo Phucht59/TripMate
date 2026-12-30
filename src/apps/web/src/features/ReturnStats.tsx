@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {ChartNoAxesColumn} from 'lucide-react';
 import {useLanguage} from '@/lib/language';
 import {enableSignals,readSignals,summary} from '@/lib/returnSignals';
 
@@ -10,12 +11,13 @@ export function ReturnStats(){
   const totals=summary(rows??[],now);
   const ratio=([done,all]:number[])=>all?done+' / '+all:'—';
   return <section className="tm-stack tm-personal-stats">
-    <h2>{en?'Your activity on this device':'Hoạt động trên thiết bị này'}</h2>
+    <h2><ChartNoAxesColumn size={19} aria-hidden/>{en?'Your activity on this device':'Hoạt động trên thiết bị này'}</h2>
     <div className="tm-card tm-stack">
       <label className="tm-check"><input type="checkbox" role="switch" checked={!!rows} onChange={e=>{
         fail(!enableSignals(e.target.checked));setRows(readSignals());
       }}/><strong>{en?'Measure useful returns privately':'Thống kê riêng những lần quay lại'}</strong></label>
-      <small className="tm-muted">{en?'Optional. Only dates, actions and reference IDs for your account are kept in this browser for up to 30 days. Switching off clears them.':'Tùy chọn. Chỉ lưu thời điểm, thao tác và mã tham chiếu của tài khoản này trong trình duyệt tối đa 30 ngày. Tắt để xóa.'}</small>
+      <small className="tm-muted">{en?'Optional. This browser keeps your dates, actions and reference IDs for up to 30 days.':'Tùy chọn. Trình duyệt này lưu thời điểm, thao tác và mã tham chiếu của bạn tối đa 30 ngày.'}
+        {' '}<strong>{en?'Switching off clears them.':'Tắt để xóa.'}</strong></small>
       {failed && <small role="alert">{en?'Browser storage unavailable.':'Trình duyệt chưa cho phép lưu.'}</small>}
       {rows && <>
         <div>{en?'Places viewed → saved → planned in 7 days':'Điểm đã xem → lưu → xếp lịch trong 7 ngày'} · <b>{totals.places[0]?totals.places.join(' → '):'—'}</b></div>

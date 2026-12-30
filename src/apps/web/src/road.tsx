@@ -155,6 +155,7 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
   }
   const value=parseMinor(amount,0,useLanguage.getState().language);
   return <>
+    <section className="road-pass" data-expired={expiredNow}>
     <p className="label"><CalendarDays size={17}/>{t('Lịch mang theo')}</p>
     <h1>{expiredNow?t('Bản tải hết hạn'):pack.title}</h1>
     <div className="road-state" aria-live="polite">
@@ -163,6 +164,7 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
     </div>
     <small className="stamps"><span>{t('Đã tải lúc')} · {stamp(pack.downloaded,pack.zone)}</span><span>{t('Hết hạn')} · {stamp(pack.until,pack.zone)}</span></small>
     <small className="road-size">{pack.zone} · {dataSize(pack).toLocaleString(document.documentElement.lang||'vi')} {t('byte dữ liệu trước mã hóa')}</small>
+    </section>
     {changed && <p role="alert">{t(stale)} <a href={'/trips/'+pack.trip+'/planner'}>{t('Xem lịch mới')}</a></p>}
     <div className="columns">
       <section>

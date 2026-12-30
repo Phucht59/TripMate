@@ -3,6 +3,7 @@ import {useTripGrantSignal} from '@/lib/chatSignal';
 import {useTranslate} from '@/lib/language';
 import type {Stop} from './journey';
 import './todayReview.css';
+import './tripOperations.css';
 
 type Copy={at:number;zone:string;rows:Pick<Stop,'time'|'date'|'title'>[]};
 

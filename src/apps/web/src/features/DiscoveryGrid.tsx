@@ -203,7 +203,11 @@ export function DiscoveryGrid(props:Props) {
       {reading.length>0 && <aside>
         <details className="tm-related-reading" key={props.query} open={props.directory.reading}
           onToggle={event=>props.directory?.showReading(event.currentTarget.open)}>
-          <summary>{t('Đọc trước khi đi')} · {reading.length}</summary>
+          <summary>
+            <BookOpen aria-hidden="true" size={18}/>
+            <span>{t('Đọc trước khi đi')} <small>{reading.length}</small></span>
+            <ArrowRight aria-hidden="true" size={17}/>
+          </summary>
           {reading.every(c=>c.kind==='place') && <small className="tm-unmapped-results">{t('Chưa có ghim riêng')}</small>}
           {reading.map((card,i)=>renderCard(card,venues.length+i))}
         </details>

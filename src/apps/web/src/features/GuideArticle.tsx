@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
+import './guide-pages.css';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
 type Guide = z.infer<typeof guideDetail>;

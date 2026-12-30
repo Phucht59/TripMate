@@ -1,0 +1,42 @@
+.tm-main .tm-private-moments {
+  gap:12px;
+  & > h3 {font-size:.9375rem;line-height:1.35;letter-spacing:-.012em;font-weight:620;margin:0}
+  & .tm-pinned-stories {gap:12px;padding:2px 0 6px}
+  & .tm-pinned-stories button {background:var(--tm-mist);border-radius:16px;position:relative}
+  & .tm-pinned-stories button::after {
+    content:"";position:absolute;inset:0;border-radius:inherit;
+    border:1px solid var(--tm-fine-line);pointer-events:none;
+  }
+  & .tm-pinned-stories button:focus-visible {outline-offset:-3px}
+}
+dialog.tm-dialog.tm-print-viewer {
+  width:min(calc(100vw - 32px),28rem);
+  & .tm-dialog-panel {border-radius:24px}
+  & .tm-dialog-header {padding:10px 12px 10px 20px;border:0}
+  & .tm-dialog-header h2 {font-size:1.125rem;font-weight:660;letter-spacing:-.025em}
+  & .tm-dialog-body {padding:0 16px 16px}
+  & .tm-story-print {display:grid;place-items:center;min-width:0}
+  & .tm-story-print img {
+    display:block;max-width:100%;width:auto;height:auto;max-height:min(58dvh,31rem);
+    object-fit:contain;border-radius:16px;margin-inline:auto;
+  }
+  & .tm-story-print + .tm-actions {
+    display:flex;align-items:stretch;justify-content:center;
+    margin-top:16px;gap:8px;flex-wrap:wrap;
+  }
+  & .tm-actions :is(.tm-inline-action,.tm-button) {
+    display:flex;align-items:center;justify-content:center;min-height:46px;gap:8px;
+    padding:10px 16px;border:0;border-radius:14px;background:var(--tm-mist);box-shadow:none;
+    font-size:.9375rem;line-height:1.35;font-weight:590;letter-spacing:-.015em;
+    color:var(--tm-ink-primary);flex:auto;
+  }
+  & .tm-actions .tm-button {background:var(--tm-ink-primary);color:var(--tm-bg-canvas)}
+  & .tm-actions svg {flex:none}
+  @media(hover:hover) {
+    & .tm-actions .tm-inline-action:hover {background:var(--tm-accent-soft);color:var(--tm-accent-ink)}
+  }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .tm-private-moments .tm-pinned-stories button img {transition:transform .24s cubic-bezier(.2,.78,.2,1)}
+  .tm-private-moments .tm-pinned-stories button:is(:focus-visible,:active) img {transform:scale(1.06)}
+}

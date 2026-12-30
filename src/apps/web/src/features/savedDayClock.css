@@ -48,7 +48,19 @@
   display:block;font-variant-numeric:tabular-nums;color:var(--tm-teal);font-weight:550;
 }
 @container (width < 22rem) {
+  .tm-trip-create .tm-saved-clock .tm-saved-hours:has(label:nth-child(3)) {grid-auto-flow:row;grid-template-columns:1fr 1fr}
+}
+@container (width < 18rem) {
   .tm-trip-create .tm-saved-clock .tm-saved-hours {grid-auto-flow:row;grid-template-columns:1fr 1fr}
+}
+@container (width < 22rem) {
+  .tm-main .tm-trip-create .tm-saved-clock .tm-saved-hours:has(label:nth-child(3)) label:first-child {
+    grid-column:1/-1;grid-template-columns:1fr 7.5rem;align-items:center;
+    border-bottom:1px solid var(--tm-line);margin-bottom:.3rem
+  }
+  .tm-main .tm-trip-create .tm-saved-clock .tm-saved-hours:has(label:nth-child(3)) label:nth-child(2) {border-inline-start:0}
+}
+@container (width < 18rem) {
   .tm-main .tm-trip-create .tm-saved-clock .tm-saved-hours label:first-child {
     grid-column:1/-1;grid-template-columns:1fr 7.5rem;align-items:center;
     border-bottom:1px solid var(--tm-line);margin-bottom:.3rem

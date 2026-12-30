@@ -62,3 +62,37 @@
   .tm-main .tm-library .tm-compare-plan > :is(button,small) {font-size:.8rem;max-width:44%;white-space:normal}
   .tm-main .tm-library .tm-compare-plan svg {flex:none}
 }
+
+
+/* Keep title and source aligned with the shared photo grid. */
+@media(max-width:767px){
+  .tm-main .tm-screen.tm-library {
+    --saved-radius:16px;
+    &>:is(.tm-page-header,.tm-saved-body) {padding-inline:clamp(16px,5vw,20px)}
+    & .tm-saved-body {gap:16px}
+    & .tm-album-index nav.tm-saved-grid a.tm-saved-collection-card {
+      border-radius:16px;gap:8px;padding:8px;background:var(--saved-paper);box-shadow:inset 0 0 0 1px var(--saved-edge)
+    }
+    & .tm-album-index nav.tm-saved-grid a.tm-saved-collection-card[aria-current] {
+      background:var(--tm-lagoon);box-shadow:inset 0 0 0 1.5px var(--tm-teal)
+    }
+    & .tm-library-tools .tm-actions {gap:0;padding:0;background:var(--saved-shade);border-radius:16px}
+    & .tm-library-tools .tm-actions .tm-chip[aria-pressed] {
+      padding-inline:6px;background:none;box-shadow:none;border-radius:14px;min-height:44px;
+      font-size:.875rem;letter-spacing:-.012em;
+    }
+    & .tm-library-tools .tm-actions .tm-chip[aria-pressed=true] {
+      color:var(--tm-ink-primary);font-weight:650;background:var(--saved-paper);
+      box-shadow:inset 0 0 0 1px var(--saved-edge),0 2px 5px #06151e10;
+    }
+    & .tm-saved-catalog>.tm-saved-title:not(:first-child) {margin-top:8px}
+    & .tm-saved-title .tm-saved-count {font-size:.875rem;color:var(--tm-ink-secondary);font-variant-numeric:tabular-nums;font-weight:530}
+    & .tm-saved-catalog>div.tm-saved-grid {gap:20px 12px}
+    & .tm-saved-image-card>.tm-saved-caption {padding:8px 0 0;gap:4px}
+    & .tm-saved-caption strong {font-size:1rem;line-height:1.3;letter-spacing:-.022em;font-weight:620}
+    & .tm-saved-caption small:not(.tm-in-plan) {font-size:.8125rem;line-height:1.35;gap:4px}
+  }
+}
+@media(max-width:359px){
+  .tm-main .tm-screen.tm-library .tm-library-tools .tm-actions .tm-chip[aria-pressed] {padding-inline:4px;font-size:.8125rem}
+}

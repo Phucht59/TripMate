@@ -6,7 +6,7 @@ import { HiddenPosts } from './FeedSafety';
 import { updateSocialAccess } from '@/lib/socialAccess';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useEffect, useMemo, useState } from 'react';
-import { Copy, Download, Globe2, LockKeyhole, MessageCircle, Trash2 } from 'lucide-react';
+import { Copy, Download, Globe2, LockKeyhole, MessageCircle, Trash2, ChevronRight, EyeOff } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { exportGroups } from '@tripmate/api-contract/social';
 import { ConfirmRemoval, More, Message, Modal } from '@/components/tripmate/Controls';
@@ -140,10 +140,10 @@ export function PrivacyPage() {
   return <SettingsLayout title={t("Quyền riêng tư & Dữ liệu")}>
     <div className="tm-stack tm-privacy-sections">
       {!user && <p className="tm-muted">{t("Xem quy tắc hiển thị, quản lý giao diện và dữ liệu cá nhân của bạn.")}</p>}
-      {user && <Link to="/profile" state={{guestPreview:true}} className="tm-inline-action"><Globe2 size={18} aria-hidden/>{t('Xem như khách')}</Link>}
+      {user && <Link to="/profile" state={{guestPreview:true}} className="tm-inline-action tm-view-as-guest"><Globe2 size={18} aria-hidden/>{t('Xem như khách')}<ChevronRight size={16} aria-hidden/></Link>}
       {user && <CommunityLearning/>}
       {user && <ReturnStats key={'stats:'+user.uid}/>}
-      {user && <h2>{t('Quản lý bài ẩn và tài khoản đã chặn')}</h2>}
+      {user && <h2><EyeOff size={19} aria-hidden/>{t('Quản lý bài ẩn và tài khoản đã chặn')}</h2>}
       {user && <HiddenPosts key={'hidden:'+user.uid+hash} expanded={hash==='#hidden-posts'}/>}
       {user && <BlockList key={user.uid+hash} expanded={hash === '#blocks'}/>}
       <section className="tm-stack">

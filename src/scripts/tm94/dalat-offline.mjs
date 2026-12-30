@@ -30,7 +30,7 @@ async function fit(tab){
   const overflow=await tab.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth));
   assert(overflow<=1,'Horizontal overflow');
 }
-async function download(tab,visit,fixture,plan){
+async function download(tab,visit,fixture,plan,shot){
   const [lake,coffee]=fixture.trip.day1;
   await tab.goto('/today');
   // Never select a same-named trip by position. Check the itinerary ID.
@@ -52,6 +52,8 @@ async function download(tab,visit,fixture,plan){
   await form.locator('label').filter({hasText:lake.title}).locator('[name=stop]').check();
   assert(!await form.locator('label').filter({hasText:coffee.title}).locator('[name=stop]').isChecked());
   assert.equal(await form.locator('input:checked').count(),1);
+  await fit(tab);
+  if(shot)await shot(tab,'dalat-road-selected-'+tab.viewportSize().width);
   await submit.click();
   const done=form.getByText(/^Đã tải\./);
   await done.or(form.getByRole('alert')).waitFor({timeout:22000});
@@ -83,7 +85,7 @@ async function checkDownload({p,record,shot,f},visit,fixture,actor){
   assert.ok(plan.offlineGrant,offlineFlag);
   const start=Date.parse(fixture.asOf),until=Math.min(start+day,plan.offlineUntil??Infinity);
   assert(until>start);
-  await download(tab,visit,fixture,plan);
+  await download(tab,visit,fixture,plan,shot);
   await ctx.setOffline(true);
   const reload=await tab.reload();
   assert.ok(reload?.fromServiceWorker(),'Offline reload must use the downloaded shell');

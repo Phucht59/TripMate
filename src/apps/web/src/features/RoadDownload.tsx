@@ -1,5 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {Download} from 'lucide-react';
+import {Download,ChevronRight,MapPinned} from 'lucide-react';
+import './tripOperations.css';
 import {Modal} from '@/components/tripmate/Controls';
 import {useTranslate} from '@/lib/language';
 import {useSession} from '@/lib/session';
@@ -31,11 +32,11 @@ export function RoadDownload({plan}:{plan:Plan}){
     local.grant===plan.offlineGrant && !open;
   return <>
     {valid && <div className="tm-road-shortcut">
-      <a className="tm-button" href={roadPath}>{t('Mở bản đã tải')}</a>
+      <a className="tm-button" href={roadPath}><MapPinned size={18} aria-hidden="true"/>{t('Mở bản đã tải')}<ChevronRight size={16} aria-hidden="true"/></a>
       <DownloadTime pack={local}/>
     </div>}
-    <button type="button" className="tm-text-button tm-prep-open" onClick={()=>show(true)}>
-      <Download size={18}/>{t('Mang theo khi mất mạng')}
+    <button type="button" className="tm-text-button tm-prep-open tm-road-open" onClick={()=>show(true)}>
+      <Download size={18} aria-hidden="true"/>{t('Mang theo khi mất mạng')}<ChevronRight size={16} aria-hidden="true"/>
     </button>
     {open && <DownloadForm plan={plan} close={()=>show(false)}/>}
   </>;
@@ -44,7 +45,9 @@ export function RoadDownload({plan}:{plan:Plan}){
 function DownloadTime({pack}:{pack:Pick<Pack,'downloaded'|'until'>}){
   const en=document.documentElement.lang==='en';
   const date=new Intl.DateTimeFormat(en?'en-GB':'vi-VN',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'});
-  return <small>{en?'Selected stops':'Điểm đã chọn'} · {date.format(pack.downloaded)} → {date.format(pack.until)}</small>;
+  return <small className="tm-road-dates">{en?'Selected stops':'Điểm đã chọn'}
+    <span><time dateTime={new Date(pack.downloaded).toISOString()}>{date.format(pack.downloaded)}</time> → <time dateTime={new Date(pack.until).toISOString()}>{date.format(pack.until)}</time></span>
+  </small>;
 }
 
 function DownloadForm({plan,close}:{plan:Plan;close:()=>void}){

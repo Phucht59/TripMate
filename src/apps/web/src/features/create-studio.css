@@ -47,7 +47,7 @@ dialog.tm-dialog.tm-dialog-composer .tm-dialog-body{
 .tm-dialog-composer .tm-dialog-body > :not(.tm-composer-form){padding:20px var(--studio-pad)}
 dialog.tm-dialog-composer .tm-dialog-footer{
   gap:12px;padding:12px var(--studio-pad) max(12px,env(safe-area-inset-bottom,0px));
-  display:flex;flex-wrap:wrap;background:var(--studio-paper);border-top:1px solid var(--studio-line);box-shadow:none;
+  display:flex;align-items:center;flex-wrap:wrap;background:var(--studio-paper);border-top:1px solid var(--studio-line);box-shadow:none;
 }
 dialog.tm-dialog-composer .tm-dialog-footer [role=alert]{flex-basis:100%}
 dialog.tm-dialog-composer .tm-dialog-footer button.tm-button{
@@ -166,11 +166,56 @@ dialog.tm-dialog-composer .tm-post-fields>.tm-trip-hint small{display:flex;align
 dialog.tm-dialog-composer .tm-post-fields>.tm-trip-hint small svg{flex:none;width:20px}
 dialog.tm-dialog-composer .tm-composer-form .tm-location-hint{display:flex;gap:0 14px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:0}
 dialog.tm-dialog-composer .tm-composer-form .tm-location-hint .tm-inline-action{font-size:.82rem;color:var(--studio-muted);font-weight:540;min-height:44px;line-height:1.35}
-dialog.tm-dialog-composer .tm-dialog-body .tm-draft-preview{padding:18px var(--studio-pad);gap:12px}
-dialog.tm-dialog-composer .tm-dialog-body .tm-draft-preview .tm-preview-audience{font-size:.84rem;color:var(--studio-muted)}
-dialog.tm-dialog-composer .tm-draft-preview .tm-roll figure{border-radius:11px}
-dialog.tm-dialog-composer .tm-preview-album{display:grid;gap:4px;margin:0 var(--studio-pad) 16px;padding-top:12px;border-top:1px solid var(--tm-fine-line);overflow-wrap:anywhere}
-dialog.tm-dialog-composer .tm-preview-album small{color:var(--studio-muted);font-size:.875rem;line-height:1.45}
+dialog.tm-dialog.tm-dialog-composer .tm-dialog-body .tm-draft-preview {
+  padding:16px var(--studio-pad) 8px;gap:12px;min-width:0;
+  & > p {margin:0;line-height:1.52;letter-spacing:-.008em;text-wrap:pretty}
+  & .tm-preview-byline {
+    display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;
+  }
+  & .tm-preview-byline strong {font-size:1rem;letter-spacing:-.012em;font-weight:650;line-height:1.32}
+  & .tm-preview-byline .tm-avatar {grid-row:span 2;width:44px;height:44px}
+  & .tm-preview-audience {
+    display:flex;align-items:center;gap:6px;font-size:.84375rem;color:var(--studio-muted);line-height:1.4;
+  }
+  & .tm-preview-audience svg {flex:none}
+  & .tm-frame-switch {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.32fr);gap:4px;
+    background:var(--studio-tint);border:0;border-radius:14px;padding:4px;
+  }
+  & .tm-frame-switch button {
+    letter-spacing:-.012em;font-size:.9rem;line-height:1.25;font-weight:560;
+    min-height:44px;text-wrap:balance;padding:4px;border-radius:10px;
+  }
+  & .tm-frame-switch button[aria-pressed=true] {
+    background:var(--studio-paper);box-shadow:0 1px 4px #0917211c,0 0 0 1px var(--studio-line);font-weight:640;
+  }
+  & .tm-roll {gap:6px}
+  & .tm-roll figure {border-radius:12px;margin:0}
+  & .tm-roll[data-single=true] figure {
+    display:grid;justify-items:center;aspect-ratio:auto;max-height:none;overflow:visible;
+  }
+  & .tm-roll[data-single=true] figure img {
+    display:block;position:static;width:auto;height:auto;max-height:48dvh;
+    border-radius:16px;object-fit:contain;
+  }
+  @media(width >= 768px) {
+    & .tm-roll[data-single=true] figure img {max-height:min(40dvh,25rem)}
+  }
+  @media(forced-colors:active) {
+    & .tm-frame-switch button[aria-pressed=true] {outline:2px solid Highlight}
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    & .tm-frame-switch button {transition:background-color .18s ease-out,box-shadow .18s ease-out}
+  }
+}
+dialog.tm-dialog.tm-dialog-composer .tm-preview-album {
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;
+  margin:0 var(--studio-pad) 16px;padding:12px 16px;border:0;
+  border-radius:16px;background:var(--studio-tint);overflow-wrap:anywhere;
+  & svg {color:var(--tm-teal);margin-top:2px}
+  & strong {font-size:.9375rem;font-weight:620;letter-spacing:-.01em;line-height:1.35}
+  & small {grid-column:2;color:var(--studio-muted);font-size:.875rem;line-height:1.45;text-wrap:pretty}
+}
 .tm-dialog-composer .tm-roll.tm-order-roll[data-empty=true] label.tm-add-image{min-height:clamp(9rem,25dvh,15rem);background:var(--tm-mist);color:var(--tm-ink-primary);font-size:1rem}
 .tm-dialog-composer .tm-add-image small{font-weight:400;color:var(--tm-ink-secondary)}
 @media(max-width:767px){

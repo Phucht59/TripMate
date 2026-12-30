@@ -292,7 +292,10 @@ export function ExplorePage() {
   const checkingGuides = useFirstPageLookahead(guides, Boolean(emptyGuides && !offline && (guideSearch || interest || budget)));
   const guideGap = Boolean(guideSearch && emptyGuides && guides.data && !guides.loading && !guides.error && !guides.more.error);
   const clearGuideFilters = guideGap && !guides.cursor && filterCount>0;
-  const singleArea = (guideSearch || filter==='Địa điểm') && intent.parts.length === 1 && intent.parts[0].kind === 'area'
+  // An exact city query already has a clearable destination beside the map.
+  // Keep the individual terms whenever the search also includes other criteria.
+  const mapArea = mapOpen && draft.destination && searchText(draft.destination)===searchText(query);
+  const singleArea = (guideSearch || filter==='Địa điểm' || mapArea) && intent.parts.length === 1 && intent.parts[0].kind === 'area'
     && searchText(intent.parts[0].label) === searchText(query);
   const catalog = new Map((places.data?.items ?? result.items).map(place => [place.id, place]));
   const term = searchText(query);

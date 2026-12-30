@@ -1,4 +1,5 @@
 import type { inspectSlot } from '@tripmate/api-contract';
+import {ChevronRight, Clock3} from 'lucide-react';
 import { useTranslate } from '@/lib/language';
 
 export function ClockNotice({issue}:{issue:ReturnType<typeof inspectSlot>['clockIssue']}) {
@@ -24,15 +25,15 @@ export function SlotNotice({check, change, disabled}: {
     <ClockNotice issue={check.clockIssue}/>
     <div role="status">
       {check.overlaps.map(({item,minutes},i) => <div key={i}>
-        <strong>{t('Trùng giờ')} · {minutes} {t('phút')}</strong> — {item.time} {item.title}
+        <strong><Clock3 size={15} aria-hidden/>{t('Trùng giờ')} · {minutes} {t('phút')}</strong> <span>{item.time} {item.title}</span>
       </div>)}
       <small>{t('Nếu chưa đặt thời lượng, tạm tính 60 phút.')}</small>
     </div>
     <div className="tm-actions">
       {direct && <button disabled={disabled} type="button" className="tm-inline-action" onClick={()=>change(direct)}>
-        {direct} · {t('Không di chuyển')}</button>}
+        <time>{direct}</time> · {t('Không di chuyển')}<ChevronRight size={16} aria-hidden/></button>}
       {transfer && transfer !== direct && <button disabled={disabled} type="button" className="tm-inline-action" onClick={()=>change(transfer)}>
-        {transfer} · {t('Giả sử di chuyển 15 phút')}</button>}
+        <time>{transfer}</time> · {t('Giả sử di chuyển 15 phút')}<ChevronRight size={16} aria-hidden/></button>}
       {!direct && <small>{t('Không còn khung giờ phù hợp sau giờ này.')}</small>}
     </div>
   </div>;

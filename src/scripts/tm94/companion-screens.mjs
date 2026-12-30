@@ -48,7 +48,7 @@ export async function checkScreens({browser,baseURL,f,record,shot}){
       await p.locator('.tm-trip-hub-card').first().waitFor();
       for(const [id,path,target] of routes){
         const start=errors.length;
-        let problem;
+        let problem,controls;
         try{
           await p.goto(path,{waitUntil:'domcontentloaded'});
           const main=p.locator(id==='notifications'?'.tm-notice-list:visible':'main:visible').last();
@@ -77,6 +77,20 @@ export async function checkScreens({browser,baseURL,f,record,shot}){
             await p.locator('[name=recipient]').waitFor();
             await p.keyboard.press('Escape');
           }
+          // Verify the visible labels, not the small native inputs inside the labels.
+          const targets={
+            'new-trip':'.tm-create-submit, .tm-companion-budget>summary',
+            'privacy':'#community-learning .tm-check, .tm-personal-stats .tm-check, .tm-view-as-guest, #blocks>button, #hidden-posts>button',
+            'notice-settings':'.tm-reminder-preferences label.tm-check',
+            'notifications':'.tm-notice-mode button, .tm-notice-items button.tm-mark-read',
+          }[id];
+          if(targets){
+            controls=await p.locator(targets).evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length).map(n=>{
+              const {width,height}=n.getBoundingClientRect();
+              return {w:Math.round(width),h:Math.round(height),px:parseFloat(getComputedStyle(n).fontSize)};
+            }));
+            assert(controls.length && controls.every(x=>x.w>=44 && x.h>=44),'Small control '+JSON.stringify(controls));
+          }
           assert.equal(errors.length,start);
         }catch(e){
           problem=e.message.split('\n').slice(0,4).join(' ').slice(0,260);
@@ -84,7 +98,7 @@ export async function checkScreens({browser,baseURL,f,record,shot}){
           failures.push({id,width});
         }
         await shot(p,'shell-'+id+'-'+width);
-        await record({id,width,touch:phone,status:problem?'FAIL':'PASS',errors:errors.slice(start)});
+        await record({id,width,touch:phone,controls,status:problem?'FAIL':'PASS',errors:errors.slice(start)});
       }
     }finally{await context.close()}
   }

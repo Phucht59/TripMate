@@ -7,7 +7,7 @@ import { useLanguage,useTranslate } from '@/lib/language';
 import { GuideArticle } from './GuideArticle';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { GripVertical, CheckCircle2, Circle, ArrowLeft, ArrowDown, ArrowUp, Ellipsis, MapPin, Plus, Trash2 } from 'lucide-react';
+import { GripVertical, CheckCircle2, ChevronDown, Circle, ArrowLeft, ArrowDown, ArrowUp, Ellipsis, MapPin, Plus, Trash2 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { ConfirmRemoval, Message, Modal } from '@/components/tripmate/Controls';
@@ -206,8 +206,8 @@ export function GuideEditorPage() {
           change={stops=>patch({days:days.map(d=>d.key===day.key?{...day,stops}:d)})}
           remove={days.length>1?()=>setConfirm(day.key):undefined} />)}
         {days.length<14 && <button type="button" className="tm-inline-action" onClick={() => patch({days:[...days, blankDay()]})}><Plus size={18}/>{t("Thêm ngày")}</button>}
-        <details>
-          <summary>{t('Thêm giới thiệu, kinh nghiệm và tháng trải nghiệm')}</summary>
+        <details className="tm-guide-more">
+          <summary>{t('Thêm giới thiệu, kinh nghiệm và tháng trải nghiệm')}<ChevronDown aria-hidden="true" size={18}/></summary>
           <div className="tm-form tm-guide-voice">
             <label>{t("Tháng trải nghiệm (tùy chọn)")}<input type="month" name="travelMonth" min="1000-01" max="9999-12" value={draft.travelMonth} onChange={e=>patch({travelMonth:e.target.value})}/></label>
             <label>{t("Giới thiệu")}<textarea name="summary" placeholder={t("Hành trình này hợp với ai? Đi thong thả hay khám phá cả ngày?")} maxLength={1200} rows={2} value={draft.summary} onChange={e=>patch({summary:e.target.value})}/></label>

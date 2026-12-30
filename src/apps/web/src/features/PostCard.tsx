@@ -184,13 +184,18 @@ function PostPlan({item, stops, compact, detail}: {item:Post; stops:CatalogPlace
   const days=sequence && Object.fromEntries(sequence.map(s=>[s.placeId,s.day!]));
   return <>
     <button type="button" aria-label={label} title={label} aria-haspopup="dialog" className={className} onClick={()=>show(true)}>{content}</button>
-    {preview && <Modal sheet title={en?'Your draft':'Lịch nháp của bạn'} close={()=>show(false)}>
+    {preview && <Modal sheet className="tm-route-sheet" title={en?'Your draft':'Lịch nháp của bạn'} close={()=>show(false)}>
       <ol className="tm-preview-route">
         {savedRoute(stops,sequence?.at(-1)?.day??suggestedDays(stops),days).map(({place,day})=>
-          <li key={place.id}><small>{en?'Day':'Ngày'} {day}</small>
-            <Link to={'/places/'+place.id} state={{fromPostId:item.id}}>{place.name}</Link></li>)}
+          <li key={place.id}>
+            <Link to={'/places/'+place.id} state={{fromPostId:item.id}} aria-label={place.name}>
+              <img width="56" height="56" alt="" src={place.photo}/>
+              <span><small>{en?'Day':'Ngày'} {day}</small><strong>{place.name}</strong></span>
+              <ChevronRight size={17} aria-hidden/>
+            </Link>
+          </li>)}
       </ol>
-      <p className="tm-muted">{en?'Unsaved · Review the dates before creating your trip.':'Chưa lưu · Bạn có thể đổi ngày trước khi tạo chuyến.'}</p>
+      <p className="tm-muted"><LockKeyhole size={15} aria-hidden/>{en?'Unsaved · Review the dates before creating your trip.':'Chưa lưu · Bạn có thể đổi ngày trước khi tạo chuyến.'}</p>
       <Link className="tm-button tm-primary tm-preview-continue" to={verify?'/auth/otp':'/auth'} state={{...state,returnTo:path,planName:stops[0]?.destination}}>
         {verify?(en?'Verify email to continue':'Xác minh email để tiếp tục'):(en?'Sign in to continue':'Đăng nhập để tiếp tục')}
       </Link>

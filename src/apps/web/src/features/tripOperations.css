@@ -1,0 +1,320 @@
+/* An itinerary receipt and a roster have different reading orders. Use one
+   numeric rhythm but keep the tools visually separate from line items. */
+.tm-main .tm-trip-content .tm-expense-layout .tm-expense-list {
+  min-width:0;
+  & .tm-expense-filters {border-block:0;margin:0 0 8px}
+  & .tm-expense-filters button.tm-chip {
+    position:relative;box-shadow:none;font-size:.875rem;font-weight:540;
+    &[aria-pressed=true] {color:var(--tm-ink-primary);font-weight:670}
+    &[aria-pressed=true]::after {
+      content:"";position:absolute;inset:auto 8px 2px;height:3px;max-width:24px;margin:auto;
+      border-radius:3px;background:var(--tm-accent);
+    }
+  }
+  & .tm-ledger.tm-spend-card[data-shared] {
+    --receipt-ink:light-dark(#803b26,#ffd5bf);
+    --receipt-paper:light-dark(#fff4eb,#30231f);
+    &[data-shared=true] {
+      --receipt-ink:light-dark(#13564d,#c4f5eb);
+      --receipt-paper:light-dark(#eaf5ef,#192f2e);
+    }
+    display:grid;grid-template-columns:minmax(0,1fr);gap:8px;
+    margin:4px 0 8px;border:0;border-radius:20px;padding:20px;
+    color:var(--receipt-ink);
+    background:linear-gradient(110deg,var(--receipt-paper) 43%,transparent),
+      url("./contours.svg") right top/auto 100% no-repeat,var(--receipt-paper);
+    & h3 {margin:0;gap:8px;font-size:.875rem;line-height:1.4;letter-spacing:0;font-weight:600}
+    & h3::after {content:none}
+    & > strong {
+      color:var(--tm-ink-primary);font-variant-numeric:tabular-nums;
+      font-size:clamp(1.875rem,3vw,2.5rem);font-weight:680;line-height:1.16;
+      letter-spacing:-.045em;overflow-wrap:anywhere;
+    }
+    &[data-empty=true] > strong {font-size:1.25rem;letter-spacing:-.025em}
+    & > strong + .tm-budget-link {
+      border:0;gap:8px;padding-block-start:4px;color:inherit;font-size:.875rem;
+      font-weight:520;line-height:1.35;margin:0;letter-spacing:-.01em;
+      & span:last-child {text-decoration:none;color:inherit;font-weight:620}
+    }
+    & .tm-spend-gauge {height:5px;background:color-mix(in srgb,currentColor 14%,transparent)}
+    & .tm-spend-gauge i {background:var(--tm-teal)}
+  }
+  & .tm-ledger-tools:not(:empty) {
+    display:grid;align-items:stretch;gap:0 8px;border:0;margin:4px 0 8px;
+    grid-template-columns:minmax(0,1fr);
+    &:has(> .tm-split-link):has(> .tm-report-open) {
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    & > .tm-text-button {
+      display:flex;width:100%;align-items:center;justify-content:center;
+      min-width:0;gap:8px;padding:10px 12px;border-radius:12px;line-height:1.32;
+      background:var(--tm-mist);color:var(--tm-ink-primary);font-weight:565;
+      & svg {flex:none;color:var(--tm-accent-ink)}
+      & span {overflow-wrap:anywhere;text-wrap:pretty;min-width:0}
+    }
+    & > .tm-limits {grid-column:1/-1}
+  }
+  & button.tm-data-suggest {font-size:.875rem;gap:8px;color:var(--tm-teal);font-weight:560}
+  & .tm-balance-jump {margin:4px 0 8px;line-height:1.35}
+  & .tm-expense-row {
+    padding-block:16px;
+    & .tm-expense-entry {min-width:0;gap:12px;align-items:flex-start}
+    & .tm-expense-entry > div > strong {line-height:1.35;font-weight:620;letter-spacing:-.012em}
+    & .tm-expense-entry .tm-notice-icon {width:36px;height:36px;border-radius:12px}
+    & .tm-expense-share {margin-block-start:4px;font-size:.8125rem}
+    & .tm-amount {letter-spacing:-.02em;font-weight:650;overflow-wrap:anywhere}
+  }
+}
+.tm-main .tm-trip-content .tm-expense-layout .tm-expense-summary {
+  gap:16px;
+  & #trip-budget {border-radius:20px;padding:16px 20px;line-height:1.4}
+  & h3 {margin:0;font-size:1rem;font-weight:650}
+  & .tm-finance-details {margin:0}
+}
+.tm-main .tm-expense-layout :is(.tm-finance-details,.tm-balance-help) > summary {
+  min-height:44px;cursor:pointer;list-style:none;padding:12px 2px;
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:.9375rem;
+  line-height:1.35;letter-spacing:-.01em;font-weight:600;
+  &::-webkit-details-marker {display:none}
+  &::after {
+    content:"";width:7px;height:7px;flex:none;margin-inline:auto 6px;
+    border:solid var(--tm-ink-secondary);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);
+  }
+}
+.tm-main .tm-expense-layout :is(.tm-finance-details,.tm-balance-help)[open] > summary::after {transform:rotate(225deg)}
+.tm-main .tm-trip-content .tm-expense-layout {
+  & .tm-budget-shortcut {display:none}
+  & :is(.tm-budget-link,.tm-balance-jump,.tm-expense-summary #trip-budget,#trip-transfers,summary):focus-visible {
+    outline:2px solid var(--tm-teal);outline-offset:3px;
+  }
+}
+/* When the summary is adjacent, keep the same keyboard jumps, without
+   repeating the same meter and transfer. Retain pending and currency detail. */
+@media(min-width:1040px) {
+  .tm-main .tm-trip-content .tm-expense-layout:has(>.tm-expense-summary #trip-budget) {
+    & .tm-expense-list .tm-ledger.tm-spend-card:has(.tm-budget-shortcut) {
+      grid-template-columns:minmax(0,1fr) fit-content(42%);gap:8px 16px;
+      & h3,&>strong {grid-column:1}
+      &>small {grid-column:1/-1}
+      & .tm-budget-link {
+        grid-area:1/2/3/3;align-self:center;border-radius:12px;min-width:0;
+        padding:10px 12px;color:var(--receipt-ink);background:var(--receipt-paper);
+        font-size:.875rem;font-weight:590;box-shadow:inset 0 0 0 1px var(--tm-fine-line);
+        &>span:not(.tm-budget-shortcut) {display:none}
+        & .tm-budget-shortcut {display:flex;align-items:center;gap:8px;line-height:1.36;min-width:0;text-wrap:balance}
+        & svg {flex:none}
+      }
+    }
+  }
+  .tm-main .tm-trip-content .tm-expense-layout:has(>.tm-expense-summary #trip-transfers .tm-transfer-route) {
+    & .tm-expense-list .tm-balance-jump[data-single=true] {
+      min-height:44px;padding:4px 0;gap:8px;display:flex;align-items:center;
+      color:var(--tm-teal);background:none;justify-content:flex-start;
+      &>span:first-child {height:auto;background:none;color:inherit}
+      &>span:first-child svg {width:18px;height:18px}
+      &>span:nth-child(2) {display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+      & small {font-size:.875rem;order:-1;color:var(--tm-ink-primary);font-weight:590}
+      & strong {font-weight:510;border-inline-start:1px solid var(--tm-line);padding-inline-start:8px}
+      &>b {display:none}
+    }
+  }
+}
+@media (max-width:540px) {
+  .tm-main .tm-trip-content .tm-expense-layout .tm-expense-list {
+    & .tm-ledger.tm-spend-card[data-shared] {padding:16px}
+    & .tm-expense-row .tm-amount {padding-inline-start:48px}
+    & .tm-ledger-tools:not(:empty) > .tm-text-button {font-size:.8125rem;padding:10px;gap:6px}
+  }
+}
+@media (max-width:19rem) {
+  .tm-main .tm-trip-content .tm-expense-layout .tm-expense-list .tm-ledger-tools:not(:empty):has(> .tm-split-link):has(> .tm-report-open) {
+    grid-template-columns:minmax(0,1fr);row-gap:4px;
+  }
+}
+
+/* Put handles with names, then assign a separate line to access rights.
+   Full names, long handles and multiple roles may each wrap independently. */
+.tm-main .tm-trip-content .tm-members {
+  row-gap:16px;
+  & .tm-invite-launch {
+    padding:16px;gap:12px;border-radius:18px;color:var(--tm-ink-primary);
+    background:linear-gradient(105deg,var(--tm-mist) 52%,transparent),url("./contours.svg") right 50%/auto 180% no-repeat,var(--tm-mist);
+    & > svg {
+      width:40px;height:40px;padding:10px;border-radius:50%;
+      color:var(--tm-accent-ink);background:var(--tm-panel);
+    }
+    & small {font-size:.8125rem}
+  }
+  & .tm-roster-heading > h2 {font-size:1.25rem;letter-spacing:-.035em}
+  & .tm-roster-heading > button {font-size:.875rem;color:var(--tm-teal);font-weight:550}
+  & .tm-roster-roles:not([hidden]) {
+    gap:0;margin:8px 0;padding:0 16px;border-radius:16px;
+    & > div {padding:12px 0}
+    & > div + div {border-top:1px solid var(--tm-hairline)}
+    & dt {letter-spacing:-.01em}
+    & dd {margin-top:4px;font-size:.875rem}
+  }
+  & .tm-member-list .tm-member {
+    position:relative;border:0;gap:8px 12px;padding-block:16px;
+    & + .tm-member::before {
+      content:"";position:absolute;inset:0 0 auto 56px;height:1px;background:var(--tm-hairline);
+    }
+    & .tm-avatar {width:44px;height:44px}
+    & .tm-roster-identity {display:grid;gap:4px;min-width:0}
+    & .tm-roster-identity > div,.tm-roster-identity p {
+      display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-width:0;margin:0;line-height:1.35;
+    }
+    & .tm-roster-identity strong {font-weight:650;letter-spacing:-.016em;overflow-wrap:anywhere}
+    & .tm-member-handle {font-size:.8125rem;color:var(--tm-ink-secondary);line-height:1.35}
+    & .tm-roster-identity p {align-items:center;font-size:.875rem;font-weight:500}
+    & .tm-role-finance {display:inline-flex;align-items:center;gap:4px;color:var(--tm-teal);font-weight:590}
+    & .tm-roster-tools .tm-icon-button {border-radius:50%}
+    & .tm-member-actions {grid-column:1/-1;padding:12px;border-radius:16px;background:var(--tm-mist)}
+  }
+}
+@media (max-width:520px) {
+  .tm-main .tm-trip-content .tm-members .tm-member-list .tm-member {
+    padding-block:12px;gap:8px;
+    & .tm-roster-identity > div {gap:2px}
+    & .tm-member-handle {flex-basis:100%}
+    & .tm-roster-identity p {font-size:.8125rem;gap:4px 8px}
+    & + .tm-member::before {inset-inline-start:52px}
+  }
+}
+
+/* Keep the head count next to the proposed dates, and the reason next to
+   the decision. The text entry stays native for keyboard and zoom support. */
+dialog.tm-dialog.tm-round-dialog .tm-round {
+  gap:12px;
+  & > button.tm-round-back {
+    display:inline-flex;align-items:center;gap:4px;justify-self:start;
+    min-height:44px;font-size:.9375rem;color:var(--tm-teal);font-weight:560;
+  }
+  & > small[role=status] {font-size:.8125rem;line-height:1.4}
+  & .tm-round-fields form:has(> .tm-vote-summary) {
+    gap:16px;
+    & > label {display:grid;gap:8px;font-size:.875rem;line-height:1.4;font-weight:560}
+    & > label :is(select,textarea) {
+      font-size:1rem;line-height:1.4;color:var(--tm-ink-primary);font-weight:480;
+      width:100%;min-height:48px;background-color:var(--tm-mist);
+      padding:10px 12px;border:1px solid transparent;border-radius:12px;
+    }
+    & > label :is(select,textarea):focus-visible {outline:2px solid var(--tm-accent-ink);outline-offset:2px}
+    & > label textarea {min-height:80px}
+    & > button.tm-primary {width:100%;justify-content:center;font-size:.9375rem;line-height:1.4}
+  }
+  & .tm-vote-summary {
+    display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;
+    gap:4px 16px;line-height:1.4;letter-spacing:-.012em;padding:12px 0;
+    border-block:1px solid var(--tm-hairline);
+    & b {
+      grid-row:1/3;display:grid;justify-items:center;gap:2px;padding-inline:12px 16px;
+      border-inline-end:1px solid var(--tm-hairline);font-size:1.125rem;color:var(--tm-teal);
+    }
+    & > span {font-size:.9375rem;font-weight:610;text-wrap:balance}
+    & > small {font-size:.8125rem}
+  }
+  & .tm-round-tie {
+    display:flex;align-items:flex-start;gap:10px;font-size:.9375rem;
+    font-weight:550;line-height:1.45;letter-spacing:-.01em;text-wrap:pretty;
+    & svg {flex:none;margin-top:1px;color:var(--tm-accent-ink)}
+  }
+}
+dialog.tm-dialog.tm-team-dialog .tm-team .tm-team-assignment .tm-task-slip {
+  padding:16px;border:0;background:var(--tm-mist);border-radius:16px;
+  & > div {min-width:0;gap:4px;overflow-wrap:anywhere}
+  & b {font-size:1rem;letter-spacing:-.02em;font-weight:650}
+  & small {font-size:.875rem;line-height:1.4}
+}
+
+/* One target for both the checklist and its first due item. Leave the
+   compact planner toolbar alone when no preview was requested. */
+.tm-main .tm-day-focus:has(.tm-prep-open[data-preview=true]) {
+  padding:16px;gap:8px;border:0;border-radius:20px;background:var(--tm-panel);
+  & > h2 {font-size:1.125rem;letter-spacing:-.025em;line-height:1.3}
+  & > p {font-size:.875rem;line-height:1.45;text-wrap:pretty}
+  & > div:has(>.tm-prep-open) {display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+  & > div > a {
+    font-weight:540;line-height:1.35;padding-block:10px;border-block-start:1px solid var(--tm-hairline);
+    color:var(--tm-ink-primary);font-size:.9375rem;
+    &::after {
+      content:"";margin-inline:auto 6px;width:7px;height:7px;flex:none;
+      border:solid var(--tm-ink-secondary);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);
+    }
+  }
+}
+.tm-main :is(.tm-today-rail,.tm-day-focus) button.tm-prep-open:is([data-preview=true],.tm-road-open) {
+  display:grid;align-items:center;grid-template-columns:24px minmax(0,1fr) 16px;
+  gap:6px 8px;min-width:0;width:100%;min-height:48px;padding:12px 0;
+  text-align:start;line-height:1.4;font-size:.9375rem;font-weight:610;
+  color:var(--tm-ink-primary);overflow-wrap:anywhere;white-space:normal;
+  & > svg:first-child {justify-self:center;color:var(--tm-accent-ink);width:19px;height:19px}
+  & > svg:last-child {grid-area:1/3;color:var(--tm-ink-secondary)}
+  & > span {color:inherit}
+  & > .tm-prep-first {
+    grid-column:2/-1;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;
+    min-width:0;font-size:.875rem;line-height:1.4;font-weight:510;
+    & b {color:var(--tm-accent-ink);font-size:.8125rem;font-weight:620}
+    & span {color:var(--tm-ink-secondary);border-inline-start:1px solid var(--tm-hairline);padding-inline-start:8px}
+  }
+}
+dialog.tm-dialog.tm-prep-dialog .tm-prep-section {
+  & h3 {letter-spacing:-.02em;font-weight:650;line-height:1.4}
+  & > div {padding:8px 0 12px;min-width:0}
+  & label {gap:12px;font-size:1rem;font-weight:540;line-height:1.35}
+  & label input {margin:0;width:20px;height:20px;accent-color:var(--tm-teal)}
+  & > div > small {margin-inline-start:32px;font-size:.8125rem;font-variant-numeric:tabular-nums}
+  & > div:has(.tm-booking-title) > small {margin-inline-start:0}
+  & > div[data-urgent=true] > small:first-of-type {font-weight:590}
+}
+
+/* Separate local validity dates from the trip dates, especially when a
+   previously downloaded journey can be opened without a connection. */
+.tm-main .tm-today-rail .tm-road-shortcut {
+  gap:4px;padding:8px 16px 16px;background:var(--tm-lagoon);border-radius:16px;
+  & > a.tm-button {
+    display:flex;gap:10px;justify-content:flex-start;align-items:center;
+    color:var(--tm-teal);background:none;border:0;padding:0;width:100%;box-shadow:none;
+    min-height:44px;font-size:1rem;font-weight:630;line-height:1.35;
+    & svg:last-child {margin-inline-start:auto}
+  }
+}
+:is(.tm-road-dialog,.tm-today-rail) small.tm-road-dates {
+  display:grid;gap:4px;font-size:.8125rem;line-height:1.4;color:var(--tm-ink-secondary);
+  & span {font-variant-numeric:tabular-nums;font-weight:550;color:var(--tm-ink-primary)}
+  & time {display:inline-block}
+}
+dialog.tm-dialog.tm-road-dialog {
+  & .tm-dialog-body > .tm-stack {gap:12px}
+  & .tm-dialog-body > .tm-stack > strong {font-size:1.25rem;line-height:1.3;letter-spacing:-.03em;overflow-wrap:anywhere}
+  & form.tm-stack {gap:16px}
+  & form > p:not([role]) {margin:0;font-size:.9rem;line-height:1.5;color:var(--tm-ink-secondary);text-wrap:pretty}
+  & fieldset {margin:0}
+  & legend {font-size:.9375rem;line-height:1.4;padding:0 0 8px}
+  & fieldset label {gap:12px;min-height:56px;border-top:1px solid var(--tm-hairline);padding:12px 0}
+  & fieldset label span {display:grid;gap:4px;font-size:1rem;font-weight:560;line-height:1.35}
+  & fieldset label small {font-size:.8125rem;line-height:1.4;font-weight:480;font-variant-numeric:tabular-nums}
+  & fieldset label:has(input:checked) small {color:var(--tm-teal);font-weight:620}
+  & form input[type=checkbox] {margin:0;accent-color:var(--tm-teal)}
+  & form > small:not(.tm-road-size) {
+    font-size:.8125rem;line-height:1.55;padding:12px 16px;
+    border-radius:14px;background:var(--tm-mist);text-wrap:pretty;
+  }
+  & .tm-road-submit .tm-primary {flex:1;justify-content:center}
+}
+.tm-main .tm-last-schedule {
+  & > p[role=status] {font-weight:580;line-height:1.4;letter-spacing:-.015em}
+  & li {gap:4px 12px;overflow-wrap:anywhere}
+  & li > span {font-weight:550;line-height:1.35}
+}
+.tm-dialog .tm-activity-note > .tm-slot-change:not(.tm-slot-short) {
+  display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline;
+  padding:12px 16px;margin-block-end:12px;font-size:.875rem;color:var(--tm-ink-secondary);
+  & span[aria-hidden] {font-size:1rem;font-weight:520;letter-spacing:-.01em}
+  & ins {color:var(--tm-teal);font-weight:680}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .tm-main .tm-expense-layout :is(.tm-finance-details,.tm-balance-help) > summary::after {transition:transform .16s var(--tm-ease-standard)}
+  .tm-main :is(.tm-ledger-tools > button,.tm-invite-launch,.tm-road-shortcut) {transition:transform .15s var(--tm-ease-standard)}
+  .tm-main :is(.tm-ledger-tools > button,.tm-invite-launch,.tm-road-shortcut):active {transform:scale(.988)}
+}

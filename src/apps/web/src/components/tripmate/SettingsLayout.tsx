@@ -54,7 +54,7 @@ export function NotificationSettings(){
   const t=useTranslate();
   const tasks=useTaskNotices();
   return <SettingsLayout title={t("Chọn thông báo muốn nhận")}>
-    <div className="tm-stack">
+    <div className="tm-stack tm-reminder-preferences">
       <label className="tm-check tm-task-notices">
         <input type="checkbox" checked={tasks.enabled} onChange={event=>tasks.change(event.target.checked)}/>
         {t('Hiện nhắc việc nhóm trên thiết bị này')}

@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {Fragment,useEffect,useRef,useState} from 'react';
 import {RefreshCw,Check,ArrowUp} from 'lucide-react';
 import {api,TripMateError,type Page} from '@/lib/api';
 import {useLanguage} from '@/lib/language';
@@ -18,9 +18,11 @@ function sourceSummary(items:Post[],dismissed:ReadonlySet<string>|undefined,en:b
   }
   if(!seen.size)return null;
   const other=seen.size-editorial-own;
-  return <small className="tm-feed-sources">{en?
-    [seen.size+' total',editorial+' editorial',own+' by you',other+' by other members'].join(' · '):
-    [seen.size+' bài',editorial+' từ ban biên tập',own+' của bạn',other+' của thành viên khác'].join(' · ')}</small>;
+  const sources=en?
+    [seen.size+' total',editorial+' editorial',own+' by you',other+' by other members']:
+    [seen.size+' bài',editorial+' từ ban biên tập',own+' của bạn',other+' của thành viên khác'];
+  return <small className="tm-feed-sources">{sources.map((source,i)=>
+    <Fragment key={source}><span>{source}</span>{i<sources.length-1?' · ':''}</Fragment>)}</small>;
 }
 export function FeedRefresh({exhausted,showSources,dismissed}:{exhausted:boolean;showSources?:boolean;dismissed?:ReadonlySet<string>}){
   const {feed,mode,refreshOrder}=useCommunityFeed();
@@ -91,7 +93,7 @@ export function FeedRefresh({exhausted,showSources,dismissed}:{exhausted:boolean
   const busy=notice==='busy' && !feed.refreshing && !feed.loading && !feed.more.pending;
   return <>
     {exhausted && <footer className="tm-feed-end">
-      {!!feed.items.length && <span>{en?'You’re all caught up':'Bạn đã xem hết bài viết'}</span>}
+      {!!feed.items.length && <span><Check size={18} aria-hidden/>{en?'You’re all caught up':'Bạn đã xem hết bài viết'}</span>}
       {showSources && sourceSummary(feed.items,dismissed,en)}
       <button type="button" className="tm-feed-refresh" onClick={()=>void renew(false)} disabled={busy||feed.refreshing}>
         <RefreshCw size={16} aria-hidden/>{busy?(en?'Checking…':'Đang kiểm tra…'):(en?'Load new posts':'Tải bài viết mới')}

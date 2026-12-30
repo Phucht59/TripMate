@@ -1,4 +1,6 @@
 import {companionEnabled} from '@/lib/companion';
+import './tripOperations.css';
+import {Split} from 'lucide-react';
 import {intentCounter,useIntent} from './assistant/intentCounter';
 import {LedgerHelpTarget,rememberExpense} from './assistant/ledgerHelp';
 import {BudgetSuggestion} from './assistant/BudgetSuggestion';
@@ -834,6 +836,9 @@ function Ledger({visit}: {visit:string}) {
             budgetPanel.current?.focus({ preventScroll: true });
             budgetPanel.current?.scrollIntoView({ block: 'center' });
           }}>
+            {!multiCurrency && fullTotal && !emptyLedger && <span className="tm-budget-shortcut">
+              {t("Ngân sách chuyến đi")}<ArrowRight size={16} aria-hidden="true"/>
+            </span>}
             {percent!==null && <span className="tm-spend-gauge" aria-hidden="true"><i style={{width:Math.min(100, percent)+'%'}}/></span>}
             <span>{remaining}</span>
             <span>{usage}{limit > 0 && ' '+t("ngân sách")}{multiCurrency && ' · '+budget.currency}</span>
@@ -865,7 +870,11 @@ function Ledger({visit}: {visit:string}) {
           <div className="tm-deposits"><strong>{t('Cọc chờ xử lý')} · {Object.entries(finance.deposits).map(([code,n])=>money(n,code,true)).join(' · ')}</strong>
             <small>{t('Mở khoản đặt cọc để ghi nhận phần được trả lại hoặc chuyển thành chi phí.')}</small></div>}
         {(categoryPlan || (shared && open && finance && overview.data?.canManage)) && <div className="tm-ledger-tools" role="group" aria-label={t('Công cụ chi phí')}>
-        {shared && open && finance && overview.data?.canManage && <button className="tm-text-button tm-split-link" type="button" onClick={()=>setAllocation('new')}>{t(overview.data.members.length > 1 ? 'Chia nâng cao hoặc nhiều người trả' : 'Đặt cọc và tùy chọn nâng cao')}</button>}
+        {shared && open && finance && overview.data?.canManage && <button className="tm-text-button tm-split-link" type="button" onClick={()=>setAllocation('new')}
+          aria-label={t(overview.data.members.length > 1 ? 'Chia nâng cao hoặc nhiều người trả' : 'Đặt cọc và tùy chọn nâng cao')}
+          title={t(overview.data.members.length > 1 ? 'Chia nâng cao hoặc nhiều người trả' : 'Đặt cọc và tùy chọn nâng cao')}>
+          <Split size={17} aria-hidden="true"/><span>{overview.data.members.length > 1 ? language==='en'?'Custom split':'Chia nâng cao' : t('Đặt cọc')}</span>
+        </button>}
         {categoryPlan && uid && entries.data && !entries.error && !!entries.items.length && <ExpenseReport
           key={data.trip.id+':'+visibility+':'+uid+':'+expenseKind} category={expenseKind} tripId={data.trip.id} zone={data.trip.timezone} names={memberNames} uid={uid}
           scope={visibility} rows={visible} partial={!!entries.cursor} plan={categoryPlan}
@@ -873,7 +882,7 @@ function Ledger({visit}: {visit:string}) {
         {categoryPlan && <CategoryLimits key={visibility} plan={categoryPlan} visibility={visibility} canEdit={open && (!shared || !!overview.data?.canManage)}
           record={record} refresh={overview.refresh} syncing={overview.refreshing}/>}
         </div>}
-        {shared && group && overview.data && <button className="tm-balance-jump" type="button" aria-controls="trip-transfers"
+        {shared && group && overview.data && <button className="tm-balance-jump" data-single={!!single} type="button" aria-controls="trip-transfers"
           onClick={()=>{
             balancePanel.current?.focus({preventScroll:true});
             balancePanel.current?.scrollIntoView({block:'center'});
