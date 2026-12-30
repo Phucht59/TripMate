@@ -5,6 +5,7 @@
 }
 .tm-main .tm-trips-home .tm-browse-trips {
   display:grid;gap:10px;min-width:0;
+  grid-area:2/1/3/-1;
 }
 .tm-trips-links {
   display:flex;align-items:center;gap:4px;flex-wrap:wrap;
@@ -212,8 +213,27 @@
 .tm-filter-date>[role=group]>button[aria-pressed=true] {background:var(--tm-ink-primary);color:var(--tm-panel)}
 .tm-day-home .tm-live-label {display:block;font-weight:650;font-size:.94rem;line-height:1.45}
 .tm-day-home .tm-today-layout[data-preview=true] .tm-today-agenda .tm-section-line h2 {color:var(--tm-accent-ink)}
+@media(width < 1024px) {
+  .tm-main .tm-trips-home>.tm-page-header {padding-block-end:16px}
+}
 @media(min-width:1024px){
-  .tm-main .tm-trips-home .tm-browse-trips .tm-trips-links>a {display:none}
+  .tm-main .tm-trips-home>.tm-page-header {column-gap:12px}
+  .tm-main .tm-trips-home .tm-browse-trips {
+    display:contents;
+    & .tm-trips-links {
+      grid-area:1/2;justify-self:end;
+      border:0;gap:0;padding:0;border-radius:24px;background:var(--tm-mist);
+    }
+    & .tm-trips-links:not(:has(button)),& .tm-trips-links>a {display:none}
+    & .tm-trips-links button {
+      width:44px;height:44px;border-radius:50%;
+      &[aria-expanded=true] {background:var(--tm-lagoon);color:var(--tm-teal)}
+      @media (hover:hover) {&:hover {color:var(--tm-teal);box-shadow:inset 0 0 0 1px var(--tm-hairline)}}
+    }
+    & .tm-trip-browse-panel {grid-area:2/1/3/-1;padding-block:10px 4px}
+    & .tm-trip-query {width:100%;justify-self:end}
+    & .tm-travel-month {margin-inline:auto 0}
+  }
 }
 @media(max-width:1023px){
   .tm-main .tm-day-home .tm-today-content .tm-today-layout {display:flex;flex-direction:column;align-items:stretch;gap:14px}

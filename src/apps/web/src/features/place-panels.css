@@ -1,6 +1,6 @@
 /* The atlas and reader share one location. Only the selected chapter changes. */
 .tm-main .tm-screen.tm-place-page[data-atlas=true]{max-width:1470px;margin-inline:auto}
-.tm-place-page .tm-atlas-reader{min-width:0;position:relative}
+.tm-place-page .tm-atlas-reader{min-width:0;position:relative;container:place-reader / inline-size}
 .tm-main .tm-screen.tm-place-page .tm-reading-body .tm-destination-intro,
 .tm-main .tm-screen.tm-place-page .tm-reading-body .tm-destination-intro:has(figure){
   --story-height:clamp(248px,34svh,380px);
@@ -68,13 +68,26 @@
   .tm-main .tm-screen.tm-place-page .tm-atlas-reader .tm-postcard-edit{width:100%}
 }
 @media(min-width:1040px) and (max-height:765px){.tm-main .tm-screen.tm-place-page[data-atlas=true] .tm-reading-body>#intro{position:static}}
-.tm-main .tm-place-page .tm-atlas-reader .tm-place-index{scroll-padding-inline-start:54px;gap:0;isolation:isolate;padding:2px 0;max-width:none}
+/* Keep whole labels between the sticky contents button and the trailing edge.
+   The side-by-side layout is often narrower than a tablet. */
+@container place-reader (min-width:21rem){.tm-place-index{--visible-chapters:3}}
+@container place-reader (min-width:27rem){.tm-place-index{--visible-chapters:4}}
+@container place-reader (min-width:33rem){.tm-place-index{--visible-chapters:5}}
+@container place-reader (min-width:39rem){.tm-place-index{--visible-chapters:6}}
+@container place-reader (min-width:45rem){.tm-place-index{--visible-chapters:7}}
+.tm-main .tm-place-page .tm-atlas-reader .tm-place-index{
+  scroll-padding-inline:44px 0;scroll-snap-type:x mandatory;gap:0;isolation:isolate;padding:2px 0;max-width:none
+}
+.tm-main .tm-place-page .tm-atlas-reader .tm-place-index[data-more]:not(:focus-within){mask-image:none}
+.tm-main .tm-place-page .tm-atlas-reader .tm-place-index[data-earlier]>button:first-child::after{width:5px}
 .tm-main .tm-place-page .tm-atlas-reader .tm-place-index>button:first-child :is(span,svg:last-child){display:none}
 .tm-main .tm-place-page .tm-atlas-reader .tm-place-index>button[data-chapter]{
   flex-direction:column;justify-content:center;align-items:center;gap:6px;position:relative;min-height:62px;
-  flex:1 0 auto;padding:5px 11px 10px;font-size:.84rem;line-height:1.25;letter-spacing:-.014em;border:0;
+  flex:1 0 calc((100% - 44px) / var(--visible-chapters,2));min-width:0;scroll-snap-align:start;
+  padding:6px 4px 9px;font-size:.86rem;line-height:1.25;letter-spacing:-.014em;border:0;
+  white-space:normal;text-wrap:balance;overflow-wrap:anywhere;text-align:center;
 }
-.tm-main .tm-place-page .tm-atlas-reader .tm-place-index>button:first-child{min-width:40px;padding-inline:4px 6px;border-bottom:none}
+.tm-main .tm-place-page .tm-atlas-reader .tm-place-index>button:first-child{flex:0 0 44px;min-width:44px;padding-inline:4px 6px;border-bottom:none}
 .tm-main .tm-place-page .tm-atlas-reader .tm-place-index>button[aria-current]{color:var(--tm-accent-ink)}
 .tm-place-index>button[data-chapter] .tm-chapter-rule{position:absolute;inset:auto 12px -2px;background:currentColor;height:3px;border-radius:6px;visibility:hidden}
 .tm-place-index>button[aria-current] .tm-chapter-rule{visibility:visible}
@@ -84,7 +97,7 @@
 .tm-main .tm-place-page .tm-atlas-reader .tm-place-index>button[aria-haspopup]{background:var(--tm-bg-canvas);color:var(--tm-ink-primary)}
 .tm-main .tm-place-page .tm-atlas-reader .tm-place-index>button[data-chapter]:focus-visible{outline-offset:-4px;border-radius:8px}
 .tm-place-page .tm-atlas-reader .tm-place-sections>section.tm-stack{display:grid;align-content:start}
-.tm-main .tm-place-page .tm-atlas-reader .tm-place-sections{min-height:clamp(350px,54svh,720px);max-width:none}
+.tm-main .tm-place-page .tm-atlas-reader .tm-place-sections{max-width:none}
 .tm-main .tm-place-page .tm-atlas-reader .tm-place-sections>section[id]{margin-top:16px}
 .tm-main .tm-screen.tm-place-page .tm-place-sections>section[id]{
   margin-top:16px;border-bottom:0;grid-template-columns:minmax(0,1fr);
@@ -118,7 +131,7 @@
 }
 .tm-place-page .tm-note-rail button:focus-visible{outline-offset:-3px}
 .tm-place-page .tm-note-rail button[aria-current]{color:var(--tm-ink-primary);background:var(--tm-lagoon);font-weight:640}
-.tm-place-page .tm-note-rail span{font:560 1.22rem/1 var(--tm-editor);letter-spacing:-.025em;color:var(--tm-teal)}
+.tm-place-page .tm-note-rail span[aria-hidden]{font:560 1.22rem/1 var(--tm-editor);letter-spacing:-.025em;color:var(--tm-teal)}
 .tm-main .tm-place-page .tm-notebook .tm-experience-list article{gap:16px;align-items:start;border:0;padding:0}
 .tm-main .tm-place-page .tm-notebook .tm-experience-list .tm-note-photo img{aspect-ratio:1.98}
 .tm-main .tm-place-page .tm-notebook .tm-note-detail h3{font:550 clamp(1.68rem,2.5vw,2.2rem)/1.1 var(--tm-editor)}
@@ -126,7 +139,7 @@
   .tm-place-page .tm-notebook[data-series=true]{grid-template-columns:minmax(180px,26%) minmax(0,1fr);gap:clamp(26px,4vw,52px)}
   .tm-place-page .tm-note-rail{display:grid;gap:3px}
   .tm-place-page .tm-note-rail button{width:100%;background:none;min-height:52px;gap:16px}
-  .tm-place-page .tm-note-rail button:not([aria-current]) span{color:var(--tm-ink-secondary)}
+  .tm-place-page .tm-note-rail button:not([aria-current]) span[aria-hidden]{color:var(--tm-ink-secondary)}
   .tm-main .tm-place-page .tm-notebook .tm-experience-list article:has(.tm-note-photo){grid-template-columns:1fr}
   .tm-main .tm-place-page .tm-notebook .tm-experience-list .tm-note-photo img{aspect-ratio:2.6}
 }
@@ -332,9 +345,19 @@
   & .tm-note-rail {gap:8px}
   & .tm-note-rail button {padding-inline:12px;border-radius:12px}
   & .tm-note-rail button:not([aria-current]) {background:transparent;box-shadow:inset 0 0 0 1px var(--tm-fine-line)}
-  & .tm-note-rail button:not([aria-current]) span {color:var(--tm-ink-secondary)}
+  & .tm-note-rail button:not([aria-current]) span[aria-hidden] {color:var(--tm-ink-secondary)}
   & .tm-note-rail button[aria-current] {color:var(--tm-teal)}
-  & .tm-note-rail span {font-size:1.125rem;font-variant-numeric:tabular-nums}
+  & .tm-note-rail span[aria-hidden] {font-size:1.125rem;font-variant-numeric:tabular-nums}
+  @media (width < 800px), (width >= 1040px) {
+    & .tm-note-rail {scroll-snap-type:x mandatory;min-width:0}
+    & .tm-note-rail button {
+      flex:1 0 calc((100% + 8px) / var(--visible-notes,2) - 8px);min-width:0;max-width:none;
+      scroll-snap-align:start;padding:8px 10px;gap:8px;
+    }
+    & .tm-note-name {min-width:0;overflow-wrap:anywhere;font-size:.9rem;line-height:1.35;text-wrap:pretty}
+    @container place-reader (min-width:30rem) {& .tm-note-rail {--visible-notes:3}}
+    @container place-reader (min-width:42rem) {& .tm-note-rail {--visible-notes:4}}
+  }
   & :is(#questions,#reviews) h2 {font-size:clamp(1.5rem,2vw,2rem);letter-spacing:-.03em;line-height:1.2}
   & #questions .tm-ask-actions {gap:8px;align-items:stretch}
   & #questions .tm-ask-actions button {padding:10px 12px;border-radius:14px;justify-content:center;line-height:1.35;text-wrap:balance}
@@ -351,7 +374,7 @@
     & #questions .tm-reply-preview {margin-inline-start:16px}
   }
 }
-.tm-main .tm-screen.tm-place-page .tm-reading-body>.tm-data-suggest {
+.tm-main .tm-screen.tm-place-page :is(.tm-reading-body,.tm-atlas-reader)>.tm-data-suggest {
   align-self:start;justify-self:start;color:var(--tm-ink-secondary);font-size:.875rem;
   min-height:44px;gap:8px;font-weight:560;padding-inline:12px;border-radius:12px;background:var(--tm-mist)
 }

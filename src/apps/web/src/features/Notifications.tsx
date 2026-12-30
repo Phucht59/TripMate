@@ -312,34 +312,40 @@ function NotificationRow({ stamp, item, changed, refresh, remember, retire, posi
     if (currentVisit()) navigate('/trips/' + result.id + '/planner');
   }
   const Icon = item.href ? noticeIcons[item.type] : Bell;
+  const invitePath=item.href?.startsWith('/invites/') && !acceptInvite.error ? item.href : undefined;
+  const title=noticeLabel(item, english);
+  const stampTime=<time dateTime={new Date(item.createdAt).toISOString()}>{stamp(item.createdAt)}</time>;
   return <article ref={row} tabIndex={-1} onClickCapture={event=>{
     if ((event.target as Element).closest('a,button')) remember(event.currentTarget);
   }} className="tm-notice-row" data-unread={!item.read} data-kind={item.href ? item.type : undefined}>
         <span className="tm-notice-symbol" aria-hidden="true"><Icon size={19}/></span>
         <div>
           {item.href && group && <strong className="tm-notice-trip">{group}</strong>}
-          {item.href && priority && <span className="tm-notice-priority" data-priority={priority}>{t(priority==='schedule'?'Đổi lịch hôm nay':priority==='invite'?'Chờ bạn trả lời':'Việc đến hạn')}</span>}
-          {item.href ? <Link className="tm-inline-action" to={item.href} state={{ fromNotices: true,...(item.taskId && {taskId:item.taskId}) }} onClick={event => {
+          {item.href && priority && <span className="tm-notice-priority" data-priority={priority}>{t(priority==='schedule'?'Đổi lịch hôm nay':priority==='invite'?'Chờ bạn trả lời':'Việc đến hạn')}{invitePath && stampTime}</span>}
+          {invitePath ? <p className="tm-invite-title">{title}</p> : item.href ? <Link className="tm-inline-action" to={item.href} state={{ fromNotices: true,...(item.taskId && {taskId:item.taskId}) }} onClick={event => {
             if (!item.read) void mark.run(item);
             post?.onClick(event);
-          }}><span>{noticeLabel(item, english)}
-            {item.href.startsWith('/invites/') && <strong className="tm-open-invited-trip">{t("Xem lời mời")} <ChevronRight size={15} aria-hidden/></strong>}
+          }}><span>{title}
             {item.type === 'invite' && item.href.startsWith('/trips/') &&
-              <strong className="tm-open-invited-trip">{t('Mở chuyến đi')} <ChevronRight size={15} aria-hidden/></strong>}</span></Link> : <p className="tm-muted">{acceptInvite.error ? t("Lời mời chuyến đi") : noticeLabel(item, english)}</p>}
-          <div className="tm-notice-meta tm-muted">
+              <strong className="tm-open-invited-trip">{t('Mở chuyến đi')} <ChevronRight size={15} aria-hidden/></strong>}</span></Link> : <p className="tm-muted">{acceptInvite.error ? t("Lời mời chuyến đi") : title}</p>}
+          <div className={invitePath && priority?'sr-only':'tm-notice-meta tm-muted'}>
             {!item.read && <span className="sr-only">{t("Chưa đọc")}</span>}
-            {item.href && <span>{t(categories[item.type])} · </span>}
-            <time dateTime={new Date(item.createdAt).toISOString()}>{stamp(item.createdAt)}</time>
+            {item.href && !invitePath && <span>{t(categories[item.type])} · </span>}
+            {(!invitePath || !priority) && stampTime}
           </div>
-          {item.href?.startsWith('/invites/') && !acceptInvite.error && <div className="tm-actions">
-            <button className="tm-button tm-primary" type="button" disabled={acceptInvite.pending}
-              onClick={accept}>{t("Chấp nhận")}</button>
-          </div>}
           <Message error={acceptInvite.error} retry={item.href ? accept : () => refresh()} />
           {changed && !item.read && <small role="status">{t("Có cập nhật mới nên thông báo này vẫn chưa đọc.")}</small>}
           <Message error={mark.error} retry={markRead} />
         </div>
         {!item.read && <button type="button" className="tm-icon-button tm-mark-read" data-action={t("Đánh dấu đã đọc")} aria-label={t("Đánh dấu đã đọc")+' · '+noticeLabel(item, english)+' · '+position} title={t("Đánh dấu đã đọc")}
           disabled={mark.pending} onClick={markRead} />}
+        {invitePath && <div className="tm-actions tm-invite-options">
+          <button className="tm-button tm-primary" type="button" disabled={acceptInvite.pending}
+            onClick={accept}>{t("Chấp nhận")}</button>
+          <Link className="tm-inline-action" to={invitePath} state={{fromNotices:true}}
+            aria-label={t("Xem lời mời")+' · '+title} onClick={()=>{if(!item.read)void mark.run(item)}}>
+            {t("Xem lời mời")}
+          </Link>
+        </div>}
       </article>;
 }

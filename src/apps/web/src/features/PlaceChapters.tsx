@@ -56,15 +56,18 @@ export function PlaceChapters({name,children,album,experienceTitle,active,onSele
       bar.toggleAttribute('data-earlier',bar.scrollLeft>2);
     };
     const selected=bar.querySelector<HTMLElement>(':scope>button[aria-current]');
-    const menu=bar.firstElementChild?.clientWidth??0;
-    if(selected){
-      const left=selected.offsetLeft, right=left+selected.offsetWidth;
-      if(left<bar.scrollLeft+menu+8)bar.scrollLeft=left-menu-12;
-      else if(right>bar.scrollLeft+bar.clientWidth-8)bar.scrollLeft=right-bar.clientWidth+12;
-    }
-    const observer=new ResizeObserver(edge);
+    const reveal=()=>{
+      const menu=bar.firstElementChild?.clientWidth??0;
+      if(selected){
+        const left=selected.offsetLeft, right=left+selected.offsetWidth;
+        if(left<bar.scrollLeft+menu-1)bar.scrollLeft=left-menu;
+        else if(right>bar.scrollLeft+bar.clientWidth+1)bar.scrollLeft=right-bar.clientWidth;
+      }
+      edge();
+    };
+    const observer=new ResizeObserver(reveal);
     observer.observe(bar);
-    edge();
+    reveal();
     bar.addEventListener('scroll',edge,{passive:true});
     return ()=>{bar.removeEventListener('scroll',edge);observer.disconnect()};
   },[active,source,en]);
@@ -78,7 +81,10 @@ export function PlaceChapters({name,children,album,experienceTitle,active,onSele
       const prev=bar.querySelector<HTMLElement>('[data-chapter="'+last+'"]');
       const next=bar.querySelector<HTMLElement>('[data-chapter="'+active+'"]');
       if(prev && next){
-        const dx=prev.offsetLeft-next.offsetLeft+(prev.offsetWidth-next.offsetWidth)/2;
+        const distance=prev.offsetLeft-next.offsetLeft+(prev.offsetWidth-next.offsetWidth)/2;
+        // A contents-menu jump can skip several tabs. Avoid sweeping the
+        // indicator across unrelated labels or outside the scroller.
+        const dx=Math.sign(distance)*Math.min(Math.abs(distance),next.offsetWidth);
         slide.current?.cancel();
         slide.current=next.querySelector('.tm-chapter-rule')?.animate([
           {transform:'translateX('+dx+'px) scaleX(1.35)'},{transform:'none'}

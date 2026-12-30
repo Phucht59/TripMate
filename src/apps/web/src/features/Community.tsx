@@ -1196,7 +1196,20 @@ export function CommunityPage() {
     if(current.kind!==kind)update('composer', { ...current, kind });
     setParams(current => { current.set('create', 'post'); if (pickPlace) current.set('pick', 'place'); if (daily) current.set('daily','1'); return current; });
   }
-  const close = () => state?.fromPlaceComposer && history.state?.idx>0 ? navigate(-1) : state?.captureTrip ? navigate('/today',{replace:true,state:{todayTrip:state.captureTrip}}) : setParams(current => { current.delete('create'); current.delete('guide'); current.delete('pick'); current.delete('daily'); return current; }, { replace: true });
+  function close() {
+    // A sheet opened from another screen owns a history entry. Keep the
+    // previous tab, filters and scroll position when the traveller cancels.
+    if ((state?.quickCreate || state?.fromPlaceComposer) && history.state?.idx > 0) {
+      navigate(-1);
+    } else if (state?.captureTrip) {
+      navigate('/today', {replace:true, state:{todayTrip:state.captureTrip}});
+    } else {
+      setParams(current => {
+        for (const key of ['create','guide','pick','daily']) current.delete(key);
+        return current;
+      }, {replace:true});
+    }
+  }
   useEffect(() => {
     if (!restoring && params.get('create') === 'post' && guideId) {
       const state = useWorkspace.getState();
@@ -1330,7 +1343,8 @@ export function CommunityPage() {
           </button>
         </div> : feed.loading && !watch.open ? <div role="status" className="tm-loading tm-feed-pending">
           <span aria-hidden="true" className="tm-feed-outline"/>
-          <span>{t("Đang tải…")}</span>
+          <span className="tm-feed-frame" aria-hidden="true"/>
+          <span className="sr-only">{t("Đang tải…")}</span>
         </div> : <Message loading={!watch.open && (pages.searching || (feed.refreshing && !!feed.error))}
           error={pages.denied ? pages.failure : feed.error} retry={retryFeed} />}
         {(unavailable || feed.loading) && !feed.items.length && !following &&

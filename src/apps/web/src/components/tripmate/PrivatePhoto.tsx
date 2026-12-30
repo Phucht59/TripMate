@@ -468,7 +468,7 @@ export function PrivatePhoto({ feedEntry, tile, ambient, storyPortrait, feedPrio
       if (source) URL.revokeObjectURL(source);
     };
   }, [generation, path, image, opening, publicPost]);
-  if (image?.generation !== generation || image.path !== path) return <span ref={indicator} className="tm-photo-status" role="status">{t("Đang tải ảnh…")}</span>;
+  if (image?.generation !== generation || image.path !== path) return <span ref={indicator} className="tm-photo-status" data-loading role="status">{t("Đang tải ảnh…")}</span>;
   if (image.source) {
     // The leading feed image has already passed the viewport check. A second
     // lazy-load gate can stall its local blob while waiting for another frame.

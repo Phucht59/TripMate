@@ -17,7 +17,7 @@ import { useTranslate } from '@/lib/language';
 import { GuideArticle } from './GuideArticle';
 import { Activity, useEffect, useEffectEvent, useId, useState, useRef, useLayoutEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpRight, Undo2, MapPinned, ChevronDown, Check, LockKeyhole, MapPin, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpRight, Undo2, MapPinned, ChevronDown, Check, LockKeyhole, MapPin, ImagePlus, Mail, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { guidePreview, memory } from '@tripmate/api-contract/journey';
 import { More, Empty, Message, Modal, ConfirmRemoval } from '@/components/tripmate/Controls';
@@ -575,9 +575,6 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
           <CatalogCover key={place.photo} src={place.photo} caption={t("Ảnh địa điểm ·") + ' ' + place.name} />}
         <div className="tm-actions tm-page-with-actions"><h3>{item.title}</h3>{(!footprint || !pin) && <span className="tm-muted"><LockKeyhole size={15} /> {item.mediaIds.length?t("Ghi chú riêng"):t("Chỉ mình tôi")}</span>}</div>
         <time className="tm-muted" dateTime={new Date(item.visitedAt).toISOString()}>{new Date(item.visitedAt).toLocaleDateString(document.documentElement.lang, { timeZone: item.timezone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>
-        {!footprint && place && <Link className="tm-inline-action tm-memory-print" to={'/places/'+place.id+'?chapter=postcard'}>
-          <MapPin size={16} aria-hidden/>{document.documentElement.lang==='en'?'Make a postcard':'Tạo bưu thiếp'}
-        </Link>}
         {footprint ? <div className="tm-visit-links">
           {place && <Link className="tm-inline-action" to={`/places/${place.id}`}><MapPin size={16} /> {place.name}</Link>}
           {marker && hasCoordinates(marker.coordinates) ? <>
@@ -607,15 +604,22 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
             cover={media?.item===item.id?media.photo:undefined} failed={albumPins.error}
             choose={tripId && !footprint ? photo=>albumPins.change({kind:'cover',item:item.id,trip:tripId,day,photo},media?.item===item.id && media.photo===photo):undefined} />}
           {groupAlbum && !!item.mediaIds.length && <PhotoPermissions item={item} verify={()=>verify(item.id)}/>}
-          <button className="tm-button" type="button" onClick={() => setEditing(item)}>{t("Thêm ảnh hoặc ghi chú")}</button>
+          <div className="tm-memory-actions" role="group" aria-label={item.title}>
+            {place && <Link className="tm-memory-print" to={'/places/'+place.id+'?chapter=postcard'}>
+              <Mail size={17} aria-hidden/>{document.documentElement.lang==='en'?'Make a postcard':'Tạo bưu thiếp'}
+            </Link>}
+            <button type="button" onClick={() => setEditing(item)}>
+              <ImagePlus size={17} aria-hidden/>{t("Thêm ảnh hoặc ghi chú")}
+            </button>
+          </div>
         </>}
       </article>;
     })}</div>
     <More cursor={entries.cursor} pending={entries.more.pending} onMore={() => void entries.more.run(undefined)} />
     {tripId && !footprint && !suspended && !entries.error && !!entries.data &&
       entries.items.some(item=>item.tripId===tripId && item.placeId && catalog.has(item.placeId)) &&
-      <details className="tm-private-timeline">
-        <summary>{t('Ghé lại nơi yêu thích')}</summary>
+      <details className="tm-private-timeline tm-revisit">
+        <summary><MapPinned size={18} aria-hidden/>{t('Ghé lại nơi yêu thích')}<ChevronDown size={17} aria-hidden/></summary>
         <VisitList info={{places:places.data?.items??[],timeline:entries.items.filter(item=>item.tripId===tripId)
           .sort((a,b)=>a.visitedAt-b.visitedAt).map(({placeId})=>({placeId}))}} partial={!!entries.cursor}/>
       </details>}

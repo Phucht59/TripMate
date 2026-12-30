@@ -286,9 +286,14 @@ function ArrangeGrid({display,posts,refresh,close,more,loading}:EditorProps & Gr
 
 export function GridOrder({display,posts,refresh,more,loading}:Omit<EditorProps,'close'> & GridSource){
   const t=useTranslate();
+  const en=useLanguage(s=>s.language==='en');
   const [open,setOpen]=useState(false);
+  const canArrange=display.grid.length>0 || more || posts.some(p=>p.kind==='photo' && p.canDelete && p.visibility==='public' && !p.groupId);
+  const label=canArrange?t('Sắp xếp lưới ảnh'):(en?'Profile layout':'Bố cục hồ sơ')+' · '+t('Sắp xếp lưới ảnh');
   return <>
-    <button className="tm-studio-arrange" type="button" aria-label={t('Sắp xếp lưới ảnh')} title={t('Sắp xếp lưới ảnh')} onClick={()=>setOpen(true)}><Grid3X3 size={16}/>{t("Sửa lưới")}</button>
+    <button className="tm-studio-arrange" type="button" aria-label={label} title={label} onClick={()=>setOpen(true)}>
+      {canArrange?<Grid3X3 size={16} aria-hidden/>:<PanelTop size={16} aria-hidden/>}{canArrange?t("Sửa lưới"):(en?'Layout':'Bố cục')}
+    </button>
     {open && <ArrangeGrid more={more} loading={loading} display={display} refresh={refresh} posts={posts} close={()=>setOpen(false)}/>}
   </>;
 }

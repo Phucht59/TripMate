@@ -15,7 +15,7 @@ import { useDesktop } from '@/lib/useDesktop';
 import { InboxHint } from '@/lib/inboxHint';
 import { useTranslate } from '@/lib/language';
 import { memo, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { Bell, Bookmark, Compass, Settings, House, Luggage, PanelLeftClose, PanelLeftOpen, Plus, Send, MessageCircle, NotebookPen, Camera, Route, SquarePen, UserRound } from 'lucide-react';
+import { Bell, Bookmark, Compass, Settings, House, Luggage, PanelLeftClose, PanelLeftOpen, Plus, Send, MessageCircle, Route, UserRound } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import type { z } from 'zod';
 import type { chatThread, inboxShortcut } from '@tripmate/api-contract/connection';
@@ -98,18 +98,64 @@ const NavItem = memo(function NavItem({ item, tooltip, onClick, expanded }: {
 });
 
 const createActions = [
-  { label: 'Viết bài', description: 'Chia sẻ trải nghiệm hoặc hỏi kinh nghiệm', href: '/community?create=post', Icon: SquarePen },
-  { label: 'Khoảnh khắc', description: 'Chia sẻ ảnh trong 24 giờ', href: '/community?create=story', Icon: Camera },
-  { label: 'Tạo chuyến đi', description: 'Lên lịch trình và mời bạn đồng hành', href: '/trips/new', Icon: Route },
-  { label: 'Viết cẩm nang', description: 'Chia sẻ cẩm nang từ trải nghiệm của bạn', href: '/guides/new', Icon: NotebookPen },
+  { label: 'Viết bài', description: 'Chia sẻ trải nghiệm hoặc hỏi kinh nghiệm', href: '/community?create=post', art: 'post' },
+  { label: 'Khoảnh khắc', description: 'Chia sẻ ảnh trong 24 giờ', href: '/community?create=story', art: 'story' },
+  { label: 'Tạo chuyến đi', description: 'Lên lịch trình và mời bạn đồng hành', href: '/trips/new', art: 'route' },
+  { label: 'Viết cẩm nang', description: 'Chia sẻ cẩm nang từ trải nghiệm của bạn', href: '/guides/new', art: 'guide' },
 ] as const;
+
+// Small travel keepsakes for the full-page chooser. Keep the popover text-only.
+function CreateIllustration({art}:{art:typeof createActions[number]['art']}) {
+  return <svg className="tm-create-art" viewBox="0 0 96 80" aria-hidden="true" fill="none" strokeLinejoin="round" strokeLinecap="round">
+    {art==='post' && <g transform="rotate(-9 48 40)">
+      <rect x="12" y="17" width="72" height="50" rx="5" fill="#bb653a" opacity=".2"/>
+      <rect x="12" y="13" width="72" height="50" rx="5" fill="#fffaf0"/>
+      <path d="M19 33h23M19 40h18M19 47h20M49 23v31" stroke="#c67e5d" strokeWidth="1.7"/>
+      <path d="M59 20h18v21H59z" fill="#f9c59b" stroke="#a25436" strokeDasharray="1 3"/>
+      <circle cx="71" cy="26" r="3" fill="#fff8c9"/>
+      <path d="m60 36 6-8 10 10v2H60z" fill="#296368"/>
+      <path d="m22 59 6-9 32-20 4 6-32 20z" fill="#203f46"/>
+      <path d="m22 59 6-9 4 6z" fill="#ddb077"/>
+    </g>}
+    {art==='story' && <g transform="rotate(8 48 40)">
+      <rect x="25" y="9" width="46" height="64" rx="5" fill="#53334f" opacity=".18"/>
+      <rect x="25" y="6" width="46" height="64" rx="5" fill="#fffaf0"/>
+      <rect x="29" y="10" width="38" height="49" rx="2" fill="#f5b7a8"/>
+      <circle cx="44" cy="29" r="10" fill="#ffe9b7"/>
+      <path d="M29 41q11-13 22-3t16-6v27H29z" fill="#98617e"/>
+      <path d="M29 51q12-12 22-6t16-3v17H29z" fill="#363b5d"/>
+      <path d="M18 17v10m-5-5h10m53 26v14m-7-7h14" stroke="#a46377" strokeWidth="2"/>
+    </g>}
+    {art==='route' && <g>
+      <path d="M10 18 35 12l26 7 25-6v49l-25 6-26-7-25 6z" fill="#fff9e6"/>
+      <path d="m35 12 26 7v49l-26-7z" fill="#93bdac"/>
+      <path d="M10 48q16-12 34 1t42-21v34l-25 6-26-7-25 6z" fill="#5499a1" opacity=".54"/>
+      <path d="M20 52q23 6 21-15t29 4" stroke="#174c51" strokeWidth="2.2" strokeDasharray="3 5"/>
+      <circle cx="20" cy="52" r="4" fill="#114348"/>
+      <path d="M70 42q-10-10-10-17a10 10 0 0 1 20 0q0 7-10 17" fill="#d85a37"/>
+      <circle cx="70" cy="25" r="4" fill="#fff9e6"/>
+    </g>}
+    {art==='guide' && <g transform="rotate(-7 48 40)">
+      <rect x="19" y="12" width="58" height="58" rx="5" fill="#28405c"/>
+      <rect x="22" y="14" width="53" height="53" rx="3" fill="#fff9e6"/>
+      <rect x="19" y="8" width="58" height="55" rx="5" fill="#376186"/>
+      <path d="M28 9v53" stroke="#28405c" strokeWidth="2"/>
+      <circle cx="59" cy="25" r="7" fill="#f3bf7a"/>
+      <path d="m35 42 12-17 9 11 4-5 10 11z" fill="#fff2d4"/>
+      <path d="M38 49h21" stroke="#f5d49e" strokeWidth="2"/>
+      <path d="M60 55h9v19l-4.5-4-4.5 4z" fill="#e67948"/>
+    </g>}
+  </svg>;
+}
 
 export function CreateLinks({ floating=false }: { floating?: boolean }) {
   const t = useTranslate();
   const open=useComposeLink();
-  return createActions.map(({ label, description, href, Icon }) => <Link to={href} key={href} aria-label={t(label)}
+  return createActions.map(({ label, description, href, art }) => <Link to={href} key={href} aria-label={t(label)}
+    state={floating?undefined:{quickCreate:true}}
+    data-art={floating?undefined:art}
     onClick={floating?event=>open(event,href):undefined}>
-    {!floating && <Icon size={20} strokeWidth={1.75} aria-hidden="true"/>}
+    {!floating && <CreateIllustration art={art}/>}
     <span><strong>{t(label)}</strong>{!floating && <small>{t(description)}</small>}</span>
   </Link>);
 }

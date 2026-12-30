@@ -9,6 +9,12 @@
   font-size:.875rem;
 }
 .tm-feed-page .tm-feed-pending.tm-loading::before {content:none;animation:none}
+.tm-feed-page .tm-feed-frame {
+  display:block;
+  aspect-ratio:3/2;
+  border-radius:16px;
+  background:linear-gradient(160deg,var(--tm-mist),color-mix(in srgb,var(--tm-teal) 5%,var(--tm-surface-base)));
+}
 .tm-feed-page .tm-rail-pending {display:grid;gap:16px;padding-block-start:8px}
 .tm-feed-page .tm-feed-outline {
   display:grid;

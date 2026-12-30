@@ -648,7 +648,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 {notes.map((entry,i)=><button type="button" key={entry.id}
                   aria-current={entry.id===featured?.id?'step':undefined}
                   onClick={()=>selectChapter('experiences',entry.id)}>
-                  <span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>{entry.subject}
+                  <span aria-hidden="true">{String(i+1).padStart(2,'0')}</span><span className="tm-note-name">{entry.subject}</span>
                 </button>)}
               </nav>}
               <div className="tm-experience-list">
@@ -924,8 +924,10 @@ function PlaceDetail({ placeId }: {placeId: string}) {
               photoCredit={place.data.photoCredit} photo={place.data.photo} name={place.data.name} destination={place.data.destination}
               placeId={placeId} category={place.data.category}/>
           </section>
-        </PlaceChapters></div>}
-        <DataSuggestions place={place.data}/>
+        </PlaceChapters>
+          <DataSuggestions place={place.data}/>
+        </div>}
+        {storyId && <DataSuggestions place={place.data}/>}
         {discoveryEnabled && !suspended && (active==='experiences' || active==='practical') && <PlaceDiscovery key={placeId} place={place.data} signedIn={!!user} panel={panel} select={setPanel}/>}
 
         {adding && <AddPlaceToTrip placeOrigin={comesFromPost ? {postId:comesFromPost,commentId:state?.fromCommentId}:undefined} groupTrip={state?.groupTrip} place={place.data} close={() => setAdding(false)} />}

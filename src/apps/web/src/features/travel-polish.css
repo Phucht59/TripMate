@@ -169,8 +169,6 @@
 .tm-memory-card .tm-private-day-cover button {padding:0;border:0;cursor:pointer}
 .tm-memory-card .tm-private-day-cover button:focus-visible {outline-offset:-4px}
 .tm-private-day-cover img, .tm-private-day-cover > :first-child {width:100%;height:100%;display:block;object-fit:cover}
-.tm-main .tm-memory-home .tm-memory-grid[data-journal=true] .tm-memory-card>.tm-memory-print {grid-column:1/-1;justify-content:flex-start;display:flex;gap:7px;min-height:44px;align-items:center;color:var(--tm-accent-ink)}
-.tm-memory-card>.tm-memory-print svg {flex:none}
 .tm-private-day-cover > time {position:absolute;inset:auto 0 0;padding:32px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.72));font:600 1.45rem/1.2 var(--tm-serif,Georgia,serif);pointer-events:none}
 .tm-pinned-stories {display:flex;gap:10px;overflow:auto;padding-block:4px;scroll-snap-type:x proximity}
 .tm-pinned-stories button {display:block;flex:none;width:96px;aspect-ratio:3/4;overflow:hidden;border:0;padding:0;border-radius:14px;scroll-snap-align:start;cursor:pointer}

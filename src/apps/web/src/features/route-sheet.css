@@ -77,7 +77,7 @@
       font-size:.9rem;font-weight:550;color:var(--tm-ink-secondary);cursor:pointer;
     }
     & .tm-journey-settings>summary::-webkit-details-marker {display:none}
-    & .tm-journey-settings>summary::after {
+    & .tm-journey-settings>summary:not(:has(>svg:last-child))::after {
       content:"";width:7px;height:7px;flex:none;margin-inline:auto 6px;rotate:45deg;
       border-inline-end:1.5px solid currentColor;border-block-end:1.5px solid currentColor;
     }

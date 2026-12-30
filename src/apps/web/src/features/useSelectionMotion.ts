@@ -18,8 +18,14 @@ export function useSelectionMotion(row: RefObject<HTMLElement | null>, value?: s
     // Wrapped text uses two rows at large font sizes. Never fly through labels.
     if (!from.width || !to.width || Math.abs(from.y - to.y) > 4) return;
     const dx = from.x + from.width / 2 - to.x - to.width / 2;
+    // Adjacent tabs share a sliding rule. On a longer jump reveal the rule
+    // under its destination instead of sweeping across unrelated labels.
+    const span = next.parentElement?.offsetWidth || to.width;
+    const start = Math.abs(dx) > span * 1.5
+      ? { transform: 'scaleX(.7)', opacity: .45 }
+      : { transform: 'translateX('+dx+'px) scaleX('+from.width/to.width+')' };
     running.current = next.animate([
-      { transform: 'translateX('+dx+'px) scaleX('+from.width/to.width+')' },
+      start,
       { transform: 'none' },
     ], { id:'tm-selection', duration:motion.sheetMs, easing:motion.settle });
   }, [row, value]);

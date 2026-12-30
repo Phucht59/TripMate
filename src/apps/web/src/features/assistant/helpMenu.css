@@ -16,7 +16,7 @@
   text-align:start;font-size:1rem;line-height:1.4;min-height:44px;
 }
 .tm-help-panel header {padding:12px 0}
-.tm-help-panel h2 {margin:0;font-size:1.25rem}
+.tm-help-panel h2 {margin:2px 0 0;font-size:1.25rem;line-height:1.25;letter-spacing:-.025em;font-weight:650}
 .tm-help-panel :is(small,p) {display:block;font-size:.9rem;line-height:1.45;color:var(--tm-ink-secondary);margin:0;text-wrap:pretty}
 .tm-help-panel :is(details,footer) {border-top:1px solid var(--tm-hairline)}
 .tm-help-panel :is(summary,button) {padding:10px 0;font-weight:575;cursor:pointer}
@@ -34,6 +34,12 @@
 .tm-help-panel [aria-checked=true] i {background:var(--tm-accent-ink)}
 .tm-help-panel [aria-checked=true] i::before {margin-left:auto}
 .tm-help-panel :focus-visible,.tm-shell .tm-expense-row[tabindex="-1"]:focus {outline:2px solid var(--tm-accent-ink);outline-offset:-2px}
+@media (width >= 1024px) {
+  .tm-help-panel {
+    left:var(--help-left,auto);top:var(--help-top,18px);right:auto;
+    --help-from:-6px 0;
+  }
+}
 @media (width < 1024px) {
   .tm-help-panel {
     inset:auto max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
@@ -45,5 +51,6 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   .tm-help-panel {animation:tm-help-open var(--tm-motion-fast) var(--tm-ease-standard)}
-  @keyframes tm-help-open {from {opacity:0;translate:0 5px}}
+  .tm-help-panel summary svg {transition:rotate .18s var(--tm-ease-standard)}
+  @keyframes tm-help-open {from {opacity:0;translate:var(--help-from,0 5px)}}
 }

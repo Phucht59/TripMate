@@ -37,3 +37,65 @@
 .tm-recap-seed{display:grid;gap:6px;background:var(--tm-mist);border-radius:18px;padding:16px;min-width:0}
 .tm-recap-seed :is(span,small){color:var(--tm-ink-secondary);overflow-wrap:anywhere}
 .tm-recap-seed .tm-inline-action{justify-self:start;min-height:44px;color:var(--tm-teal)}
+
+/* Shared by the trip and the private album opened from the profile. */
+.tm-memory-card > .tm-memory-actions {
+  grid-column:1/-1;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:stretch;
+  gap:8px;
+  margin-top:6px;
+  & :is(a,button) {
+    flex:1 0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:44px;
+    max-width:100%;
+    gap:7px;
+    border:0;
+    border-radius:14px;
+    padding:9px 12px;
+    background:var(--tm-mist);
+    color:var(--tm-ink-primary);
+    cursor:pointer;
+    font:inherit;
+    font-size:.875rem;
+    font-weight:580;
+    line-height:1.35;
+    text-align:center;
+    text-decoration:none;
+    text-wrap:balance;
+    overflow-wrap:anywhere;
+  }
+  & svg {flex:none}
+  & .tm-memory-print {background:var(--tm-lagoon);color:var(--tm-teal)}
+  @media(hover:hover) {
+    & :is(a,button):hover {box-shadow:inset 0 0 0 1px var(--tm-hairline)}
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    & :is(a,button) {transition:transform .16s var(--tm-ease-standard)}
+    & :is(a,button):active {transform:scale(.98)}
+  }
+}
+.tm-private-timeline.tm-revisit {
+  &>summary {
+    display:flex;
+    gap:10px;
+    align-items:center;
+    min-height:48px;
+    cursor:pointer;
+    color:var(--tm-ink-primary);
+    font-weight:590;
+    line-height:1.4;
+    list-style:none;
+  }
+  &>summary::-webkit-details-marker {display:none}
+  &>summary svg {flex:none;color:var(--tm-teal)}
+  &>summary svg:last-child {margin-inline-start:auto;color:var(--tm-ink-secondary)}
+  &[open]>summary svg:last-child {transform:rotate(180deg)}
+  @media(prefers-reduced-motion:no-preference) {
+    &>summary svg:last-child {transition:transform .18s var(--tm-ease-standard)}
+  }
+}

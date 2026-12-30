@@ -16,6 +16,7 @@ const panes:Partial<Record<Arrival,string>>={
 export function useNavigationMotion(pathname:string, search:string, overlay:boolean) {
   const action=useNavigationType();
   const last=useRef({pathname,search});
+  const lastPane=useRef(-Infinity);
   useLayoutEffect(()=>{
     if(overlay)return;
     const next={pathname,search};
@@ -54,7 +55,18 @@ export function useNavigationMotion(pathname:string, search:string, overlay:bool
       const effect=(el:Element,frames:Keyframe[],id:string,duration:number)=>{
         active.push(el.animate(frames,{id:'tm-'+id+'-'+cue, duration, easing:motion.easing}));
       };
-      effect(target,[{opacity:pane ? .63 : .78},{opacity:1}],'arrive',motion.standardMs);
+      // Rapid tab changes should settle on the selected content without
+      // restarting a cascade or repeatedly dimming the whole list.
+      const list=cue==='profile' || cue==='feed';
+      const now=performance.now();
+      const rapid=list && now-lastPane.current<motion.standardMs;
+      if(list)lastPane.current=now;
+      // Keep the scrolling photo stream off the fading layer. Large images
+      // can arrive while the user is already switching to Following.
+      const surface=target.matches('.tm-feed-page') ? target.querySelector('.tm-community-header') :
+        target.matches('.tm-feed') ? target.querySelector(':scope > :is(.tm-feed-pending,.tm-feed-entry,.tm-empty)') ??
+          target.querySelector('.tm-feed-tools') : target;
+      effect(surface??target,[{opacity:rapid ? .9 : pane ? .63 : .78},{opacity:1}],'arrive',rapid?motion.standardMs/2:motion.standardMs);
       const heading=target.querySelector([
         '.tm-page-header h1','.tm-profile-heading','.tm-inbox-list h1','.tm-trip-header h1',
         '.tm-settings-nav-title','.tm-settings-content > header h1','.tm-auth-title',
@@ -62,7 +74,7 @@ export function useNavigationMotion(pathname:string, search:string, overlay:bool
       ].join(','));
       const distance=cue==='back'?-12:cue==='forward'?12:0;
       if (heading)effect(heading,[{translate:distance+'px '+(distance?0:6)+'px',opacity:.4},{translate:'0 0',opacity:1}],'heading',motion.sheetMs);
-      if (cue==='profile' || cue==='feed') {
+      if (list && !rapid) {
         // Limit the cascade to the first visible rows, never the whole list.
         const children=target.querySelectorAll(':scope > :is(.tm-profile-story,.tm-log-entry,.tm-guide-reshare,.tm-feed-entry):nth-child(-n+3)');
         children.forEach((card,i)=>{

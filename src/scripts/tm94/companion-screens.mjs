@@ -46,9 +46,10 @@ export async function checkScreens({browser,baseURL,f,record,shot}){
       await p.locator('[name=password]').fill(f.password);
       await p.getByRole('button',{name:'Đăng nhập',exact:true}).click();
       await p.locator('.tm-trip-hub-card').first().waitFor();
+      let tripTabTop;
       for(const [id,path,target] of routes){
         const start=errors.length;
-        let problem,controls;
+        let problem,controls,labels;
         try{
           await p.goto(path,{waitUntil:'domcontentloaded'});
           const main=p.locator(id==='notifications'?'.tm-notice-list:visible':'main:visible').last();
@@ -62,15 +63,67 @@ export async function checkScreens({browser,baseURL,f,record,shot}){
           assert.doesNotMatch(await main.innerText(),/Không tìm thấy trang|Something went wrong|Ứng dụng gặp lỗi/i);
           if(id==='profile'){
             const row=main.locator('.tm-profile-tabs');
-            const offset=()=>row.evaluate(el=>el.getBoundingClientRect().top+scrollY);
-            const top=await offset();
+            const offset=()=>row.evaluate(el=>[el.getBoundingClientRect().left,el.getBoundingClientRect().top+scrollY]);
+            const [left,top]=await offset();
             for(const label of ['Bài chữ','Ảnh']){
               const tab=main.locator('.tm-profile-tabs [aria-label="'+label+'"]');
               await tab.click();
               await main.locator('.tm-profile-tabs [aria-label="'+label+'"][aria-pressed=true]').waitFor();
               await p.waitForTimeout(300);
-              assert(Math.abs(await offset()-top)<2,'profile tab row shifted');
+              const [x,y]=await offset();
+              assert(Math.abs(y-top)<2 && Math.abs(x-left)<2,'profile tab row shifted '+[x-left,y-top]);
             }
+            for(const [name,selector,tabName] of [['Khoảnh khắc','.tm-story-compose','Bưu thiếp · Check-in đã chia sẻ'],['Viết bài','.tm-dialog-composer','Ảnh']]){
+              const originTab=row.getByRole('button',{name:tabName,exact:true});
+              await originTab.click();
+              await originTab.and(row.locator('[aria-pressed=true]')).waitFor();
+              const source=p.url();
+              await p.locator('[data-create-trigger]:visible').click();
+              await p.locator('#tm-create-actions').getByRole('link',{name,exact:true}).click();
+              const sheet=p.locator(selector+'[open]');
+              await sheet.waitFor();
+              await p.waitForTimeout(440);
+              await shot(p,'quick-'+(selector.includes('story')?'story':'post')+'-'+width);
+              await sheet.getByRole('button',{name:'Đóng',exact:true}).first().click();
+              await p.waitForURL(source);
+              await row.waitFor();
+              await p.waitForTimeout(360);
+              assert.equal(await row.locator('[aria-pressed=true]').getAttribute('aria-label'),tabName);
+            }
+          }
+          if(['plan','costs','memories','members'].includes(id)){
+            const tabs=await p.locator('.tm-trip-tabs').boundingBox();
+            tripTabTop??=tabs.y;
+            assert(Math.abs(tabs.y-tripTabTop)<2,'workspace tabs shifted '+[id,tabs.y,tripTabTop]);
+          }
+          if(id==='plan' && phone){
+            try{
+              for(const w of [320,375,390]){
+                await p.setViewportSize({width:w,height:844});
+                const layout=await p.locator('.tm-trip-tabs a').evaluateAll(links=>links.map(link=>({
+                  font:parseFloat(getComputedStyle(link).fontSize),cut:link.scrollWidth>link.clientWidth+1,
+                  height:link.getBoundingClientRect().height,
+                })));
+                assert(layout.length===4 && layout.every(x=>!x.cut && x.height>=44 && (w!==390 || x.font>=14)),
+                  'Trip navigation at '+w+' px '+JSON.stringify(layout));
+                if(w!==390)await shot(p,'short-plan-'+w);
+              }
+            }finally{
+              await p.setViewportSize({width,height:844});
+            }
+          }
+          if(id==='place'){
+            const help=p.getByRole('button',{name:'Cần giúp?',exact:true}).first();
+            await help.click();
+            const panel=p.locator('.tm-help-panel');
+            await panel.waitFor();
+            await p.waitForTimeout(280);
+            const box=await panel.boundingBox();
+            assert(box.x>=0 && box.x+box.width<=width+1 && box.y>=0 && box.y+box.height<=p.viewportSize().height+1);
+            if(!phone)assert(box.x<width/2,'help detached from sidebar');
+            await shot(p,'place-help-'+width);
+            await p.keyboard.press('Escape');
+            await panel.waitFor({state:'hidden'});
           }
           if(id==='new-trip' && phone){
             const clearance=await main.evaluate(m=>{
@@ -85,6 +138,17 @@ export async function checkScreens({browser,baseURL,f,record,shot}){
             await p.getByRole('button',{name:'Tin nhắn mới',exact:true}).first().click();
             await p.locator('[name=recipient]').waitFor();
             await p.keyboard.press('Escape');
+          }
+          const tabs={profile:'.tm-profile-tabs button',place:'.tm-place-index button[data-chapter]',
+            plan:'.tm-trip-tabs a',inbox:'.tm-inbox-list .tm-segments button',community:'.tm-community-header button'}[id];
+          if(tabs){
+            labels=await p.locator(tabs).evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length).map(n=>{
+              const style=getComputedStyle(n);
+              const {width,height}=n.getBoundingClientRect();
+              return {width:Math.round(width),height:Math.round(height),font:parseFloat(style.fontSize),weight:style.fontWeight,
+                leading:style.lineHeight,overflow:n.scrollWidth-n.clientWidth};
+            }));
+            assert(labels.length && labels.every(x=>x.overflow<=1),'Tab text clipped '+JSON.stringify(labels));
           }
           // Verify the visible labels, not the small native inputs inside the labels.
           const targets={
@@ -115,6 +179,31 @@ export async function checkScreens({browser,baseURL,f,record,shot}){
               await shot(p,'shell-date-options-'+size.width);
             }
           }
+          if(id==='place'){
+            await shot(p,'shell-place-'+width);
+            const nav=p.locator('.tm-place-index');
+            const tabs=nav.locator('button[data-chapter]');
+            const selected=nav.locator('button[data-chapter][aria-current]');
+            try{
+              for(const w of (phone?[390,320]:[1440,1024])){
+                await p.setViewportSize({width:w,height:phone?844:900});
+                for(const tab of [tabs.last(),tabs.first()]){
+                  await tab.press('Enter');
+                  await tab.and(selected).waitFor();
+                  await p.waitForTimeout(360);
+                  const visible=await selected.evaluate(n=>{
+                    const bar=n.parentElement, menu=bar.firstElementChild;
+                    const {left,right}=n.getBoundingClientRect();
+                    return left>=Math.max(bar.getBoundingClientRect().left,menu.getBoundingClientRect().right)-1 &&
+                      right<=bar.getBoundingClientRect().right+1 && n.scrollWidth<=n.clientWidth+1;
+                  });
+                  assert(visible,'Selected place tab clipped at '+w);
+                }
+              }
+            }finally{
+              await p.setViewportSize({width,height:phone?844:900});
+            }
+          }
           assert.equal(errors.length,start);
         }catch(e){
           problem=e.message.split('\n').slice(0,4).join(' ').slice(0,260);
@@ -122,8 +211,8 @@ export async function checkScreens({browser,baseURL,f,record,shot}){
           failures.push({id,width});
         }
         if(id==='new-trip' && phone)await p.setViewportSize({width,height:844});
-        if(problem || id!=='new-trip' || !phone)await shot(p,'shell-'+id+'-'+width);
-        await record({id,width,touch:phone,controls,status:problem?'FAIL':'PASS',errors:errors.slice(start)});
+        if(problem || (id!=='place' && (id!=='new-trip' || !phone)))await shot(p,'shell-'+id+'-'+width);
+        await record({id,width,touch:phone,controls,labels,status:problem?'FAIL':'PASS',errors:errors.slice(start)});
       }
     }finally{await context.close()}
   }

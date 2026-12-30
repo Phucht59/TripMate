@@ -410,9 +410,9 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
   const destination=placePreview && onlyPlace && item.kind==='photo' && !hideMedia &&
     currentSlide && !showRetry && !check.missing.includes(currentSlide) ? tagged[0] : undefined;
   const turned=!!destination && destination.id===turnedStamp;
-  // A manually typed place may refer to a different spot. Only fold a
-  // redundant, matching region into the printed card for a guest reader.
-  const region=!user && distinctLocation && (destination || (detail && !item.sequence && tagged.length===1)) &&
+  // For a photo with a single pin, keep the matching region on the back of
+  // the photo. A different address keeps its own add-to-trip action.
+  const region=distinctLocation && ((!detail && destination && showPlan) || (!user && (destination || (detail && !item.sequence && tagged.length===1)))) &&
     locationName.toLocaleLowerCase('vi')===tagged[0].destination.trim().toLocaleLowerCase('vi') ? locationName : undefined;
   const firstRow = !carousel && item.mediaIds.length === 4 ? 2 : 1;
   const [waitingTile, setWaitingTile] = useState<Element | 'visible' | { ahead: Element }>();

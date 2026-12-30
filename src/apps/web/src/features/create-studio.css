@@ -313,7 +313,7 @@ dialog.tm-dialog-composer .tm-composer-form .tm-primary-caption textarea[aria-la
   line-height:1.57;
 }
 dialog.tm-dialog-composer .tm-composer-form[data-photo=false] .tm-primary-caption textarea[aria-labelledby]{
-  background:repeating-linear-gradient(transparent 0 calc(1.57em - 1px),var(--studio-line) calc(1.57em - 1px) 1.57em) 0 10px;
+  background:repeating-linear-gradient(transparent 0 calc(1.57em - 1px),color-mix(in srgb,var(--studio-line) 54%,transparent) calc(1.57em - 1px) 1.57em) 0 10px;
   padding-block:8px 14px;min-height:calc(5 * 1.57em + 10px);background-attachment:local;
 }
 dialog.tm-dialog-composer .tm-composer-form[data-photo=false] .tm-compose-tools{border-top:none}

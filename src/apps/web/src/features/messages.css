@@ -24,8 +24,10 @@
       gap:10px;flex-wrap:nowrap;margin:0 4px 12px;
       & h1 {font-size:1.75rem;line-height:1.18;letter-spacing:-.038em;font-weight:710}
       & button {
-        flex:none;border-radius:50%;border:1px solid var(--msg-line);color:var(--msg-blue);
-        background:var(--msg-paper);box-shadow:0 2px 8px #10171e09;
+        flex:none;border-radius:50%;border:0;color:var(--msg-blue);
+        background:var(--msg-soft);box-shadow:none;
+        &:focus-visible {outline:2px solid var(--msg-blue);outline-offset:1px}
+        &:hover {background:var(--msg-selection)}
       }
     }
     & .tm-search-field {
@@ -103,7 +105,19 @@
     & .tm-empty {background:none;border:none;box-shadow:none;padding:0}
   }
   & .tm-inbox-thread {
+    --msg-column:43.5rem;
     padding:0;gap:0;background:var(--msg-paper);
+    /* A pending message request must not push the contact and composer down.
+       Keep the status accessible while the last read finishes. */
+    & > .tm-loading {
+      position:absolute;inset:50% auto auto 50%;translate:-50% -50%;pointer-events:none;
+      margin:0;min-height:40px;min-width:0;padding:8px 16px;gap:8px;
+      font-size:.9rem;line-height:1.4;color:var(--msg-muted);background:var(--msg-soft);border-radius:20px;
+      &::before {border-color:var(--msg-line);border-top-color:var(--msg-blue)}
+    }
+    &:has(.tm-chat-bubble) > .tm-loading {
+      inset:84px 50% auto auto;translate:50% 0;z-index:1;
+    }
     & > :is(.tm-message,small[role=status]) {margin:12px var(--msg-side)}
     & .tm-inbox-conversation-heading {
       flex:none;display:flex;align-items:center;gap:2px;margin:0;
@@ -143,8 +157,10 @@
     & p.tm-chat-request {justify-content:center;text-align:center;display:block;font-size:.82rem}
     & .tm-chat-list {
       display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:3px;
-      width:100%;max-width:58rem;margin-inline:auto;
-      padding:10px var(--msg-side) 18px;min-width:0;scrollbar-width:thin;
+      width:100%;max-width:var(--msg-column);margin-inline:auto;
+      padding:12px var(--msg-side) 22px;min-width:0;scrollbar-width:thin;
+      /* Keep a short exchange close to its reply box; long threads start at the scroll origin. */
+      @media(min-width:1024px){align-content:safe end}
       & > p.tm-muted {text-align:center;margin:20px auto}
       & .tm-result-next {justify-self:center}
     }
@@ -181,7 +197,7 @@
       min-height:44px;padding-inline:15px;border-radius:25px;margin:4px auto;
     }
     & .tm-chat-composer {
-      position:relative;bottom:auto;flex:none;min-width:0;width:100%;max-width:58rem;
+      position:relative;bottom:auto;flex:none;min-width:0;width:100%;max-width:var(--msg-column);
       margin:0 auto;padding:8px var(--msg-side) 16px;
       border:none;border-radius:0;box-shadow:none;background:var(--msg-paper);
       gap:7px;backdrop-filter:none;
@@ -326,7 +342,7 @@
   .tm-main .tm-messages-screen .tm-inbox {
     grid-template-columns:clamp(278px,24.5vw,382px) minmax(0,1fr);
     & .tm-inbox-list {background:var(--msg-rail)}
-    & .tm-inbox-thread {border-inline-end:0}
+    & .tm-inbox-thread {position:relative;border-inline-end:0}
     & .tm-inbox-person {border-inline-start:1px solid var(--msg-line)}
     & .tm-room-chevron {display:none}
     & .tm-inbox-list .tm-thread-link[data-unread=true]::after {inset-inline-start:3px}
@@ -344,6 +360,7 @@
 }
 @media(max-width:1023px) {
   .tm-main .tm-messages-screen .tm-inbox {
+    &[data-conversation=false], &[data-conversation=false] .tm-inbox-list {background:var(--tm-bg-canvas)}
     & .tm-inbox-list {padding:14px 12px 22px;border:0}
     & .tm-inbox-thread {
       background:var(--msg-paper);gap:0;
@@ -383,7 +400,6 @@
 }
 @keyframes tm-room-in {from {opacity:.35;translate:8px 0}}
 .tm-main .tm-messages-screen .tm-inbox {
-  & .tm-inbox-thread .tm-chat-list {max-width:46rem;padding-block:12px 22px}
   & .tm-inbox-thread .tm-chat-bubble[data-time=false] .tm-chat-author:not(:has(a)) {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
   & .tm-inbox-thread .tm-chat-bubble[data-time=false] {row-gap:0}
   & .tm-inbox-thread .tm-chat-bubble+.tm-chat-bubble[data-grouped=false] {margin-top:8px}

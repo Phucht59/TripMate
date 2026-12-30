@@ -9,6 +9,10 @@
 }
 
 html, body, #root { min-block-size: 100%; }
+/* Keep centered tabs and trip headers in place when the next panel is short. */
+@media (min-width: 1024px) {
+  html { scrollbar-gutter: stable; }
+}
 body {
   margin: 0;
   color: var(--tm-ink-primary);

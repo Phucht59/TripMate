@@ -29,6 +29,12 @@
 .tm-moment-star {display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;width:100%;border:0;background:none;color:var(--tm-accent-ink);font-size:.84375rem;font-weight:570}
 .tm-moment-star svg {flex:none}
 .tm-moment-star span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm-moment-library .tm-moment-tiles {grid-template-columns:repeat(auto-fill,minmax(min(100%,8rem),1fr))}
+.tm-moment-library .tm-moment-star {justify-content:flex-start;gap:5px;text-align:start;padding:4px 2px}
+.tm-moment-library .tm-moment-star span {
+  white-space:normal;line-height:1.3;overflow-wrap:anywhere;text-wrap:balance;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+}
 @media(prefers-reduced-motion:no-preference){
   .tm-moment-chip > span,.tm-moment-thumb {transition:transform .2s ease}
   .tm-moment-chip:active > span,.tm-moment-thumb:active {transform:scale(.94)}

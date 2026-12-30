@@ -868,6 +868,10 @@ export function ProfilePage() {
   const gridTab = publicSection || tab === 'Riêng tư';
   const pages = useVisiblePages(selected, gridTab && !openingPending && !visible.length && !(guideSection && guides.items.length));
   const firstVisit = isSelf && tab==='Bài viết' && format==='visits' && import.meta.env.VITE_TRIPMATE_SHARED_VISIT!=='off';
+  // Keep explicit tabs and saved opening preferences intact. Only offer
+  // another section when the visitor already has access to its content.
+  const alternateView = format==='photos' && available.some(p=>p.kind==='status') ? 'text' :
+    format==='text' && available.some(p=>p.kind==='photo') ? 'photos' : undefined;
   const follow = useFollow(current?.handle, following);
   const navigate = useNavigate();
   const direct = useMutation(async (handle: string) => api<{ id: string }>('/v1/inbox', { method: 'POST', body: { handle } }));
@@ -981,7 +985,7 @@ export function ProfilePage() {
             </WhileLoading>}
           {format==='visits' && !places.data && <Message error={places.error} loading={places.loading} retry={places.refresh}/>}
           {firstVisit && posts.data && !posts.error && !posts.loading && !pages.denied && !posts.cursor && !arranged.length && <div className="tm-profile-start tm-first-visit">
-            <Link className="tm-text-button" to="/community?create=post&pick=place">{t('Viết bài check-in')}</Link>
+            <Link className="tm-text-button" to="/community?create=post&pick=place" state={{quickCreate:true}}>{t('Viết bài check-in')}</Link>
             <button type="button" className="tm-text-button" onClick={()=>setSelected('Bản đồ dấu chân')}>{t('Bản đồ riêng')}</button>
           </div>}
           {format!=='visits' && !firstVisit && posts.data && !posts.cursor && !stories.length && !requested && (isSelf
@@ -989,13 +993,20 @@ export function ProfilePage() {
               <PenLine size={24} aria-hidden="true" />
               <h3>{t("Nơi nào khiến bạn muốn quay lại?")}</h3>
               <p className="tm-muted">{t("Bạn có thể viết vài dòng mà không cần thêm ảnh.")}</p>
-              <Link className="tm-button tm-primary" to="/community?create=post">{t("Viết bài đầu tiên")}</Link>
+              <Link className="tm-button tm-primary" to="/community?create=post" state={{quickCreate:true}}>{t("Viết bài đầu tiên")}</Link>
             </div> : <div className="tm-profile-start"><p>{t("Chưa có bài viết để xem.")}</p>
               {guides.items.length>0 && <button className="tm-text-button" onClick={()=>setSelected('Cẩm nang')}>{t("Đọc cẩm nang")}</button>}
             </div>)}
-          {format!=='visits' && !firstVisit && posts.data && !posts.error && !pages.denied && !posts.cursor && !arranged.length && (stories.length>0 || requested) && <div className="tm-profile-start">
+          {format!=='visits' && !firstVisit && posts.data && !posts.error && !pages.denied && !posts.cursor && !arranged.length && (stories.length>0 || requested) && <div className="tm-profile-start tm-profile-gap">
+            {format==='photos'?<Grid3X3 aria-hidden size={25} strokeWidth={1.5}/>:<AlignLeft aria-hidden size={25} strokeWidth={1.5}/>}
             <p>{t(format==='photos'?'Chưa có bài ảnh.':'Chưa có bài chữ.')}</p>
-            {isSelf && <Link to="/community?create=post" className="tm-inline-action"><PenLine size={16}/>{t(format==='text'?'Viết bài chữ':'Viết bài')}</Link>}
+            <div>
+              {alternateView ? <button type="button" onClick={()=>setParams({view:alternateView},{replace:true,preventScrollReset:true})}>
+                {alternateView==='photos'?t('Xem ảnh'):(english?'View text posts':'Xem bài chữ')}<ChevronRight size={16} aria-hidden/>
+              </button> : (guides.items.length>0 || available.some(p=>p.kind==='trip')) &&
+                <button type="button" onClick={()=>setSelected('Cẩm nang')}>{t('Đọc cẩm nang')}<ChevronRight size={16} aria-hidden/></button>}
+              {isSelf && <Link to="/community?create=post" state={{quickCreate:true}} className="tm-inline-action"><PenLine size={16} aria-hidden/>{t(format==='text'?'Viết bài chữ':'Viết bài')}</Link>}
+            </div>
           </div>}
           {!pages.denied && arranged.length>0 && (format==='visits' ?
             <><Message error={places.error} retry={places.refresh}/>

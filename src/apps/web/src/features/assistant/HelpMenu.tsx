@@ -81,6 +81,24 @@ function HelpPanel({id, trigger, close, screen, en, label}: {
   const [reader] = useState(() => !!document.querySelector('#main-content .tm-trip-workspace[data-reader=true]'));
   useLayoutEffect(() => {
     const node = panel.current!;
+    const opener = trigger.current;
+    const rail = opener?.closest('.tm-topbar');
+    const align = () => {
+      if (!opener || !rail) return;
+      const box = opener.getBoundingClientRect();
+      const x = rail.getBoundingClientRect().right + 12;
+      const top = Math.min(box.top - 12, window.innerHeight - node.offsetHeight - 18);
+      node.style.setProperty('--help-left', Math.min(x, window.innerWidth - node.offsetWidth - 18) + 'px');
+      node.style.setProperty('--help-top', Math.max(18, top) + 'px');
+    };
+    const observer = rail && new ResizeObserver(align);
+    if (rail && observer) {
+      observer.observe(rail);
+      observer.observe(node);
+      rail.addEventListener('scroll', align, {passive:true});
+      window.addEventListener('resize', align);
+      align();
+    }
     node.querySelector('button')?.focus({preventScroll:true});
     const outside = (event: Event) => {
       const target = event.target;
@@ -96,6 +114,9 @@ function HelpPanel({id, trigger, close, screen, en, label}: {
     document.addEventListener('pointerdown',outside,true);
     document.addEventListener('focusin',outside,true);
     return () => {
+      observer?.disconnect();
+      rail?.removeEventListener('scroll', align);
+      window.removeEventListener('resize', align);
       document.removeEventListener('keydown',escape,true);
       document.removeEventListener('pointerdown',outside,true);
       document.removeEventListener('focusin',outside,true);

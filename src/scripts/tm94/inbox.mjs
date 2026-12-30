@@ -75,6 +75,13 @@ export async function run({p,login,record,dir}){
     assert.equal(await second.getAttribute('data-time'),'true');
     await second.locator('p').click();
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    if(width>=1024){
+      const [log,box]=await Promise.all(['.tm-chat-list','.tm-chat-composer'].map(s=>p.locator('.tm-inbox-thread '+s).first().boundingBox()));
+      assert.ok(Math.abs(log.x-box.x)<2 && Math.abs(log.width-box.width)<2,'Conversation and reply box should align');
+      const last=await p.locator('.tm-chat-bubble').last().boundingBox();
+      const gap=box.y-last.y-last.height;
+      assert.ok(gap>=0 && gap<=48,'Short conversation too far from reply box: '+gap);
+    }
     await p.screenshot({path:dir+'/conversation-'+width+'.png',animations:'disabled'});
   }
   await p.setViewportSize({width:390,height:844});

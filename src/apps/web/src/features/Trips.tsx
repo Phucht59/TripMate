@@ -178,10 +178,10 @@ export function TripsPage() {
   return <section className="tm-screen tm-trips-home">
     <header className="tm-page-header tm-actions tm-page-with-actions">
       <h1>{t("Chuyến đi")}</h1>
+      <TripBrowse trips={available} clock={clock} more={!!trips.cursor} filter={filter} setFilter={setFilter}/>
       <Link className="tm-button tm-primary" to="/trips/new"><Plus size={18} /> {t("Tạo chuyến đi")}</Link>
     </header>
     <div className="tm-screen-body tm-explore tm-stack">
-      <TripBrowse trips={available} clock={clock} more={!!trips.cursor} filter={filter} setFilter={setFilter}/>
       <Message loading={trips.loading} error={trips.error ?? trips.more.error} retry={trips.refresh} />
       {trips.data && !trips.items.length && <Empty>{t("Bạn muốn đi đâu đầu tiên?")}<br/><Link className="tm-inline-action" to="/explore">{t("Tìm cảm hứng trong Khám phá")} <ArrowRight size={16}/></Link></Empty>}
       {filter?.value && available.length>0 && !matches.length && <p className="tm-empty-search" role="status">
@@ -935,7 +935,8 @@ export function TripWorkspace() {
     }
   }, [tripId, retired, data]);
   const expenseRoute = pathname.endsWith('/expenses') && data?.trip.state === 'OPEN';
-  return <>{access.disconnected && <TripOffline/>}<Activity mode={access.mode}><section className="tm-screen tm-trip-workspace" data-role={data?.role} data-reader={data?.role === 'VIEWER'}>
+  return <>{access.disconnected && <TripOffline/>}<Activity mode={access.mode}><section className="tm-screen tm-trip-workspace" data-role={data?.role} data-reader={data?.role === 'VIEWER'}
+    data-wallet-slot={data?.trip.state==='OPEN' && data.role!=='VIEWER'}>
     <header className="tm-page-header tm-trip-header">
       <div className="tm-trip-title">
         {origin ? <button type="button" className="tm-icon-button" aria-label={origin.label} title={origin.label} onClick={() => navigate(-1)}><ArrowLeft size={19} /></button>

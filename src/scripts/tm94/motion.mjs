@@ -5,10 +5,39 @@ import {ownerOf,newPlan,key} from './trip-fixture.mjs';
 // Observe actual Web Animations and CSS events. Record names and times only.
 function observe() {
   window.trace=[];
+  // Measure frame gaps while TripMate transitions run. A synthetic Edge run
+  // measures this test environment only, never the traveller's device.
+  window.motionFrames=[];
+  window.wholeFeedFades=0;
+  let running=false;
+  const active=new Set();
+  function sample(animation) {
+    active.add(animation);
+    const done=()=>active.delete(animation);
+    animation.finished.then(done,done);
+    if(running)return;
+    running=true;
+    const frames=[];
+    const group={frames,start:animation.id};
+    window.motionFrames.push(group);
+    let previous;
+    function frame(time) {
+      if(previous!==undefined)frames.push(Math.round((time-previous)*10)/10);
+      previous=time;
+      if(frames.length<180 && active.size){
+        requestAnimationFrame(frame);
+      }else running=false;
+    }
+    requestAnimationFrame(frame);
+  }
   const animate=Element.prototype.animate;
   Element.prototype.animate=function(...args) {
     const item=animate.apply(this,args);
-    if (item.id.startsWith('tm-')) window.trace.push([item.id,item.effect.getTiming().duration]);
+    if (item.id.startsWith('tm-')) {
+      if(item.id.startsWith('tm-arrive-') && this.matches('.tm-feed-page,.tm-feed'))window.wholeFeedFades++;
+      sample(item);
+      window.trace.push([item.id,item.effect.getTiming().duration]);
+    }
     return item;
   };
   document.addEventListener('animationstart',e=>{
@@ -91,7 +120,15 @@ export async function run({p,record,shot,wait,dir,browser,baseURL}) {
       await p.locator('.tm-feed-page .tm-feed').waitFor();await expectMotion('tm-arrive-tab');
       await reset();await p.locator('.tm-community-header button').nth(1).click();
       await expectMotion('tm-arrive-feed','tm-selection-slide');await clean();
-      await record({width,profile:true,overlay:true,quickCreate:true,feed:true});
+      assert.equal(await p.evaluate(()=>window.wholeFeedFades),0,'Do not fade the whole photo stream');
+      const gaps=await p.evaluate(()=>window.motionFrames.flatMap(g=>g.frames).sort((a,b)=>a-b));
+      assert(gaps.length>0,'No transition frame timings recorded');
+      const spans=await p.evaluate(()=>window.motionFrames.filter(g=>g.frames.length).map(g=>({
+        start:g.start,count:g.frames.length,worst:Math.max(...g.frames),
+      })));
+      const frames={spans,samples:gaps.length,over33ms:gaps.filter(g=>g>33.4).length,
+        median:gaps[Math.floor(gaps.length/2)],p95:gaps[Math.floor(gaps.length*.95)],worst:gaps.at(-1)};
+      await record({width,profile:true,overlay:true,quickCreate:true,feed:true,frames});
 
       await p.goto(trip.path);
       const days=p.locator('.tm-plan-day-list button');

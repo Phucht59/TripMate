@@ -42,7 +42,15 @@ dialog.tm-dialog.tm-story-compose .tm-dialog-footer .tm-primary{
   clip-path:polygon(0 44%,76% 44%,44% 12%,53% 3%,100% 50%,53% 97%,44% 88%,76% 56%,0 56%);
 }
 .tm-story-compose .tm-dialog-footer .tm-story-audience{
-  gap:10px;color:var(--studio-soft);font-size:.81rem;line-height:1.4;font-weight:450;
+  gap:8px;color:var(--studio-soft);font-size:.84375rem;line-height:1.38;font-weight:450;text-wrap:pretty;
+}
+@media(max-width:480px){
+  dialog.tm-dialog.tm-story-compose .tm-dialog-footer{padding:12px 16px max(12px,env(safe-area-inset-bottom));gap:10px}
+  dialog.tm-dialog.tm-story-compose .tm-dialog-footer .tm-story-audience svg{display:none}
+  dialog.tm-dialog.tm-story-compose .tm-dialog-footer .tm-primary{min-height:46px;padding-inline:16px;gap:8px;flex:none}
+}
+@media(max-width:356px){
+  dialog.tm-dialog.tm-story-compose .tm-dialog-footer .tm-primary::after{display:none}
 }
 .tm-story-compose .tm-story-audience span::first-line{color:var(--studio-fg);font-weight:600}
 .tm-story-compose .tm-dialog-footer .tm-story-audience svg{color:var(--studio-soft);width:21px;height:21px}

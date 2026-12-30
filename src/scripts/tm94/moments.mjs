@@ -219,7 +219,12 @@ export async function run({p,login,record,shot,wait,dir}){
       await shot(p,'owner-'+width);
       await button('Sắp xếp lưới ảnh').click();await wait(450);
       await shot(p,'arrange-'+width);await p.keyboard.press('Escape');await wait(300);
-      await p.locator('.tm-passport-nav summary').click();await button('Kho riêng').click();await wait(500);await shot(p,'private-'+width);
+      await p.locator('.tm-passport-nav summary').click();await button('Kho riêng').click();await wait(500);
+      const title=p.locator('.tm-moment-library .tm-moment-star span').filter({hasText:'Hồ trên cao'}).first();
+      await title.waitFor();
+      assert(await title.evaluate(n=>n.scrollWidth<=n.clientWidth+1 && n.scrollHeight<=n.clientHeight+1),
+        'Highlight title clipped at '+width);
+      await shot(p,'private-'+width);
       await p.keyboard.press('Escape');await wait(350);
       await p.locator('.tm-moment-chip strong').first().click();await p.locator('.tm-story-frame img').evaluate(el=>el.decode());
       await wait(440);await p.screenshot({path:dir+'/story-'+width+'.png',animations:'allow'});

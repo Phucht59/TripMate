@@ -12,8 +12,11 @@
   align-items:center;
   gap:7px;
 }
-.tm-main .tm-trip-workspace .tm-trip-title h1 {
+.tm-main .tm-trip-workspace .tm-trip-header .tm-trip-title h1 {
   font-size:clamp(1.0625rem,1.5vw,1.375rem);
+  font-weight:710;
+  letter-spacing:-.032em;
+  line-height:1.22;
   text-wrap:pretty;
 }
 .tm-trip-header .tm-trip-title .tm-trip-context {
@@ -72,6 +75,30 @@
   margin:auto;
   background:var(--tm-accent);
 }
+/* Keep the title's available width constant before and after the quick
+   expense control mounts. The extra space sits after the title, not between icons. */
+@media (width < 768px) {
+  .tm-main .tm-trip-workspace[data-wallet-slot=true] > .tm-trip-header {
+    --trip-control-gap:4px;
+    & .tm-trip-share {gap:var(--trip-control-gap)}
+    & .tm-expense-tools {min-inline-size:44px}
+    &:not(:has(.tm-expense-tools)) .tm-trip-title>div {margin-inline-end:calc(44px + var(--trip-control-gap))}
+    & .tm-trip-title h1 {font-size:1rem}
+  }
+}
+/* An editor can add costs without owning the guide publishing action. */
+@media (1024px <= width < 1200px) {
+  .tm-main .tm-trip-workspace[data-wallet-slot=true] > .tm-trip-header {
+    grid-template-columns:minmax(0,1fr) auto;
+    & .tm-trip-share {grid-area:1/2}
+    & .tm-trip-tabs {grid-area:2/1/3/-1}
+  }
+}
+@media (width >= 1200px) {
+  .tm-main .tm-trip-workspace[data-wallet-slot=true] > .tm-trip-header {
+    grid-template-columns:minmax(0,1fr) auto minmax(min-content,.85fr);
+  }
+}
 @media (width < 760px) {
   .tm-main .tm-trip-workspace:not([data-reader=true]) > .tm-trip-header {
     padding-block:7px 2px;
@@ -82,6 +109,13 @@
   .tm-main .tm-trip-workspace .tm-trip-header .tm-trip-tabs {
     justify-self:stretch;
     container:trip-tabs / inline-size;
+  }
+  @container trip-tabs (width >= 21rem) {
+    .tm-main .tm-trip-workspace .tm-trip-header .tm-trip-tabs nav.tm-page-tabs a {
+      font-size:.875rem;
+      line-height:1.3;
+      padding-inline:3px;
+    }
   }
   @container trip-tabs (width < 17.75rem) {
     .tm-main .tm-trip-workspace .tm-trip-header .tm-trip-tabs nav.tm-page-tabs {
@@ -116,7 +150,7 @@
   gap:4px 22px;
   align-items:center;
 }
-.tm-main .tm-trips-home .tm-page-header .tm-primary {grid-column:3}
+.tm-main .tm-trips-home .tm-page-header .tm-primary {grid-area:1/3}
 .tm-main .tm-trips-home .tm-trip-preview:not([data-featured=true]) .tm-card-role {
   color:var(--tm-ink-secondary);
   padding:0;
@@ -307,17 +341,6 @@
   padding-bottom:14px;
   gap:6px 13px;
   box-shadow:0 1px var(--tm-hairline);
-}
-.tm-main .tm-memory-home .tm-memory-grid[data-journal=true] article.tm-memory-card>.tm-button {
-  background:none;
-  border:0;
-  box-shadow:none;
-  border-radius:10px;
-  justify-content:flex-start;
-  padding:0;
-  min-height:44px;
-  width:fit-content;
-  max-width:100%;
 }
 .tm-main .tm-memory-home .tm-memory-grid[data-journal=true] .tm-memory-card:only-child {max-width:42rem}
 @media(width >= 760px) {
