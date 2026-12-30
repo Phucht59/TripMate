@@ -6,7 +6,7 @@ import {communityTopics,type Signals} from './interests.ts';
 import {numericOrder} from './community-order.ts';
 
 type Request={mode?:string;handle?:string;placeId?:string;groupId?:string;albumTripId?:string};
-export const isEditorial=(uid:string)=>/^tm-ed-v1-[a-f0-9]{20}$/.test(uid);
+export { isEditorial } from '../editorial.ts';
 
 // Return every eligible member of a raw window before moving the boundary.
 // A partial window is a valid response after visibility and media checks.

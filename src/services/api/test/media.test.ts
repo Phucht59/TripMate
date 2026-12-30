@@ -25,6 +25,34 @@ async function mediaFixture() {
   return {bytes,digest,row,db,download};
 }
 
+it('binds archived originals and previews to their edition, publisher and current live post', async () => {
+  const { bytes, row, download } = await mediaFixture();
+  const metadata = { ...row, uid: 'tm-ed-v1-' + 'a'.repeat(20), editionKey: 'a', editorialFile: true, retiring: false };
+  const asset = { ...metadata, file: bytes };
+  const db = { doc: (path: string) => ({ get: async () => ({ data: () =>
+    path === 'beta2Media/id' ? metadata : path === 'beta2EditorialFiles/id' ? asset : undefined }) }) } as unknown as Firestore;
+  const read = (cached = false) => readAttachedMedia(db, 'id', 'post', undefined, cached, 'tile');
+  expect((await read(true)).bytes.equals(bytes)).toBe(true);
+  metadata.editionKey = 'b';
+  await expect(read(true)).rejects.toMatchObject({ status: 404 });
+  metadata.editionKey = 'a';
+  metadata.retiring = true;
+  await expect(read(true)).rejects.toMatchObject({ status: 404 });
+  metadata.retiring = false;
+  asset.postId = 'other';
+  await expect(read()).rejects.toMatchObject({ status: 404 });
+  asset.postId = 'post';
+  asset.uid = 'tm-ed-v1-' + 'b'.repeat(20);
+  await expect(read()).rejects.toMatchObject({ status: 404 });
+  asset.uid = metadata.uid;
+  asset.file = Buffer.from(bytes);
+  asset.file[0] ^= 1;
+  await expect(read()).rejects.toMatchObject({ status: 422 });
+  metadata.uid = asset.uid = 'regular-user';
+  await expect(read()).rejects.toMatchObject({ status: 404 });
+  expect(download).not.toHaveBeenCalled();
+});
+
 it.each([true,false])('shares only concurrent story transfers, first portrait %s',async small=>{
   const {bytes,digest,db,download} = await mediaFixture();
   const read = (portrait:boolean)=>readStoryImage(db,'id',digest,portrait);

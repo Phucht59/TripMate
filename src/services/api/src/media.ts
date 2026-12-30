@@ -1,4 +1,5 @@
 import type { Sharp } from 'sharp';
+import { isEditorial } from './editorial.ts';
 import { detailCover, regionalPreview } from './regional-preview.ts';
 import { createHash, createPrivateKey, randomBytes, sign } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
@@ -69,7 +70,11 @@ async function readValidatedObject(id: string, expected?: { bytes: number; sha25
   } finally {
     await reader.cancel();
   }
-  const result = Buffer.concat(chunks, bytes);
+  return decodeValidatedObject(Buffer.concat(chunks, bytes), expected, compact, previewSignal);
+}
+
+async function decodeValidatedObject(result: Buffer<ArrayBuffer>, expected?: { bytes: number; sha256: string },
+  compact: Representation = false, previewSignal?: AbortSignal) {
   if (expected && !matchesAsset(result, expected)) throw new ApiError(422, 'media-format');
   // A faster regional hit may have already satisfied the leading reader.
   // Keep the strict original validation for others sharing this download.
@@ -190,6 +195,10 @@ export async function attachedMediaMetadata(db: Firestore, mediaId: string, post
   const ref = db.doc(`beta2Media/${mediaId}`);
   const row = (await (reader ? reader.get(ref) : ref.get())).data();
   if (row?.postId !== postId || row.retiring || row.removedAt) throw new ApiError(404, 'unavailable');
+  if (row.editorialFile === true) {
+    if (!isEditorial(row.uid) || typeof row.editionKey !== 'string' || !row.editionKey) throw new ApiError(404, 'unavailable');
+    return { bytes: row.bytes, sha256: row.sha256, edition: { key: row.editionKey, uid: row.uid } };
+  }
   return { bytes: row.bytes, sha256: row.sha256 };
 }
 
@@ -203,7 +212,7 @@ type Variant = Transfer<Buffer<ArrayBuffer> | undefined>;
 type PublicFile = Transfer<{
   bytes: Buffer<ArrayBuffer>; size?: { width: number; height: number }; variant?: Variant; tile?: Variant;
 }> & {
-  postId: string; digest: string; size: number; expires: number; preview?: Variant; tile?: Variant;
+  postId: string; edition?: string; digest: string; size: number; expires: number; preview?: Variant; tile?: Variant;
 };
 const publicFiles = new WeakMap<Firestore, Map<string, PublicFile>>();
 
@@ -325,7 +334,19 @@ export async function readAttachedMedia(db: Firestore, mediaId: string, postId: 
   reader?: import('./page-reader.ts').PageReader, allowReuse = false, compact: boolean|'tile'|'cover' = false,
   previewSignal?:AbortSignal) {
   const row = await attachedMediaMetadata(db, mediaId, postId, reader);
-  const read = () => readValidatedObject(mediaId, row, allowReuse && compact, previewSignal);
+  // Licensed files in the editorial archive are separate from metadata so
+  // scrolling the feed never downloads the original images speculatively.
+  const read = async () => {
+    if (!row.edition) return readValidatedObject(mediaId, row, allowReuse && compact, previewSignal);
+    const doc = (await db.doc('beta2EditorialFiles/' + mediaId).get()).data();
+    if (!doc || doc.uid !== row.edition.uid || doc.editionKey !== row.edition.key || doc.postId !== postId ||
+        doc.sha256 !== row.sha256 || !Buffer.isBuffer(doc.file) || doc.file.length > maxBytes) {
+      throw new ApiError(404, 'unavailable');
+    }
+    const bytes = doc.file.buffer instanceof ArrayBuffer
+      ? Buffer.from(doc.file.buffer, doc.file.byteOffset, doc.file.byteLength) : Buffer.from(doc.file);
+    return decodeValidatedObject(bytes, row, allowReuse && compact, previewSignal);
+  };
   const fileStart = performance.now();
   if (!allowReuse) return { bytes: (await read()).bytes, waited: true, fileStart, preview: undefined };
   const entry = reusePublicFile(db, mediaId, postId, row, read);
@@ -378,7 +399,8 @@ export function rememberPublishedAlbum(db: Firestore, postId: string, assets: Aw
 }
 
 function reusePublicFile(db: Firestore, mediaId: string, postId: string,
-  row: { bytes: number; sha256: string }, read: () => PublicFile['file']) {
+  row: { bytes: number; sha256: string; edition?: { key: string; uid: string } }, read: () => PublicFile['file']) {
+  const edition = row.edition && row.edition.uid + ':' + row.edition.key;
   let files = publicFiles.get(db);
   if (!files) {
     files = new Map<string, PublicFile>();
@@ -386,7 +408,7 @@ function reusePublicFile(db: Firestore, mediaId: string, postId: string,
   }
   const now = Date.now();
   const prior = files.get(mediaId);
-  if (prior && prior.expires > now && prior.postId === postId &&
+  if (prior && prior.expires > now && prior.postId === postId && prior.edition === edition &&
       prior.digest === row.sha256 && prior.size === row.bytes) {
     // LRU reorder never extends the hard expiry.
     files.delete(mediaId);
@@ -396,7 +418,7 @@ function reusePublicFile(db: Firestore, mediaId: string, postId: string,
 
   const ttl = 6 * 60_000;
   const file = read();
-  const entry: PublicFile = { ready: false, postId, digest: row.sha256, size: row.bytes, expires: now + ttl, file };
+  const entry: PublicFile = { ready: false, postId, edition, digest: row.sha256, size: row.bytes, expires: now + ttl, file };
   files.delete(mediaId);
   files.set(mediaId, entry);
   let size = 0;

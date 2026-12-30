@@ -37,6 +37,14 @@ Khi khách quay lại `/community`, web có thể bắt đầu lấy bảng tin 
 
 Từ `src`, chạy `node scripts/check-community-start.mjs` để thử với kho tạm của Edge và WebKit. Khi cần quay lại điều kiện cũ, đặt `TRIPMATE_RETURNING_GUEST=off` lúc dựng lại web. Lượt mở trong hồ sơ mới vẫn được tải sớm. Không cần đổi API hay xóa dữ liệu trình duyệt.
 
+### Bộ nhật ký của ban biên tập
+
+Tài khoản nhân vật có mã dành riêng cho TripMate, tắt đăng nhập và ghi rõ nguồn biên soạn trong hồ sơ. Bài và bình luận dùng cùng quy tắc hiển thị với bài công khai. Các lượt thích và quan hệ theo dõi trong câu chuyện nằm tại `beta2EditorialSeries/{series}/characters`. Không cộng chúng vào lượt tương tác của thành viên, không gửi thông báo và không dùng chúng làm tín hiệu đề xuất. Lịch trình riêng được giữ nguyên quyền truy cập. Chỉ cẩm nang và tuyến đã công bố hiển thị cho khách.
+
+Tệp gốc WebP kèm thông tin tác giả, giấy phép và chỉnh sửa nằm trong `beta2EditorialFiles`. Bảng tin chỉ đọc thông tin mô tả tại `beta2Media`. API kiểm tra quyền xem bài, tác giả biên tập, mã bộ nhật ký, mã bài, kích thước và nội dung tệp trước khi trả ảnh. Ảnh thành viên tiếp tục dùng kho Supabase. Không mở quyền đọc trực tiếp kho gốc cho trình duyệt.
+
+Mỗi đợt nhập ghi biên nhận cùng danh sách đường dẫn tại `beta2EditorialSeries/{series}/imports`. Khi đối soát, kiểm tra mã đợt nhập và thời điểm cập nhật. Giữ lại mọi thay đổi của thành viên phát sinh sau xuất bản. Nếu cần gỡ bài, ẩn bài trước, thu hồi ảnh và kiểm tra lại quyền đọc qua API.
+
 ### Địa điểm đính kèm bảng tin
 
 Cộng đồng yêu cầu `GET /v1/places` với `Accept: application/vnd.tripmate.feed-places+json` ở mức ưu tiên thấp. Tối đa 256 điểm được trả trong một lượt theo đúng thứ tự danh mục. Giữ đủ tên để phân biệt điểm trùng tên. Tìm kiếm, bản đồ và thông tin chi tiết vẫn lấy dữ liệu đầy đủ. Hai dạng phản hồi có vùng nhớ riêng trong trình duyệt.
