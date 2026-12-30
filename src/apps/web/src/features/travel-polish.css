@@ -136,6 +136,29 @@
 .tm-main .tm-trip-create[data-mode=post] label.tm-route-target > span {color:var(--tm-ink-secondary);font-size:.84rem}
 .tm-main .tm-trip-create[data-mode=post] label.tm-route-target select {padding-block:0; min-height:44px; width:100%; padding-inline-end:28px}
 .tm-main .tm-trip-create[data-mode=post] .tm-route-target > svg {bottom:14px;top:auto}
+.tm-main .tm-trip-create[data-mode=post] .tm-route-target[data-picked] {
+  border-bottom:1px solid var(--tm-hairline); border-radius:6px;
+}
+.tm-main .tm-trip-create[data-mode=post] .tm-route-target[data-picked] strong {
+  display:flex; align-items:center; min-height:44px; padding:6px 30px 6px 0;
+  overflow-wrap:anywhere; font-weight:600; line-height:1.35;
+}
+.tm-main .tm-trip-create[data-mode=post] .tm-route-target[data-picked] select {
+  position:absolute; inset:0; block-size:100%; opacity:0; cursor:pointer;
+}
+.tm-route-target[data-picked]:focus-within {outline:2px solid var(--tm-accent-ink);outline-offset:2px}
+.tm-direct-trips { display:grid; gap:6px }
+.tm-trip-create .tm-direct-trip {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px;
+  align-items:center; padding:11px 14px; width:100%; text-align:start; color:inherit;
+  background:color-mix(in srgb,var(--tm-accent-ink) 8%,transparent);
+  cursor:pointer; border:0; border-radius:16px; font:inherit;
+}
+.tm-direct-trip svg { color:var(--tm-accent-ink) }
+.tm-direct-trip span { display:grid; gap:3px; line-height:1.35; overflow-wrap:anywhere }
+.tm-direct-trip small { color:var(--tm-ink-secondary); font-size:.8rem }
+.tm-direct-trip strong {font-size:1rem;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tm-direct-trip:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--tm-accent-ink) 14%,transparent) }
 .tm-merge-day .tm-window-conflict { color:var(--tm-accent-ink); font-weight:650; line-height:1.5 }
 .tm-archive-choices {display:flex;align-items:center;justify-content:space-between}
 .tm-archive-choices .tm-moment-star {flex:1;min-width:0}

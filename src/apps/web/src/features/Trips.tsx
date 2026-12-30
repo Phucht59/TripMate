@@ -419,6 +419,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const chosen = selection.flatMap(id => available.find(place => place.id === id) ?? []);
   const {labels,period:datesForTarget} = useTripChoices(existing.items.filter(entry => entry.available &&
     entry.trip.state === 'OPEN' && (entry.role === 'OWNER' || entry.role === 'EDITOR')),chosen[0]?.destination);
+  const targetPicker=useRef<HTMLSelectElement>(null);
   const selectedTrip=labels.find(row=>row.item.id===target);
   function chooseTarget(id:string){
     setTarget(id);
@@ -517,6 +518,11 @@ function TripForm({ source }: { source?: RouteSource }) {
   const consistent=!!weekend && includeFirst && city===weekend.place.destination && start===weekend.query.start && end===weekend.query.end && !undated;
   const agendaProblem=activeAgenda && weekend?validateAgenda(activeAgenda,weekend,timezone,consistent,language):undefined;
   const complete = chosen.length === selection.length && chosen.length > 0;
+  // Put the nearest matching trip within one actual tap. Keep the full
+  // picker for other trips, including those with similar names or dates.
+  const directTrips = source && complete && chosen.length===1 && !target
+    ? labels.filter(({item,group})=>group<=1 && sameDestination(item.trip.destination,chosen[0].destination)).slice(0,2)
+    : [];
   // A trip started with selected stops should open on the selection, even
   // when the library contains dozens of other places.
   const singleSavedStop = fromSavedSelection && complete && chosen.length===1 ? chosen[0] : undefined;
@@ -727,8 +733,18 @@ function TripForm({ source }: { source?: RouteSource }) {
           {saved.data && places.data && !available.length && !removed.length && <Empty>{t("Chưa có địa điểm đã lưu.")} <Link to="/saved">{t("Mở Đã lưu")}</Link></Empty>}
         </>}
         {mode !== 'blank' && !fromToday && ((!source && (!savedPreview || target)) || existing.error || existing.cursor || existing.items.some(entry => entry.available &&
-          entry.trip.state === 'OPEN' && ['OWNER','EDITOR'].includes(entry.role))) && <><label className="tm-route-target"><span>{t("Thêm địa điểm vào")}</span>
-            <select value={target} onChange={event=>chooseTarget(event.currentTarget.value)}>
+          entry.trip.state === 'OPEN' && ['OWNER','EDITOR'].includes(entry.role))) && <>
+          {!!directTrips.length && <div className="tm-direct-trips">{directTrips.map(directTrip=><button key={directTrip.item.id} className="tm-direct-trip" type="button" disabled={write.pending}
+            onClick={()=>{chooseTarget(directTrip.item.id);targetPicker.current?.focus({preventScroll:true});}}>
+            <CalendarDays size={20} aria-hidden/>
+            <span><small>{t(tripGroups[directTrip.group])} · {datesForTarget(directTrip.item.trip.startDate,directTrip.item.trip.endDate)}</small>
+              <strong>{directTrip.item.trip.title}</strong>
+            </span>
+            <ChevronRight size={17} aria-hidden/>
+          </button>)}</div>}
+          <label className="tm-route-target" data-picked={!!source && !!selectedTrip || undefined}><span>{t("Thêm địa điểm vào")}</span>
+            {source && selectedTrip && <strong aria-hidden>{selectedTrip.item.trip.title}</strong>}
+            <select ref={targetPicker} value={target} onChange={event=>chooseTarget(event.currentTarget.value)}>
               <option value="">{t("Chuyến đi mới")}</option>
               {target && !existing.items.some(entry=>entry.available && entry.id===target && entry.trip.state==='OPEN' && ['OWNER','EDITOR'].includes(entry.role)) &&
                 <option value={target} disabled>{existing.loading ? t("Đang tải chuyến đi…") : t("Chọn lại chuyến đi")}</option>}
@@ -742,7 +758,7 @@ function TripForm({ source }: { source?: RouteSource }) {
             <ChevronDown size={16} aria-hidden="true"/>
           </label>
           {selectedTrip && <div className="tm-merge-target">
-            <strong>{selectedTrip.item.trip.title}</strong>
+            {!source && <strong>{selectedTrip.item.trip.title}</strong>}
             <small>{selectedTrip.item.trip.destination} · {datesForTarget(selectedTrip.item.trip.startDate,selectedTrip.item.trip.endDate)}</small>
             <small>{t(tripGroups[selectedTrip.group])} · {t(selectedTrip.item.role==='OWNER'?'Trưởng chuyến':'Biên tập viên')}</small>
             {chosen.some(place=>place.destination && selectedTrip.item.trip.destination && !sameDestination(selectedTrip.item.trip.destination,place.destination)) &&

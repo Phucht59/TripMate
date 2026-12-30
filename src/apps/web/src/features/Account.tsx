@@ -119,10 +119,12 @@ export function AuthPage() {
   const next=returnPath(state);
   const sample=next.startsWith('/trips/new?')?sampleByKey(new URLSearchParams(next.split('?')[1]).get('sample')):undefined;
   const saving=next.startsWith('/places/') && typeof state?.saveName==='string'?state.saveName.slice(0,110):null;
-  const goal=next==='/community?feed=following'?(en?'Sign in to see people you follow':'Đăng nhập để xem người bạn theo dõi'):
+  const following=next.startsWith('/u/') && typeof state?.followHandle==='string'?'@'+state.followHandle.slice(0,60):null;
+  const goal=following?(en?'Sign in to follow':'Đăng nhập để theo dõi'):
+    next==='/community?feed=following'?(en?'Sign in to see people you follow':'Đăng nhập để xem người bạn theo dõi'):
     next.startsWith('/guides/')?(en?'Create a trip from this guide':'Tạo chuyến từ cẩm nang'):
     next==='/trips/new?from=post'?(en?'Continue planning your trip':'Tiếp tục lên lịch cho chuyến đi'):null;
-  const context=next.startsWith('/guides/')?state?.guideTitle:state?.planName;
+  const context=following || (next.startsWith('/guides/')?state?.guideTitle:state?.planName);
   if (user) return <Navigate to={verified ? returnPath(state) : '/auth/otp'} state={state} replace />;
 
   return <AuthFrame title={creating ? t("Tạo tài khoản") : t("Đăng nhập")}>

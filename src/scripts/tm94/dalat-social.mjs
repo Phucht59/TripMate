@@ -84,14 +84,21 @@ export async function checkPlanFromPost({p,browser,baseURL,record,shot,login,f},
     assert.equal(after.trip.revision,before.trip.revision+1);
     assert.equal(after.activities.filter(s=>s.placeId==='ha-long' && s.time==='09:30').length,1);
     await record({id:'post-merge',width,conflictBlocked:true,unchangedUntilConfirm:true,confirmed:'09:30'});
-    const current=await newPlan(writer,{title:'Chuyến đang đi '+key().slice(0,4),destination:'Hạ Long',
+    const title='Chuyến đang đi '+key().slice(0,4);
+    const current=await newPlan(writer,{title,destination:'Hạ Long',
       startDate:group.date(-1),endDate:group.date(1)});
     await tab.goto('/community');actions=0;
     await tap(plan);
-    await tab.locator('.tm-route-target select').selectOption(current.id);actions++;
+    const direct=tab.locator('.tm-direct-trip').filter({hasText:title});
+    await direct.waitFor();
+    assert.match(await direct.innerText(),/Chuyến đang đi/);
+    await fit(tab);await shot(tab,'post-pick-'+width);
+    await tap(direct);
     await merge.locator('.tm-merge-day').waitFor();
     assert.equal(await merge.locator('.tm-route-move select').inputValue(),'2');
     assert.equal((await current.read()).activities.length,0);
+    assert(await submit.isEnabled());
+    await fit(tab);
     await shot(tab,'post-today-'+width);
     await tap(submit);
     await tab.waitForURL(url=>url.pathname==='/trips/'+current.id+'/planner');
@@ -100,7 +107,7 @@ export async function checkPlanFromPost({p,browser,baseURL,record,shot,login,f},
     assert.equal(placed[0].placeId,'ha-long');
     assert.equal(placed[0].date,current.date(0));
     assert.equal(actions,3);
-    await record({id:'post-existing',width,memberActions:actions,day:2,place:placed[0].placeId});
+    await record({id:'post-existing',width,memberActions:actions,input:phone?'tap':'click',day:2,place:placed[0].placeId});
   }finally{
     await context.close();
     if(post)await call(writer,'/v1/posts/'+post.id,undefined,'DELETE');

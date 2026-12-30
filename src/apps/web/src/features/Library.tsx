@@ -922,7 +922,7 @@ export function ProfilePage() {
             <Link to={'/community?groupId=' + encodeURIComponent(other.data.groupId)}><LockKeyhole size={16}/>{t("Bài viết nhóm")}</Link>
             <small>{t("Chỉ thành viên thấy bài nhóm. Theo dõi tác giả không đưa bài nhóm lên bảng tin.")}</small>
           </div>}
-          {!user && handle && !other.data?.groupId && <Link className="tm-inline-action tm-add-tastes" to="/auth" state={{returnTo:location.pathname+location.search}}>{t("Đăng nhập để theo dõi")}</Link>}
+          {!user && handle && !other.data?.groupId && <Link className="tm-inline-action tm-add-tastes" to="/auth" state={{returnTo:location.pathname+location.search,followHandle:handle}}>{t("Đăng nhập để theo dõi")}</Link>}
         {isSelf && <div className="tm-self-tools">
           <button type="button" onClick={()=>setEditing(true)}>{t('Chỉnh sửa hồ sơ')}</button>
           {display.data && <GridOrder display={display.data} posts={available} refresh={display.refresh}

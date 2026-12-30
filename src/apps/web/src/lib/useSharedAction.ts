@@ -66,6 +66,7 @@ export function savedPlaces(ids:string[],generation:number){
   if(generation!==useSession.getState().generation)return;
   for(const id of ids){
     const path='/v1/saved/place/'+id;
+    recordReturn('save-place',id);
     listeners.forEach(fn=>fn({path,generation,status:'saved'}));
     notifySavedTabs(generation,path);
     window.dispatchEvent(new CustomEvent('tripmate:places-saved',{detail:path}));
