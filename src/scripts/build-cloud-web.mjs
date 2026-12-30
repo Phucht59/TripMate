@@ -59,7 +59,7 @@ if (existingPolicy) await writeFile(join(out,hintPath),hint);
 const preload = existingPolicy ? `<script async src="/${hintPath}" blocking="render"></script>` : `<script>${hint}</script>`;
 // Optional response from the verified candidate. Never publish the JSON,
 // original WebP, a key frame, or an upload from a personal account.
-let coverHint='';
+let coverHint='', coverFile='';
 if(!staging && process.env.TRIPMATE_COVER_FRAME){
   const frame=await readFile(process.env.TRIPMATE_COVER_FRAME);
   const first=frame.indexOf(10),last=frame.indexOf(10,first+1);
@@ -72,7 +72,8 @@ if(!staging && process.env.TRIPMATE_COVER_FRAME){
   assert(Number(header[2])===packet.length && packet.length>=64 && packet.length<=192*1024+44);
   assert(packet.toString('ascii',0,4)!=='RIFF');
   const tag=packet.subarray(0,16).toString('hex');
-  await writeFile(join(out,'assets','edition-'+tag+'.bin'),packet);
+  coverFile='edition-'+tag+'.bin';
+  await writeFile(join(out,'assets',coverFile),packet);
   coverHint=' data-tripmate-cover="'+tag+'"';
 }
 const guestHint = process.env.TRIPMATE_RETURNING_GUEST === 'off' ? '' : ' data-tripmate-guest="returning"';
@@ -137,13 +138,13 @@ const hosting = JSON.parse(JSON.stringify(config.hosting).replaceAll('https://ap
 assert.equal(hosting.cleanUrls,true);
 // Only Vite's content-addressed output is safe to reuse across deployments.
 // Catalog, brand, routes, HTML and release metadata retain their own TTLs.
-const generated = (await readdir(join(out,'assets'),{withFileTypes:true})).filter(entry=>entry.isFile());
+const generated = (await readdir(join(out,'assets'),{withFileTypes:true})).filter(entry=>entry.isFile() && entry.name!==coverFile);
 assert(generated.length && generated.every(entry=>/-[\w-]{8,16}\.(js|css|woff2|ttf|wasm)$/.test(entry.name)));
 hosting.headers.push({
   source:'/assets/*.{js,css,woff2,ttf,wasm}',
   headers:[{key:'Cache-Control',value:'public, max-age=31536000, immutable'}],
 });
-if(coverHint)hosting.headers.push({source:'/assets/edition-*.bin',headers:[
+if(coverFile)hosting.headers.push({source:'/assets/'+coverFile,headers:[
   {key:'Content-Type',value:'application/octet-stream'},
   {key:'Cache-Control',value:'public, max-age=3600'},
 ]});
