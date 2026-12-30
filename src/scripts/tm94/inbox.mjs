@@ -122,7 +122,11 @@ export async function run({p,login,record,dir}){
   await p.setViewportSize({width:1440,height:880});await btn('Tin nhắn chờ').click();
   await p.locator('.tm-room-welcome').getByText('Không có tin nhắn chờ.',{exact:true}).waitFor();
   await screenshot('waiting-1440');
-  await p.locator('.tm-room-welcome button').click();await p.locator('[name=recipient]').waitFor();
+  await p.locator('.tm-room-welcome').getByRole('button',{name:'Về hộp thư',exact:true}).click();
+  await link.waitFor();
+  assert.equal(await p.locator('[name=recipient]').count(),0);
+  await btn('Tin nhắn mới').click();
+  await p.locator('[name=recipient]').waitFor();
   await p.keyboard.press('Escape');await p.setViewportSize({width:390,height:844});
   await call(owner,plan.trip+'/members/beta2-demo-ux4',{role:null,grantVersion:(await plan.read(sender)).grantVersion},'PUT');
   assert.deepEqual((await call(sender,messages)).items[0].attachment,{available:false});
@@ -147,13 +151,49 @@ export async function run({p,login,record,dir}){
   // Synthetic rooms exist only in this disposable demo project. Exercise
   // a pin outside the first two pages, concurrent updates, and a full page of pins.
   assert.ok(usesFirebaseEmulators());
-  const {db}=getFirebaseAdmin(),uid='beta2-demo-owner',fixture=db.batch();
+  const {db}=getFirebaseAdmin(),uid='beta2-demo-owner';
   const ids=Array.from({length:43},(_,i)=>'ffff'+String(i).padStart(28,'0'));
-  for(const rid of ids){
-    fixture.create(db.doc('beta2Accounts/'+uid+'/threads/'+rid),{box:'main'});
-    fixture.create(db.doc('beta2Threads/'+rid),{people:[uid,'beta2-demo-companion'],startedBy:uid,pendingRecipient:null});
+  async function addRooms(rooms){
+    const fixture=db.batch();
+    for(const rid of rooms){
+      fixture.create(db.doc('beta2Accounts/'+uid+'/threads/'+rid),{box:'main'});
+      fixture.create(db.doc('beta2Threads/'+rid),{people:[uid,'beta2-demo-companion'],startedBy:uid,pendingRecipient:null});
+    }
+    await fixture.commit();
   }
-  await fixture.commit();
+  await addRooms(ids.slice(0,1));
+  await p.bringToFront();
+  await p.goto('/inbox/'+ids[0]);
+  const starters=p.locator('.tm-chat-intro button');
+  for(const [width,height] of [[320,690],[390,844],[1440,880]]){
+    await p.setViewportSize({width,height});
+    await p.locator('.tm-chat-hello').waitFor();
+    const actions=width>=1280?p.locator('.tm-chat-tools > button:visible'):starters;
+    await actions.last().waitFor();
+    if(width>=1280)assert(!await starters.first().isVisible());
+    assert.equal(await actions.count(),2);
+    assert(await actions.evaluateAll(nodes=>nodes.every(el=>{
+      const box=el.getBoundingClientRect();
+      return box.left>=0 && box.right<=innerWidth && box.bottom<=innerHeight && el.scrollWidth<=el.clientWidth+1;
+    })));
+    assert.equal(await composer.inputValue(),'');
+    assert(await actions.evaluateAll(([a,b])=>Math.abs(a.getBoundingClientRect().top-b.getBoundingClientRect().top)<2));
+    await p.screenshot({path:dir+'/first-'+width+'.png',animations:'disabled'});
+    for(const i of [0,1]){
+      await actions.nth(i).click();
+      const picker=p.locator('.tm-attachment-sheet');
+      await picker.waitFor();
+      await p.keyboard.press('Escape');
+      await picker.waitFor({state:'hidden'});
+    }
+    await composer.fill('Đi đâu nhỉ?');
+    await starters.first().waitFor({state:'hidden'});
+    await composer.fill('');
+    await actions.first().waitFor();
+  }
+  assert.equal((await call(owner,'/v1/inbox/'+ids[0]+'/messages')).items.length,0);
+  await record({case:'empty-direct',widths:[320,390,1440],place:true,trip:true,sent:0});
+  await addRooms(ids.slice(1));
   const initial=await call(owner,directory);
   assert.ok(!initial.items.some(t=>ids.slice(-2).includes(t.id)));
   const race=await Promise.all(ids.slice(-2).map(rid=>owner.tab.request.put('/v1/inbox/'+rid+'/pin',{

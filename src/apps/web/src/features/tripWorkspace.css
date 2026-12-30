@@ -17,12 +17,14 @@
   font-weight:710;
   letter-spacing:-.032em;
   line-height:1.22;
-  text-wrap:pretty;
+  text-wrap:balance;
 }
 .tm-trip-header .tm-trip-title .tm-trip-context {
   display:flex;
   flex-wrap:wrap;
   align-items:baseline;
+  column-gap:1.1em;
+  overflow:clip;
   margin:3px 0 0;
   color:var(--tm-ink-secondary);
   font-size:.8125rem;
@@ -40,7 +42,16 @@
   white-space:normal;
 }
 .tm-main .tm-trip-title .tm-trip-context .tm-trip-badge::before {content:none}
-.tm-trip-context > span+span::before {content:"·";padding-inline:.45em}
+/* The separator sits in the gap. If a label wraps onto its own row the
+   separator falls outside the context, keeping the label flush left. */
+.tm-trip-header .tm-trip-context > span+span {position:relative}
+.tm-trip-header .tm-trip-context > span+span::before {
+  content:"·";
+  position:absolute;
+  inset-inline-end:100%;
+  width:1.1em;
+  text-align:center;
+}
 .tm-main .tm-trip-workspace[data-reader=true] .tm-trip-context .tm-trip-badge {
   color:var(--tm-accent-ink);
   font-weight:600;

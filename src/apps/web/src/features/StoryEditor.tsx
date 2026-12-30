@@ -1,5 +1,5 @@
 import {useLayoutEffect,useMemo,useRef,useState,type Ref,type PointerEvent} from 'react';
-import {Check,Images,Minus,Plus,RotateCcw,Trash2,Scan,Eye,Pencil,PenLine,Tickets,RotateCw} from 'lucide-react';
+import {Check,Images,Minus,Plus,RotateCcw,Trash2,Scan,Eye,Pencil,PenLine,Tickets,RotateCw,Undo2,Redo2} from 'lucide-react';
 import {useLanguage,useTranslate} from '@/lib/language';
 import {
   type Point,type Letter,type TextBox,type StoryScene,paintStory,scaleAt,initialPhoto,limitPhoto,photoBounds,
@@ -61,18 +61,47 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
   const target=useRef(-1);
   const active=useRef(scene);
   const currentEdit=useRef(edit);
+  // Keep only small, immutable scene descriptions. The source photograph and
+  // rendered bitmaps never enter the journal. One pinch or drag is one edit.
+  const history=useRef<{past:StoryScene[];future:StoryScene[];group?:string;at:number}>({past:[],future:[],at:0});
+  const [canUndo,undoAvailable]=useState(false);
+  const [canRedo,redoAvailable]=useState(false);
   useLayoutEffect(()=>{active.current=scene;currentEdit.current=edit},[scene,edit]);
   useLayoutEffect(()=>{
     const ctx=canvas.current?.getContext('2d');
     if(ctx && image)boxes.current=paintStory(ctx,image,scene);
   },[image,scene]);
-  function change(next:StoryScene){
+  function restore(redo:boolean){
+    if(!image || locked || preview || touches.current.size)return;
+    const h=history.current;
+    const snapshot=(redo?h.future:h.past).pop();
+    if(!snapshot)return;
+    (redo?h.past:h.future).push(active.current);
+    h.group=undefined;
+    undoAvailable(!!h.past.length);redoAvailable(!!h.future.length);
+    active.current=snapshot;
+    currentEdit.current(snapshot);
+    showAngle(false);
+    if(typeof tool==='number' && !snapshot.letters[tool])select('photo');
+  }
+  function change(next:StoryScene,stream?:string){
+    const h=history.current;
+    const group=touches.current.size?'gesture':stream;
+    const now=performance.now();
+    if(!group || h.group!==group || (group!=='gesture' && now-h.at>650)){
+      h.past.push(active.current);
+      if(h.past.length>24)h.past.shift();
+      h.future.length=0;
+      undoAvailable(true);redoAvailable(false);
+    }
+    h.at=now;h.group=group;
     active.current=next;
     currentEdit.current(next);
   }
   function write(index:number,props:Partial<Letter>){
     const now=active.current;
-    change({...now,letters:now.letters.map((l,i)=>i===index?{...l,...props}:l)});
+    const stream=props.text!==undefined?'text':props.size!==undefined?'size':props.angle!==undefined?'angle':null;
+    change({...now,letters:now.letters.map((l,i)=>i===index?{...l,...props}:l)},stream?stream+index:undefined);
   }
   function shift(index:number,dx:number,dy:number,transform?:Pick<Letter,'angle'|'size'>){
     if(!image)return;
@@ -84,10 +113,10 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
       write(index,{x,y,...transform});
     }else change({...now,photo:limitPhoto(image,{...now.photo,x:now.photo.x+dx,y:now.photo.y+dy})});
   }
-  function zoom(factor:number){
+  function zoom(factor:number,stream?:string){
     if(!image)return;
     const now=active.current;
-    change({...now,photo:scaleAt(image,now.photo,now.photo.zoom*factor,center)});
+    change({...now,photo:scaleAt(image,now.photo,now.photo.zoom*factor,center)},stream);
   }
   useLayoutEffect(()=>{
     const el=canvas.current;
@@ -96,7 +125,7 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
       e.preventDefault();
       const now=active.current;
       const zoom=now.photo.zoom*Math.exp(-clamp(e.deltaY*(e.deltaMode===1?16:1),-160,160)*.0025);
-      change({...now,photo:scaleAt(image,now.photo,zoom,position(el,e.clientX,e.clientY))});
+      change({...now,photo:scaleAt(image,now.photo,zoom,position(el,e.clientX,e.clientY))},'wheel');
     };
     el.addEventListener('wheel',wheel,{passive:false});
     return ()=>el.removeEventListener('wheel',wheel);
@@ -107,6 +136,7 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
     e.currentTarget.setPointerCapture(e.pointerId);
     touches.current.set(e.pointerId,p);
     if(touches.current.size===1){
+      history.current.group=undefined;
       let idx=boxes.current.length-1;
       while(idx>=0 && (!scene.letters[idx]?.text.trim() || !hitLetter(boxes.current[idx],p)))idx--;
       target.current=idx;
@@ -194,6 +224,9 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
         onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
         onKeyDown={e=>{
           if(locked || preview)return;
+          if((e.metaKey || e.ctrlKey) && ['z','y'].includes(e.key.toLowerCase())){
+            e.preventDefault();restore(e.shiftKey || e.key.toLowerCase()==='y');return;
+          }
           const side=e.shiftKey?60:15;
           const idx=typeof tool==='number'?tool:-1;
           switch(e.key){
@@ -217,6 +250,10 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
       {!preview && picker}
       <button type="button" aria-label={viewLabel} aria-pressed={preview} title={viewLabel} className="tm-scene-preview" disabled={locked}
         onClick={()=>setPreview(v=>!v)}>{preview?<Pencil size={19}/>:<Eye size={21}/>}</button>
+      {!preview && (canUndo || canRedo) && <div className="tm-scene-history" role="group" aria-label={en?'Editing history':'Lịch sử chỉnh ảnh'}>
+        <button type="button" disabled={locked || !canUndo} title={en?'Undo':'Hoàn tác'} aria-label={en?'Undo':'Hoàn tác'} onClick={()=>restore(false)}><Undo2 size={20}/></button>
+        <button type="button" disabled={locked || !canRedo} title={en?'Redo':'Làm lại'} aria-label={en?'Redo':'Làm lại'} onClick={()=>restore(true)}><Redo2 size={20}/></button>
+      </div>}
       {dragging && <div className="tm-scene-guides" aria-hidden="true" data-v={Math.abs((pointer?.x??0)-center.x)<12} data-h={Math.abs((pointer?.y??0)-center.y)<12}/>}
       {caption.trim() && !dragging && <span className="tm-story-words">{caption}</span>}
     </div>
@@ -264,7 +301,7 @@ export function StoryEditor({image,scene,edit,locked,pick,choose,caption,describ
           </div>
           <div className="tm-scene-zoom">
             <button type="button" aria-label={en?'Zoom out':'Thu nhỏ'} onClick={()=>zoom(.85)}><Minus size={18}/></button>
-            <input type="range" min="48" max="600" step="1" aria-label={en?'Photo size':'Kích thước ảnh'} value={Math.round(scene.photo.zoom*100)} onChange={e=>zoom(Number(e.target.value)/(100*scene.photo.zoom))}/>
+            <input type="range" min="48" max="600" step="1" aria-label={en?'Photo size':'Kích thước ảnh'} value={Math.round(scene.photo.zoom*100)} onChange={e=>zoom(Number(e.target.value)/(100*scene.photo.zoom),'zoom')}/>
             <button type="button" aria-label={en?'Zoom in':'Phóng to'} onClick={()=>zoom(1.18)}><Plus size={18}/></button>
             <output>{Math.round(scene.photo.zoom*100)}%</output>
             <button type="button" aria-label={en?'Reset photo':'Đặt lại ảnh'} title={en?'Reset photo':'Đặt lại ảnh'} onClick={()=>{select('photo');change({...scene,photo:initialPhoto()})}}><RotateCcw size={17}/></button>

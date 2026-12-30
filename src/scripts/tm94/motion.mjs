@@ -130,6 +130,29 @@ export async function run({p,record,shot,wait,dir,browser,baseURL}) {
         median:gaps[Math.floor(gaps.length/2)],p95:gaps[Math.floor(gaps.length*.95)],worst:gaps.at(-1)};
       await record({width,profile:true,overlay:true,quickCreate:true,feed:true,frames});
 
+      // Check a repeat visit separately. Keep the first result above, including
+      // work the browser does for the very first paint of the stream.
+      const sources=p.locator('.tm-community-header button');
+      await sources.first().click();
+      await p.locator('.tm-feed-entry').first().waitFor();
+      await clean();
+      await primary(p,wide,'profile').click();
+      await tabs.waitFor();
+      await clean();
+      await p.evaluate(()=>{window.motionFrames=[];window.trace=[]});
+      await primary(p,wide,'community').click();
+      await p.locator('.tm-feed-page .tm-feed').waitFor();
+      await expectMotion('tm-arrive-tab');
+      assert.equal(await sources.first().getAttribute('aria-pressed'),'true');
+      await reset();
+      await sources.nth(1).click();
+      await expectMotion('tm-arrive-feed','tm-selection-slide');
+      await clean();
+      const warm=await p.evaluate(()=>window.motionFrames.flatMap(g=>g.frames).sort((a,b)=>a-b));
+      assert(warm.length>0);
+      assert.equal(await p.locator('.tm-community-header button').nth(1).getAttribute('aria-pressed'),'true');
+      await record({width,repeatVisit:true,samples:warm.length,p95:warm[Math.floor(warm.length*.95)],worst:warm.at(-1)});
+
       await p.goto(trip.path);
       const days=p.locator('.tm-plan-day-list button');
       await days.nth(1).waitFor();await reset();await days.nth(1).click();

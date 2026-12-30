@@ -19,6 +19,7 @@
     color:var(--ink);font-size:12px;font-weight:520;letter-spacing:.018em;
     text-shadow:1px 0 var(--street),0 -1px var(--street),-1px 0 var(--street),0 1px var(--street)}
   & .tm-pin-leaders {stroke:var(--mark);stroke-width:1.5;fill:var(--mark)}
+  & .tm-vicinity-bearing {stroke-width:2;stroke-dasharray:3 5;stroke-linecap:round;fill:none}
   & .tm-number-pin {
     display:grid;place-content:center;position:absolute;translate:-50% -50%;margin:0;
     width:44px;height:44px;min-height:44px;line-height:1;padding:0;border-radius:50%;
@@ -60,8 +61,10 @@
 }
 @media(prefers-reduced-motion:no-preference){
   .tm-number-pin span {transition:transform 170ms cubic-bezier(.2,.86,.28,1.2),background-color 140ms}
-  .tm-vicinity-row strong {transition:color 140ms}
+  .tm-vicinity-bearing {animation:tm-bearing-in 150ms ease-out}
+  .tm-vicinity-row :is(strong,.tm-index,.tm-location-link) {transition:color 140ms,background-color 140ms}
 }
+@keyframes tm-bearing-in {from{opacity:0}to{opacity:1}}
 @media(forced-colors:active){
   .tm-neighbourhood .tm-number-pin span {border:2px solid ButtonText}
 }

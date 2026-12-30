@@ -1,7 +1,7 @@
 import { onlineMaps } from '@/lib/mapServices';
 import { companionEnabled } from '@/lib/companion';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { ArrowUpRight, Car, Motorbike, Footprints, Route, ChevronDown, ChevronLeft, ChevronRight, LocateFixed, MapPin, Minus, Plus } from 'lucide-react';
+import { ArrowUpRight, Car, Motorbike, Footprints, Route, ChevronDown, ChevronLeft, ChevronRight, Layers, LocateFixed, MapPin, Minus, Plus } from 'lucide-react';
 import { modes, modeName, type Mode, distance, travelTime, useDriving, type Point, type Visit } from './driving';
 import { fromPixel, mercator, useStreetTiles } from './streetTiles';
 import { Link } from 'react-router-dom';
@@ -351,7 +351,12 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
   const scopeIndex=inScope.indexOf(current);
   const outside=!!appliedArea && scopeIndex<0;
   const custom=current.id.startsWith('custom:');
-  const label=<span key={current.id} className="tm-pin-label"><strong>{current.name}</strong><small>{current.destination}{!custom && ' · '+t(current.category)}</small></span>;
+  const fromLandmark=!route && !detail && current.nearby;
+  const label=<span key={current.id} className="tm-pin-label"><strong>{current.name}</strong>
+    {fromLandmark?<small title={fromLandmark.anchor}>
+      <b>{formatDistance(fromLandmark.meters)}</b> {t('theo đường thẳng')} · {fromLandmark.anchor}
+    </small>:<small>{current.destination}{!custom && ' · '+t(current.category)}</small>}
+  </span>;
   return <section className="tm-atlas" data-route={!!route} data-streets={!streetLayer?'off':!tiles?'loading':tiles.length?'ready':'error'} data-legs={complete.length} data-detail={detail} data-ready={!!data && towns.length>0} aria-label={t('Bản đồ')}>
     <canvas ref={surface} aria-hidden="true" data-zoomed={zoom>0} data-level={zoom}
       onPointerDown={event=>{
@@ -486,14 +491,14 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
           placePin?.(fromPixel(pins[n].coordinates,x,y,pixels),pins[n].id);
       }}
       onLostPointerCapture={()=>{moving.current=undefined;setOffset(undefined);}}
-      title={pins[n].name} aria-label={indexLabel+name} aria-pressed={n===index}
+      title={name} aria-label={indexLabel+name} aria-pressed={n===index}
       onClick={e=>{
         if(ignoreClick.current && e.detail){ignoreClick.current=false;return;}
         if(n!==index){choose?.(pins[n].id); if(cluster.length && zoom<maxZoom)setZoom(zoom+1);}
         else if(zoom>=maxZoom && cluster.length)choose?.(pins[cluster[0]].id);
         else setZoom(zoom>=maxZoom?0:zoom+1);
       }}>
-        <b>{route?range:cluster.length?1+cluster.length:<MapPin size={19}/>}</b>
+        <b>{route?range:cluster.length?<>{!detail && searchArea && <Layers className="tm-cluster-icon" size={14} aria-hidden/>}{1+cluster.length}</>:<MapPin size={19}/>}</b>
         {route && !consecutive && <small>+{cluster.length}</small>}
       </button>;
     })}

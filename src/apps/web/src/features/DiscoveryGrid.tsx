@@ -289,7 +289,7 @@ function NearbyRow({place,showType,focus,add,number,active,highlight}:{
     </Link>
     <button type="button" className="tm-location-link" onClick={()=>focus(id)}
       aria-label={[t('Xem trên bản đồ'),name,meters+' '+t('theo đường thẳng'),nearby.anchor].join(' · ')}>
-      {!number && <MapPin size={15} aria-hidden/>}
+      <MapPin size={15} aria-hidden/>
       {meters}
     </button>
     <SaveButton compact kind="place" id={id} context={name}/>

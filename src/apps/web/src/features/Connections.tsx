@@ -1,6 +1,6 @@
 import { ContentReport } from './ContentReport';
 import './tripOperations.css';
-import { Wallet } from 'lucide-react';
+import { CalendarPlus, Wallet } from 'lucide-react';
 import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import { useSelectionSlide } from '@/components/tripmate/useSelectionSlide';
 import { canMove, motion } from '@/lib/motion';
@@ -370,11 +370,13 @@ async function sendMessage(threadId: string, draft: ChatDraft, preserveDraft = f
 
 type ChatPinRef = { current: { threadId: string; query: string } | null };
 
-function ChatComposer({ threadId, trip, recheck, pinRef }: {
+function ChatComposer({ threadId, trip, recheck, pinRef, starter }: {
   pinRef: ChatPinRef;
+  starter: boolean;
   threadId: string; trip: string; recheck: () => void;
 }) {
   const t = useTranslate();
+  const en = useLanguage(s=>s.language==='en');
   const stored = useWorkspace(state => state.messages[threadId]);
   const delivery = useWorkspace(state => state.deliveries.get(threadId));
   const navigate = useNavigate();
@@ -484,6 +486,14 @@ function ChatComposer({ threadId, trip, recheck, pinRef }: {
       <Paperclip size={16} /> <span>{!trip && attachedTrip && title.data?.trip?.title || <>{t("Đã đính kèm")} {t(attachmentOptions[draft.attachment.type].label, 1).toLowerCase()}</>}</span>
       <button type="button" className="tm-icon-button" aria-label={t("Bỏ đính kèm")} onClick={() => change({ attachment: null })}><X size={16} /></button>
     </p>}
+    {starter && !occupied && !offline && !trip && <div className="tm-chat-intro">
+      <button type="button" aria-haspopup="dialog" onClick={()=>setPicker('place')}>
+        <MapPin size={17} aria-hidden/>{en?'Meeting place':'Chọn điểm hẹn'}
+      </button>
+      <button type="button" aria-haspopup="dialog" onClick={()=>setPicker('trip')}>
+        <Route size={17} aria-hidden/>{en?'Share a trip':'Chia sẻ chuyến đi'}
+      </button>
+    </div>}
     <div className="tm-chat-input">
       <div className="tm-chat-tools">
       <button type="button" className="tm-icon-button" aria-label={t("Gắn địa điểm")} onClick={() => setPicker('place')}><MapPin size={22} /></button>
@@ -1281,6 +1291,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
             : onlyUnread && !search.trim() ? (en?'No unread conversations.':'Không có hội thoại chưa đọc.')
             : search.trim()?t("Không tìm thấy hội thoại."):box==='waiting'?t("Không có tin nhắn chờ."):t("Chưa có cuộc trò chuyện.")}</Empty>
           {(!onlyUnread || !!search.trim()) && !selecting && !matching.length && !threads.cursor && (search.trim()?<button className="tm-text-button" type="button" onClick={()=>setSearch('')}>{t('Xóa tìm kiếm')}</button>:
+            box==='waiting'?<button type="button" className="tm-button" onClick={()=>chooseBox('main')}>{t('Về hộp thư')}</button>:
             <button className="tm-button tm-primary" type="button" onClick={()=>{setTo('');setNewChat(true)}}>{t('Tin nhắn mới')}</button>)}
         </div>}
         {!denied && current.data && <>
@@ -1321,7 +1332,12 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
           </p>}
           <Message error={accept.error ?? decide.error} retry={refreshRequest} />
           <div ref={log} className="tm-chat-list" role="region" aria-label={t("Tin nhắn")} data-scroll-region>
-            {messages.data && !messages.items.length && !current.data.pending && <p className="tm-muted">{t("Gửi lời chào để bắt đầu trò chuyện.")}</p>}
+            {messages.data && !messages.items.length && !current.data.pending && !messages.error && !messages.loading &&
+              <div className="tm-chat-hello">
+                <RoomPortrait thread={current.data}/>
+                <strong>{current.data.kind==='direct'?current.data.participant.displayName:current.data.title}</strong>
+                <p>{t("Gửi lời chào để bắt đầu trò chuyện.")}</p>
+              </div>}
             {messages.cursor && <div className="tm-result-next" role={messages.more.error ? 'alert' : undefined}>
               {messages.more.error && <span>{t("Chưa tải được tin nhắn cũ.")}</span>}
               <button className="tm-inline-action" type="button" aria-disabled={messages.more.pending} onClick={() => {
@@ -1352,7 +1368,8 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
             revalidateMessages();
           }}>{t("Xem tin nhắn mới ↓")}</button>}
           {current.data.requestState !== 'declined' && !current.data.canAccept && !(current.data.pending && (messages.items.length || messages.loading || messages.error)) &&
-            <ChatComposer pinRef={pinRef} key={threadId} threadId={threadId!} trip={trip} recheck={current.refresh} />}
+            <ChatComposer pinRef={pinRef} key={threadId} threadId={threadId!} trip={trip} recheck={current.refresh}
+              starter={!!messages.data && !messages.items.length && !current.data.pending && !messages.error && !messages.loading}/>}
         </>}
       </section>
       {info && !denied && current.data && <aside className="tm-inbox-person tm-stack">
@@ -1523,7 +1540,7 @@ function ChatAttachment({ item, thread, rich = false }: { thread?: Thread | null
       {link}<SaveButton kind={item.type} id={item.id} compact />
     </div>
     {item.type==='place' && place.data && !place.error && !background && <div className="tm-chat-plan">
-      <button type="button" className="tm-inline-action" aria-haspopup="dialog" onClick={()=>setAdding(true)}>{t('Thêm vào lịch')}</button>
+      <button type="button" className="tm-inline-action" aria-haspopup="dialog" onClick={()=>setAdding(true)}><CalendarPlus size={17} aria-hidden/>{t('Thêm vào lịch')}</button>
       {adding && <AddPlaceToTrip place={place.data} close={()=>setAdding(false)}/>}
     </div>}
     {item.type === 'place' && thread?.kind === 'trip' && thread.tripId &&

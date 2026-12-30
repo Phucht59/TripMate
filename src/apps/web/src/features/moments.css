@@ -1,8 +1,9 @@
 .tm-profile-moments {width:100%;min-width:0}
-.tm-moment-list {display:flex;gap:clamp(10px,2vw,26px);overflow-x:auto;scrollbar-width:none;align-items:start;padding:6px 2px 10px}
+.tm-moment-list {display:flex;gap:clamp(10px,2vw,26px);overflow-x:auto;scrollbar-width:none;align-items:start;padding:6px 2px 10px;scroll-snap-type:x proximity;scroll-padding-inline:4px}
 .tm-moment-chip {
   width:78px;flex:none;display:grid;justify-items:center;gap:6px;
-  font:550 .81rem/1.35 system-ui;color:inherit;text-align:center;
+  font-family:inherit;font-weight:550;font-size:.875rem;line-height:1.35;color:inherit;text-align:center;
+  scroll-snap-align:start;
   border:0;background:none;padding:0;white-space:nowrap
 }
 .tm-moment-chip > span {
@@ -10,6 +11,7 @@
   border-radius:50%;border:1px solid var(--tm-border-subtle);background:var(--tm-mist)
 }
 .tm-moment-chip[data-recent] > span {outline:2px solid var(--tm-accent-ink);outline-offset:2px}
+.tm-moment-list .tm-moment-chip[data-recent] {width:6rem}
 .tm-moment-list .tm-moment-chip:has(>strong) {width:clamp(94px,25vw,108px)}
 .tm-moment-chip > strong {
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
@@ -30,6 +32,10 @@
 .tm-moment-star svg {flex:none}
 .tm-moment-star span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tm-moment-library .tm-moment-tiles {grid-template-columns:repeat(auto-fill,minmax(min(100%,8rem),1fr))}
+.tm-moment-library .tm-moment-tiles:has(>article:only-child) {grid-template-columns:min(100%,11rem);justify-content:center}
+.tm-moment-library .tm-archive-empty {display:grid;justify-items:center;text-align:center;gap:12px;padding-block:20px}
+.tm-archive-empty strong {font-size:1.125rem;letter-spacing:-.015em}
+.tm-archive-empty p {margin:0;max-width:30ch;line-height:1.45;font-size:.9375rem;color:var(--tm-ink-secondary);text-wrap:balance}
 .tm-moment-library .tm-moment-star {justify-content:flex-start;gap:5px;text-align:start;padding:4px 2px}
 .tm-moment-library .tm-moment-star span {
   white-space:normal;line-height:1.3;overflow-wrap:anywhere;text-wrap:balance;

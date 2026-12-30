@@ -536,6 +536,7 @@ export async function run(env){
   if(validate)await (await import('./dalat-release.mjs')).checkRelease(env);
   const subsets={
     regression:['A13','post-plan','A02'],
+    continuity:['C09','A37','A02','A03','A11','post-plan','A09'],
     reading:['C02','C08','C09','A14','A37','A11','A36','route','A35','C03-prepare','C14-zoom'],
     layout:['C02','C08','C03-prepare','C14-zoom','C19'],
     // Paired screenshots of high-use flows in addition to the shell sweep.

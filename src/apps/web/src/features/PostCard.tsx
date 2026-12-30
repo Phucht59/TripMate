@@ -324,9 +324,11 @@ function Caption({text, full, author}:{text:string;full:boolean;author?:Post["au
   useLayoutEffect(()=>{
     const el=body.current;
     if (!el || expanded) return;
-    const measure=()=>{if (el.clientHeight) setClipped(el.scrollHeight>el.clientHeight+1)};
-    measure();
-    const observer=new ResizeObserver(measure);
+    // The first observer delivery already contains the laid-out size.
+    // Measuring synchronously here forced layout of every newly mounted post.
+    const observer=new ResizeObserver(([entry])=>{
+      if (entry?.contentRect.height && el.isConnected) setClipped(el.scrollHeight>el.clientHeight+1);
+    });
     observer.observe(el);
     return ()=>observer.disconnect();
   },[expanded,text]);

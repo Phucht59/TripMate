@@ -188,6 +188,10 @@ export async function checkNear({p,record,shot},width){
       if(index===1){
         await pin.focus();
         await landmark.locator('.tm-vicinity-row[data-hot=true]').filter({hasText:item.name}).waitFor();
+        const bearing=sketch.locator('.tm-vicinity-bearing');
+        await bearing.waitFor({state:'attached'});
+        assert(await bearing.evaluate(path=>Number.isFinite(path.getTotalLength()) && path.getTotalLength()>0));
+        await shot(p,'nearby-selected-'+width);
         await pin.press('Enter');
       }else await pin.click();
       await callout.waitFor();
@@ -198,7 +202,23 @@ export async function checkNear({p,record,shot},width){
       opened.push(item.id);
     }
     await compare.click();
-    await p.getByRole('dialog',{name:'So sánh địa điểm'}).waitFor();
+    const compareDialog=p.getByRole('dialog',{name:'So sánh địa điểm'});
+    await compareDialog.waitFor();
+    const marker=compareDialog.locator('.tm-compare-landmark');
+    assert.match(await marker.innerText(),/Dalat Palace/);
+    const distances=compareDialog.locator('.tm-compare-origin');
+    const ratios=async()=>distances.locator('.tm-compare-range i').evaluateAll(nodes=>nodes.map(n=>Number(n.style.transform.slice(7,-1))));
+    const bars=await ratios();
+    assert.equal(bars.length,2);
+    assert.equal(await compareDialog.locator('.tm-compare-origin[data-closer=true]').count(),1);
+    assert(bars.every(x=>x>0 && x<=1) && Math.max(...bars)===1);
+    await shot(p,'compare-origin-'+width);
+    const left=compareDialog.locator('.tm-compare-head select').first();
+    await left.selectOption(items.at(-1).id);
+    const updated=await ratios();
+    assert.equal(updated[0],1);
+    assert(updated[1]<1);
+    assert(await compareDialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await p.keyboard.press('Escape');
     await p.getByRole('dialog',{name:'So sánh địa điểm'}).waitFor({state:'hidden'});
     let outgoing=0;

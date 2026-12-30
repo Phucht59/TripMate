@@ -43,6 +43,7 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose}:{
   const cafes=companionEnabled && a.category==='Cà phê' && b.category==='Cà phê';
   const sharedMissing=cafes && left.missing && right.missing;
   const origin=a.nearby && b.nearby && a.nearby.anchor===b.nearby.anchor?a.nearby.anchor:null;
+  const maxDistance=Math.max(a.nearby?.meters??0,b.nearby?.meters??0);
   const checking=cafes && (left.loading || right.loading);
   const showCriteria=sharedMissing ? (expanded ?? Boolean(arrival || limit)) : !checking;
   const close=()=>{show(false);setExpanded(undefined)};
@@ -59,7 +60,7 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose}:{
       <div className="tm-compare-intro" data-cafes={cafes || undefined}>
         <div className="tm-compare-distance">
           <Route size={21} aria-hidden="true"/>
-          <strong role="status">{cafes && (en?'Between cafés · ':'Giữa hai quán · ')}<span>{distance(metres(a.coordinates,b.coordinates),document.documentElement.lang)}</span> {t('theo đường thẳng')}</strong>
+          <strong role="status">{cafes?(en?'Between cafés · ':'Giữa hai quán · '):origin && (en?'Between places · ':'Giữa hai điểm · ')}<span>{distance(metres(a.coordinates,b.coordinates),document.documentElement.lang)}</span> {t('theo đường thẳng')}</strong>
           {companionEnabled && <small>{en?'Travel time is unknown.':'Chưa có thời gian di chuyển'}</small>}
         </div>
         {companionEnabled && <div className="tm-compare-options">
@@ -87,6 +88,10 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose}:{
       </div>
       {[a,b].some(pin=>(pin.destination==='Hạ Long' && pin.category==='Thiên nhiên') || /(?:vịnh|đảo|làng chài|bến tàu|du thuyền|kayak)/iu.test([pin.name,...pin.aliases??[]].join(' '))) &&
         <small className="tm-over-water">{t('Nếu đi đường thủy, hãy kiểm tra bến, tuyến và giờ tàu trước khi xếp lịch.')}</small>}
+      {origin && <div className="tm-compare-landmark">
+        <MapPin size={18} aria-hidden/>
+        <div><small>{en?'Straight-line distances from':'Khoảng cách theo đường thẳng từ'}</small><strong>{origin}</strong></div>
+      </div>}
       <div className="tm-compare-pair">{[a,b].map((p,i)=><section key={i} aria-label={p.name}>
         <div className="tm-compare-head">
           <label>
@@ -101,7 +106,10 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose}:{
             <ArrowUpRight size={20} aria-hidden="true"/>
           </Link>
         </div>
-        {origin && p.nearby && <small className="tm-compare-origin">{origin} · <b>{distance(p.nearby.meters,document.documentElement.lang)}</b> {t('theo đường thẳng')}</small>}
+        {origin && p.nearby && <div className="tm-compare-origin" data-closer={p.nearby.meters<maxDistance}>
+          <span className="tm-compare-range" aria-hidden><i style={{transform:'scaleX('+p.nearby.meters/(maxDistance||1)+')'}}/></span>
+          <b>{distance(p.nearby.meters,document.documentElement.lang)}</b>
+        </div>}
         {p.lead && !p.nearby && <p>{p.lead}</p>}
         {companionEnabled && <CompareEvidence place={i?right:left} arrival={arrival} limit={limit} sharedMissing={sharedMissing}/>}
         <div className="tm-actions">

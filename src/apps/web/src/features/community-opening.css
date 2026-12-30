@@ -13,7 +13,8 @@
   display:block;
   aspect-ratio:3/2;
   border-radius:16px;
-  background:linear-gradient(160deg,var(--tm-mist),color-mix(in srgb,var(--tm-teal) 5%,var(--tm-surface-base)));
+  /* A solid placeholder avoids compiling a one-use gradient while navigating. */
+  background:var(--tm-mist);
 }
 .tm-feed-page .tm-rail-pending {display:grid;gap:16px;padding-block-start:8px}
 .tm-feed-page .tm-feed-outline {

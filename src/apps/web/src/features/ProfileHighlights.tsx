@@ -100,7 +100,7 @@ function Moments({handle,isSelf,library,show}:Props){
     {isSelf && setTitle!==undefined && <HighlightEditor createStory={createStory} path={path+'archive'} original={setTitle}
       initial={groups.get(setTitle)??[]} close={()=>editSet(undefined)} done={()=>{editSet(undefined);refresh()}}/>}
     {library&&isSelf&&<Modal title={t('Kho khoảnh khắc')} className="tm-moment-library" sheet close={()=>show(false)}>
-      <p>{t('Sau 24 giờ, chỉ bạn xem được các tin chưa ghim. Chọn ngôi sao để ghim tin lên hồ sơ.')}</p>
+      {!!archive.items.length && <p>{t('Sau 24 giờ, chỉ bạn xem được các tin chưa ghim. Chọn ngôi sao để ghim tin lên hồ sơ.')}</p>}
       <div className="tm-moment-tiles">{archive.items.map(item=><article key={item.id}>
         <button className="tm-moment-thumb" aria-label={item.caption||t('Xem tin')} onClick={()=>open(item,'archive')}>
           {thumbnail(item)}<span>{new Date(item.createdAt).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</span>
@@ -114,7 +114,11 @@ function Moments({handle,isSelf,library,show}:Props){
           aria-pressed={!!linked(item.id)} onClick={()=>linkTrip(item.id)}><MapPin size={17} aria-hidden/></button>
         </div>
       </article>)}</div>
-      {!archive.items.length && archive.data && !archive.cursor && !archive.error && !archive.loading && <button type="button" className="tm-button tm-primary" onClick={createStory}>{t('Tạo tin')}</button>}
+      {!archive.items.length && archive.data && !archive.cursor && !archive.error && !archive.loading && <div className="tm-archive-empty">
+        <strong>{document.documentElement.lang==='en'?'No stories yet':'Chưa có khoảnh khắc'}</strong>
+        <p>{document.documentElement.lang==='en'?'After 24 hours, only you can see stories you haven’t highlighted.':'Sau 24 giờ, chỉ bạn xem được những tin chưa ghim.'}</p>
+        <button type="button" className="tm-button tm-primary" onClick={createStory}>{t('Tạo tin')}</button>
+      </div>}
       <Message loading={archive.loading} error={archive.error??archive.more.error} retry={archive.refresh}/>
       <More cursor={archive.cursor} pending={archive.more.pending} onMore={()=>void archive.more.run(undefined)}/>
     </Modal>}

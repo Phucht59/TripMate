@@ -548,7 +548,7 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
     {(compose || (quickClose && canCreate)) && <Modal title={t("Tạo tin")} className="tm-story-compose" sheet busy={publish.pending} close={() => closeComposer()}
       footer={<>
         {!uncertain && <p className="tm-story-audience" id={formId+'-audience'}>
-          <Users size={18} aria-hidden="true"/><span>{t("Tất cả thành viên TripMate")}<br/>{t("24 giờ, sau đó lưu vào kho riêng")}</span>
+          <Users size={18} aria-hidden="true"/><span><strong>{t("Tất cả thành viên TripMate")}</strong><span>{t("24 giờ, sau đó lưu vào kho riêng")}</span></span>
         </p>}
         {uncertain && <p role="alert">{t("Chưa xác nhận được tin. Thử lại với cùng ảnh và chú thích để tránh đăng trùng.")}</p>}
         <button form={formId} type="submit" className="tm-button tm-primary" aria-describedby={uncertain?undefined:formId+'-audience'} disabled={publish.pending || !file || fileState==='checking'}>
@@ -564,7 +564,7 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
         {fileState && <small role={fileState==='invalid'?'alert':'status'}>
           {t(fileState==='invalid'?'Không đọc được ảnh. Hãy chọn ảnh khác từ thiết bị.':'Đang kiểm tra ảnh…')}
         </small>}
-        <StoryEditor image={source} scene={scene} locked={locked} pick={bindPicker}
+        <StoryEditor key={source?.src} image={source} scene={scene} locked={locked} pick={bindPicker}
           choose={input=>void choosePhoto(input)} caption={caption}
           describe={value=>{setCaption(value);setAttempt({id:operationKey()})}}
           edit={next=>{changeScene(next);if(publish.error || uploaded)setAttempt({id:operationKey()})}}/>

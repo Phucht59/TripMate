@@ -96,6 +96,25 @@ export async function checkScreens({browser,baseURL,f,record,shot}){
             tripTabTop??=tabs.y;
             assert(Math.abs(tabs.y-tripTabTop)<2,'workspace tabs shifted '+[id,tabs.y,tripTabTop]);
           }
+          if(id==='memories' && phone){
+            const row=p.locator('.tm-memory-card > .tm-memory-actions').first();
+            await row.waitFor();
+            try {
+              for(const w of [320,360,390]){
+                await p.setViewportSize({width:w,height:844});
+                const layout=await row.locator('a,button').evaluateAll(nodes=>nodes.map(el=>{
+                  const box=el.getBoundingClientRect();
+                  return {left:box.left,top:box.top,right:box.right,height:box.height,cut:el.scrollWidth>el.clientWidth+1};
+                }));
+                assert(layout.length===2 && layout.every(b=>!b.cut && b.left>=0 && b.right<=w+1 && b.height>=44)
+                  && layout[0].right<=layout[1].left && Math.abs(layout[0].top-layout[1].top)<2,
+                  'Memory actions at '+w+' px '+JSON.stringify(layout));
+                if(w!==390)await shot(p,'album-actions-'+w);
+              }
+            }finally{
+              await p.setViewportSize({width,height:844});
+            }
+          }
           if(id==='plan' && phone){
             try{
               for(const w of [320,375,390]){

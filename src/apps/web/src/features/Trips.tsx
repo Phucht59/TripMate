@@ -29,6 +29,7 @@ import {EmptyDayIdea,TodayFocus} from './TodayFocus';
 import {useDayPreferences} from './DayPreferences';
 import {DailyJournal} from './assistant/DailyJournal';
 import {todayPhase} from './todayTiming';
+import {nextTripForToday} from './nextTripForToday';
 import {RoadDownload} from './RoadDownload';
 import { calendarDays, shiftDate } from './civilDates';
 import {roadEnabled,roadPath} from '@/lib/roadStore';
@@ -865,6 +866,7 @@ function useTripOrigin() {
   if (state?.tripOrigin === 'chat') return { origin: 'chat', label: t('Quay lại tin nhắn') };
   if (state?.tripOrigin === 'place') return { origin: 'place', label: t('Quay lại địa điểm') };
   if (state?.tripOrigin === 'post') return { origin: 'post', label: t('Quay lại bài viết') };
+  if (state?.tripOrigin === 'today') return { origin: 'today', label: t('Về Hôm nay') };
 }
 
 // Suspend the subtree before a restorable snapshot. Preserve unsent input
@@ -1274,6 +1276,10 @@ export function TodayPage() {
   const offerSaved=active && !stops.length && editable && preference.suggest;
   const stage = plan ? t(phaseLabels[active?'active':phase(plan.trip, clock)]) : '';
   const pinned=companionEnabled && !!plan && plan.trip.id===remembered && selectedTripId===remembered;
+  const nextTrip=pinned && finished && actor && !quickEntry && !disconnected && access==='visible'
+    && selected?.available && selected.role===plan.role && !trips.error && !current.error
+    && !trips.refreshing && !current.refreshing
+    ? nextTripForToday(entries,remembered,clock) : undefined;
   const dayNumber = plan?.trip.startDate && active && !carryOnly ? (Date.parse(today) - Date.parse(plan.trip.startDate)) / 86_400_000 + 1 : null;
   const checkedCount = stops.filter(stop => visited.has(stop.id) || localDone.includes(stop.id)).length;
   const skippedCount = stops.filter(stop => skipped.has(stop.id)).length;
@@ -1538,6 +1544,17 @@ export function TodayPage() {
               </div>
             </div>
           </article>
+          {nextTrip && <Link className="tm-today-next-trip" to={nextTrip.path} state={{tripOrigin:'today'}}>
+            <time dateTime={nextTrip.day}>
+              <small>{new Intl.DateTimeFormat(locale,{timeZone:'UTC',month:'short'}).format(new Date(nextTrip.day))}</small>
+              <b>{nextTrip.day.slice(-2)}</b>
+            </time>
+            <span>
+              <small>{t(nextTrip.live?'Đang đi':'Sắp đi')} · {t('Xem lịch trình')}</small>
+              <strong><bdi>{nextTrip.title}</bdi></strong>
+            </span>
+            <ArrowRight size={19} aria-hidden="true"/>
+          </Link>}
           {selectedStop && <button className="tm-inline-action tm-resume-today" type="button" disabled={check.pending || undo.pending}
             onClick={()=>{focusAfterSelection.current=true; chooseStop(undefined);}}><RotateCw size={16}/>{t("Trở lại lịch tự động")}</button>}
           {next && <small id="tm-today-visit-help" role="status" className="tm-visit-hint">

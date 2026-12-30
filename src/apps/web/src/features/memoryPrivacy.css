@@ -41,6 +41,8 @@
 /* Shared by the trip and the private album opened from the profile. */
 .tm-memory-card > .tm-memory-actions {
   grid-column:1/-1;
+  container:memory-actions / inline-size;
+  min-width:0;
   display:flex;
   flex-wrap:wrap;
   align-items:stretch;
@@ -70,6 +72,16 @@
     overflow-wrap:anywhere;
   }
   & svg {flex:none}
+  @container memory-actions (width < 21rem) {
+    & :is(a,button) {
+      flex:1 1 0;
+      min-width:0;
+      gap:5px;
+      padding:8px 6px;
+      font-size:.8125rem;
+    }
+    & button {flex-grow:1.4}
+  }
   & .tm-memory-print {background:var(--tm-lagoon);color:var(--tm-teal)}
   @media(hover:hover) {
     & :is(a,button):hover {box-shadow:inset 0 0 0 1px var(--tm-hairline)}
