@@ -8,24 +8,29 @@ export async function run({p,record,shot,wait,f,login}){
     await p.setViewportSize(viewport);
     const desktop=viewport.width===1440;
     for(const method of desktop?['escape','close','back']:['close','back']){
-      await open('/settings');
-      const settings=p.locator('.tm-settings-nav a[href="/notifications"]');
+      await open('/settings/notifications');
+      const settings=p.locator('.tm-settings-content a[data-notice-caller="settings"]');
       await settings.waitFor();
       await settings.focus();
       const top=await p.evaluate(()=>scrollY);
       await p.keyboard.press('Enter');
-      await button('Tất cả').click();await button('Lịch trình').click();
+      await p.locator('.tm-notice-mode').getByRole('button',{name:'Tất cả',exact:true}).click();
+      const filter=p.getByRole('combobox',{name:'Nhóm thông báo'});
+      await filter.selectOption('schedule');
+      assert.equal(await filter.inputValue(),'schedule');
+      await p.locator('.tm-notice-list .tm-task-notices').waitFor();
       if(desktop)assert.equal(await p.locator('.tm-settings-nav').count(),1);
       await shot(p,'notices-'+viewport.width);
       if(method==='escape')await p.keyboard.press('Escape');
       if(method==='close')await button(desktop?'Đóng':'Đóng thông báo').click();
       if(method==='back')await p.goBack();
-      await p.waitForURL('**/settings');
+      await p.waitForURL('**/settings/notifications');
       await settings.waitFor();await wait(390);
       const restored=await settings.evaluate(el=>({focus:el===document.activeElement,scroll:scrollY}));
       await record({id:'TM-088',method,width:viewport.width,top,...restored});
       assert.ok(restored.focus && Math.abs(top-restored.scroll)<2);
     }
+    await open('/settings');
     await shot(p,'settings-'+viewport.width);
     await p.locator('.tm-settings-nav a[href="/settings/notifications"]').click();
     const toggle=p.getByRole('checkbox',{name:'Hiện nhắc việc nhóm trên thiết bị này'});

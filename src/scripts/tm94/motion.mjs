@@ -5,6 +5,8 @@ import {ownerOf,newPlan,key} from './trip-fixture.mjs';
 // Observe actual Web Animations and CSS events. Record names and times only.
 function observe() {
   window.trace=[];
+  window.wideLayers=[];
+  window.movingTiles=0;
   // Measure frame gaps while TripMate transitions run. A synthetic Edge run
   // measures this test environment only, never the traveller's device.
   window.motionFrames=[];
@@ -35,6 +37,11 @@ function observe() {
     const item=animate.apply(this,args);
     if (item.id.startsWith('tm-')) {
       if(item.id.startsWith('tm-arrive-') && this.matches('.tm-feed-page,.tm-feed'))window.wholeFeedFades++;
+      if(innerWidth>=1024 && item.id.startsWith('tm-arrive-') &&
+        this.matches('.tm-screen,.tm-profile-grid,.tm-studio-map,.tm-feed,.tm-trip-content,.tm-settings-content')){
+        window.wideLayers.push(item.id);
+      }
+      if(this.matches('.tm-profile-grid > .tm-log-entry') && /^tm-(arrive|row)-profile$/.test(item.id))window.movingTiles++;
       sample(item);
       window.trace.push([item.id,item.effect.getTiming().duration]);
     }
@@ -92,8 +99,7 @@ export async function run({p,record,shot,wait,dir,browser,baseURL}) {
       const y=await top();
       await reset();await choose(1);await data.waitFor();
       await expectMotion('tm-selection','tm-arrive-profile','tm-row-profile');
-      const rows=(await observed()).filter(([name])=>name==='tm-row-profile');
-      assert.equal(rows.length,Math.min(3,await data.locator(':scope > .tm-log-entry').count()));
+      assert.equal(await p.evaluate(()=>window.movingTiles),Math.min(3,await data.locator(':scope > .tm-log-entry').count()));
       assert.equal(await data.locator('.tm-log-entry').evaluateAll(nodes=>
         nodes.some(node=>getComputedStyle(node).animationName.includes('tm-line-in'))),false);
       assert.equal(await data.locator('[data-text-only=false]').count(),0);
@@ -153,20 +159,34 @@ export async function run({p,record,shot,wait,dir,browser,baseURL}) {
       assert.equal(await p.locator('.tm-community-header button').nth(1).getAttribute('aria-pressed'),'true');
       await record({width,repeatVisit:true,samples:warm.length,p95:warm[Math.floor(warm.length*.95)],worst:warm.at(-1)});
 
+      const checkLayers=async()=>assert.deepEqual(await p.evaluate(()=>window.wideLayers),[]);
+      await checkLayers();
+      if(wide){
+        await reset();
+        await primary(p,true,'trips').click();
+        await p.locator('.tm-trips-home').waitFor();
+        await expectMotion('tm-arrive-tab','tm-selection-slide');
+        await primary(p,true,'community').click();
+        await p.locator('.tm-community-header').waitFor();
+        await clean();
+        await checkLayers();
+        assert.equal(await primary(p,true,'community').getAttribute('aria-current'),'page');
+        await record({width,sidebar:true,wholePageFades:0});
+      }
       await p.goto(trip.path);
       const days=p.locator('.tm-plan-day-list button');
       await days.nth(1).waitFor();await reset();await days.nth(1).click();
       await expectMotion('tm-panel-day','tm-selection-slide');
       await reset();await p.locator('.tm-trip-tabs a[href*="/expenses"]').click();
       await expectMotion('tm-arrive-workspace','tm-selection-slide');
-      await clean();await record({width,workspace:true,day:true});
+      await clean();await checkLayers();await record({width,workspace:true,day:true});
 
       await p.goto('/settings');
       const privacy=p.locator('.tm-settings-nav a[href="/settings/privacy"]');
       await privacy.waitFor();await reset();await privacy.click();
       await p.waitForURL('**/settings/privacy');await expectMotion('tm-arrive-forward','tm-heading-forward');
       await reset();await p.goBack();await privacy.waitFor();await expectMotion('tm-arrive-back');
-      await clean();await record({width,settings:true,back:true});
+      await clean();await checkLayers();await record({width,settings:true,back:true});
 
       await p.goto('/inbox');await p.locator('.tm-inbox-list .tm-segments').waitFor();
       await reset();await p.locator('.tm-inbox-list .tm-segments button').last().click();

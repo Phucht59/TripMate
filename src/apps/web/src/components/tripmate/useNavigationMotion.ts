@@ -61,26 +61,51 @@ export function useNavigationMotion(pathname:string, search:string, overlay:bool
       const now=performance.now();
       const rapid=list && now-lastPane.current<motion.standardMs;
       if(list)lastPane.current=now;
-      // Keep the scrolling photo stream off the fading layer. Large images
-      // can arrive while the user is already switching to Following.
-      const surface=target.matches('.tm-feed-page') ? target.querySelector('.tm-community-header') :
-        target.matches('.tm-feed') ? target.querySelector(':scope > :is(.tm-feed-pending,.tm-feed-entry,.tm-empty)') ??
-          target.querySelector('.tm-feed-tools') : target;
-      effect(surface??target,[{opacity:rapid ? .9 : pane ? .63 : .78},{opacity:1}],'arrive',rapid?motion.standardMs/2:motion.standardMs);
-      const heading=target.querySelector([
+      const desktop=matchMedia('(min-width:1024px)').matches;
+      // Never animate the feed as a single texture. A desktop grid, map or
+      // workspace can be many screens tall. Give its entrance to the visible
+      // header or leading items, without measuring or transforming the scroller.
+      const feed=target.matches('.tm-feed');
+      const community=target.matches('.tm-feed-page');
+      const heading=community || list ? null : target.querySelector([
         '.tm-page-header h1','.tm-profile-heading','.tm-inbox-list h1','.tm-trip-header h1',
         '.tm-settings-nav-title','.tm-settings-content > header h1','.tm-auth-title',
         '.tm-story-head','.tm-explore-header h1','.tm-admin h1',
       ].join(','));
+      const rows=list && !rapid ? Array.from(target.querySelectorAll(
+        ':scope > :is(.tm-profile-story,.tm-log-entry,.tm-guide-reshare,.tm-feed-entry):nth-child(-n+3)',
+      )) : [];
+      let surface:Element|null=target;
+      if(community)surface=target.querySelector('.tm-community-header');
+      else if(feed)surface=target.querySelector(':scope > :is(.tm-feed-pending,.tm-feed-entry,.tm-empty)') ??
+        target.querySelector('.tm-feed-tools');
+      else if(desktop)surface=target.querySelector([
+        ':scope > header',':scope > .tm-page-header','.tm-inbox-conversation-heading',
+        '.tm-inbox-list .tm-page-with-actions','.tm-plan-toolbar','.tm-day-heading',
+      ].join(',')) ?? heading ?? target.querySelector('h2') ?? target.firstElementChild ?? target;
       const distance=cue==='back'?-12:cue==='forward'?12:0;
-      if (heading)effect(heading,[{translate:distance+'px '+(distance?0:6)+'px',opacity:.4},{translate:'0 0',opacity:1}],'heading',motion.sheetMs);
-      if (list && !rapid) {
-        // Limit the cascade to the first visible rows, never the whole list.
-        const children=target.querySelectorAll(':scope > :is(.tm-profile-story,.tm-log-entry,.tm-guide-reshare,.tm-feed-entry):nth-child(-n+3)');
-        children.forEach((card,i)=>{
-          effect(card,[{translate:'0 '+(5+2*i)+'px'},{translate:'0 0'}],'row',motion.standardMs+i*22);
-        });
+      const duration=rapid ? motion.fastMs : motion.standardMs;
+      if(surface && !rows.includes(surface)){
+        // Move the heading only once. In the community header the accessible
+        // title is clipped, so the visible tabs carry the entire transition.
+        const lead=desktop && (community || surface===heading);
+        effect(surface,[
+          {opacity:rapid ? .92 : desktop ? .76 : pane ? .63 : .78, ...(lead && {translate:'0 4px'})},
+          {opacity:1,...(lead && {translate:'0 0'})},
+        ],'arrive',duration);
       }
+      if(heading && heading!==surface)effect(heading,[
+        {translate:distance+'px '+(distance?0:5)+'px'},{translate:'0 0'},
+      ],'heading',motion.sheetMs);
+      // Combine translation and opacity per tile instead of nesting fading
+      // layers. Rapid changes leave the grid still and only move the selection.
+      rows.forEach((card,i)=>{
+        const fade=desktop || card===surface;
+        effect(card,[
+          {translate:'0 '+(4+i*2)+'px',...(fade && {opacity:.74})},
+          {translate:'0 0',...(fade && {opacity:1})},
+        ],card===surface?'arrive':'row',motion.standardMs+i*15);
+      });
       // Release references to rows and headings even if the route stays open.
       void Promise.allSettled(active.map(item=>item.finished)).then(()=>{
         active.length=0;

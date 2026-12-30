@@ -8,19 +8,28 @@ export function ReadingPosition({ scope, feedKey, ready, depth, atEnd }: { scope
   useLayoutEffect(() => { latest.current = { ready, depth, atEnd }; }, [ready, depth, atEnd]);
   useLayoutEffect(() => {
     const actor = useWorkspace.getState().actor;
+    // Scroll events run before paint. Avoid laying out a partially unmounted
+    // feed to rediscover that the reader is still at the top. If the page
+    // leaves before the first frame, fall back to the actual scroll position.
+    let atTop = false;
+    const measure = () => { atTop = window.scrollY <= 0; };
+    const first = requestAnimationFrame(measure);
+    window.addEventListener('scroll', measure, { passive: true });
     return () => {
+      window.removeEventListener('scroll', measure);
+      cancelAnimationFrame(first);
       const state = useWorkspace.getState();
       if (state.actor !== actor || location.pathname.startsWith('/auth')) return;
       // A second navigation during a fetch must preserve the last readable
       // position. Store IDs and geometry only, never post data or permissions.
       const previous = state[scope].find(view => view.key === feedKey);
       if (!latest.current.ready && !previous) return;
-      const rows = latest.current.ready && feedKey !== '/community?feed=groups'
+      const rows = latest.current.ready && !atTop && feedKey !== '/community?feed=groups' && window.scrollY > 0
         ? Array.from(document.querySelectorAll<HTMLElement>(scope === 'feedViews' ? '.tm-feed [data-feed-id]' : '.tm-profile-grid [data-feed-id]')) : [];
       const gallery = scope === 'profileViews';
       // At the beginning the header is the anchor. Tracking the first row
       // would scroll past tabs or stories when they load or change height.
-      let index = window.scrollY <= 0 ? -1 : rows.findIndex(item => item.getBoundingClientRect().bottom > (gallery ? 90 : 120));
+      let index = rows.findIndex(item => item.getBoundingClientRect().bottom > (gallery ? 90 : 120));
       // A change in gallery size can change the leading tile span on mobile.
       // Prefer a photo in the first visible row when it wraps onto a new row.
       if (gallery && index >= 0) {

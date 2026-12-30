@@ -31,6 +31,18 @@ function album() {
   return {notify, tile, show, dispose, scroll, disconnect};
 }
 
+it('does not force layout while attaching feed tiles', () => {
+  const {tile, dispose} = album();
+  const read = vi.fn(() => 0);
+  Object.defineProperty(window, 'scrollY', {configurable:true, get:read});
+  const stop = observeApproach(tile, vi.fn(), '640px', true);
+  const stopGrid = observeApproach(tile, vi.fn());
+  expect(read).not.toHaveBeenCalled();
+  stop();
+  stopGrid();
+  dispose();
+});
+
 it('ignores queued visibility and focus events after the reader leaves', () => {
   const {notify, tile, show, dispose, scroll, disconnect} = album();
   notify[0](1304);

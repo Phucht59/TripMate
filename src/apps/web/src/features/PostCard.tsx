@@ -508,7 +508,7 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
     // Intersection delivery may stall with the browser's frame clock.
     // Check only the leading album once in the next task, after layout
     // effects restore the reading anchor. Let an earlier observer win.
-    if (leadAlbum && window.scrollY < 2) {
+    if (leadAlbum) {
       timer = window.setTimeout(() => {
         if (!grid.isConnected || document.hidden || window.scrollY >= 2 ||
             window.location.pathname !== '/community' || document.querySelector('dialog[open]')) return;

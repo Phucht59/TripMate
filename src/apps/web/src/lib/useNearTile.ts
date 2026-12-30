@@ -15,7 +15,9 @@ export function useNearTile<T extends HTMLElement = HTMLAnchorElement>(enabled: 
 // as scrolling settles. Keyboard focus always bypasses the wait.
 export function observeApproach(element: HTMLElement, arrive: (when: 'initial' | 'later') => void, rootMargin = '240px', directional = false) {
   let initial = true;
-  let previousY = window.scrollY;
+  // The first intersection is direction-independent. Reading scrollY from
+  // each ref callback would force the browser to lay out the incoming feed.
+  let previousY = 0;
   let stopped = false;
   let timer: number | undefined;
   let releaseMargin: (() => void) | undefined;
@@ -48,18 +50,19 @@ export function observeApproach(element: HTMLElement, arrive: (when: 'initial' |
     window.clearTimeout(timer);
     releaseMargin?.();
     const entry = entries[entries.length - 1];
+    const y = directional ? window.scrollY : 0;
     if (entry?.isIntersecting) {
       const rect = entry.boundingClientRect;
       const below = rect.top >= window.innerHeight;
       const above = rect.bottom <= 0;
-      const movingAway = below ? window.scrollY < previousY : window.scrollY > previousY;
+      const movingAway = below ? y < previousY : y > previousY;
       if (directional && (initial || movingAway) && (below || above)) {
         // Avoid competing with visible albums on entry and when jumping back
         // past a row. Layout changes can bring it on screen without scrolling.
         const visible = new IntersectionObserver(rows => {
           if (!stopped && releaseMargin === release && rows.at(-1)?.isIntersecting) reveal();
         });
-        let last = window.scrollY;
+        let last = y;
         const advance = () => {
           const delta = window.scrollY - last;
           last = window.scrollY;
@@ -78,7 +81,7 @@ export function observeApproach(element: HTMLElement, arrive: (when: 'initial' |
       } else if (initial) reveal();
       else waitForReading();
     }
-    previousY = window.scrollY;
+    previousY = y;
     initial = false;
   }, { rootMargin });
   observer.observe(element);
