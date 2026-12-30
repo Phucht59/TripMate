@@ -373,18 +373,26 @@ export function ExplorePage() {
   useLayoutEffect(() => {
     const row = filtersRow.current;
     if (!row || expanded) return;
-    const revealSelection = () => revealFilter(row, row.querySelector('[aria-pressed="true"]'));
-    // Initial delivery runs after layout, before paint. It also runs when
-    // selecting another filter reinstalls the observer.
-    const observer = new ResizeObserver(revealSelection);
-    observer.observe(row);
-    for (const chip of row.children) observer.observe(chip);
-    window.addEventListener('resize', revealSelection);
-    return () => {
-      window.removeEventListener('resize', revealSelection);
-      observer.disconnect();
+    // The refresh button and the selected chip change size together. Read
+    // their final positions once instead of observing the row and its children
+    // during the same WebKit layout pass.
+    let frame = 0;
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        revealFilter(row, row.querySelector('[aria-pressed="true"]'));
+      });
     };
-  }, [expanded, filter]);
+    schedule();
+    window.addEventListener('resize', schedule);
+    document.fonts?.addEventListener('loadingdone', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', schedule);
+      document.fonts?.removeEventListener('loadingdone', schedule);
+    };
+  }, [expanded, filter, english, dynamic, feedTopic, mapOpen, choicesBlocked, hidden, wide]);
 
   // Preferences can only demote or remove items that passed normal access
   // checks. Do not rank by tastes during an explicit search.
