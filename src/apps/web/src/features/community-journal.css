@@ -191,6 +191,9 @@
     @media(width >= 1024px) {padding-inline:0}
   }
 }
+.tm-dialog.tm-dialog-post-detail .tm-post-heading .tm-post-identity > a:first-child {
+  display:block;max-inline-size:100%;width:fit-content;min-block-size:24px;line-height:max(1.3em,24px);
+}
 .tm-dialog.tm-dialog-post-detail .tm-detail-discussion {
   & .tm-post-content .tm-post-stop.tm-reader-stamp{
     display:grid;gap:6px;align-items:stretch;margin-block:10px;padding:14px 15px 0;
@@ -209,6 +212,9 @@
   }
   & .tm-discussion-scroll .tm-reply {padding-block:14px;gap:11px}
   & .tm-reply-copy header {gap:6px;row-gap:1px}
+  & .tm-reply-copy header > a {
+    min-block-size:24px;line-height:max(1.3em,24px);
+  }
   & .tm-reply-copy header strong {letter-spacing:-.012em;font-weight:640}
   & .tm-reply-copy p {line-height:1.55;letter-spacing:-.005em}
   & .tm-reply[data-child=true] {position:relative}

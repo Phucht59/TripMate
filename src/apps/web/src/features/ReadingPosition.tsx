@@ -11,11 +11,20 @@ export function ReadingPosition({ scope, feedKey, ready, depth, atEnd }: { scope
     // Scroll events run before paint. Avoid laying out a partially unmounted
     // feed to rediscover that the reader is still at the top. If the page
     // leaves before the first frame, fall back to the actual scroll position.
-    let atTop = false;
-    const measure = () => { atTop = window.scrollY <= 0; };
-    const first = requestAnimationFrame(measure);
+    let lastScroll: number | undefined;
+    const measure = () => { lastScroll = window.scrollY; };
+    // A sibling header may disappear before this route's layout cleanup.
+    // Keep the document origin of the old content, including its safe area.
+    // No layout reads are needed on scroll or extra React renders on Back.
+    const main = document.getElementById('main-content');
+    const origin = () => main ? main.getBoundingClientRect().top + window.scrollY : 0;
+    let previousOrigin: number | undefined;
+    const rememberOrigin = () => { previousOrigin = origin(); };
+    const first = requestAnimationFrame(() => { measure(); rememberOrigin(); });
+    window.addEventListener('resize', rememberOrigin);
     window.addEventListener('scroll', measure, { passive: true });
     return () => {
+      window.removeEventListener('resize', rememberOrigin);
       window.removeEventListener('scroll', measure);
       cancelAnimationFrame(first);
       const state = useWorkspace.getState();
@@ -24,12 +33,18 @@ export function ReadingPosition({ scope, feedKey, ready, depth, atEnd }: { scope
       // position. Store IDs and geometry only, never post data or permissions.
       const previous = state[scope].find(view => view.key === feedKey);
       if (!latest.current.ready && !previous) return;
-      const rows = latest.current.ready && !atTop && feedKey !== '/community?feed=groups' && window.scrollY > 0
+      const rows = latest.current.ready && lastScroll !== 0 && feedKey !== '/community?feed=groups' && window.scrollY > 0
         ? Array.from(document.querySelectorAll<HTMLElement>(scope === 'feedViews' ? '.tm-feed [data-feed-id]' : '.tm-profile-grid [data-feed-id]')) : [];
+      const moved = rows.length && previousOrigin !== undefined ? previousOrigin - origin() : 0;
+      // Chromium may already have anchored the viewport by exactly the
+      // header height. WebKit leaves scrollY alone. Compensate only once,
+      // and ignore unrelated scrolling between the final event and cleanup.
+      const anchored = moved && lastScroll !== undefined && Math.abs(lastScroll - window.scrollY - moved) < 1;
+      const shift = anchored ? 0 : moved;
       const gallery = scope === 'profileViews';
       // At the beginning the header is the anchor. Tracking the first row
       // would scroll past tabs or stories when they load or change height.
-      let index = rows.findIndex(item => item.getBoundingClientRect().bottom > (gallery ? 90 : 120));
+      let index = rows.findIndex(item => item.getBoundingClientRect().bottom + shift > (gallery ? 90 : 120));
       // A change in gallery size can change the leading tile span on mobile.
       // Prefer a photo in the first visible row when it wraps onto a new row.
       if (gallery && index >= 0) {
@@ -41,7 +56,7 @@ export function ReadingPosition({ scope, feedKey, ready, depth, atEnd }: { scope
       const row = rows[index];
       const view = !latest.current.ready && previous ? previous : {
         nextId: row && rows[index + 1]?.dataset.feedId, previousId: rows[index - 1]?.dataset.feedId,
-        key: feedKey, atEnd: latest.current.atEnd, depth: latest.current.depth, id: row?.dataset.feedId ?? '', offset: row?.getBoundingClientRect().top ?? 0,
+        key: feedKey, atEnd: latest.current.atEnd, depth: latest.current.depth, id: row?.dataset.feedId ?? '', offset: row ? row.getBoundingClientRect().top + shift : 0,
       };
       state.update(scope, [view, ...state[scope].filter(entry => entry.key !== feedKey)].slice(0, 8));
     };

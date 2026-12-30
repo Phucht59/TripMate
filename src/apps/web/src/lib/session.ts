@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app';
+import { clearGuestPlans } from '@/state/guestPlans';
 import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, onIdTokenChanged, type User } from 'firebase/auth';
 import { create } from 'zustand';
 import { pendingCopies } from './copyIntent';
@@ -33,6 +34,7 @@ useSession.subscribe((state, previous) => {
 
 if (firebaseAuth) {
   onIdTokenChanged(firebaseAuth, user => {
+    if (user || useSession.getState().user) clearGuestPlans();
     settleGuestFeed(!!user);
     useWorkspace.getState().setActor(user?.uid ?? null);
     useSession.setState(state => ({

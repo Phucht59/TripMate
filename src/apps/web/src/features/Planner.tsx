@@ -1083,7 +1083,7 @@ export function PlannerPage() {
           <span className="tm-access-seal"><LockKeyhole size={34} aria-hidden="true" /></span>
           <h2>{t("Bản chia sẻ chỉ xem")}</h2>
           <p className="tm-muted">{t("Bạn có thể lưu từng địa điểm hoặc tạo bản sao để chỉnh sửa lịch trình của mình.")}</p>
-          {trip.source && <Link to={`/guides/${trip.source.guideId}?version=${trip.source.version}`}>{trip.source.title} · @{trip.source.author}</Link>}
+          {trip.source && <Link state={{guideOrigin:'planner'}} to={`/guides/${trip.source.guideId}?version=${trip.source.version}`}>{trip.source.title} · @{trip.source.author}</Link>}
           <Message error={copy.error ?? places.error} />
           <button type="button" className="tm-button" aria-pressed={map} disabled={!pins.length} onClick={() => {setShowOverview(true);setMap(!map);}}><MapIcon size={18} /> {t("Bản đồ chi tiết")}</button>
           {map && marker && (!onlineMaps || !overview) && <>
@@ -1181,7 +1181,7 @@ export function PlannerPage() {
   return <div className="tm-stack tm-plan-layout tm-itinerary-page tm-agenda" data-condensed={compactStops}
     data-journal={companionEnabled||undefined}>
     {!inspectorOpen && wide && overview}
-    {trip.source && <p className="tm-muted">{t("Từ cẩm nang")} <Link to={`/guides/${trip.source.guideId}?version=${trip.source.version}`}>{trip.source.title}</Link> · @{trip.source.author} {t("· V")}{trip.source.version}</p>}
+    {trip.source && <p className="tm-muted">{t("Từ cẩm nang")} <Link state={{guideOrigin:'planner'}} to={`/guides/${trip.source.guideId}?version=${trip.source.version}`}>{trip.source.title}</Link> · @{trip.source.author} {t("· V")}{trip.source.version}</p>}
     {data.copyPreferences && <p className="tm-muted tm-copy-assumptions">
       {t('Dự tính riêng')} · {[data.copyPreferences.people && data.copyPreferences.people+' '+t('người'),
         data.copyPreferences.budgetVnd && data.copyPreferences.budgetVnd.toLocaleString('vi-VN')+' ₫',

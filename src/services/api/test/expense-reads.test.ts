@@ -4,6 +4,7 @@ import type {DecodedIdToken} from 'firebase-admin/auth';
 import type {Firestore} from 'firebase-admin/firestore';
 import {digest,writeKey} from '../src/accounts.ts';
 import {registerExpenses} from '../src/expenses.ts';
+import {registerInvites} from '../src/invites.ts';
 import {ApiError,type ApiEnv,type ApiScope} from '../src/http.ts';
 
 const trip='beta2Trips/holiday', path='/v1/trips/holiday/expenses';
@@ -59,12 +60,59 @@ function fixture(uid='editor'){
     if(error instanceof ApiError)return c.json({code:error.code},error.status);
     throw error;
   });
-  registerExpenses({app,db:()=>store,member,browse:member,activeIdentity:member,verified:member});
+  const scope = {app,db:()=>store,member,browse:member,activeIdentity:member,verified:member};
+  registerExpenses(scope);
+  registerInvites(scope);
   const post=(input:object)=>app.request(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
   return {app,rows,batches,queries,writes,post};
 }
 
 afterEach(()=>{vi.unstubAllEnvs()});
+
+it('batches roster checks before names and refreshes hidden people, chat and fund badges on every open', async () => {
+  vi.stubEnv('TRIPMATE_MEMBER_PRECONDITIONS','on');
+  const {app,rows,batches,queries}=fixture('owner');
+  const roster='/v1/trips/holiday/members';
+  const chat='beta2Threads/'+writeKey('owner','trip-chat:holiday');
+  const block='beta2Accounts/guest/blocks/owner';
+  rows.set(chat,{startedBy:'owner',tripId:'holiday',people:['owner','editor']});
+  rows.set(block,{});
+  const first=await app.request(roster);
+  expect(first.status).toBe(200);
+  expect(await first.json()).toMatchObject({items:[
+    {uid:'owner',managesFund:true},
+    {uid:'editor',managesFund:true,chatVersion:'1_0',grantVersion:'1_0'},
+  ]});
+  expect(queries).toEqual([trip+'/grants']);
+  expect(batches).toHaveLength(3);
+  expect(batches[1]).toEqual(expect.arrayContaining([chat,manager,block,'beta2Accounts/owner/blocks/guest']));
+  expect(batches[2]).toEqual(['beta2Accounts/owner','beta2Accounts/editor']);
+  expect(batches.flat()).not.toContain('beta2Accounts/guest');
+  rows.delete(block);
+  rows.delete(chat);
+  rows.delete(manager);
+  const next=await (await app.request(roster)).json();
+  expect(next.items).toMatchObject([{uid:'owner'},{uid:'editor',chatVersion:null},{uid:'guest',chatVersion:null}]);
+  expect(next.items[1]).not.toHaveProperty('managesFund');
+  const visitor=fixture('guest');
+  visitor.rows.set(trip+'/grants/guest',{state:'ACTIVE',role:'VIEWER'});
+  expect((await visitor.app.request(roster)).status).toBe(404);
+  expect(visitor.queries).toEqual([]);
+});
+
+it('ends a full roster at 20, reading no account data for a lookahead grant', async () => {
+  const {app,rows,batches}=fixture('owner');
+  const roster='/v1/trips/holiday/members';
+  for(let n=0;n<17;n++)rows.set(trip+'/grants/mate'+String(n).padStart(2,'0'),{state:'ACTIVE',role:'COMPANION'});
+  const full=await (await app.request(roster)).json();
+  expect(full.items).toHaveLength(20);
+  expect(full.nextCursor).toBeNull();
+  rows.set(trip+'/grants/older',{state:'ACTIVE',role:'EDITOR'});
+  const page=await (await app.request(roster)).json();
+  expect(page.items).toEqual(full.items);
+  expect(page.nextCursor).toBe('mate16');
+  expect(batches.flat().some(path=>path.endsWith('/older'))).toBe(false);
+});
 
 it('loads both ledgers, active profiles and finance grants together, refreshing grants and blocks on the next request',async()=>{
   const {app,rows,batches,queries}=fixture();

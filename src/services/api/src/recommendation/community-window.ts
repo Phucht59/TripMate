@@ -173,12 +173,28 @@ export function needsBroaderWindow(rows:readonly {kind?:string;sequence?:unknown
     rows.filter(p=>Array.isArray(p.placeIds)&&p.placeIds.length).length<2;
 }
 
+// Moving a card can join two posts by the same author at the old position.
+// Also keep the opening three distinct and never lift a publication above
+// a member. A legitimate new travel tip can still open a text-only page.
 function travelFirst(rows:Prepared[]){
-  const lead=rows.findIndex(p=>!p.promotion && p.places.length && (p.row.kind==='photo'||p.row.trip||p.row.sequence));
-  if(lead<=0)return rows;
-  const order=rows.slice();
-  order.unshift(...order.splice(lead,1));
-  return order;
+  let lead=-1,member=false;
+  for(let i=0;i<rows.length;i++){
+    const p=rows[i],handle=p.row.author.handle;
+    if(!p.row.editorial)member=true;
+    if(p.promotion || !p.places.length || p.row.visibility!=='public' ||
+      p.row.groupId || (p.row.editorial && member))continue;
+    const photo=p.row.kind==='photo' && p.row.mediaIds.length>0;
+    if(!photo && !p.row.trip && !p.row.sequence)continue;
+    if(i>0 && (handle===rows[0].row.author.handle ||
+      (i>1 && handle===rows[1].row.author.handle) ||
+      rows[i-1].row.author.handle===rows[i+1]?.row.author.handle))continue;
+    if(lead<0)lead=i;
+    // The first eight are one normal guest window. A larger window
+    // still has its original actionable fallback, not an extra DB query.
+    if(photo && i<8){lead=i;break}
+    if(i>=7)break;
+  }
+  return lead<=0?rows:[rows[lead],...rows.slice(0,lead),...rows.slice(lead+1)];
 }
 
 // Keep the original order as a prior. Only reselect the first eight slots,
@@ -219,5 +235,17 @@ function personalHead(rows:Prepared[]){
     if(best.row.kind==='photo')gotPhoto=true;
   }
   const selected=new Set(head);
-  return [...head,...rows.filter(p=>!selected.has(p))];
+  const tail=rows.filter(p=>!selected.has(p));
+  const last=head.at(-1)?.row.author.handle;
+  // Personalization may put the same author at positions 8 and 9.
+  // Keep the chosen eight intact, never move a promotion up or lose a row.
+  if(last && last===tail[0]?.row.author.handle){
+    for(let i=1;i<tail.length && !tail[i].promotion;i++){
+      if(last===tail[i].row.author.handle ||
+        tail[i-1].row.author.handle===tail[i+1]?.row.author.handle)continue;
+      tail.unshift(...tail.splice(i,1));
+      break;
+    }
+  }
+  return [...head,...tail];
 }

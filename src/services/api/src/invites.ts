@@ -109,27 +109,42 @@ export function registerInvites({ app, db, member }: ApiScope) {
       const role = await resolveTripAccess(store, reader, uid, tripId);
       if (!role || role.role === 'VIEWER') throw new ApiError(404, 'unavailable');
       const cursor = c.req.valid('query').cursor;
-      const page = await readPage(store.collection(`beta2Trips/${tripId}/grants`).where('state', '==', 'ACTIVE').limit(cursor ? 20 : 19), cursor, cursor ? 20 : 19, tx);
-      const grants = page.rows.filter(row => row.data().expiresAt == null || row.data().expiresAt.toMillis() > Date.now());
+      // One slot on the first page is the owner. A group at the 20-person
+      // limit used to advertise another page with no members. Look ahead one
+      // grant, without fetching profile, block or finance data for that row.
+      const limit = cursor ? 20 : 19;
+      const page = await readPage(store.collection(`beta2Trips/${tripId}/grants`).where('state', '==', 'ACTIVE'), cursor, limit + 1, tx);
+      const nextCursor = page.rows.length > limit ? page.rows[limit - 1].id : null;
+      const grants = page.rows.slice(0, limit).filter(row => row.data().expiresAt == null || row.data().expiresAt.toMillis() > Date.now());
       const guarded = role.role === 'OWNER' && process.env.TRIPMATE_MEMBER_PRECONDITIONS === 'on';
-      const chat = guarded && grants.length ? await reader.get(store.doc('beta2Threads/'+writeKey(uid,'trip-chat:'+tripId))) : undefined;
-      const group = chat?.data();
-      const managers=await rosterManagers(reader,store,tripId,role,grants.filter(row=>row.data().role!=='VIEWER')
-        .flatMap(row=>{
-          const grant=grantSnapshot(row.updateTime);
-          return grant?[{uid:row.id,grant}]:[];
-        }));
-      const identities = grants.map(row => ({ uid: row.id,
-        ...(guarded && {chatVersion: group?.startedBy===uid && group.tripId===tripId && group.people.includes(row.id)
-          ? grantSnapshot(chat?.updateTime) : null}),
-        grantVersion: role.role === 'OWNER' ? grantSnapshot(row.updateTime) : undefined, role: assignableRole.parse(row.data().role) }));
-      const rows: { uid: string; role: z.infer<typeof tripMember>['role'] }[] = cursor ? identities : [{ uid: role.ownerUid, role: 'OWNER' }, ...identities];
-      const items = await Promise.all(rows.map(async row => {
-        if (await blocked(store, reader, uid, row.uid)) return null;
-        const account = (await reader.get(store.doc(`beta2Accounts/${row.uid}`))).data();
-        return tripMember.parse({ ...row, ...(managers.has(row.uid) && {managesFund:true}), name: account?.displayName ?? 'Thành viên', handle: account?.handle });
+      const identities = grants.map(row => ({
+        uid: row.id, grantVersion: role.role === 'OWNER' ? grantSnapshot(row.updateTime) : undefined,
+        role: assignableRole.parse(row.data().role),
       }));
-      return { items: items.filter(item => item !== null), nextCursor: page.nextCursor };
+      const rows: { uid: string; role: z.infer<typeof tripMember>['role'] }[] = cursor ? identities : [{ uid: role.ownerUid, role: 'OWNER' }, ...identities];
+      // Coalesce independent lookups for this authorized page. Do not read
+      // the account of a hidden member, even speculatively.
+      const [chat, managers, hidden] = await Promise.all([
+        guarded && grants.length ? reader.get(store.doc('beta2Threads/'+writeKey(uid,'trip-chat:'+tripId))) : undefined,
+        rosterManagers(reader, store, tripId, role, grants.flatMap(row => {
+          const grant = grantSnapshot(row.updateTime);
+          return grant && row.data().role !== 'VIEWER' ? [{ uid: row.id, grant }] : [];
+        })),
+        Promise.all(rows.map(row => blocked(store, reader, uid, row.uid))),
+      ]);
+      const group = chat?.data();
+      const items = await Promise.all(rows.map(async (row, index) => {
+        if (hidden[index]) return null;
+        const account = (await reader.get(store.doc(`beta2Accounts/${row.uid}`))).data();
+        return tripMember.parse({
+          ...row,
+          ...(guarded && row.role !== 'OWNER' && { chatVersion: group?.startedBy === uid && group.tripId === tripId && group.people.includes(row.uid)
+            ? grantSnapshot(chat?.updateTime) : null }),
+          ...(managers.has(row.uid) && { managesFund: true }),
+          name: account?.displayName ?? 'Thành viên', handle: account?.handle,
+        });
+      }));
+      return { items: items.filter(item => item !== null), nextCursor };
     }, { readOnly: true });
     return c.json(result, 200);
   });

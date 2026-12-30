@@ -1,4 +1,4 @@
-import {cafeListing,WalkingLink} from './CafeFacts';
+import {cafeCurrent,cafeListing,WalkingLink} from './CafeFacts';
 import {usePageLayer} from '@/lib/pageLayer';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
@@ -23,9 +23,9 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap}
   const en=useLanguage(s=>s.language==='en');
   const {open,change:show}=usePageLayer('compare');
   const [arrival,setArrival]=useState('');
-  const [limit,setLimit]=useState('');
+  const admission=useState('');
+  const spending=useState('');
   const [expanded,setExpanded]=useState<boolean>();
-  const invalidLimit=!!limit && !/^\d{1,12}$/.test(limit);
   const pins=places.filter((p):p is Pin=>!p.match && hasCoordinates(p.coordinates));
   const unpinned=companionEnabled?places.length-pins.length:0;
   const mapNotice=unpinned>0 && <small className="tm-unmapped-results">
@@ -39,8 +39,14 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap}
   const right=useComparisonPlace(read?b.id:undefined);
   if(!a || !b)return mapNotice || null;
   const cafes=companionEnabled && a.category==='Cà phê' && b.category==='Cà phê';
-  const listings=cafes && !!cafeListing(a.id) && !!cafeListing(b.id);
-  const sharedMissing=cafes && !listings && left.missing && right.missing;
+  const menusCurrent=companionEnabled && cafeCurrent();
+  const firstMenu=menusCurrent && left.missing && !!cafeListing(a.id);
+  const secondMenu=menusCurrent && right.missing && !!cafeListing(b.id);
+  const listings=cafes && firstMenu && secondMenu;
+  // Changing venue type must never reinterpret a drinks budget as admission.
+  const [limit,setLimit]=listings ? spending : admission;
+  const invalidLimit=!!limit && !/^\d{1,12}$/.test(limit);
+  const sharedMissing=cafes && !firstMenu && !secondMenu && left.missing && right.missing;
   const origin=a.nearby && b.nearby && a.nearby.anchor===b.nearby.anchor?a.nearby.anchor:null;
   const maxDistance=Math.max(a.nearby?.meters??0,b.nearby?.meters??0);
   const checking=cafes && (left.loading || right.loading);
@@ -80,6 +86,7 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap}
             {cafes && !listings && <small className="tm-drink-note" role="status" data-both-missing={sharedMissing || undefined}>
               {sharedMissing
                 ? en?'Neither café has confirmed hours, admission or drink prices.':'Chưa rõ giờ mở cửa, phí vào cửa và giá đồ uống của cả hai quán.'
+                : firstMenu || secondMenu ? (en?'Only one café lists prices.':'Chỉ một quán có giá tham khảo.')
                 : en?'Drink prices unavailable.':'Chưa có giá đồ uống.'}
             </small>}
           </div>}
@@ -110,7 +117,7 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap}
           <b>{distance(p.nearby.meters,document.documentElement.lang)}</b>
         </div>}
         {p.lead && !p.nearby && <p>{p.lead}</p>}
-        {companionEnabled && <CompareEvidence place={i?right:left} arrival={arrival} limit={listings || !cafeListing(p.id)?limit:''} sharedMissing={sharedMissing}/>}
+        {companionEnabled && <CompareEvidence place={i?right:left} arrival={arrival} limit={listings || !(i?secondMenu:firstMenu)?limit:''} sharedMissing={sharedMissing}/>}
         <div className="tm-actions">
           <button type="button" className="tm-button" onClick={()=>{if(sideMap)close();focus(p.id)}}><MapPin size={16} aria-hidden/>{cafes?t('Bản đồ'):t('Xem bản đồ')}</button>
           {add && <button type="button" className="tm-button" onClick={()=>{close();add(p)}}><Plus size={16} aria-hidden/>{cafes?(en?'Add to trip':'Thêm vào chuyến'):t('Thêm vào chuyến đi')}</button>}

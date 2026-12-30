@@ -33,13 +33,13 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Share2, ArrowLeft, ChevronRight, Pin, Images, MapPin, BookOpen, PenLine, Camera, Coffee, Footprints, Landmark, Plane, TreePine, Umbrella, Utensils, Bookmark, Check, Ellipsis, Folder, FolderPlus, LockKeyhole, Pencil, Search } from 'lucide-react';
 import type { z } from 'zod';
-import { handle as profileHandle, travelTastes, type account, type guideDetail, type profile, type savedCollection, type savedItem } from '@tripmate/api-contract/social';
+import { handle as profileHandle, travelTastes, type guideDetail, type profile, type savedCollection, type savedItem } from '@tripmate/api-contract/social';
 import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { ChooseInviteTrip } from './TripInvitations';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 
 import { TripMateError, useCatalog, api, endpoint, operationKey, readFeedPage, useVisiblePages, useMutation, usePaged, useResource } from '@/lib/api';
-import { ProfilePostOverlay } from '@/lib/openingProfile';
+import { ProfilePostOverlay, useEntryAccount } from '@/lib/openingProfile';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
 import { GuideTile, MoreResults } from './DiscoveryTiles';
@@ -52,7 +52,6 @@ import { elapsed, PostActions, ReopenPost, audienceIcons, audiences, describePho
 import { MemoryAlbum } from './TripMemories';
 
 type Profile = z.infer<typeof profile> & { following?: boolean; groupId?: string };
-type Account = z.infer<typeof account>;
 type Guide = z.infer<typeof guideDetail>;
 type SavedItem = z.infer<typeof savedItem>;
 type SavedCollection = z.infer<typeof savedCollection>;
@@ -733,7 +732,7 @@ export function ProfilePage() {
   const t = useTranslate();
   const { handle } = useParams();
   const user = useSession(state => state.verified ? state.user : null);
-  const self = useResource<Account>(user ? '/v1/account' : null);
+  const self = useEntryAccount(!!user);
   const hidden = usePageHidden();
   // Keep the owner's editor alive when switching apps. Other authors and
   // their group profiles can become unavailable during the absence.
@@ -987,7 +986,7 @@ export function ProfilePage() {
             <Link className="tm-text-button" to="/community?create=post&pick=place" state={{quickCreate:true}}>{t('Viết bài check-in')}</Link>
             <button type="button" className="tm-text-button" onClick={()=>setSelected('Bản đồ dấu chân')}>{t('Bản đồ riêng')}</button>
           </div>}
-          {format!=='visits' && !firstVisit && posts.data && !posts.cursor && !stories.length && !requested && (isSelf
+          {format!=='visits' && !firstVisit && posts.data && !posts.loading && !posts.error && !pages.denied && !posts.cursor && !stories.length && (isSelf || !requested) && (isSelf
             ? <div className="tm-profile-start">
               {format==='photos'?<><Grid3X3 size={24} aria-hidden/><h3>{english?'Your first photo':'Bức ảnh đầu tiên'}</h3>
                 <Link className="tm-button tm-primary" to="/community?create=post&pick=photo" state={{quickCreate:true}}>{english?'Choose a photo':'Chọn ảnh'}</Link></>:<>
@@ -998,7 +997,7 @@ export function ProfilePage() {
             </div> : <div className="tm-profile-start"><p>{t("Chưa có bài viết để xem.")}</p>
               {guides.items.length>0 && <button className="tm-text-button" onClick={()=>setSelected('Cẩm nang')}>{t("Đọc cẩm nang")}</button>}
             </div>)}
-          {format!=='visits' && !firstVisit && posts.data && !posts.error && !pages.denied && !posts.cursor && !arranged.length && (stories.length>0 || requested) && <div className="tm-profile-start tm-profile-gap">
+          {format!=='visits' && !firstVisit && posts.data && !posts.error && !pages.denied && !posts.cursor && !arranged.length && (stories.length>0 || (!isSelf && requested)) && <div className="tm-profile-start tm-profile-gap">
             {format==='photos'?<Grid3X3 aria-hidden size={25} strokeWidth={1.5}/>:<AlignLeft aria-hidden size={25} strokeWidth={1.5}/>}
             <p>{t(format==='photos'?'Chưa có bài ảnh.':'Chưa có bài chữ.')}</p>
             <div>
@@ -1006,7 +1005,9 @@ export function ProfilePage() {
                 {alternateView==='photos'?t('Xem ảnh'):(english?'View text posts':'Xem bài chữ')}<ChevronRight size={16} aria-hidden/>
               </button> : (guides.items.length>0 || available.some(p=>p.kind==='trip')) &&
                 <button type="button" onClick={()=>setSelected('Cẩm nang')}>{t('Đọc cẩm nang')}<ChevronRight size={16} aria-hidden/></button>}
-              {isSelf && <Link to="/community?create=post" state={{quickCreate:true}} className="tm-inline-action"><PenLine size={16} aria-hidden/>{t(format==='text'?'Viết bài chữ':'Viết bài')}</Link>}
+              {isSelf && <Link to={format==='photos'?'/community?create=post&pick=photo':'/community?create=post'} state={{quickCreate:true}} className="tm-inline-action">
+                {format==='photos'?<><Grid3X3 size={16} aria-hidden/>{english?'Choose a photo':'Chọn ảnh'}</>:<><PenLine size={16} aria-hidden/>{t('Viết bài chữ')}</>}
+              </Link>}
             </div>
           </div>}
           {!pages.denied && arranged.length>0 && (format==='visits' ?

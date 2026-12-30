@@ -19,6 +19,7 @@ import { SaveButton } from '@/components/tripmate/SaveButton';
 import { TripMateError,api,endpoint,useMutation,useResource } from '@/lib/api';
 import { usePlaceDirectory } from '@/lib/world';
 import { useSession } from '@/lib/session';
+import { useEntryAccount } from '@/lib/openingProfile';
 import { useWorkspace } from '@/state/workspace';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
@@ -96,6 +97,19 @@ function GuideVisit({ guideId }: { guideId: string }) {
   const fromSaved = !!savedKey && state?.savedKey === savedKey;
   const placeKey = useWorkspace(store => store.placeView.key);
   const viaPlace = !!placeKey && state?.placeKey === placeKey;
+  // Only a link with a known in-app origin and a real preceding router
+  // entry may pop history. A shared URL must still work in a brand-new tab.
+  const backLabel = state?.guideOrigin === 'community' ? t('Cộng đồng')
+    : state?.guideOrigin === 'planner' ? t('Lịch trình')
+    : state?.guideOrigin === 'editor' ? t('Viết cẩm nang')
+    : state?.fromExplore ? t('Khám phá')
+    : state?.fromPost ? t('Quay lại bài viết')
+    : state?.fromProfile ? t('Hồ sơ')
+    : state?.fromChat ? t('Tin nhắn')
+    : state?.fromNotices ? t('Thông báo')
+    : viaPlace ? t('Địa điểm', 1)
+    : fromSaved ? t('Đã lưu')
+    : state?.fromToday ? t('Hôm nay') : null;
   const fromToday = state?.fromToday === true;
   const fromPlace = typeof state?.fromPlace === 'string' ? state.fromPlace : '';
   const [copyVersion, setCopyVersion] = useState<number>();
@@ -136,16 +150,21 @@ function GuideVisit({ guideId }: { guideId: string }) {
   const catalog = new Map(places.data?.items.map(place => [place.id, place]));
   const [withdraw, setWithdraw] = useState(false);
   const user = useSession(state => state.verified ? state.user : null);
-  const account = useResource<{ profile: { handle: string } | null }>(user ? '/v1/account' : null);
+  const account = useEntryAccount(!!user);
   const unavailable = guide.error instanceof TripMateError && [401,403,404,410].includes(guide.error.status);
   const previous = user && guideId && (guide.data || unavailable)
     ? pendingCopies.previous(guideId, guide.data?.version) : undefined;
   const deletion = useMutation(async () => api(`/v1/guides/${guideId}`, { method: 'DELETE' }));
   return <section className="tm-screen">
     <header className="tm-page-header tm-guide-nav">
-      {fromSaved || viaPlace || state?.fromPost || state?.fromProfile || state?.fromChat || state?.fromNotices || state?.fromExplore ? <button type="button" className="tm-inline-action" onClick={() => navigate(-1)}>
-        <ArrowLeft size={17} />{state?.fromExplore ? t("Khám phá") : state?.fromPost ? t("Quay lại bài viết") : state?.fromProfile ? t("Hồ sơ") : state?.fromChat ? t("Tin nhắn") : state?.fromNotices ? t("Thông báo") : viaPlace ? t("Địa điểm", 1) : t("Đã lưu")}
-      </button> : <Link className="tm-inline-action" to={fromPlace ? '/places/' + encodeURIComponent(fromPlace) : fromToday ? '/today' : '/explore'} state={fromPlace ? { fromPostId: state?.fromPostId } : null} replace={fromToday || !!fromPlace}><ArrowLeft size={17} />{fromPlace ? t("Địa điểm") : fromToday ? t("Hôm nay") : t("Khám phá")}</Link>}
+      {backLabel && window.history.state?.idx > 0
+        ? <button type="button" className="tm-inline-action" onClick={() => navigate(-1)}>
+          <ArrowLeft size={17} />{backLabel}
+        </button>
+        : <Link className="tm-inline-action" to={fromPlace ? '/places/' + encodeURIComponent(fromPlace) : fromToday ? '/today' : '/explore'}
+          state={fromPlace ? { fromPostId: state?.fromPostId } : null} replace>
+          <ArrowLeft size={17} />{fromPlace ? t('Địa điểm') : fromToday ? t('Hôm nay') : t('Khám phá')}
+        </Link>}
       {user && <ShareDiscovery type="guide" id={guideId} version={guide.data?.version} title={guide.data?.title}
         detail={guide.data && '@' + guide.data.author.handle} photo={guide.data?.cover} />}
       {(!user || !guide.data) && <span>{t("Cẩm nang", 1)}</span>}

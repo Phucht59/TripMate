@@ -1,7 +1,7 @@
 import {usePlaceDirectory} from '@/lib/world';
 import {returnFromCreate} from '@/components/tripmate/composeMotion';
 import {discoveryEnabled} from './Distribution';
-import { assessGuide } from '@tripmate/api-contract/social';
+import { assessGuide, guideCover } from '@tripmate/api-contract/social';
 import {announceGuideWithdrawal} from '@/lib/guideAccess';
 import { useLanguage,useTranslate } from '@/lib/language';
 import { GuideArticle } from './GuideArticle';
@@ -188,7 +188,7 @@ export function GuideEditorPage() {
     </header>
     <div className="tm-guide-desk">
     <form className="tm-screen-body tm-form tm-explore tm-write-guide" onSubmit={event=>event.preventDefault()}>
-      {draft.guideId && <p>{en?'Editing version':'Đang sửa phiên bản'} {draft.expectedVersion} · <Link to={'/guides/'+draft.guideId}>
+      {draft.guideId && <p>{en?'Editing version':'Đang sửa phiên bản'} {draft.expectedVersion} · <Link to={'/guides/'+draft.guideId} state={{guideOrigin:'editor'}}>
         {en?'View published guide':'Xem bản đã đăng'}</Link></p>}
       <small className="tm-muted">{!stored || saved ? t("Nháp được giữ trong tab này tối đa 24 giờ.") : t("Không thể lưu nháp trong tab. Tải lại sẽ mất nội dung.")}</small>
       {uncertain && <div className="tm-form" role="status">
@@ -250,7 +250,7 @@ export function GuideEditorPage() {
       <small>{t('Xem trước')} · {t(draft.visibility==='public'?'Công khai':'Thành viên TripMate')}</small>
       {incomplete<0 && !!draft.title.trim() && !!draft.destination.trim()?
         <div className="tm-guide-story">
-          <GuideArticle catalog={catalog} guide={{...payload,cover:catalog.get(payload.itinerary.flatMap(day=>day.placeIds)[0])?.photo??null}}/>
+          <GuideArticle catalog={catalog} guide={{...payload,cover:guideCover(payload.itinerary.flatMap(day=>day.placeIds),catalog)}}/>
         </div>:<>
           <h2>{draft.title || draft.destination || t('Lịch trình')}</h2>
           {days.map((day,i)=><section key={day.key}>
@@ -263,7 +263,7 @@ export function GuideEditorPage() {
     {preview && <Modal title={t("Xem trước")} wide close={()=>setPreview(false)}
       footer={<button type="button" className="tm-text-button" onClick={()=>setPreview(false)}>{t("Tiếp tục viết")}</button>}>
       <div className="tm-guide-story">
-        <GuideArticle catalog={catalog} guide={{...payload, cover: catalog.get(payload.itinerary.flatMap(day=>day.placeIds)[0])?.photo ?? null}} />
+        <GuideArticle catalog={catalog} guide={{...payload, cover: guideCover(payload.itinerary.flatMap(day=>day.placeIds),catalog)}} />
       </div>
     </Modal>}
     {confirm && <ConfirmRemoval title={confirm==='draft'?t("Xóa bản nháp?"):'Bỏ ngày '+(days.findIndex(day=>day.key===confirm)+1)+'?'} label={confirm==='draft'?t("Xóa nháp"):t("Bỏ ngày")} pending={false}

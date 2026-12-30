@@ -12,7 +12,7 @@ export async function run({p,login,record,shot,wait}){
  await makePhotoPost(owner,{body:'Ảnh công khai kiểm tra hồ sơ',placeIds:['ha-long'],files:[['ha-long','Vịnh · lumoplank · CC0']]});
  const hasMap=(await call(owner,'/v1/account')).profileMap;
  const scenarios=[
-   ['',/\/v1\/community\?handle=demo-owner/ ,'.tm-profile-story',/Nơi nào khiến bạn muốn quay lại/],
+   ['',/\/v1\/community\?handle=demo-owner/ ,'.tm-profile-story',/Bức ảnh đầu tiên/],
    ['guides',/\/v1\/guides\?handle=demo-owner/,'.tm-authored-guide',/Nếu chỉ có một ngày/],
    ['memories',/\/v1\/memories(?:\?|$)/,'.tm-footprint-summary',/để tạo album/],
    ['map',hasMap?/\/v1\/footprints$/:/\/v1\/memories(?:\?|$)/,hasMap?'.tm-atlas-entry':'.tm-footprint-map',/Chưa có dấu ghé hiển thị|để xem các điểm dừng trên bản đồ/],
@@ -81,6 +81,16 @@ export async function run({p,login,record,shot,wait}){
   for(const [key,,,empty] of scenarios){
    await other.goto('/profile?tab='+key);await other.locator(profile).getByText(empty).first().waitFor();
    await shot(other,'empty-'+(key||'posts'));
+   if(!key){
+    const firstAction=(name)=>other.locator('.tm-profile-start').getByRole('link',{name,exact:true});
+    assert.equal(await firstAction('Chọn ảnh').getAttribute('href'),'/community?create=post&pick=photo');
+    await other.locator(tabs+'[aria-label="Bài chữ"]').click();
+    await other.locator(profile).getByText(/Nơi nào khiến bạn muốn quay lại/).waitFor();
+    assert.equal(await firstAction('Viết bài đầu tiên').getAttribute('href'),'/community?create=post');
+    await shot(other,'empty-text');
+    await other.locator(tabs+'[aria-label="Ảnh"]').click();
+    await firstAction('Chọn ảnh').waitFor();
+   }
   }
   await p.bringToFront();await p.setViewportSize({width:1440,height:900});
   for(const [index,[key,re,content]] of scenarios.entries()){

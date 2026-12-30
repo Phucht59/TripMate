@@ -26,6 +26,38 @@ function entry(index:number,extras:Partial<FeedPost> & {editorial?:true}={}){
 }
 
 describe('For You window and permission boundaries',()=>{
+  it('leads a guest window with an actionable image while retaining every stop and reply',()=>{
+    const tip=entry(0,{placeIds:['da-lat'],purpose:'review',body:'Lưu ý khi đi du lịch Đà Lạt.'});
+    const image=entry(1,{placeIds:['hoi-an'],kind:'photo',mediaIds:['cover']});
+    const query=entry(2,{purpose:'question',body:'Đi đâu dịp này?'});
+    const guest={...blank,guest:true};
+    const input=[tip,image,query];
+    expect(mixWindow(input,blank)[0].id).toBe(tip.id);
+    const shown=mixWindow(input,guest);
+    expect(shown[0].id).toBe(image.id);
+    expect(shown.map(p=>p.id).sort()).toEqual(input.map(p=>p.id));
+    for(const alternate of [
+      {...image,editorial:true as const}, {...image,body:'Chốt đơn, liên hệ ngay!'},
+      {...image,placeIds:['not-in-catalog']}, {...image,mediaIds:[]}, {...image,groupId:'group'},
+      {...image,visibility:'followers' as const},
+    ])expect(mixWindow([tip,alternate],guest)[0].id).toBe(tip.id);
+    expect(mixWindow([entry(3),{...image,editorial:true}],guest)[0].id).toBe('003');
+  });
+
+  it('keeps personalized and guest windows complete under sparse, repeated and skewed input',()=>{
+    for(let offset=0;offset<24;offset++){
+      const rows=Array.from({length:24},(_,i)=>entry(i,{
+        author:{handle:'person'+((i+offset)%13),displayName:'Traveler'},
+        kind:i%3===1?'photo':'status',mediaIds:i%3===1?['cover']:[],
+        placeIds:i%2===0?['hoi-an']:['da-lat'],body:'Ghé lúc '+i+' giờ rồi sang phố bên.',
+      }));
+      for(const opts of [{...blank,guest:true},{...blank,tastes:new Set(['Văn hóa','Thiên nhiên']),following:new Set(['person'+offset%13])}]){
+        const order=mixWindow(rows,opts);
+        expect(order.map(p=>p.id).sort()).toEqual(rows.map(p=>p.id));
+        expect(order[7].author.handle).not.toBe(order[8].author.handle);
+      }
+    }
+  });
   afterEach(()=>vi.unstubAllEnvs());
   it('bounds ranked windows separately for guests and members, with at most 5 raw pages and 100 posts per read',()=>{
     vi.stubEnv('TRIPMATE_COMMUNITY_RANKING','on');

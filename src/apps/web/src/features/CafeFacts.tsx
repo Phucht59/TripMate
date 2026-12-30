@@ -14,10 +14,14 @@ const listings:Record<string,Listing>={
   'vn-ca-phe-tung':{from:'07:00',to:'22:00',low:15,high:60,url:dalat+'caphetungdl'},
   'vn-100-roofs-cafe':{from:'08:00',to:'24:00',low:100,high:150,url:'https://dalatdiary.com/vn/100-roofs-cafe-da-lat/'},
 };
-export function cafeListing(id:string){
-  return Object.hasOwn(listings,id)?listings[id]:undefined;
+// Match the check date printed with the source, in the venue's time zone.
+// Keep expired sources available for review, without deriving price or hours.
+const checkedAt=Date.parse('2026-12-30T00:00:00+07:00');
+const expiresAt=Date.parse('2027-03-30T00:00:00+07:00');
+export function cafeListing(id:string,now=Date.now()){
+  return now>=checkedAt && Object.hasOwn(listings,id)?listings[id]:undefined;
 }
-export function cafeCurrent(now=Date.now()){return now<Date.parse('2027-03-30T00:00:00+07:00')}
+export function cafeCurrent(now=Date.now()){return now>=checkedAt && now<expiresAt}
 
 export function CafeFacts({id,arrival='',limit=''}:{id:string;arrival?:string;limit?:string}){
   const en=useLanguage(s=>s.language==='en');

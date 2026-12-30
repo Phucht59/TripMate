@@ -4,7 +4,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, maxTripDays } from '@tripmate/api-contract';
 import { guideSelection, guidePreview, guidePublish, memory, memoryEdit, memoryPin, tripParams } from '@tripmate/api-contract/journey';
-import { created, publishedGuide } from '@tripmate/api-contract/social';
+import { created, guideCover, publishedGuide } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
 import { catalog } from './catalog.ts';
 import { guideCriteria, guideHistory } from './guides.ts';
@@ -59,7 +59,7 @@ async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId:
   const costRange=guideBand(total);
   return guidePreview.parse({
     title: trip.title, destination: trip.destination, revision: trip.revision, itinerary,
-    cover: catalog.get(itinerary.flatMap(day => day.placeIds)[0])?.photo ?? null,
+    cover: guideCover(itinerary.flatMap(day => day.placeIds), catalog),
     ...(detailed && { unscheduled, timezone: trip.timezone }),
     ...(costRange && { costRange }),
   });

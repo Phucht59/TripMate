@@ -327,6 +327,19 @@ export const guideDetail = publishedGuide.extend({
   tier: z.enum(['personal', 'explore']),
   costRange: guideCostRange.optional(),
 });
+// Covers are derived only from the stops selected for publication. A pin
+// illustration is a fallback, even when its stop comes first in the day.
+export function guideCover(placeIds: readonly string[], catalog: ReadonlyMap<string, {photo?: string}>) {
+  let fallback: string | null = null;
+  for (const id of placeIds) {
+    const photo=catalog.get(id)?.photo;
+    if (!photo) continue;
+    if (photo.startsWith('/assets/catalog/')) return photo;
+    fallback ??= photo;
+  }
+  return fallback;
+}
+
 // The server makes the final decision. The editor uses the same rules on
 // its unsubmitted payload, without storing the checklist in the draft.
 export function assessGuide(value: Pick<z.infer<typeof publishedGuide>, 'destination'|'summary'|'tips'|'itinerary'>,

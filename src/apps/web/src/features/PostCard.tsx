@@ -24,6 +24,7 @@ import {hasCoordinates,metres} from '@/lib/placeCoordinates';
 import {savedRoute, suggestedDays} from '@/lib/savedRoute';
 import { ArrowUpRight, CalendarPlus, Camera, ChevronLeft, ChevronRight, MapPin, Search } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {readGuestPlan,rememberGuestPlan} from '@/state/guestPlans';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ellipsis, Globe2, LockKeyhole, MessageCircle, Route as RouteIcon, Share2, Trash2, UserCheck, Users } from 'lucide-react';
 import type { z } from 'zod';
@@ -35,7 +36,7 @@ import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { PrivatePhoto, returningPhotoSize } from '@/components/tripmate/PrivatePhoto';
 import { SaveButton } from '@/components/tripmate/SaveButton';
-import { api, operationKey, useMutation, useResource } from '@/lib/api';
+import { api, fetchCatalog, operationKey, useMutation, useResource } from '@/lib/api';
 import { retryPhoto } from '@/lib/postReading';
 import { postLink } from '@/lib/postOpen';
 import { useSession } from '@/lib/session';
@@ -175,10 +176,23 @@ function PostPlan({item, stops, compact, detail}: {item:Post; stops:CatalogPlace
   const member=useSession(s=>!!s.user && s.verified);
   const verify=useSession(s=>!!s.user && !s.verified);
   const {open:preview,change:show}=usePageLayer('plan:'+item.id);
-  const [order,arrange]=useState<string[]>([]);
-  const [extra,addPlace]=useState('');
+  // Read only for an open, anonymous preview. Validate against the currently
+  // authorized set of stops below, including a fresh lookup for a nearby stop.
+  const guest=!member && !verify && item.visibility==='public';
+  const [picks,setPicks]=useState(()=>preview && guest?readGuestPlan(item.id):undefined);
+  const order=picks?.order??[],extra=picks?.extra??'';
+  function revise(order:string[],extra:string){
+    const next=order.length||extra?{order,extra:extra||undefined}:undefined;
+    if(guest)rememberGuestPlan(item.id,next);
+    setPicks(next);
+  }
   const [adding,choose]=useState(false);
-  const local=useResource<{items:CatalogPlace[]}>(preview && !member && stops.length===1 && item.placeIds.length===1 && item.visibility==='public' ? '/v1/places':null);
+  // A city may be entirely absent on page one of the national catalog.
+  // Limit the query to the public destination and follow its own cursors.
+  const destination=stops[0]?.destination;
+  const local=useResource(preview && !member && stops.length===1 && item.placeIds.length===1
+    && item.visibility==='public' && destination ? '/v1/places?destination='+encodeURIComponent(destination):null,
+    fetchCatalog<CatalogPlace>);
   const label=en?'Plan from this post':'Lên lịch từ bài viết';
   const path='/trips/new?from=post';
   const state={sourcePost:item.id,...(detail && {tripOrigin:'post'})};
@@ -193,14 +207,20 @@ function PostPlan({item, stops, compact, detail}: {item:Post; stops:CatalogPlace
   const nearby=local.data?.items.filter(p=>p.destination===stops[0]?.destination && !item.placeIds.includes(p.id))
     .sort((a,b)=>distanceTo(a)-distanceTo(b))??[];
   const added=nearby.find(p=>p.id===extra);
+  // Do not silently truncate a recovered two-stop plan when the catalog
+  // is late, offline, or no longer contains the selected stop.
+  const missingExtra=!!extra && !added;
   const pool=added?[...stops,added]:stops;
   const sorted=order.length===pool.length && pool.every(p=>order.includes(p.id))
     ? [...pool].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id)):pool;
   const itinerary=savedRoute(sorted,sequence?.at(-1)?.day??suggestedDays(sorted),days);
   const ordered=itinerary.map(s=>s.place.id);
-  function reset(){arrange([]);addPlace('');choose(false)}
+  function reset(){revise([],'');choose(false)}
   return <>
-    <button type="button" aria-label={label} title={label} aria-haspopup="dialog" className={className} onClick={()=>show(true)}>{content}</button>
+    <button type="button" aria-label={label} title={label} aria-haspopup="dialog" className={className} onClick={()=>{
+      if(guest)setPicks(readGuestPlan(item.id));
+      show(true);
+    }}>{content}</button>
     {preview && <Modal sheet className="tm-route-sheet" title={en?'Your draft':'Lịch nháp của bạn'} close={()=>show(false)}>
       <ol className="tm-preview-route">
         {itinerary.map(({place,day},index)=>
@@ -214,25 +234,27 @@ function PostPlan({item, stops, compact, detail}: {item:Post; stops:CatalogPlace
               aria-label={(en?'Move ':'Đổi vị trí ')+place.name} onClick={()=>{
                 const list=[...ordered],to=index?index-1:1;
                 [list[index],list[to]]=[list[to],list[index]];
-                arrange(list);
+                revise(list,extra);
               }}><ChevronRight size={18} aria-hidden style={{transform:index?'rotate(-90deg)':'rotate(90deg)'}}/></button>}
           </li>)}
       </ol>
-      {nearby.length>0 && <div className="tm-preview-edit">
-        {adding && !added ? <select autoFocus value="" aria-label={en?'Add a stop':'Thêm điểm dừng'} onChange={e=>{addPlace(e.target.value);choose(false)}}>
+      {!missingExtra && local.error && <Message error={local.error} retry={local.refresh}/>}
+      {(nearby.length>0 || order.length>0 || missingExtra) && <div className="tm-preview-edit">
+        {missingExtra ? (local.error || local.loading ? <Message error={local.error} loading={local.loading} retry={local.refresh}/> :
+          <small role="status">{en?'That extra stop is no longer available.':'Điểm bạn thêm không còn trong danh sách.'}</small>) : adding && !added ? <select autoFocus value="" aria-label={en?'Add a stop':'Thêm điểm dừng'} onChange={e=>{revise([],e.target.value);choose(false)}}>
           <option value="">{en?'Choose another stop':'Chọn thêm một điểm'}</option>
           {nearby.map(p=>{
             const m=distanceTo(p);
             const label=m<1000?m+' m':(m/1000).toLocaleString(en?'en':'vi',{maximumFractionDigits:1})+' km';
             return <option value={p.id} key={p.id}>{p.name}{Number.isFinite(m)?' · '+label+(en?' straight line':' đường thẳng'):''}</option>;
           })}
-        </select> : !added && <button type="button" className="tm-inline-action" onClick={()=>choose(true)}>+ {en?'Add a stop':'Thêm điểm dừng'}</button>}
-        {(added || adding || order.length>0) && <button className="tm-inline-action" type="button" onClick={reset}>{en?'Reset':'Đặt lại'}</button>}
+        </select> : !added && nearby.length>0 && <button type="button" className="tm-inline-action" onClick={()=>choose(true)}>+ {en?'Add a stop':'Thêm điểm dừng'}</button>}
+        {(added || adding || missingExtra || order.length>0) && <button className="tm-inline-action" type="button" onClick={reset}>{en?'Reset':'Đặt lại'}</button>}
       </div>}
       <p className="tm-muted"><LockKeyhole size={15} aria-hidden/>{en?'Unsaved · Review the dates before creating your trip.':'Chưa lưu · Bạn có thể đổi ngày trước khi tạo chuyến.'}</p>
-      <Link replace className="tm-button tm-primary tm-preview-continue" to={verify?'/auth/otp':'/auth'} state={{...state,returnTo:path,planName:stops[0]?.destination,previewOrder:ordered,addedPlaceId:added?.id}}>
+      {!missingExtra && <Link replace className="tm-button tm-primary tm-preview-continue" to={verify?'/auth/otp':'/auth'} state={{...state,returnTo:path,planName:stops[0]?.destination,previewOrder:ordered,addedPlaceId:added?.id}}>
         {verify?(en?'Verify email to continue':'Xác minh email để tiếp tục'):(en?'Sign in to continue':'Đăng nhập để tiếp tục')}
-      </Link>
+      </Link>}
     </Modal>}
   </>;
 }

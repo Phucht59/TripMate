@@ -237,7 +237,14 @@ export async function checkPlaces({p,record,shot,baseURL},width){
   const fixture=JSON.parse(await readFile(new URL('./fixtures/companion.json',import.meta.url),'utf8'));
   const missing=fixture.cases.find(c=>c.id==='source-missing');
   const button=(node,name)=>node.getByRole('button',{name,exact:true});
-  const details=[],writes=[];
+  const details=[],writes=[],walks=[];
+  const routeURL=/\/route\?json=/;
+  const routeFailure=async route=>{
+    const req=route.request();
+    if(req.method()==='GET')walks.push(JSON.parse(new URL(req.url()).searchParams.get('json')));
+    await route.abort('failed');
+  };
+  await p.route(routeURL,routeFailure);
   const observe=r=>{
     const url=new URL(r.url());
     if(url.origin!==baseURL)return;
@@ -303,7 +310,12 @@ export async function checkPlaces({p,record,shot,baseURL},width){
     await openCriteria();
     assert.equal(await sheet.locator('input[inputmode=numeric]').count(),0);
     assert.match(await sheet.innerText(),/191 m theo đường thẳng/);
-    assert.match(await sheet.innerText(),/Chưa có thời gian di chuyển/);
+    // A straight line isn't a walking estimate. Never fetch routes before explicit consent.
+    assert.deepEqual(walks,[]);
+    const between=sheet.locator('.tm-compare-distance');
+    assert.doesNotMatch(await between.innerText(),/\d+\s*(phút|giờ)/);
+    const walk=button(between,'Tính giờ đi bộ · Valhalla');
+    await walk.waitFor();
     const shared=sheet.locator('.tm-drink-note[data-both-missing]');
     assert.equal(await shared.count(),1);
     assert.match(await shared.innerText(),/Chưa rõ giờ mở cửa, phí vào cửa và giá đồ uống của cả hai quán/);
@@ -383,6 +395,14 @@ export async function checkPlaces({p,record,shot,baseURL},width){
     await p.emulateMedia({colorScheme:'light',reducedMotion:'no-preference'});
     await p.waitForFunction(()=>document.documentElement.dataset.theme==='light');
     assert.equal(details.length,beforeInput,'editing a time or price should not fetch the same details again');
+    assert.deepEqual(walks,[]);
+    await walk.click();
+    await button(between,'Chưa có tuyến · Thử lại').waitFor();
+    assert.equal(walks.length,1);
+    assert.equal(walks[0].costing,'pedestrian');
+    assert.equal(walks[0].locations.length,2);
+    assert(walks[0].locations.every(point=>Object.keys(point).sort().join(',')==='lat,lon'));
+    assert.doesNotMatch(await between.innerText(),/\d+\s*(phút|giờ)/);
     // A non-café makes the per-venue evidence necessary again. Keep the
     // user's criteria and the original incomplete record intact.
     await b.selectOption('da-lat');
@@ -402,6 +422,38 @@ export async function checkPlaces({p,record,shot,baseURL},width){
     assert.equal(await sheet.locator('input[inputmode=numeric]').inputValue(),'50000');
     await b.selectOption(second);
     await shared.waitFor();
+    // The fixture predates the 30 December source snapshot. Exercise the
+    // same two cafés in and after their validity period as well.
+    const changeDate=async date=>{
+      await p.clock.setFixedTime(new Date(date));
+      await b.selectOption('da-lat');
+      await sheet.locator('.tm-compare-evidence[data-place="da-lat"]').waitFor();
+      await b.selectOption(second);
+      await sheet.locator('.tm-compare-evidence[data-place="'+second+'"]').waitFor();
+    };
+    await changeDate('2026-12-30T10:00:00+07:00');
+    const menus=sheet.locator('.tm-cafe-facts');
+    await menus.nth(1).waitFor();
+    const budget=sheet.locator('input[inputmode=numeric]');
+    assert.equal(await budget.inputValue(),'');
+    await budget.fill('90000');
+    assert.match(await menus.first().innerText(),/Trong mức chi/);
+    assert.match(await menus.nth(1).innerText(),/Vượt mức chi/);
+    await b.selectOption('da-lat');
+    await sheet.locator('.tm-compare-evidence[data-place="da-lat"]').waitFor();
+    assert.equal(await budget.inputValue(),'50000');
+    // A ticket ceiling cannot be evaluated as a spending limit at the remaining café.
+    assert.doesNotMatch(await menus.first().innerText(),/Trong mức chi|Tùy món|Vượt mức chi/);
+    await b.selectOption(second);
+    await menus.nth(1).waitFor();
+    assert.equal(await budget.inputValue(),'90000');
+    await changeDate('2027-04-01T10:00:00+07:00');
+    await menus.nth(1).waitFor();
+    assert((await menus.allTextContents()).every(text=>text.includes('Cần cập nhật') && !text.includes('₫')));
+    assert.equal(await budget.count(),0);
+    await changeDate(fixture.asOf);
+    await shared.waitFor();
+    assert.equal(await menus.count(),0);
     await cards.first().getByRole('link',{name:'Xem hỏi đáp tại đây'}).click();
     await p.locator('#questions').waitFor();
     assert.equal(new URL(p.url()).pathname,'/places/'+first);
@@ -493,6 +545,7 @@ export async function checkPlaces({p,record,shot,baseURL},width){
     }finally{await p.unroute(endpoint,serve);}
   }finally{
     p.off('request',observe);
+    await p.unroute(routeURL,routeFailure);
     await p.clock.setFixedTime(new Date());
   }
 }

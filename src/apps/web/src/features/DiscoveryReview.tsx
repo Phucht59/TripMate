@@ -189,7 +189,7 @@ export function DiscoveryReview(){
   const [query,set]=useState('');
   const result=useResource<Summary>(!hidden && discoveryEnabled?url+query:null);
   const board=hidden?undefined:result.data;
-  if(discoveryCloud && !board)return <section className="tm-screen"><header className="tm-page-header"><h1>Duyệt Khám phá</h1></header>
+  if((discoveryCloud || result.error instanceof TripMateError && result.error.status===403) && !board)return <section className="tm-screen"><header className="tm-page-header"><h1>Duyệt Khám phá</h1></header>
     <div className="tm-screen-body tm-stack">
       {result.error instanceof TripMateError && result.error.status===403?<p>Tài khoản này không có quyền quản trị Khám phá.</p>:
         <Message loading={result.loading} error={result.error} retry={result.refresh}/>}

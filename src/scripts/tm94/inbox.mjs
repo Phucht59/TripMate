@@ -112,7 +112,11 @@ export async function run({p,login,record,dir}){
     await record({id:'pin-sync',independentSessions:2,phoneToDesktop:true,desktopToPhone:true,reload:true,conflict:409});
   }finally{await desktop.context().close()}
   await screenshot('info-390');
-  await p.keyboard.press('Escape');await p.getByRole('link',{name:'Về hộp thư',exact:true}).click();
+  await p.keyboard.press('Escape');
+  // Opening a thread in the inbox should pop the current entry instead of adding one.
+  await p.getByRole('button',{name:'Về hộp thư',exact:true}).click();
+  await p.waitForURL(url=>url.pathname==='/inbox');
+  await p.locator('.tm-inbox-back').waitFor({state:'detached'});
   await p.locator('.tm-mobile-bottom a[href^="/community"]').click();
   await p.locator('.tm-mobile-utility a[href="/inbox"]').click();
   await p.waitForURL(url=>url.pathname==='/inbox');

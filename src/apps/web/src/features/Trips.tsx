@@ -1317,6 +1317,8 @@ export function TodayPage() {
   const otherDay=!!selectedDay && selectedDay!==initialDay;
   const dailyStops=otherDay?preview.filter(stop=>stop.date===selectedDay):outline;
   const liveDay=active && !otherDay;
+  const withoutTime=dailyStops.filter(stop=>!stop.time).length;
+  const sequenceOnly=withoutTime>0 && withoutTime===dailyStops.length;
   const instant=plan && next && !arrivedHere && next.date===today && next.time ? localClockValue(plan.trip.timezone,today,next.time,next.occurrence):null;
   const waitMinutes=typeof instant==='number'?Math.ceil((instant-clock.getTime())/60_000):0;
   const countdown=waitMinutes>0 ? new Intl.NumberFormat(locale,{style:'unit',unit:waitMinutes<60?'minute':'hour',unitDisplay:'short'})
@@ -1634,7 +1636,12 @@ export function TodayPage() {
         </div>
         <div className="tm-stack tm-agenda-panel">
           <section className="tm-stack tm-today-agenda">
-            <div className="tm-section-line"><h2 aria-live="polite">{otherDay && selectedDay?t('Xem trước ngày')+' '+formatDate(selectedDay): active ? t("Lịch hôm nay") : finished && !outline.length ? t("Nhìn lại hành trình") : outline.length ? (outline[0].date ? t('Lịch ngày')+' ' + formatDate(outline[0].date) : t('Ngày')+' ' + outline[0].dayIndex) : t("Lên lịch cùng nhau")}</h2>
+            <div className="tm-section-line">
+              <div className="tm-agenda-heading"><h2 aria-live="polite">{otherDay && selectedDay?t('Xem trước ngày')+' '+formatDate(selectedDay): active ? t("Lịch hôm nay") : finished && !outline.length ? t("Nhìn lại hành trình") : outline.length ? (outline[0].date ? t('Lịch ngày')+' ' + formatDate(outline[0].date) : t('Ngày')+' ' + outline[0].dayIndex) : t("Lên lịch cùng nhau")}</h2>
+                {withoutTime>0 && <small>{sequenceOnly?t('Chưa xếp giờ'):locale==='en-GB'
+                  ? `${withoutTime} ${withoutTime===1?'stop':'stops'} without a time`
+                  : `${withoutTime} điểm chưa xếp giờ`}</small>}
+              </div>
               {(otherDay || next || finished || (active && !stops.length && editable) || !plan.trip.startDate) && <Link className="tm-inline-action" to={otherDay?'/trips/'+plan.trip.id+'/planner?day='+selectedDay:plannerPath}>{t("Xem lịch trình")}</Link>}
             </div>
             {firstDay && lastDay && selectedDay && !carryOnly && firstDay<lastDay &&
@@ -1642,11 +1649,17 @@ export function TodayPage() {
             {reviewEnabled && liveDay && editable && remaining.some(row=>row.time && row.date===today && !liveIds.has(row.id)) &&
               <Link className="tm-inline-action tm-today-delay" to={plannerPath+'&delay=1'}>{t('Báo trễ giờ')}</Link>}
             <TodayError error={skip.error} reload={reloadPlan}/>
-            {dailyStops.length ? <ol className="tm-today-timeline">{dailyStops.map(stop => {
+            {dailyStops.length ? <ol className="tm-today-timeline" data-sequence={sequenceOnly || undefined}>{dailyStops.map((stop,index) => {
               const thumb=places.data?.items.find(item=>item.id===stop.placeId)?.photo;
               return <li key={stop.id}
               data-stop={visited.has(stop.id) ? 'visited' : liveDay && skipped.has(stop.id) ? 'skipped' : stop.id === next?.id ? 'next' : 'later'}>
-              <time>{stop.time ?? t("Chưa xếp giờ")}{liveDay && stop.date!==today && <small>{t('Hôm qua')}</small>}</time>
+              <span className="tm-agenda-slot">
+                {stop.time?<time dateTime={stop.time}>{stop.time}</time>:<>
+                  <span aria-hidden="true">{sequenceOnly?String(index+1).padStart(2,'0'):'—'}</span>
+                  <span className="sr-only">{t('Chưa xếp giờ')}</span>
+                </>}
+                {liveDay && stop.date!==today && <small>{t('Hôm qua')}</small>}
+              </span>
               <Link to={`/trips/${plan.trip.id}/planner?stop=${stop.id}`}>{thumb?<img loading="lazy" width={44} height={44} src={thumb} alt=""/>:stop.placeId && <MapPin size={15} aria-hidden="true"/>}<span>{stop.title}</span></Link>{visited.has(stop.id) ? <Check size={16} /> :
                 liveDay && personal.data && plan.trip.state==='OPEN' && (skipped.has(stop.id) ||
                   (next?.id===stop.id && !overdue && !arrivedHere && import.meta.env.VITE_TRIPMATE_SKIP_TODAY!=='off')) ?

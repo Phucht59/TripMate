@@ -50,7 +50,7 @@ import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { searchText } from '@tripmate/api-contract/search';
 import { usePostReading, useThreadPosition } from '@/lib/postReading';
 import { directOpening, hasLiveTile, readOpeningReplies, readPostOpen, takeOpeningPhoto } from '@/lib/postOpen';
-import { Component, createRef, memo, type ReactNode, type Ref, useImperativeHandle, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Component, createRef, memo, startTransition, type ReactNode, type Ref, useImperativeHandle, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Check, Pencil, Text, CalendarPlus, AtSign, Users, Camera, ChevronLeft, ChevronRight, ChevronDown, MapPin, MessageCircle, Plus, Route as RouteIcon, Send, X } from 'lucide-react';
 import type { z } from 'zod';
@@ -102,7 +102,7 @@ function GuideTeaser({ guide, pocket = false, featured = false }: { guide: Shelf
   const cover = !defer || visible ? guide.cover : null;
   // The first desktop guide spans the whole rail. Never use a square for it.
   const preview = cover && !featured ? catalogPreview(cover, pocket ? 'pocket' : 'rail') : cover;
-  return <Link ref={tile} to={`/guides/${guide.id}`} className="tm-guide-teaser">
+  return <Link ref={tile} to={`/guides/${guide.id}`} state={{guideOrigin:'community'}} className="tm-guide-teaser">
     {guide.cover && <img alt="" src={preview ?? undefined} loading={pocket ? 'eager' : 'lazy'} fetchPriority={pocket?'auto':'low'} />}
     <div><strong>{guide.title}</strong>
       <small>{guide.days} {t("ngày", guide.days)} · @{guide.handle}</small>
@@ -1086,6 +1086,24 @@ function editorialChapters(items:Post[],places:CatalogPlace[],en:boolean){
   return chapters;
 }
 
+// Give a fresh public visit a chance to paint the first photo before
+// mounting off-screen cards. Back, reload, anchored links and signed-in
+// timelines always get the entire authorized list on the first render.
+function useInitialFeedPaint(eligible:boolean) {
+  const {key,hash,search,state}=useLocation();
+  const [done,finish]=useState(()=>key!=='default' || !!hash || !!search || !!state ||
+    (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type!=='navigate');
+  const staging=eligible && !done && key==='default' && !hash && !search && !state;
+  useEffect(()=>{
+    if(!staging)return;
+    let frame=requestAnimationFrame(()=>{
+      frame=requestAnimationFrame(()=>startTransition(()=>finish(true)));
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[staging]);
+  return staging;
+}
+
 export function CommunityPage() {
   const t = useTranslate();
   const en = useLanguage(state => state.language === 'en');
@@ -1231,6 +1249,12 @@ export function CommunityPage() {
   }
   const firstAlbumIndex = feed.items.findIndex(item => item.mediaIds.length);
   const firstAlbum = feed.items[firstAlbumIndex]?.id;
+  // Browser Back can return to the original document key. A saved anchor
+  // may be on page two, so mount every restored row before ReadingPosition.
+  const hasAnchor=useWorkspace(s=>s.feedViews.some(v=>v.key===feedKey && !!v.id));
+  const staging=useInitialFeedPaint(!hasAnchor && feed.depth===0 && !user && !hidden && !photoPost && !groups && !groupId &&
+    mode==='for-you' && firstAlbumIndex>=0 && firstAlbumIndex<3 && feed.items.length>5);
+  const visiblePosts=staging ? feed.items.slice(0,4) : feed.items;
   // Keep the opening posts together. On a short feed the trip suggestions
   // and daily prompt can otherwise push the first photo below the fold.
   const afterOpening = firstAlbumIndex > 0 && firstAlbumIndex <= 2 ? firstAlbumIndex : 0;
@@ -1379,7 +1403,7 @@ export function CommunityPage() {
           <CommunityTrips signedIn/>
           {ownQuestion && <button type="button" className="tm-inline-action" onClick={ownQuestion}>{t('Hỏi kinh nghiệm du lịch')}<ChevronRight size={16}/></button>}
         </section>}
-        {!pages.denied && feed.items.map((item, index) => {
+        {!pages.denied && visiblePosts.map((item, index) => {
           const chapter=chapters.get(item.id);
           const fullChapter=!!chapter && expanded.has(chapter.start);
           return <div key={item.id} className="tm-feed-entry" data-collection={chapter && !fullChapter && chapter.start!==item.id?'digest':undefined}>
@@ -1407,7 +1431,7 @@ export function CommunityPage() {
             </button>}
           {index === Math.min(Math.max(1, afterOpening), feed.items.length - 1) && guideShelf}
         </div>})}
-        {!pages.denied && !pages.searching && feed.cursor && <div className="tm-result-next"
+        {!staging && !pages.denied && !pages.searching && feed.cursor && <div className="tm-result-next"
           role={feed.more.error ? "alert" : undefined}>
           {feed.more.error && <span>{t("Chưa tải thêm được kết quả.")}</span>}
           <button type="button" className="tm-inline-action" aria-disabled={feed.more.pending}

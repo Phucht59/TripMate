@@ -7,7 +7,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Query } from 'firebase-admin/firestore';
 import { bearer, entityId, pageSize, pageQuery } from '@tripmate/api-contract';
 import { matchesSearch,tripIntent,guideMeetsIntent } from '@tripmate/api-contract/search';
-import { assessGuide, created, guideCard, guideCopy, guideCopyStatus, copyPreview, guideStops, selectGuideStops, publishedGuide, guideDetail, guideShelf, shelfRepresentation, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
+import { assessGuide, guideCover, created, guideCard, guideCopy, guideCopyStatus, copyPreview, guideStops, selectGuideStops, publishedGuide, guideDetail, guideShelf, shelfRepresentation, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import {ensurePlaces,knownPlaces} from './world.ts';
 import { catalog } from './catalog.ts';
@@ -240,7 +240,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
         ...value, ...(input.distribute===undefined && current?.distribute===false && {distribute:false}),
         ...guideHistory(current), ownerUid: uid, version, criteria, publishedAt: Date.now(),
         tier: criteria.every(criterion => criterion.met) ? 'explore' : 'personal',
-        cover: catalog.get(placeIds[0])?.photo ?? null, placeIds, withdrawn: false,
+        cover: guideCover(placeIds, catalog), placeIds, withdrawn: false,
       };
       tx.set(ref, next);
       schedule(store,tx,'guide',ref.id,next);

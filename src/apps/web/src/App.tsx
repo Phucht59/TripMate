@@ -20,7 +20,7 @@ import { api, useResource, TripMateError } from '@/lib/api';
 import { prepareDirectPost } from '@/lib/postOpen';
 import { useSocialAccessSignals } from '@/lib/socialAccess';
 import { useSession } from '@/lib/session';
-import { OpeningProfile, ProfilePostOverlay, type DisplayProfile } from '@/lib/openingProfile';
+import { OpeningProfile, ProfilePostOverlay, FirstAccount, type EntryAccount, type DisplayProfile } from '@/lib/openingProfile';
 import {companionEnabled} from '@/lib/companion';
 import { useDesktop } from '@/lib/useDesktop';
 import { AuthPage, OTPPage, ResetPage, signOutAccount } from '@/features/Account';
@@ -172,11 +172,14 @@ function Settings() {
 async function loadAccount(path: string, signal: AbortSignal, entry?: ReturnType<typeof createFeedEntry>) {
   const generation = useSession.getState().generation;
   const offer = entry?.start();
-  const { profile: current, openingFeed, openingFeedBusy } = await api<{ profile: DisplayProfile | null; openingFeed?: FirstFeed; openingFeedBusy?: true }>(
+  const initial = window.location.pathname;
+  const { profile: current, openingFeed, openingFeedBusy, canChooseHandle, profileMap } = await api<EntryAccount & { openingFeed?: FirstFeed; openingFeedBusy?: true }>(
     entry ? path + '?feed=for-you' : path, { signal, generation });
   if (current !== null) {
     if (!signal.aborted) offer?.(openingFeed,openingFeedBusy);
-    return { profile: current };
+    const firstAccount = /^\/(?:profile$|u\/|guides\/)/.test(initial) && initial === window.location.pathname
+      ? {profile:current, canChooseHandle, profileMap} : null;
+    return { profile: current, firstAccount };
   }
   const profile = await api<DisplayProfile>('/v1/account/onboarding', { method: 'POST', body: { automatic: true }, signal });
   return { profile, firstVisit: companionEnabled };
@@ -184,13 +187,20 @@ async function loadAccount(path: string, signal: AbortSignal, entry?: ReturnType
 
 // Once the reader leaves the feed, profile edits or a later Back visit must
 // not reuse this identity. No email, permissions or media enter the provider.
-function AccountOutlet({ profile, firstVisit }: { profile: DisplayProfile | null; firstVisit?: boolean }) {
+type GateAccount = {profile: DisplayProfile | null; firstVisit?: boolean; firstAccount?: EntryAccount | null};
+function AccountOutlet({ profile, firstVisit, firstAccount }: GateAccount) {
   const { pathname } = useLocation();
+  const [firstPath, setFirstPath] = useState(firstAccount ? pathname : null);
+  if (firstPath && firstPath !== pathname) setFirstPath(null);
   const [opening, setOpening] = useState(() => profile && {
     handle: profile.handle, displayName: profile.displayName, tastes: profile.tastes, firstVisit,
   });
   if (opening && pathname !== '/' && pathname !== '/community') setOpening(null);
-  return <OpeningProfile.Provider value={opening}><Outlet /></OpeningProfile.Provider>;
+  return <OpeningProfile.Provider value={opening}>
+    <FirstAccount.Provider value={firstPath === pathname && firstAccount ? firstAccount : null}>
+      <Outlet />
+    </FirstAccount.Provider>
+  </OpeningProfile.Provider>;
 }
 
 function prepareEntry(path: string) {
@@ -258,7 +268,7 @@ function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
       window.removeEventListener('popstate', discard);
     };
   }, [entry, visit]);
-  const account = useResource<{ profile: DisplayProfile | null; firstVisit?: boolean }>(ready && user && verified && !requireUser ? '/v1/account' : null, load);
+  const account = useResource<GateAccount>(ready && user && verified && !requireUser ? '/v1/account' : null, load);
   // Only download the requested code. Keep data hooks behind the gate.
   useEffect(() => {
     if (requireUser) return;
@@ -291,7 +301,7 @@ function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
     <button type="button" className="tm-button" onClick={() => void signOutAccount()}>{t("Đổi tài khoản")}</button>
   </Screen>;
   return requireUser ? <Outlet key={generation} />
-    : <OpeningFeed value={entry}><AccountOutlet key={generation} profile={account.data?.profile ?? null} firstVisit={account.data?.firstVisit} /></OpeningFeed>;
+    : <OpeningFeed value={entry}><AccountOutlet key={generation} profile={account.data?.profile ?? null} firstVisit={account.data?.firstVisit} firstAccount={account.data?.firstAccount} /></OpeningFeed>;
 }
 
 export function WorkspaceRoutes() {

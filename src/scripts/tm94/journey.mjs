@@ -66,8 +66,12 @@ export async function run({p,login,record,shot,wait}){
   assert.deepEqual(await p.locator('.tm-picked-order label span').allTextContents(),names);
   await p.locator('.tm-writing-header button').first().click();await next.waitFor();assert.deepEqual(await trips(),initial);
   await next.click();await p.locator('.tm-picked-order').waitFor();
-  const undated=p.locator('.tm-travel-date-title input');
-  if(await undated.isChecked())await undated.uncheck();
+  const schedule=p.locator('.tm-travel-date-title button');
+  if(await schedule.getAttribute('aria-expanded')==='true')await schedule.click();
+  assert.equal(await schedule.getAttribute('aria-expanded'),'false');
+  assert.equal(await p.locator('input[name=startDate]').count(),0);
+  await schedule.click();
+  assert.equal(await schedule.getAttribute('aria-expanded'),'true');
   await p.locator('input[name=startDate]').fill(tentative);await p.locator('input[name=endDate]').fill(tentative);
   await btn('Xếp thử theo ngày').click();
   assert.deepEqual(await p.locator('.tm-route-move select').evaluateAll(xs=>xs.map(e=>e.value)),['1','1','1']);
@@ -121,7 +125,13 @@ export async function run({p,login,record,shot,wait}){
    await trigger.click();await p.locator('.tm-today-option').filter({hasText:title}).click();
   }
   const count=n=>p.locator('.tm-day-count').filter({hasText:n+'/3'}).waitFor();
-  await count(0);await shot(p,'today');
+  await count(0);
+  const order=p.locator('.tm-today-timeline[data-sequence]');
+  await order.locator('li').nth(2).waitFor();
+  assert.equal(await order.locator('time').count(),0);
+  assert.equal(await p.locator('.tm-agenda-heading small').innerText(),'Chưa xếp giờ');
+  assert.deepEqual(await order.locator('.tm-agenda-slot > [aria-hidden]').allTextContents(),['01','02','03']);
+  await shot(p,'today');
   await btn('Ghi chi phí').click();
   const sheet=p.locator('.tm-dialog-expense'),amount=sheet.getByLabel('Số tiền',{exact:true});
   await amount.pressSequentially('125000');assert.equal(await amount.inputValue(),'125.000');

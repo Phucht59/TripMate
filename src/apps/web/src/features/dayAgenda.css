@@ -401,6 +401,15 @@
   & .tm-day-landscape::after{bottom:var(--ticket-height)}
   & .tm-plan-drawer[open]{order:5;margin:0 0 10px}
 }
+/* An undated day has one extra action. Reserve the first row for the
+   heading and three 44px targets so the menu cannot wrap on its own. */
+@media(max-width:560px) {
+  .tm-main .tm-itinerary-page.tm-agenda.tm-plan-layout .tm-plan-toolbar[data-compact=false]:has(>.tm-text-button) {
+    &>.tm-text-button {order:4}
+    &>.tm-plan-drawer[open] {order:5}
+    &>.tm-day-heading {flex-basis:calc(100% - 152px);padding-block:6px 3px}
+  }
+}
 .tm-agenda .tm-day-ticket{
   order:4;display:flex;align-items:stretch;width:100%;flex:1 0 100%;min-width:0;
   isolation:isolate;overflow-x:auto;overscroll-behavior-inline:contain;

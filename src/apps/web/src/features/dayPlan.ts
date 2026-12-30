@@ -4,6 +4,11 @@ export const dayCities=circuits.filter(c=>!c.mode && c.days[0]?.length>=2 && c.d
 export function dayStops(key:string){
   return dayCities.find(c=>c.key===key)?.days.flat().filter(s=>s[4])??[];
 }
+export function initialOuting(picks?: { order: string[]; extra?: string }) {
+  const city = picks?.extra;
+  if (city && picks && dayPlan(city, picks.order)) return { city, ids: picks.order, edited: true };
+  return { city: 'dalat', ids: dayStops('dalat').slice(0, 2).map(s => s[4]!), edited: false };
+}
 // Rehydrate only trusted itinerary stops. Browser navigation state contributes IDs, never copy or times.
 export function dayPlan(key:string|null,ids:unknown){
   const area=dayCities.find(c=>c.key===key);

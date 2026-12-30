@@ -442,7 +442,8 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
     timer = window.setTimeout(expire, Math.max(0, expires - performance.now()+1));
     return () => clearTimeout(timer);
   }, [expires, open]);
-  const account = useCommunityProfile(!!capability.data?.stories);
+  // On a profile this is only the create button. The feed avatar and viewer are absent.
+  const account = useCommunityProfile(!profileEntry && !!capability.data?.stories);
   // A feed retry must not remount the viewer or replay any writes.
   const retryable = (error?: Error) => error instanceof TripMateError && error.status === 503;
   useImperativeHandle(retryFailed, () => () => {

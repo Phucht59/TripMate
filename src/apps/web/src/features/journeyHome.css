@@ -160,10 +160,18 @@
 .tm-main .tm-day-home .tm-today-agenda .tm-today-timeline li[data-stop=next] {
   background:var(--tm-accent-soft);box-shadow:none;
 }
-.tm-main .tm-day-home .tm-today-agenda .tm-today-timeline li time {
-  font-size:.8rem;line-height:1.35;color:var(--tm-ink-secondary);white-space:normal;overflow-wrap:anywhere;
+.tm-agenda-heading {min-width:0}
+.tm-agenda-heading small {display:block;margin-top:3px;color:var(--tm-ink-secondary);font-size:.82rem;line-height:1.4}
+.tm-main .tm-day-home .tm-today-agenda .tm-today-timeline[data-sequence] li {
+  grid-template-columns:2rem minmax(0,1fr) auto;
 }
-.tm-main .tm-day-home .tm-today-agenda .tm-today-timeline li[data-stop=next] time {color:var(--tm-accent-ink)}
+.tm-today-timeline[data-sequence] .tm-agenda-slot {text-align:center;font-weight:610}
+.tm-main .tm-day-home .tm-today-agenda .tm-today-timeline li :is(.tm-agenda-slot,time) {
+  font-size:.8rem;line-height:1.35;color:var(--tm-ink-secondary);white-space:normal;overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+}
+.tm-agenda-slot small {display:block}
+.tm-main .tm-day-home .tm-today-agenda .tm-today-timeline li[data-stop=next] :is(.tm-agenda-slot,time) {color:var(--tm-accent-ink)}
 .tm-main .tm-day-home .tm-today-agenda .tm-today-timeline li>a {
   display:flex;gap:9px;align-items:center;min-width:0;text-decoration:none;
   font-size:.92rem;line-height:1.36;font-weight:560;color:var(--tm-ink-primary);

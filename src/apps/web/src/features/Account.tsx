@@ -1,4 +1,4 @@
-import {FirstOuting} from './FirstOuting';
+import {FirstOuting,OutingSummary} from './FirstOuting';
 import {dayPlan} from './dayPlan';
 import {sampleByKey} from './TripSamples';
 import { LanguagePicker } from '@/components/tripmate/LanguagePicker';
@@ -20,6 +20,26 @@ type OtpResponse = { status: string; cooldownSeconds?: number; emailVerified?: b
 function returnPath(state: unknown) {
   const value = (state as { returnTo?: unknown } | null)?.returnTo;
   return typeof value === 'string' && /^\/[^/\\]/.test(value) && !value.startsWith('/auth') ? value : '/community';
+}
+
+// Keep the intent across registration and password reset. Never echo a private
+// trip title, recipient, invite token or arbitrary URL on the sign-in screen.
+function signInIntent(next: string, en: boolean) {
+  const route=next.split('?')[0];
+  if (next==='/community?create=post') return en?'Write a post':'Viết bài trong Cộng đồng';
+  if (route==='/guides/new') return en?'Write a guide':'Viết cẩm nang';
+  if (route.startsWith('/guides/')) return en?'Create a trip from this guide':'Tạo chuyến từ cẩm nang';
+  if (route==='/trips/new') return en?'Continue planning your trip':'Tiếp tục lên lịch cho chuyến đi';
+  switch(route.split('/')[1]){
+    case 'create': return en?'Share a moment or plan a trip':'Chia sẻ khoảnh khắc hoặc tạo chuyến đi';
+    case 'trips': return en?'Open your trips':'Mở chuyến đi của bạn';
+    case 'today': return en?'See today’s plans':'Xem lịch hôm nay';
+    case 'saved': return en?'Open your saved places and posts':'Xem địa điểm và bài viết đã lưu';
+    case 'inbox': return en?'Open your messages':'Mở tin nhắn';
+    case 'notifications': return en?'See your notifications':'Xem thông báo';
+    case 'profile': return en?'Open your profile':'Mở hồ sơ của bạn';
+    default: return null;
+  }
 }
 
 export function signOutAccount() {
@@ -119,20 +139,21 @@ export function AuthPage() {
   },attempt);
   const busy=action.pending || google.pending;
   const next=returnPath(state);
-  const sample=next.startsWith('/trips/new?')?dayPlan(new URLSearchParams(next.split('?')[1]).get('sample'),state?.dayPicks)??sampleByKey(new URLSearchParams(next.split('?')[1]).get('sample')):undefined;
+  const sampleKey=next.startsWith('/trips/new?')?new URLSearchParams(next.split('?')[1]).get('sample'):null;
+  const outing=dayPlan(sampleKey,state?.dayPicks);
+  const sample=outing??sampleByKey(sampleKey);
   const saving=next.startsWith('/places/') && typeof state?.saveName==='string'?state.saveName.slice(0,110):null;
   const following=next.startsWith('/u/') && typeof state?.followHandle==='string'?'@'+state.followHandle.slice(0,60):null;
   const goal=following?(en?'Sign in to follow':'Đăng nhập để theo dõi'):
     next==='/community?feed=following'?(en?'Sign in to see people you follow':'Đăng nhập để xem người bạn theo dõi'):
-    next.startsWith('/guides/')?(en?'Create a trip from this guide':'Tạo chuyến từ cẩm nang'):
-    next==='/trips/new?from=post'?(en?'Continue planning your trip':'Tiếp tục lên lịch cho chuyến đi'):null;
-  const context=following || (next.startsWith('/guides/')?state?.guideTitle:state?.planName);
+    !sample && !saving?signInIntent(next,en):null;
+  const context=following || (next.startsWith('/guides/')?state?.guideTitle:next==='/trips/new?from=post'?state?.planName:null);
   if (user) return <Navigate to={verified ? returnPath(state) : '/auth/otp'} state={state} replace />;
 
   const start=!creating && !saving && !sample && !goal && !state?.returnTo;
   return <AuthFrame title={creating ? t("Tạo tài khoản") : start?(en?'Where to today?':'Hôm nay đi đâu?'):t("Đăng nhập")}>
     {start && <FirstOuting/>}
-    {goal?<p role="status" className="tm-auth-context">{goal} {typeof context==='string' && <strong>{context.slice(0,100)}</strong>}</p>:saving || sample?<p role="status" className="tm-auth-context">
+    {outing?<OutingSummary plan={outing}/>:goal?<p role="status" className="tm-auth-context">{goal} {typeof context==='string' && <strong>{context.slice(0,100)}</strong>}</p>:saving || sample?<p role="status" className="tm-auth-context">
       {saving?t('Đăng nhập để quay lại lưu địa điểm'):t('Đăng nhập để dùng lịch mẫu')} <strong>{saving || sample?.name}</strong>
     </p>:!creating && <div className="tm-guest-start">
       <Link to="/explore" className="tm-inline-action">{t('Khám phá không cần đăng nhập')} <ChevronRight size={18}/></Link>
