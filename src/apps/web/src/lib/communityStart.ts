@@ -1,6 +1,8 @@
 declare global {
   interface Window {
     tripmateCommunityStarted?: boolean;
+    tripmateStartCover?: () => string | undefined;
+    tripmateCover?: {tag:string; result:Promise<ArrayBuffer|undefined>; end:()=>void};
     tripmateGuestFeed?: {
       path: string;
       result: Promise<Response | null>;

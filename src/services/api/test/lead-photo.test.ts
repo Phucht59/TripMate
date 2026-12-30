@@ -1,5 +1,5 @@
 import {afterEach,expect,it,vi} from 'vitest';
-import {createHash} from 'node:crypto';
+import {createDecipheriv,createHash,randomBytes} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import type {DocumentData} from 'firebase-admin/firestore';
 import sharp from 'sharp';
@@ -53,6 +53,7 @@ function fixture(asset=file){
     get:async()=>snapshot(path)});
   function snapshot(path:string){
     const row=structuredClone(data.get(path));
+    if(row && path.startsWith('beta2EditorialFiles/') && row.file)row.file=Buffer.from(row.file);
     return {id:doc(path).id,ref:doc(path),exists:!!row,data:()=>row,get:(key:string)=>row?.[key]};
   }
   function collection(path:string){
@@ -156,6 +157,49 @@ function textFirst(){
     createdAt:Date.now(),mediaIds:[],placeIds:[]});
   return setup;
 }
+
+it('only unlocks a byte-identical, still authorized editorial cover',async()=>{
+  const source=await readFile(new URL('../../../apps/web/public/assets/catalog/dai-noi.webp',import.meta.url));
+  const {app,data,release,hooks}=fixture(source);
+  vi.stubEnv('TRIPMATE_PREVIEW_KEY',randomBytes(32).toString('hex'));
+  const uid='tm-ed-v1-'+'b'.repeat(20);
+  const run=async (offer:string)=>{
+    const response=await app.request(feed,{headers:{accept:firstAlbumAccept+';cover='+offer}});
+    const frame=Buffer.from(await response.arrayBuffer());
+    const start=frame.indexOf(10)+1,end=frame.indexOf(10,start);
+    return {header:end<0?'':frame.toString('ascii',start,end),body:frame.subarray(end+1)};
+  };
+  release();
+  const regular=await run('seal');
+  expect(regular.header).toMatch(/^feed /);
+  data.set('beta2Accounts/'+uid,data.get('beta2Accounts/linh')!);
+  data.set('members/'+uid,{enabled:true});
+  const post=data.get('beta2Posts/first')!;
+  post.uid=uid;
+  const identity=data.get(mediaPath)!;
+  Object.assign(identity,{uid,editorialFile:true,editionKey:'vol-1'});
+  data.set('beta2EditorialFiles/image',{...identity,file:source});
+  const sealed=await run('seal');
+  expect(sealed.header).toBe('sealed '+(regular.body.length+44));
+  expect(sealed.body.includes(regular.body)).toBe(false);
+  const marker=sealed.body.subarray(0,16);
+  const current=marker.toString('hex');
+  const unlock=await run(current);
+  expect(unlock.header).toBe('unlock 32');
+  const decipher=createDecipheriv('aes-256-gcm',unlock.body,sealed.body.subarray(16,28));
+  decipher.setAAD(marker);
+  decipher.setAuthTag(sealed.body.subarray(-16));
+  expect(Buffer.concat([decipher.update(sealed.body.subarray(28,-16)),decipher.final()]).equals(regular.body)).toBe(true);
+  expect((await run('0'.repeat(32))).body.equals(regular.body)).toBe(true);
+  vi.stubEnv('TRIPMATE_EDITORIAL_COVER','off');
+  expect((await run(current)).header).toMatch(/^feed /);
+  vi.stubEnv('TRIPMATE_EDITORIAL_COVER','on');
+  hooks.onBatch=paths=>{
+    if(paths.includes('beta2Posts/first'))post.withdrawn=true;
+  };
+  expect((await run(current)).header).toBe('');
+  expect((await run('seal')).header).toBe('');
+});
 
 it.each([[feed,false],[feed,true],[account,true]] as const)('attaches the first album after text with explicit opt-in on %s (member %s)',async(path,signed)=>{
   const {app,getFile,release}=textFirst();

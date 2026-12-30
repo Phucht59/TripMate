@@ -180,10 +180,24 @@ async function authorSnapshots(store: Firestore, requests: {uid: string; heartId
     for (const ref of plan.refs) refs.set(ref.path, ref);
     return plan;
   });
-  // Only the viewer's own collections can be queried in bulk. Incoming
-  // blocks stay in the normal author batch, and both directions are required.
+  // Both block directions must be checked for this viewer on every page.
+  // Incoming blocks all have the same document ID. Query only the exact
+  // author paths and compare full paths, never just that shared ID.
   const presence=new Map<string,boolean>();
   const lookups:Promise<void>[]=[];
+  if(visitor && sparse && process.env.TRIPMATE_INCOMING_BLOCK_BATCH!=='off'){
+    const incoming=[...refs.values()].filter(ref=>ref.path.endsWith('/blocks/'+visitor));
+    for(let offset=0;offset<incoming.length;offset+=30){
+      const batch=incoming.slice(offset,offset+30);
+      if(batch.length<2)break;
+      for(const ref of batch)refs.delete(ref.path);
+      const query=store.collectionGroup('blocks').where(FieldPath.documentId(),'in',batch).select();
+      lookups.push(query.get().then(result=>{
+        const matches=new Set(result.docs.map(doc=>doc.ref.path));
+        for(const ref of batch)presence.set(ref.path,matches.has(ref.path));
+      }));
+    }
+  }
   if(visitor && sparse)for(const kind of ['blocks','hearts'] as const){
     const prefix=`beta2Accounts/${visitor}/${kind}/`;
     const group=[...refs.values()].filter(ref=>ref.path.startsWith(prefix));
@@ -438,7 +452,7 @@ async function recheckPhoto(store:Firestore,uid:string|undefined,postId:string,m
       expected.bytes!==identity.bytes || expected.sha256!==identity.sha256))throw new ApiError(404,'unavailable');
 }
 
-export async function readCommunityPage(store: Firestore, uid: string | undefined, options: z.infer<typeof communityQuery>, signal?: AbortSignal, board?: FirebaseFirestore.DocumentSnapshot, lead?:LeadPhoto) {
+export async function readCommunityPage(store: Firestore, uid: string | undefined, options: z.infer<typeof communityQuery>, signal?: AbortSignal, board?: FirebaseFirestore.DocumentSnapshot, lead?:LeadPhoto, account?:FirebaseFirestore.DocumentSnapshot) {
   const { mode, placeId, handle: profileHandle, cursor, groupId, albumTripId } = options;
   if(mode==='discovery' && (albumTripId || profileHandle || groupId))throw new ApiError(404,'unavailable');
   if (!uid && mode === 'following') throw new ApiError(401, 'sign-in-required');
@@ -510,7 +524,9 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     },{readOnly:true});
     return {...result,nextCursor:await boundary.next(result.nextCursor),...(extra && {restoredPages:extra})};
   }
-  const relationships=pageReader(store);
+  // /account?feed=for-you already fetched this exact profile in the current
+  // request. The post-transfer recheck still has its own fresh reader.
+  const relationships=pageReader(store,uid && account?.ref?.path==='beta2Accounts/'+uid?[account]:[]);
   const opening=!uid && !!lead && width===8 && !cursor && !options.restore &&
     process.env.TRIPMATE_GUEST_PARALLEL!=='off';
   signal?.throwIfAborted();
@@ -718,6 +734,8 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
         lead.load=async stop=>{
           stop.throwIfAborted();
           const identity=await attachedMediaMetadata(store,mediaId,postId,relationships);
+          if(lead.offer && identity.edition && identity.edition.uid===original.uid && isEditorial(original.uid) &&
+            (lead.offer!=='seal' || !uid))lead.edition={postId,mediaId};
           const started=performance.now();
           const slot=regionalPreview(postId,mediaId,identity);
           // Keep the same origin promise on a timeout, late miss or

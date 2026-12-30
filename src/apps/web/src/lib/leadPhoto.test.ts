@@ -17,6 +17,27 @@ beforeEach(()=>{
 });
 afterEach(()=>{window.dispatchEvent(new Event('pagehide'));vi.unstubAllGlobals()});
 
+it.each(['ok','changed','missing','stalled','aborted','personal'])('opens a verified editorial packet or falls back on %s',async mode=>{
+  const picture=new Uint8Array(readFileSync(new URL('../../../../apps/web/public/assets/catalog/ha-long-thumb.webp',import.meta.url)));
+  const control=new AbortController();
+  const raw=crypto.getRandomValues(new Uint8Array(32));
+  const tag=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
+  const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:tag},key,picture);
+  const data=new Uint8Array(await new Blob([tag,iv,ciphertext]).arrayBuffer());
+  if(mode==='changed')data[53]^=1;
+  if(mode!=='missing')window.tripmateCover={tag:'test',result:mode==='stalled'?new Promise(()=>{}):Promise.resolve(data.buffer),end:vi.fn()};
+  const payload={...page,items:[{...item,editorial:mode!=='personal'}]};
+  const frame=new Blob([JSON.stringify(payload)+'\nunlock 32\n',raw]);
+  const result=await readLeadingPage(new Response(frame,header),1,control.signal);
+  if(mode==='aborted')control.abort();
+  const file=await takeLeadPhoto(result.items[0],path,1,new AbortController().signal);
+  if(mode==='ok'){
+    expect(previewFiles.has(file!)).toBe(true);
+    expect(Buffer.from(await file!.arrayBuffer()).equals(picture)).toBe(true);
+  }else expect(file).toBeUndefined();
+});
+
 it.each(['feed','original'])('delivers JSON before the first %s image, preserving exact bytes across split frames',async kind=>{
   let write!:ReadableStreamDefaultController<Uint8Array>;
   const stream=new ReadableStream<Uint8Array>({start(c){write=c}});

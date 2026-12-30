@@ -178,7 +178,10 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
     signal.throwIfAborted();
     const headers = new Headers();
     if(options.exportId && path.startsWith('/v1/account/export?'))headers.set('X-TripMate-Export',options.exportId);
-    if (!options.method && !options.binary && wantsLeadPhoto(path)) headers.set('Accept',firstAlbumAccept);
+    if (!options.method && !options.binary && wantsLeadPhoto(path)) {
+      const tag=window.tripmateStartCover?.();
+      headers.set('Accept',tag?firstAlbumAccept+';cover='+tag:firstAlbumAccept);
+    }
     if (options.guidePreview && path === '/v1/guides') headers.set('Accept', shelfRepresentation);
     if (options.feedPlaces && path === '/v1/places') headers.set('Accept', feedPlacesRepresentation);
     if (options.bookmarkOnly && !options.method) headers.set('Accept', bookmarkRepresentation);
@@ -219,7 +222,7 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
       }
     }
     return fetch(baseUrl + target, {
-      headers, method: options.method, priority: options.priority ?? (headers.get('Accept') === firstAlbumAccept ? 'high' : undefined),
+      headers, method: options.method, priority: options.priority ?? (headers.get('Accept')?.startsWith(firstAlbumAccept) ? 'high' : undefined),
       cache: read ? 'default' : 'no-store', signal,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });

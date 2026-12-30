@@ -55,8 +55,9 @@ export async function readLeadingPage(response: Response, generation: number, si
     }
   }
   async function image(index:number){
-    const header=/^(feed|original)(?:@([1-9]\d?))? ([1-9]\d{0,6})$/.exec(await line(19));
+    const header=/^(feed|original|unlock)(?:@([1-9]\d?))? ([1-9]\d{0,6})$/.exec(await line(19));
     if(!header || Number(header[2]??0)!==index)return;
+    if(header[1]!=='unlock' && active())window.tripmateCover?.end();
     const size=Number(header[3]);
     if(size<20 || size>limit)return;
     const bytes=new Uint8Array(size);
@@ -69,11 +70,28 @@ export async function readLeadingPage(response: Response, generation: number, si
       if(next.done)break;
       chunk=next.value;
     }
-    if(received!==size || new DataView(bytes.buffer).getUint32(4,true)!==size-8 ||
-       String.fromCharCode(...bytes.subarray(0,4))!=='RIFF' ||
-       String.fromCharCode(...bytes.subarray(8,12))!=='WEBP')return;
-    const blob=new Blob([bytes],{type:'image/webp'});
-    if(header[1]==='feed')previewFiles.add(blob);
+    if(received!==size)return;
+    let webp=bytes;
+    if(header[1]==='unlock'){
+      const cover=window.tripmateCover;
+      if(size!==32 || !post.editorial || !cover || !active())return;
+      // The packet is fetched in parallel. A slow edge must not hold up
+      // an authorized fallback until the entire feed transfer expires.
+      let deadline:number|undefined;
+      const raw=await Promise.race([cover.result,new Promise<undefined>(resolve=>{
+        deadline=window.setTimeout(()=>resolve(undefined),320);
+      })]).finally(()=>{clearTimeout(deadline);cover.end()});
+      if(!active() || !raw || raw.byteLength<64 || raw.byteLength>192*1024+44)return;
+      const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
+      const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(16,28),additionalData:raw.slice(0,16)},key,raw.slice(28));
+      if(!active())return;
+      webp=new Uint8Array(data);
+    }
+    if(new DataView(webp.buffer).getUint32(4,true)!==webp.length-8 ||
+       String.fromCharCode(...webp.subarray(0,4))!=='RIFF' ||
+       String.fromCharCode(...webp.subarray(8,12))!=='WEBP')return;
+    const blob=new Blob([webp],{type:'image/webp'});
+    if(header[1]!=='original')previewFiles.add(blob);
     return blob;
   }
   const cancel=()=>{void reader.cancel().catch(()=>{});};

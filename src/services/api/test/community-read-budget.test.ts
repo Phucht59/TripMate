@@ -55,7 +55,19 @@ function fixture(compact=false){
       },
     };
   }
-  const store={doc,collection,async getAll(...refs:{path:string}[]){
+  const store={doc,collection,collectionGroup(name:string){
+    if(name!=='blocks')throw Error('Unexpected group');
+    return {where(_field:unknown,operator:string,refs:{path:string}[]){
+      if(operator!=='in'||!refs.length||refs.length>30)throw Error('Unbounded reverse lookup');
+      return {select(){return this},async get(){
+        counts.queries.push('reverse');
+        if(failures.has('reverse'))throw Error('Reverse check failed');
+        const docs=refs.filter(ref=>data.has(ref.path)).map(ref=>snapshot(ref.path));
+        counts.documents+=Math.max(1,docs.length);
+        return {docs};
+      }};
+    }};
+  },async getAll(...refs:{path:string}[]){
     counts.batches.push(refs.map(ref=>ref.path));
     counts.documents+=refs.length;
     return refs.map(ref=>snapshot(ref.path));
@@ -116,9 +128,8 @@ it.each([false,true])('keeps M9 ranking, disjoint raw cursors and stable replay 
   const first=await read(user);
   if(process.env.REPORT_COMMUNITY_BENCHMARK==='1')console.info({member,reads:counts.documents,batches:counts.batches.length,queries:counts.queries.length});
   expect(counts.windows).toEqual([width]);
-  // Per member row: post, media, account, membership, incoming block.
-  // Plus consent, one viewer taste profile and four sparse viewer collections.
-  expect(counts.documents).toBe(member?24*5+6:8*4);
+  // Incoming blocks now cost one bounded query when no author blocked the reader.
+  expect(counts.documents).toBe(member?24*4+7:8*4);
   expect(first.items[0].editorial).toBeUndefined();
   expect(first.items.some(row=>row.editorial)).toBe(true);
   expect(first.nextCursor).toBe(id(width-1));
@@ -175,8 +186,8 @@ it('checks follow-only posts, reaction states and both block directions on every
   const first=await read('reader');
   if(process.env.REPORT_COMMUNITY_BENCHMARK==='1')console.info({followers:true,reads:counts.documents,batches:counts.batches.length,queries:counts.queries.length});
   expect(first.items).toHaveLength(24);
-  // One set of follow matches for access and ranking. Previously 219.
-  expect(counts.documents).toBe(150);
+  // One set of follow matches for access and ranking, one reverse check.
+  expect(counts.documents).toBe(127);
   expect(counts.queries.filter(path=>path===viewer+'following')).toHaveLength(1);
   expect(counts.batches.flat().some(path=>path.startsWith(viewer+'following/'))).toBe(false);
   expect(first.items.every(post=>post.feedHint==='following')).toBe(true);
@@ -198,8 +209,30 @@ it('checks follow-only posts, reaction states and both block directions on every
   failures.add(viewer+'blocks');
   await expect(read('reader')).rejects.toThrow('Read failed');
   failures.clear();
+  failures.add('reverse');
+  await expect(read('reader')).rejects.toThrow('Reverse check failed');
+  failures.clear();
   failures.add(viewer+'following');
   await expect(read('reader')).rejects.toThrow('Read failed');
+});
+
+it('retains the same order and visibility as point reads across mixed reverse blocks',async()=>{
+  const {data,read,counts}=fixture(true);
+  for(const i of [2,3,35,71,93])data.set('beta2Accounts/author'+i+'/blocks/reader',{});
+  data.set('beta2Accounts/reader/blocks/author6',{});
+  data.set('beta2Accounts/reader/following/author7',{});
+  data.set('beta2Accounts/reader/hearts/'+id(7),{});
+  data.get('beta2Posts/'+id(7))!.heartCount=1;
+  data.get('beta2Posts/'+id(5))!.uid='author2';
+  const batch=await read('reader',undefined,'3');
+  expect(counts.queries.filter(q=>q==='reverse')).toHaveLength(4);
+  const before=counts.documents;
+  vi.stubEnv('TRIPMATE_INCOMING_BLOCK_BATCH','off');
+  expect(await read('reader',undefined,'3')).toEqual(batch);
+  expect(counts.documents-before).toBeGreaterThan(before);
+  vi.stubEnv('TRIPMATE_INCOMING_BLOCK_BATCH','on');
+  data.delete('beta2Accounts/author2/blocks/reader');
+  expect((await read('reader')).items.map(r=>r.id)).toEqual(expect.arrayContaining([id(2),id(5)]));
 });
 
 it('applies matches beyond the first 30 IDs without carrying access into other windows',async()=>{

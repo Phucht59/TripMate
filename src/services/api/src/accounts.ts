@@ -67,14 +67,14 @@ export function exportEntry(store: FirebaseFirestore.Firestore, uid: string, kin
 
 // Do not let the optional first page consume the account request's
 // entire timeout. On failure or delay the feed route has its own retry.
-async function openingPage(store: FirebaseFirestore.Firestore, uid: string,lead?:LeadPhoto) {
+async function openingPage(store: FirebaseFirestore.Firestore, uid: string,account:FirebaseFirestore.DocumentSnapshot,lead?:LeadPhoto) {
   const controller = new AbortController();
   const deadline = new Promise<undefined>(resolve => {
     controller.signal.addEventListener('abort', () => resolve(undefined), { once: true });
   });
   const timeout = setTimeout(() => controller.abort(), 1450);
   try {
-    return await Promise.race([deadline, readCommunityPage(store, uid, { mode: 'for-you' }, controller.signal,undefined,lead)]);
+    return await Promise.race([deadline, readCommunityPage(store, uid, { mode: 'for-you' }, controller.signal,undefined,lead,account)]);
   } catch(error) {
     // Keep the authenticated account available but don't immediately
     // repeat the same expensive read when capacity is exhausted.
@@ -101,7 +101,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     c.header('Vary','Origin, Accept');
     const lead=requestLead(c.req.raw,'feed');
     const openingFeed = current && c.get('activeMember') && c.req.valid('query').feed === 'for-you'
-      ? await openingPage(db(), actor.uid,lead) : undefined;
+      ? await openingPage(db(), actor.uid,snapshot,lead) : undefined;
     const body={ email: actor.email ?? null, profile: current, ...(openingFeed==='busy'?{openingFeedBusy:true as const}:{openingFeed}),
       ...(current && profileMap() && {profileMap:true as const}),
       ...(data?.automaticHandle === true && { canChooseHandle: true }) };

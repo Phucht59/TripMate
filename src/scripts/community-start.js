@@ -3,6 +3,32 @@
   if (location.pathname !== '/community') return;
   const link = document.querySelector('link[rel=preconnect][data-tripmate-api]');
   if (!link?.href) return;
+  // Only a deployment with an encrypted public editorial cover sets this
+  // hint. It contains neither a post ID nor anything that can display it.
+  const cover = link.dataset.tripmateCover;
+  if (cover && /^[a-f0-9]{32}$/.test(cover) && window.crypto?.subtle) {
+    window.tripmateStartCover = () => {
+      if (window.tripmateCover) return window.tripmateCover.tag;
+      if (location.pathname !== '/community' || location.search || location.hash ||
+          document.hidden || document.prerendering || !navigator.onLine || navigator.connection?.saveData) return;
+      const ac = new AbortController();
+      const end = () => {
+        ac.abort();
+        clearTimeout(deadline);
+        delete window.tripmateCover;
+        delete window.tripmateStartCover;
+      };
+      const deadline = setTimeout(end, 10000);
+      const result = fetch('/assets/edition-' + cover + '.bin', {
+        credentials:'omit', referrerPolicy:'no-referrer', redirect:'error', priority:'high', signal:ac.signal,
+      }).then(res => res.ok && res.headers.get('content-type')?.startsWith('application/octet-stream')
+        ? res.arrayBuffer() : undefined).catch(() => undefined);
+      window.tripmateCover = {tag:cover, result, end};
+      window.addEventListener('pagehide',end,{once:true,signal:ac.signal});
+      document.addEventListener('visibilitychange',end,{once:true,signal:ac.signal});
+      return cover;
+    };
+  }
   const returning = link.dataset?.tripmateGuest === 'returning';
   const preferencesOnly = () => !localStorage.length || (returning && localStorage.length ===
     Number(localStorage.getItem('tripmate.theme') !== null) + Number(localStorage.getItem('tripmate.language') !== null));
@@ -41,8 +67,9 @@
   const path = '/v1/community?mode=for-you';
   const controller = new AbortController();
   const events = new AbortController();
+  const packet = window.tripmateStartCover?.();
   const result = fetch(new URL(path, link.href), {
-    headers:{Accept:'application/vnd.tripmate.feed-photo;album=first'},
+    headers:{Accept:'application/vnd.tripmate.feed-photo;album=first' + (packet ? ';cover=' + packet : '')},
     credentials:'omit', referrerPolicy:'no-referrer', redirect:'error',
     cache:'no-store', signal:controller.signal, priority:'high',
   }).catch(() => null);
