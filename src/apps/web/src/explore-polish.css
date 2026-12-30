@@ -70,6 +70,7 @@
   font-weight:720;
   line-height:1.15;
   letter-spacing:-.035em;
+  color:inherit;
   text-shadow:none;
   background:none;
 }
@@ -78,7 +79,7 @@
   max-width:45ch;
   font-size:clamp(.92rem,1.15vw,1.05rem);
   line-height:1.43;
-  color:white;
+  color:inherit;
   text-wrap:pretty;
 }
 .tm-main .tm-discover-page .tm-moments[data-edition=true] .tm-moment[data-featured] .tm-moment-actions>button[aria-pressed=true] {
