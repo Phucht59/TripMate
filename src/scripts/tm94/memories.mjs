@@ -78,7 +78,16 @@ export async function run({p,login,record,shot,wait,dir}){
   await btn('Đặt làm bìa ngày trên máy này').click();
   await q.locator('.tm-private-day-cover img').waitFor();
   await q.reload();await q.locator('.tm-private-day-cover img').waitFor();
-  await shot(q,'day-cover');
+  const albumViewport=q.viewportSize();
+  for(const width of [390,1440]){
+    await q.setViewportSize({width,height:width===390?844:900});
+    await wait(280);
+    await card(first).locator('.tm-private-day-cover img').waitFor();
+    assert.equal(await card(first).locator('.tm-memory-open img').count(),1);
+    assert.equal(await card(skip).locator('.tm-private-day-cover').count(),0);
+    await shot(q,'day-cover-'+width);
+  }
+  await q.setViewportSize(albumViewport);
   assert.equal(await mediaStatus(owner),404);
   await q.locator('.tm-journal-toggle').click();
   await card(first).locator('.tm-journal-pick input').check();await card(second).locator('.tm-journal-pick input').check();

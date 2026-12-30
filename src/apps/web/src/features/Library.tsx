@@ -953,7 +953,7 @@ export function ProfilePage() {
         {tab==='Bài viết' && !guideSection && <Message error={featured.error} retry={featured.refresh}/>}
         {!other.data?.groupId && <div ref={profileFilters} className="tm-page-tabs tm-profile-tabs" role="group" aria-label={t("Nội dung hồ sơ")} aria-busy={openingPending || undefined}>
           {formats.map(({key,name,Icon})=>
-            <button key={key} type="button" aria-pressed={profileView===key} title={t(name)} aria-label={key==='visits'?(english?'Passport · Shared check-ins':'Hộ chiếu · Check-in đã chia sẻ'):t(name)}
+            <button key={key} type="button" aria-pressed={profileView===key} title={key==='visits'?(english?'Postcards':'Bưu thiếp'):t(name)} aria-label={key==='visits'?(english?'Postcards · Shared check-ins':'Bưu thiếp · Check-in đã chia sẻ'):t(name)}
               onClick={()=>{if(profileView!==key)setParams({view:key},{replace:true,preventScrollReset:true})}}>
               <Icon size={18} aria-hidden/><span>{key==='visits'?(english?'Postcards':'Bưu thiếp'):t(name)}</span>
               <i aria-hidden="true" className="tm-selection"/>

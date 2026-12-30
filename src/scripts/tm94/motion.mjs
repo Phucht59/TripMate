@@ -38,7 +38,7 @@ export async function run({p,record,shot,wait,dir,browser,baseURL}) {
     await p.waitForFunction(list=>list.every(name=>window.trace.some(([key])=>key===name)),names,{timeout:2100})
       .catch(async()=>assert.fail(JSON.stringify({names,observed:await observed()})));
   };
-  const labels=['Ảnh','Bài chữ','Hộ chiếu · Check-in đã chia sẻ','Cẩm nang'];
+  const labels=['Ảnh','Bài chữ','Bưu thiếp · Check-in đã chia sẻ','Cẩm nang'];
   const tabs=p.locator('.tm-profile-tabs');
   const choose=i=>tabs.getByRole('button',{name:labels[i],exact:true}).click();
   const data=p.locator('.tm-profile-grid[data-content=text]');

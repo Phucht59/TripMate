@@ -21,7 +21,9 @@ export async function run({p,login,record,shot,wait}){
   const visible=async(actor=owner)=>(await feed(actor)).some(x=>x.id===id);
   const post=p.locator('.tm-post[data-feed-id="'+id+'"]');
   await p.bringToFront();await p.setViewportSize({width:390,height:844});
-  await p.goto('/settings/privacy');await p.locator('.tm-privacy-defaults').waitFor();
+  await p.goto('/settings/privacy');
+  await p.locator('details.tm-account-rules > summary').click();
+  await p.locator('.tm-privacy-defaults').waitFor();
   assert.equal(await p.locator('.tm-privacy-defaults :is(button,input,select,a)').count(),0);
   await p.getByRole('heading',{name:'Quản lý bài ẩn và tài khoản đã chặn'}).waitFor();
   await shot(p,'settings');

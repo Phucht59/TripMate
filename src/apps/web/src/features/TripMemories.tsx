@@ -271,10 +271,17 @@ function MemoryPhotos({ item, onDenied,cover,choose,failed }: { item: Memory; on
   const label = (index: number) => t("Ảnh {n} trên {total}").replace('{n}', String(index + 1))
     .replace('{total}', String(item.mediaIds.length)) + ' · ' + item.title;
   const index = item.mediaIds.indexOf(selected);
+  const day=localDate(item.timezone,new Date(item.visitedAt));
+  const coverIndex=cover?item.mediaIds.indexOf(cover):-1;
+  const photo=(id:string,i:number)=><PrivatePhoto retryable onDenied={onDenied} key={id} path={path(id)} alt={label(i)} onOpen={()=>setSelected(id)} />;
   return <>
-    <div className="tm-media-grid">
-      {item.mediaIds.map((id, i) => <PrivatePhoto retryable onDenied={onDenied} key={id} path={path(id)} alt={label(i)} onOpen={() => setSelected(id)} />)}
-    </div>
+    {cover && coverIndex>=0 && <div className="tm-private-day-cover">
+      {photo(cover,coverIndex)}
+      <time dateTime={day}>{new Date(day).toLocaleDateString(document.documentElement.lang,{timeZone:'UTC',day:'numeric',month:'long'})}</time>
+    </div>}
+    {(coverIndex<0 || item.mediaIds.length>1) && <div className="tm-media-grid">
+      {item.mediaIds.map((id,i)=>i===coverIndex?null:photo(id,i))}
+    </div>}
     {index >= 0 && <Modal title={label(index)} close={() => setSelected('')} wide>
       <div className="tm-memory-view"><PrivatePhoto retryable onDenied={onDenied} path={path(selected)} alt={label(index)} /></div>
       {choose && <button type="button" className="tm-button" aria-pressed={selected===cover} onClick={()=>{if(choose(selected))setSelected('')}}>
@@ -400,9 +407,28 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
   const pins=[...markers.values()];
   const pin=markers.get(selectedPin)??pins[0];
   const selectedVisits = footprint && pin ? entries.items.filter(row => markerId(row) === pin.id) : [];
-  const displayed = selectedVisits.length
+  const ordered = selectedVisits.length
     ? [...selectedVisits, ...entries.items.filter(row => markerId(row) !== pin?.id)]
     : entries.items;
+  const covers=new Map<string,{item:string;photo:string}>();
+  if(tripId && !footprint)for(const row of albumPins.list){
+    if(row.kind==='cover' && row.trip===tripId)covers.set(row.day,row);
+  }
+  // Promote only an authorized, loaded visit and retain the order of the
+  // other photos. The cover and the original caption always travel together.
+  const displayed=covers.size?[...ordered]:ordered;
+  if(covers.size){
+    const first=new Map<string,number>();
+    ordered.forEach((item,index)=>{
+      const day=localDate(item.timezone,new Date(item.visitedAt));
+      if(!first.has(day))first.set(day,index);
+      const cover=covers.get(day);
+      if(cover?.item===item.id && item.mediaIds.includes(cover.photo)){
+        const start=first.get(day)!;
+        if(start!==index)displayed.splice(start,0,...displayed.splice(index,1));
+      }
+    });
+  }
   const chosen = picked.flatMap(id=>entries.items.filter(row=>row.id===id && row.tripId===tripId))
     .map(item=>({id:item.id,title:item.title,placeId:item.placeId,day:localDate(item.timezone,new Date(item.visitedAt))}))
     .sort((a,b)=>a.day.localeCompare(b.day));
@@ -539,21 +565,13 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
       return <TripAlbum photo={featured && '/v1/memories/' + featured.id + '/media/' + featured.mediaIds[0]} key={id} title={title} date={date} cover={cover} count={placesVisited.size}
         photos={photos} partial={Boolean(entries.cursor)} open={() => setOpenAlbum({ id, title, role: trip?.available && trip.role !== 'VIEWER' ? trip.role : undefined, visit: 0 })}
         guidePath={trip?.available && trip.role === 'OWNER' ? '/trips/' + id + '/memories' : undefined} />;
-    }) : displayed.map((item,index) => {
+    }) : displayed.map(item => {
       const day=localDate(item.timezone,new Date(item.visitedAt));
-      const cover=tripId && !footprint ? albumPins.list.find(row=>row.kind==='cover' && row.trip===tripId && row.day===day) : undefined;
-      const media=cover?.kind==='cover'?cover:undefined;
-      const owner=media && displayed.find(row=>row.id===media.item && row.mediaIds.includes(media.photo) &&
-        localDate(row.timezone,new Date(row.visitedAt))===day);
-      const firstDayPhoto=owner && !displayed.slice(0,index).some(row=>localDate(row.timezone,new Date(row.visitedAt))===day);
+      const media=covers.get(day);
       const place = item.placeId ? catalog.get(item.placeId) : undefined;
       const marker=markers.get(markerId(item)??'');
       return <article className="tm-card tm-stack tm-memory-card" data-selected={footprint && !!pin && marker?.id === pin.id || undefined} key={item.id}>
-        {firstDayPhoto && media && owner && <div className="tm-private-day-cover">
-          <PrivatePhoto key={media.photo} retryable path={'/v1/memories/'+owner.id+'/media/'+media.photo} alt={owner.title} onDenied={()=>verify(owner.id)}/>
-          <time dateTime={day}>{new Date(day).toLocaleDateString(document.documentElement.lang,{timeZone:'UTC',day:'numeric',month:'long'})}</time>
-        </div>}
-        {!firstDayPhoto && !footprint && place?.photo && item.mediaIds.length === 0 &&
+        {!footprint && place?.photo && item.mediaIds.length === 0 &&
           <CatalogCover key={place.photo} src={place.photo} caption={t("Ảnh địa điểm ·") + ' ' + place.name} />}
         <div className="tm-actions tm-page-with-actions"><h3>{item.title}</h3>{(!footprint || !pin) && <span className="tm-muted"><LockKeyhole size={15} /> {item.mediaIds.length?t("Ghi chú riêng"):t("Chỉ mình tôi")}</span>}</div>
         <time className="tm-muted" dateTime={new Date(item.visitedAt).toISOString()}>{new Date(item.visitedAt).toLocaleDateString(document.documentElement.lang, { timeZone: item.timezone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>

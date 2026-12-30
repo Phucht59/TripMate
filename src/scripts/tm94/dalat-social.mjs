@@ -31,7 +31,8 @@ export async function checkPlanFromPost({p,browser,baseURL,record,shot,login,f},
     tab.on('request',req=>{if(req.method()==='POST' && new URL(req.url()).pathname==='/v1/trips')create.push(req.postDataJSON())});
     const card=tab.locator('.tm-feed .tm-post[data-feed-id="'+post.id+'"]');
     const plan=card.locator('.tm-post-plan');
-    const tap=el=>phone?el.tap():el.click();
+    let actions=0;
+    const tap=el=>{actions++;return phone?el.tap():el.click()};
     await tab.goto('/community');
     await tap(plan);
     await tab.locator('.tm-preview-route a[href="/places/ha-long"]').waitFor();
@@ -46,6 +47,7 @@ export async function checkPlanFromPost({p,browser,baseURL,record,shot,login,f},
     await confirm.waitFor();
     assert.equal(create.length,0);
     await tab.goto('/community');
+    actions=0;
     await tap(plan);
     await confirm.waitFor();
     assert.equal(create.length,0);
@@ -59,14 +61,15 @@ export async function checkPlanFromPost({p,browser,baseURL,record,shot,login,f},
     assert.equal(create[0].savedSchedule[0].day,1);
     await fit(tab);
     await shot(tab,'post-created-'+width);
-    await record({id:'post-plan',width,guestPreview:true,authReturn:true,memberActions:2,creates:create.length,day:1});
+    assert.equal(actions,2);
+    await record({id:'post-plan',width,guestPreview:true,authReturn:true,memberActions:actions,creates:create.length,day:1});
     const group=await newPlan(writer,{title:'Cùng đi vịnh '+key().slice(0,5),destination:'Hạ Long'});
     await group.add({title:'Gặp ở bến',time:'08:00',visit:{minutes:60}});
     const before=await group.read();
     await tab.goto('/community');await tap(plan);
     await tab.locator('.tm-route-target select').selectOption(group.id);
     const merge=tab.locator('.tm-route-merge');
-    await merge.locator('.tm-route-move select').selectOption('1');
+    assert.equal(await merge.locator('.tm-route-move select').inputValue(),'1');
     await tap(merge.locator('.tm-saved-clock button'));
     await merge.locator('.tm-window-conflict').filter({hasText:'Gặp ở bến'}).waitFor();
     const submit=button(merge,'Thêm vào chuyến đi');
@@ -81,6 +84,23 @@ export async function checkPlanFromPost({p,browser,baseURL,record,shot,login,f},
     assert.equal(after.trip.revision,before.trip.revision+1);
     assert.equal(after.activities.filter(s=>s.placeId==='ha-long' && s.time==='09:30').length,1);
     await record({id:'post-merge',width,conflictBlocked:true,unchangedUntilConfirm:true,confirmed:'09:30'});
+    const current=await newPlan(writer,{title:'Chuyến đang đi '+key().slice(0,4),destination:'Hạ Long',
+      startDate:group.date(-1),endDate:group.date(1)});
+    await tab.goto('/community');actions=0;
+    await tap(plan);
+    await tab.locator('.tm-route-target select').selectOption(current.id);actions++;
+    await merge.locator('.tm-merge-day').waitFor();
+    assert.equal(await merge.locator('.tm-route-move select').inputValue(),'2');
+    assert.equal((await current.read()).activities.length,0);
+    await shot(tab,'post-today-'+width);
+    await tap(submit);
+    await tab.waitForURL(url=>url.pathname==='/trips/'+current.id+'/planner');
+    const placed=(await current.read()).activities;
+    assert.equal(placed.length,1);
+    assert.equal(placed[0].placeId,'ha-long');
+    assert.equal(placed[0].date,current.date(0));
+    assert.equal(actions,3);
+    await record({id:'post-existing',width,memberActions:actions,day:2,place:placed[0].placeId});
   }finally{
     await context.close();
     if(post)await call(writer,'/v1/posts/'+post.id,undefined,'DELETE');

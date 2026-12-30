@@ -139,11 +139,11 @@ export function PrivacyPage() {
   });
   return <SettingsLayout title={t("Quyền riêng tư & Dữ liệu")}>
     <div className="tm-stack tm-privacy-sections">
-      <p className="tm-muted">{t("Xem quy tắc hiển thị, quản lý giao diện và dữ liệu cá nhân của bạn.")}</p>
+      {!user && <p className="tm-muted">{t("Xem quy tắc hiển thị, quản lý giao diện và dữ liệu cá nhân của bạn.")}</p>}
       {user && <Link to="/profile" state={{guestPreview:true}} className="tm-inline-action"><Globe2 size={18} aria-hidden/>{t('Xem như khách')}</Link>}
       {user && <CommunityLearning/>}
-      {user && <h2>{t('Quản lý bài ẩn và tài khoản đã chặn')}</h2>}
       {user && <ReturnStats key={'stats:'+user.uid}/>}
+      {user && <h2>{t('Quản lý bài ẩn và tài khoản đã chặn')}</h2>}
       {user && <HiddenPosts key={'hidden:'+user.uid+hash} expanded={hash==='#hidden-posts'}/>}
       {user && <BlockList key={user.uid+hash} expanded={hash === '#blocks'}/>}
       <section className="tm-stack">

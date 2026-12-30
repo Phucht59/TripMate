@@ -40,7 +40,14 @@ export async function run({p,shot,record,wait,f}){
    ['/settings/privacy','.tm-privacy-defaults'],['/inbox','.tm-inbox-list input']
   ];
   for(const [route,ready] of routes){
-   await go(route);await p.locator(ready+':visible').first().waitFor();
+   await go(route);
+   if(route==='/settings/privacy'){
+    const panel=p.locator('details.tm-account-rules');
+    await panel.waitFor();
+    assert.equal(await panel.evaluate(el=>el.open),false);
+    await panel.locator('summary').click();
+   }
+   await p.locator(ready+':visible').first().waitFor();
    assert.equal(await p.evaluate(()=>document.documentElement.lang),'en');
    if(route==='/community'){
     const interests=p.locator('.tm-rail-person small');

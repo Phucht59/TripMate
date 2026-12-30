@@ -420,6 +420,21 @@ function TripForm({ source }: { source?: RouteSource }) {
   const {labels,period:datesForTarget} = useTripChoices(existing.items.filter(entry => entry.available &&
     entry.trip.state === 'OPEN' && (entry.role === 'OWNER' || entry.role === 'EDITOR')),chosen[0]?.destination);
   const selectedTrip=labels.find(row=>row.item.id===target);
+  function chooseTarget(id:string){
+    setTarget(id);
+    const trip=labels.find(row=>row.item.id===id)?.item.trip;
+    const proposal:Record<string,number>={};
+    // A single pin can go straight into the next usable day. Bulk picks
+    // and completed trips stay in Ideas until the traveller chooses a day.
+    if(source && trip && chosen.length===1 && complete){
+      const today=localDate(trip.timezone);
+      if(!trip.startDate || (trip.endDate??trip.startDate)>=today){
+        proposal[chosen[0].id]=trip.startDate && trip.startDate<today
+          ? 1+(Date.parse(today)-Date.parse(trip.startDate))/86400000 : 1;
+      }
+    }
+    setMergeDays(proposal);
+  }
   const removed=selection.filter(id=>!chosen.some(item=>item.id===id));
   const [showPast,setShowPast]=useState(false);
   const [planning, setPlanning] = useState(draft?.planning ?? Boolean(source || plan || previewPair));
@@ -713,7 +728,7 @@ function TripForm({ source }: { source?: RouteSource }) {
         </>}
         {mode !== 'blank' && !fromToday && ((!source && (!savedPreview || target)) || existing.error || existing.cursor || existing.items.some(entry => entry.available &&
           entry.trip.state === 'OPEN' && ['OWNER','EDITOR'].includes(entry.role))) && <><label className="tm-route-target"><span>{t("Thêm địa điểm vào")}</span>
-            <select value={target} onChange={event => { setTarget(event.target.value); setMergeDays({}); }}>
+            <select value={target} onChange={event=>chooseTarget(event.currentTarget.value)}>
               <option value="">{t("Chuyến đi mới")}</option>
               {target && !existing.items.some(entry=>entry.available && entry.id===target && entry.trip.state==='OPEN' && ['OWNER','EDITOR'].includes(entry.role)) &&
                 <option value={target} disabled>{existing.loading ? t("Đang tải chuyến đi…") : t("Chọn lại chuyến đi")}</option>}
