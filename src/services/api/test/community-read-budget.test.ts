@@ -8,7 +8,9 @@ const size=109;
 
 // Count requested documents including misses and the minimum one per query.
 // No storage calls, image byte reads or per-request middleware are simulated.
-function fixture(){
+function fixture(compact=false){
+  vi.stubEnv('TRIPMATE_COMPACT_FEED',compact?'on':'off');
+  vi.stubEnv('TRIPMATE_COMMUNITY_HEAD','on');
   vi.stubEnv('TRIPMATE_RANKED_FEED','on');
   vi.stubEnv('TRIPMATE_COMMUNITY_RANKING','on');
   const data=new Map<string,DocumentData>();
@@ -58,9 +60,55 @@ function fixture(){
     counts.documents+=refs.length;
     return refs.map(ref=>snapshot(ref.path));
   }} as unknown as Firestore;
-  return {data,counts,failures,read:(user?:string,cursor?:string,restore?:'3'|'4')=>
+  return {data,counts,failures,read:(user?:string,cursor?:string,restore?:'1'|'2'|'3'|'4')=>
     readCommunityPage(store,user,{mode:'for-you',cursor,restore})};
 }
+
+it('reduces reads and replays every compact guest cursor',async()=>{
+  const {read,counts}=fixture(true);
+  const first=await read();
+  expect(counts.windows).toEqual([4]);
+  expect(counts.documents).toBe(4*4);
+  expect(first.items[0].editorial).toBeUndefined();
+  expect(first.items.some(row=>row.editorial)).toBe(true);
+  const all=[...first.items];
+  let cursor=first.nextCursor;
+  for(const depth of ['1','2','3','4'] as const){
+    const next=await read(undefined,cursor!);
+    expect(next.items).toHaveLength(8);
+    all.push(...next.items);
+    cursor=next.nextCursor;
+    const restored=await read(undefined,undefined,depth);
+    expect(restored.items).toEqual(all);
+    expect(restored.nextCursor).toBe(cursor);
+    expect(restored.restoredPages).toBe(Number(depth));
+  }
+  while(cursor){
+    const next=await read(undefined,cursor);
+    all.push(...next.items);
+    cursor=next.nextCursor;
+  }
+  expect(all.map(row=>row.id).sort()).toEqual(Array.from({length:size},(_,i)=>id(i)));
+});
+
+it.each([8,16,24])('expands sparse openings to %i without reading or ranking past the boundary',async width=>{
+  const {read,counts,data}=fixture(true);
+  const textCount=width===8?4:width-8;
+  for(let i=0;i<textCount;i++)Object.assign(data.get('beta2Posts/'+id(i))!,{kind:'status',mediaIds:[],placeIds:[]});
+  for(let i=width+3;i<size;i++)data.delete('beta2Posts/'+id(i));
+  const first=await read();
+  expect(counts.windows).toEqual([4,4,8,8].slice(0,width/8+1));
+  expect(counts.documents).toBe(4*width-textCount);
+  expect(first.nextCursor).toBe(id(width-1));
+  const last=await read(undefined,first.nextCursor!);
+  expect(last.items).toHaveLength(3);
+  expect(last.nextCursor).toBeNull();
+  const restored=await read(undefined,undefined,'1');
+  expect(restored.items).toEqual([...first.items,...last.items]);
+  expect(restored.nextCursor).toBeNull();
+  data.get('beta2Posts/'+id(0))!.withdrawn=true;
+  expect((await read()).items.map(p=>p.id)).not.toContain(id(0));
+});
 
 it.each([false,true])('keeps M9 ranking, disjoint raw cursors and stable replay for member=%s',async member=>{
   const {counts,read}=fixture();

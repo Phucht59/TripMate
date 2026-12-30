@@ -56,10 +56,13 @@ function fixture(asset=file){
     return {id:doc(path).id,ref:doc(path),exists:!!row,data:()=>row,get:(key:string)=>row?.[key]};
   }
   function collection(path:string){
-    return {doc:(name:string)=>doc(path+'/'+name),where(){return this},limit(){return this},orderBy(){return this},
-      startAfter(){return this},select(){return this},async get(){
+    let limit=Infinity,after='';
+    return {doc:(name:string)=>doc(path+'/'+name),where(){return this},limit(n:number){limit=n;return this},orderBy(){return this},
+      startAfter(id:string){after=id;return this},select(){return this},async get(){
         if(path==='beta2Posts')await hooks.onPosts?.();
-        const docs=[...data.keys()].filter(k=>k.slice(0,k.lastIndexOf('/'))===path).map(snapshot);
+        const keys=[...data.keys()].filter(k=>k.slice(0,k.lastIndexOf('/'))===path).sort();
+        const start=after?keys.indexOf(path+'/'+after)+1:0;
+        const docs=keys.slice(start,start+limit).map(snapshot);
         return {docs,size:docs.length};
       }};
   }

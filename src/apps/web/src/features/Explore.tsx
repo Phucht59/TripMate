@@ -313,12 +313,13 @@ export function ExplorePage() {
       (!draft.destination || item.trip?.destination === draft.destination || item.location === draft.destination ||
         tagged.some(place => place?.destination === draft.destination || place?.region === draft.destination));
   });
-  // Empty pages are possible even in the middle of the feed after visibility checks.
-  // Follow cursors automatically, but bound reads for very broad or fruitless searches.
+  // Keep the manual cursor when places already answer this query. Only scan
+  // older posts automatically on the Posts tab or for an otherwise empty search.
   const scan = useRef({ key: '', seen: new Set<string>() });
   const scanKey = JSON.stringify([term, draft.destination, draft.interest, showPosts]);
   const [paused, setPaused] = useState('');
-  const canScan = !choicesBlocked && showPosts && searching && !settling && !places.loading && !places.error &&
+  const needOlder = filter==='Bài viết' || (!result.loading && !matches.length && !matchingGuides.length && !guides.loading);
+  const canScan = needOlder && !choicesBlocked && showPosts && searching && !settling && !places.loading && !places.error &&
     !posts.more.error && !matchingPosts.length && Boolean(posts.cursor);
   useEffect(() => {
     if (scan.current.key !== scanKey || !posts.data) {

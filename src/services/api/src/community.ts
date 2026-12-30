@@ -493,7 +493,9 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   const width=recommendationWidth(options,rankedFeed(),!!uid);
   const adapt=!uid && !cursor && width===8 && process.env.TRIPMATE_COMMUNITY_HEAD!=='off';
   const extra = !cursor && sources.length === 1 ? restoreDepth(width,Number(options.restore??0)) : 0;
-  const limit = width * (1 + extra);
+  const compact = adapt && process.env.TRIPMATE_COMPACT_FEED!=='off';
+  const head = compact ? 4 : width;
+  const limit = head + width * extra;
   if(mode==='discovery' && discEnabled()){
     const boundary=await searchPage(uid,'post',options);
     const result=await store.runTransaction(async tx=>{
@@ -541,7 +543,29 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   let mixWidth=width;
   // Keep every row through the new raw boundary, including the tail of an
   // expanded opening. Apply all normal visibility and attachment checks below.
-  if(adapt && rows.length>=width && needsBroaderWindow(screenRows(rows.slice(0,width)).map(d=>d.row))){
+  if(compact){
+    // Judge the raw prefix on every replay, independently of cursor depth.
+    // Stop early for a useful photo. No authorization is inferred from it.
+    // If the first cards are sparse, keep the existing travel-focused mix.
+    mixWidth=head;
+    const openingRows=screenRows(rows.slice(0,head));
+    const actionable=openingRows.some(({row})=>row.kind==='photo' && !row.groupId &&
+      Array.isArray(row.mediaIds) && row.mediaIds.length && Array.isArray(row.placeIds) && row.placeIds.length);
+    for(const size of [width,width*2,width*3]){
+      if(actionable || rows.length<mixWidth ||
+        (mixWidth>=width && !needsBroaderWindow(screenRows(rows.slice(0,mixWidth)).map(d=>d.row))))break;
+      // A restore can already include the last partial page. Reconstruct the
+      // original boundary even then, without asking Firestore past the end.
+      if(nextCursor){
+        const more=await readPage(query,nextCursor,size-mixWidth);
+        signal?.throwIfAborted();
+        rows.push(...more.rows);
+        nextCursor=more.nextCursor;
+      }
+      mixWidth=size;
+    }
+    eligible=screenRows(rows);
+  }else if(adapt && rows.length>=width && needsBroaderWindow(screenRows(rows.slice(0,width)).map(d=>d.row))){
     // Back must reconstruct exactly the same first chunk (8, 16 or 24)
     // followed by ordinary 8-row chunks. Never rank across page boundaries.
     const sparseMiddle=()=>needsBroaderWindow(screenRows(rows.slice(0,2*width)).map(d=>d.row));
@@ -676,7 +700,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
       : await rank(ordered,mixWidth);
     if(opening){
       const ids=items.filter(item=>item.visibility==='public' && !item.groupId).map(item=>item.id);
-      guestWindow.set(store,{ids:ids.slice(0,8),expires:Date.now()+30_000});
+      guestWindow.set(store,{ids:ids.slice(0,head),expires:Date.now()+30_000});
     }
     // Bind the loader only after all audience, moderation and attachment
     // checks. The page reader already holds this exact attachment's metadata.

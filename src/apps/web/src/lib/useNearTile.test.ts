@@ -6,7 +6,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function album() {
+function album(inset = 0) {
   vi.useFakeTimers();
   const viewport = Object.assign(new EventTarget(), {scrollY:0, innerHeight:844, setTimeout, clearTimeout});
   vi.stubGlobal('window', viewport);
@@ -23,13 +23,24 @@ function album() {
   });
   const tile = new EventTarget() as HTMLElement;
   const show = vi.fn();
-  const dispose = observeApproach(tile, show, '640px 0px', true);
+  const dispose = observeApproach(tile, show, '640px 0px', true, inset);
   const scroll = (y: number) => {
     viewport.scrollY = y;
     viewport.dispatchEvent(new Event('scroll'));
   };
   return {notify, tile, show, dispose, scroll, disconnect};
 }
+
+it('waits for a secondary phone cover behind the dock, then admits it on scroll', () => {
+  const {notify, show, dispose, scroll} = album(48);
+  notify[0](825);
+  vi.advanceTimersByTime(800);
+  expect(show).not.toHaveBeenCalled();
+  scroll(160);
+  vi.advanceTimersByTime(110);
+  expect(show).toHaveBeenCalledExactlyOnceWith('later');
+  dispose();
+});
 
 it('does not force layout while attaching feed tiles', () => {
   const {tile, dispose} = album();

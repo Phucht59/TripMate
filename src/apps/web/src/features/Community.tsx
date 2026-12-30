@@ -42,7 +42,7 @@ import { MeetingPointLink } from '@/components/tripmate/MeetingPointLink';
 import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
 import { OpeningProfile, useCommunityProfile } from '@/lib/openingProfile';
 import { catalogPreview } from './catalogPreview';
-import { useNearTile } from '@/lib/useNearTile';
+import { observeApproach, useNearTile } from '@/lib/useNearTile';
 import { useCommunityRail, useDesktop } from '@/lib/useDesktop';
 import { ReadingPosition } from './ReadingPosition';
 import { useLanguage, useTranslate } from '@/lib/language';
@@ -50,7 +50,7 @@ import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { searchText } from '@tripmate/api-contract/search';
 import { usePostReading, useThreadPosition } from '@/lib/postReading';
 import { directOpening, hasLiveTile, readOpeningReplies, readPostOpen, takeOpeningPhoto } from '@/lib/postOpen';
-import { Component, createRef, memo, startTransition, type ReactNode, type Ref, useImperativeHandle, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Component, createRef, memo, startTransition, type ReactNode, type Ref, useImperativeHandle, useCallback, useContext, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Check, Pencil, Text, CalendarPlus, AtSign, Users, Camera, ChevronLeft, ChevronRight, ChevronDown, MapPin, MessageCircle, Plus, Route as RouteIcon, Send, X } from 'lucide-react';
 import type { z } from 'zod';
@@ -1148,13 +1148,37 @@ export function CommunityPage() {
   }, [places.data, international]);
   const chapters=useMemo(()=>editorialChapters(mode==='for-you'?feed.items:[],taggedPlaces,en),[feed.items,mode,taggedPlaces,en]);
   const shelf = !wide && !groups && !groupId && mode === 'for-you';
-  const guides = useResource(!hidden && (rail || shelf) ? '/v1/guides' : null, loadShelf);
+  const hasAnchor=useWorkspace(s=>s.feedViews.some(v=>v.key===feedKey && !!v.id));
+  // The mobile guide shelf follows the second post. Observe the next row
+  // before insertion, keeping short feeds and restored anchors eager.
+  const guideEdge=useRef<HTMLDivElement>(null);
+  const [approached,setApproached]=useState(false);
+  const showShelf=shelf && (approached || hasAnchor || (!!feed.data && feed.items.length<=2) ||
+    typeof IntersectionObserver==='undefined');
+  useEffect(()=>{
+    if(shelf && !showShelf && !hidden && guideEdge.current)
+      return observeApproach(guideEdge.current,()=>setApproached(true),'480px 0px',true);
+  },[shelf,showShelf,hidden,feed.items]);
+  const guides = useResource(!hidden && (rail || showShelf) ? '/v1/guides' : null, loadShelf);
   const account = useCommunityProfile(rail && !!user);
   const generation = useSession(state => state.generation);
   const ownOnly=Boolean(user && feedKey==='/community' && feed.items.length && feed.items.every(item=>item.canDelete));
   // Stop after the same bounded look-ahead as sparse/empty pages. Leave
   // the cursor available to the reader if no other author has appeared.
   const pages = useVisiblePages(feed, ownOnly || (!feed.items.length && (!groupId || Boolean(user))));
+  // Extend a compact guest opening only when the end approaches. Keep the
+  // button for keyboard access, Back, retries and all subsequent pages.
+  const tail=useRef<HTMLDivElement>(null);
+  const canExtend=!user && !hidden && !groupId && !groups && !photoPost && mode==='for-you' &&
+    !hasAnchor && !!feed.cursor && !feed.depth && feed.items.length>0 && feed.items.length<=4 &&
+    !feed.refreshing && !feed.more.pending && !pages.failure;
+  const extend=useEffectEvent(()=>{
+    if(canExtend && !document.hidden && navigator.onLine)pages.next();
+  });
+  useEffect(()=>{
+    if(canExtend && tail.current && typeof IntersectionObserver!=='undefined')
+      return observeApproach(tail.current,()=>extend(),'1100px 0px',true);
+  },[canExtend,feed.data]);
   // Empty pages have no reading position to restore. Replaying their depth
   // can hide a newly visible post behind an unrelated later-page denial.
   const bookmark = !hidden && <ReadingPosition scope="feedViews" key={generation + ':' + feedKey} feedKey={feedKey} ready={groups || Boolean(feed.data)} depth={feed.items.length && !pages.denied ? feed.depth : 0} atEnd={!feed.cursor} />;
@@ -1251,7 +1275,6 @@ export function CommunityPage() {
   const firstAlbum = feed.items[firstAlbumIndex]?.id;
   // Browser Back can return to the original document key. A saved anchor
   // may be on page two, so mount every restored row before ReadingPosition.
-  const hasAnchor=useWorkspace(s=>s.feedViews.some(v=>v.key===feedKey && !!v.id));
   const staging=useInitialFeedPaint(!hasAnchor && feed.depth===0 && !user && !hidden && !photoPost && !groups && !groupId &&
     mode==='for-you' && firstAlbumIndex>=0 && firstAlbumIndex<3 && feed.items.length>5);
   const visiblePosts=staging ? feed.items.slice(0,4) : feed.items;
@@ -1406,7 +1429,7 @@ export function CommunityPage() {
         {!pages.denied && visiblePosts.map((item, index) => {
           const chapter=chapters.get(item.id);
           const fullChapter=!!chapter && expanded.has(chapter.start);
-          return <div key={item.id} className="tm-feed-entry" data-collection={chapter && !fullChapter && chapter.start!==item.id?'digest':undefined}>
+          return <div key={item.id} ref={index===2?guideEdge:undefined} className="tm-feed-entry" data-collection={chapter && !fullChapter && chapter.start!==item.id?'digest':undefined}>
           {chapter?.start===item.id && <header className="tm-digest-title">
             <strong>{chapter.title} · {chapter.length} {en?'posts':'bài'}</strong>
             <button type="button" aria-pressed={fullChapter} onClick={()=>setExpanded(prev=>{
@@ -1431,7 +1454,7 @@ export function CommunityPage() {
             </button>}
           {index === Math.min(Math.max(1, afterOpening), feed.items.length - 1) && guideShelf}
         </div>})}
-        {!staging && !pages.denied && !pages.searching && feed.cursor && <div className="tm-result-next"
+        {!staging && !pages.denied && !pages.searching && feed.cursor && <div ref={tail} className="tm-result-next"
           role={feed.more.error ? "alert" : undefined}>
           {feed.more.error && <span>{t("Chưa tải thêm được kết quả.")}</span>}
           <button type="button" className="tm-inline-action" aria-disabled={feed.more.pending}

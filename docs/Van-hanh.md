@@ -69,8 +69,9 @@ Bản `prod` có `TRIPMATE_DISC_RELEASE=smart` bật Companion trên web và API
 
 ### Bảng tin và lịch nháp
 
-- Phiên khách bắt đầu với 8 bài gốc. Khi thiếu địa điểm hoặc ảnh, máy chủ có thể đọc thêm tối đa 16 bài. Trang đầu kết thúc ở mốc 8, 16 hoặc 24. Dùng đúng con trỏ máy chủ trả về, kể cả khi bài đã bị gỡ. Những trang sau giữ kích thước 8. Đặt `TRIPMATE_COMMUNITY_HEAD=off` trên API để tắt phần mở rộng và ưu tiên sở thích mới.
-- Với thành viên, mỗi trang đề xuất dùng tối đa 24 bài gốc. Máy chủ đọc thêm một hồ sơ của người đang xem cho cả yêu cầu, kể cả khi khôi phục nhiều trang. Kiểm tra số tài liệu, quyền xem và thứ tự khi quay lại trong [bài thử phân trang](../src/services/api/test/community-read-budget.test.ts).
+- Bảng tin đề xuất cho khách đọc 4 bài gốc trước. Nếu thiếu ảnh gắn địa điểm, máy chủ mở rộng dần đến 8, 16 hoặc 24 bài. Những trang sau dùng 8 bài. Khi người đọc tới gần cuối trang đầu ngắn, trình duyệt tự lấy thêm một trang. Dùng đúng con trỏ máy chủ trả về, kể cả khi bài đã bị gỡ.
+- Với thành viên, mỗi trang đề xuất giữ 24 bài gốc để xếp hạng theo sở thích. Máy chủ đọc thêm một hồ sơ của người đang xem cho cả yêu cầu, kể cả khi khôi phục nhiều trang. Số lượt đọc còn phụ thuộc vào tác giả, ảnh và các kiểm tra quyền. Xem [bài thử phân trang](../src/services/api/test/community-read-budget.test.ts).
+- Đặt `TRIPMATE_COMPACT_FEED=off` trên API để quay lại kích thước cũ (8, 16 hoặc 24 bài cho khách). `TRIPMATE_COMMUNITY_HEAD=off` tắt mở rộng và ưu tiên sở thích mới, khách luôn nhận tối đa 8 bài mỗi trang.
 - API mới nhận thêm `postPlaces.addedPlaceId`. Cần cập nhật API trước web. Máy chủ kiểm tra lại quyền đọc bài gốc khi tạo chuyến. Bài công khai ngoài nhóm có đúng một điểm được ghép thêm một điểm khác cùng khu vực từ danh mục. Thử đảo thứ tự hai điểm, đăng nhập, tạo chuyến và kiểm tra lại lịch. Bài gốc phải giữ nguyên.
 - Thống kê hoạt động là tùy chọn cục bộ. Số ngày có thao tác trong 30 ngày gần nhất khác tỷ lệ người quay lại sau 30 ngày. Không dùng tài khoản thử cho số liệu người dùng thực.
 - Với gợi ý cuối tuần, khoảng cách là đường thẳng. Phương tiện và số ngày chỉ ảnh hưởng thứ tự trong bán kính đã chọn. Chỉ xem chi phí đã có nguồn hoặc được người dùng nhập là phần đã tính.

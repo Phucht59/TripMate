@@ -17,7 +17,7 @@ function queue(handle:string){
 function flush(){
   timer=undefined;
   const version=revision;
-  const names=[...pending].filter(handle=>visible.has(handle));
+  const names=[...pending].filter(handle=>visible.get(handle)?.listeners.size);
   pending.clear();
   while(names.length){
     const batch=names.splice(0,16);

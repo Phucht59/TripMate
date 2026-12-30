@@ -32,8 +32,14 @@ export async function run({p, baseURL, browser, f, record, shot, wait, login}) {
       const route='.tm-outing-sheet ol li strong';
       await page.goto('/community');
       const entries=page.locator('.tm-feed article[data-feed-id]');
+      await entries.nth(3).waitFor();
+      const opening=await entries.evaluateAll(list=>list.slice(0,4).map(el=>el.dataset.feedId));
+      await entries.nth(3).evaluate(e=>e.scrollIntoView({block:'center'}));
       const article=entries.nth(7);
       await article.waitFor();
+      const posts=await entries.evaluateAll(list=>list.map(el=>el.dataset.feedId));
+      assert.deepEqual(posts.slice(0,4),opening);
+      assert.equal(posts.length,new Set(posts).size);
       await article.evaluate(e=>e.scrollIntoView({block:'center'}));
       await wait(750);
       const link=article.locator('.tm-post-heading a[href^="/u/"]').first();

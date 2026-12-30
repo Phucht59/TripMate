@@ -557,10 +557,13 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
       }
       setAdmitted(true);
     };
+    // A sliver behind the floating phone navigation is not a visible
+    // second cover. Scroll, focus or a layout change can still admit it.
+    const bottomInset = leadAlbum === false && window.innerWidth <= 480 ? 48 : 0;
     const release = observeApproach(grid, when => {
       window.clearTimeout(timer);
       admit(when === 'initial' && window.scrollY < 2);
-    }, '640px 0px', true);
+    }, '640px 0px', true, bottomInset);
     // Intersection delivery may stall with the browser's frame clock.
     // Check only the leading album once in the next task, after layout
     // effects restore the reading anchor. Let an earlier observer win.

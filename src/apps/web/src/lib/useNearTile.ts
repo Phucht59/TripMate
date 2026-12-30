@@ -13,7 +13,7 @@ export function useNearTile<T extends HTMLElement = HTMLAnchorElement>(enabled: 
 
 // Admit the first viewport immediately. A later row has to remain nearby
 // as scrolling settles. Keyboard focus always bypasses the wait.
-export function observeApproach(element: HTMLElement, arrive: (when: 'initial' | 'later') => void, rootMargin = '240px', directional = false) {
+export function observeApproach(element: HTMLElement, arrive: (when: 'initial' | 'later') => void, rootMargin = '240px', directional = false, bottomInset = 0) {
   let initial = true;
   // The first intersection is direction-independent. Reading scrollY from
   // each ref callback would force the browser to lay out the incoming feed.
@@ -53,7 +53,7 @@ export function observeApproach(element: HTMLElement, arrive: (when: 'initial' |
     const y = directional ? window.scrollY : 0;
     if (entry?.isIntersecting) {
       const rect = entry.boundingClientRect;
-      const below = rect.top >= window.innerHeight;
+      const below = rect.top >= window.innerHeight - bottomInset;
       const above = rect.bottom <= 0;
       const movingAway = below ? y < previousY : y > previousY;
       if (directional && (initial || movingAway) && (below || above)) {
@@ -61,7 +61,7 @@ export function observeApproach(element: HTMLElement, arrive: (when: 'initial' |
         // past a row. Layout changes can bring it on screen without scrolling.
         const visible = new IntersectionObserver(rows => {
           if (!stopped && releaseMargin === release && rows.at(-1)?.isIntersecting) reveal();
-        });
+        }, bottomInset ? {rootMargin:`0px 0px -${bottomInset}px`} : undefined);
         let last = y;
         const advance = () => {
           const delta = window.scrollY - last;
