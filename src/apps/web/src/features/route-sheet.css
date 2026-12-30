@@ -105,8 +105,9 @@
         padding-inline-end:20px;
       }
       & .tm-city-ideas:focus-within {mask-image:none}
-      & .tm-date-quick {padding-block:8px 12px;gap:8px}
-      & .tm-create-footer {padding-block-start:16px;background:linear-gradient(transparent,var(--tm-surface-base) 16px)}
+      & .tm-voyage {min-height:clamp(144px,18svh,220px)}
+      & .tm-date-quick {padding-block:0 12px;gap:8px}
+      & .tm-create-footer {padding-block-start:12px;border-top:0;background:var(--tm-surface-base)}
     }
   }
 }

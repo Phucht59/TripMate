@@ -72,6 +72,15 @@ export async function checkScreens({browser,baseURL,f,record,shot}){
               assert(Math.abs(await offset()-top)<2,'profile tab row shifted');
             }
           }
+          if(id==='new-trip' && phone){
+            const clearance=await main.evaluate(m=>{
+              const dates=[...m.querySelectorAll('.tm-date-quick button span')];
+              const footer=m.querySelector('.tm-create-footer');
+              return footer && dates.length ? footer.getBoundingClientRect().top
+                -Math.max(...dates.map(d=>d.getBoundingClientRect().bottom)) : -1;
+            });
+            assert(clearance>=4,'Trip dates too close to submit area ('+clearance+' px)');
+          }
           if(id==='inbox'){
             await p.getByRole('button',{name:'Tin nhắn mới',exact:true}).first().click();
             await p.locator('[name=recipient]').waitFor();
@@ -79,7 +88,7 @@ export async function checkScreens({browser,baseURL,f,record,shot}){
           }
           // Verify the visible labels, not the small native inputs inside the labels.
           const targets={
-            'new-trip':'.tm-create-submit, .tm-companion-budget>summary',
+            'new-trip':'.tm-create-submit, .tm-companion-budget>summary, .tm-date-quick button',
             'privacy':'#community-learning .tm-check, .tm-personal-stats .tm-check, .tm-view-as-guest, #blocks>button, #hidden-posts>button',
             'notice-settings':'.tm-reminder-preferences label.tm-check',
             'notifications':'.tm-notice-mode button, .tm-notice-items button.tm-mark-read',

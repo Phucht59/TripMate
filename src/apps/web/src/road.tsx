@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {ArrowLeft,CalendarDays,CloudOff,Trash2,Wifi} from 'lucide-react';
+import {ArrowLeft,CalendarDays,Clock3,CloudOff,Trash2,Wifi} from 'lucide-react';
 import {expenseCategories} from '@tripmate/api-contract/journey';
 import {money,parseMinor} from './features/expenseMoney';
 import type {TripResult} from './features/journey';
@@ -154,6 +154,9 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
     await write({...current,costs:current.costs.filter(item=>item.operationId!==row.operationId)},'Đã ghi vào chi phí riêng.');
   }
   const value=parseMinor(amount,0,useLanguage.getState().language);
+  const zoneName=new Intl.DateTimeFormat(useLanguage.getState().language==='vi'?'vi-VN':'en-GB',{
+    timeZone:pack.zone,timeZoneName:'longGeneric',
+  }).formatToParts(pack.downloaded).find(part=>part.type==='timeZoneName')?.value ?? pack.zone;
   return <>
     <section className="road-pass" data-expired={expiredNow}>
     <p className="label"><CalendarDays size={17}/>{t('Lịch mang theo')}</p>
@@ -163,13 +166,13 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
       {pack.costs.length>0 && <span> · {pack.costs.length} {t('khoản riêng chưa xác nhận')}</span>}
     </div>
     <small className="stamps"><span>{t('Đã tải lúc')} · {stamp(pack.downloaded,pack.zone)}</span><span>{t('Hết hạn')} · {stamp(pack.until,pack.zone)}</span></small>
-    <small className="road-size">{pack.zone} · {dataSize(pack).toLocaleString(document.documentElement.lang||'vi')} {t('byte dữ liệu trước mã hóa')}</small>
+    <small className="road-zone" title={pack.zone}><Clock3 size={14} aria-hidden="true"/>{zoneName}</small>
     </section>
     {changed && <p role="alert">{t(stale)} <a href={'/trips/'+pack.trip+'/planner'}>{t('Xem lịch mới')}</a></p>}
     <div className="columns">
       <section>
         {expiredNow?<p>{t('Lịch mang theo đã hết hạn. Bạn có thể kiểm tra từng khoản chờ khi đã kết nối và tải lịch mới sau khi xử lý xong.')}</p>:<>
-          <h2>{t('Điểm đã chọn')}</h2><small>{pack.zone}</small>
+          <h2>{t('Điểm đã chọn')}</h2>
           <ol>{pack.stops.map((stop,i)=><li key={i}>
             <time>{stop.date.slice(5).split('-').reverse().join('/')}<b>{stop.time??'—'}</b></time>
             <div><strong>{stop.title}</strong>{stop.location && <p>{stop.location}</p>}{stop.note && <p>{stop.note}</p>}</div>
@@ -208,6 +211,7 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
         </form>}
       </section>
     </div>
+    <small className="road-size">{dataSize(pack).toLocaleString(document.documentElement.lang||'vi')} {t('byte dữ liệu trước mã hóa')}</small>
     {remove}
   </>;
 }

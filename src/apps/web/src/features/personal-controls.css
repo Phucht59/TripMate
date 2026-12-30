@@ -25,6 +25,8 @@
     & :is(#hidden-posts,#blocks) {margin:0;gap:8px}
     & #hidden-posts {margin-bottom:-12px;border-bottom:1px solid var(--tm-hairline)}
     & :is(#hidden-posts,#blocks)>button:first-child,& .tm-account-rules>summary {
+      background:none;border:0;border-radius:0;box-shadow:none;
+      @media (hover:hover) {&:hover {color:var(--tm-teal)}}
       width:100%;min-height:48px;text-align:start;font-weight:540;justify-content:space-between;
       display:flex;align-items:center;padding:8px 4px 8px 0;gap:8px;line-height:1.4;
       font-size:.94rem;list-style:none;color:var(--tm-ink-primary);cursor:pointer

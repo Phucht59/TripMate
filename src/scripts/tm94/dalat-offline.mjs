@@ -76,6 +76,10 @@ async function inTime(tab,fixture){
   assert((await list.locator('time').innerText()).includes(date));
   assert(!(await tab.locator('body').innerText()).includes(coffee.title));
   assert.equal(await tab.locator('main img,main canvas,main iframe').count(),0);
+  const zone=tab.locator('.road-pass .road-zone');
+  assert((await zone.innerText()).trim().length>0);
+  assert.match(await tab.locator('.road-size').innerText(),/byte/);
+  assert.equal(await tab.locator('.road-pass .road-size').count(),0);
   await fit(tab);
 }
 
