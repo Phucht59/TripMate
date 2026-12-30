@@ -666,7 +666,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   };
   const desktop = useDesktop();
   const RoomHeading = desktop ? 'h2' : 'h1';
-  const [coldDesktop] = useState(() => desktop && !routeThreadId && !hint && !newChat);
+  const [coldDesktop] = useState(() => desktop && !routeThreadId && !hint && !newChat && !search.trim());
   const views = useWorkspace(state => state.chatViews);
   const [resume] = useState(() => desktop && routeThreadId && routeThreadId === hint &&
     box === 'main' && !directory.depth && !views.some(view => view.thread === routeThreadId && view.depth)
@@ -750,7 +750,10 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   const directoryVersions = threads.data as (Page<Thread> & {pinRevision?:number;activityRevision?:number}) | undefined;
   const revision = directoryVersions?.pinRevision;
   const waitingRows = threads.items.filter(item => item.requestState !== 'declined' || showDeclined);
-  const automatic = !selecting && !routeThreadId && desktop && !(box === 'waiting' && search.trim())
+  // Filtering the list must not open an unrelated room or acknowledge
+  // its messages, including after resizing from the mobile inbox.
+  const browsing = !!search.trim() || (box==='main' && unreadOnly);
+  const automatic = !selecting && !routeThreadId && desktop && !browsing
     ? (preferred && threads.items.find(row => row.id === preferred)) || waitingRows[0] : undefined;
   const threadId = routeThreadId ?? automatic?.id;
   // Only the directory requested on this arrival can replace the explicit
@@ -771,7 +774,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   // Overlap the history request with a fresh list. Never render the hinted room
   // until selected by that list. usePaged drops mismatched results by path.
   const [revoked, setRevoked] = useState<{ thread: string; error: TripMateError }>();
-  const historyId = (returning && joining && threads.loading) || (revoked && revoked.thread === threadId) ? undefined : threadId ?? (!selecting && !combine && desktop && box === 'main' && threads.loading ? hint : undefined);
+  const historyId = (returning && joining && threads.loading) || (revoked && revoked.thread === threadId) ? undefined : threadId ?? (!selecting && !browsing && !combine && desktop && box === 'main' && threads.loading ? hint : undefined);
   const view = views.find(entry => entry.thread === historyId);
   const messages = usePaged<ChatMessage>(historyId ? `/v1/inbox/${historyId}/messages` : null, true,
     view?.depth ?? 0, loadHistory, view);
