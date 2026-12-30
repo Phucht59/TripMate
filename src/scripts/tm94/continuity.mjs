@@ -41,6 +41,18 @@ export async function run({p, baseURL, browser, f, record, shot, wait, login}) {
       const before=await y(), id=await article.getAttribute('data-feed-id');
       await link.click();
       await page.waitForURL('**/u/**');
+      // A dismissed sheet may leave keyboard focus on the main landmark in WebKit.
+      const main=page.locator('main#main-content');
+      await main.locator('button:visible,a[href]:visible').first().waitFor();
+      await page.keyboard.press('Tab');
+      await main.focus();
+      assert.equal(await main.evaluate(el=>el.matches(':focus-visible') && getComputedStyle(el).outlineStyle),'none');
+      await page.keyboard.press('Tab');
+      assert(await main.evaluate(el=>{
+        const next=document.activeElement;
+        return next!==el && el.contains(next) && next.matches(':focus-visible') &&
+          getComputedStyle(next).outlineStyle!=='none';
+      }),'Tab from the main landmark should indicate the next control');
       await page.goBack();
       await article.waitFor();
       await wait(1050);

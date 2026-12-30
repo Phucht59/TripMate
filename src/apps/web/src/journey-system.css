@@ -40,7 +40,9 @@
 .tm-shell .tm-button,.tm-dialog .tm-button {min-height:var(--journey-press);border-radius:var(--journey-control);font-weight:605}
 .tm-shell .tm-icon-button,.tm-dialog .tm-icon-button {min-width:var(--journey-press);min-height:var(--journey-press)}
 .tm-shell :is(.tm-nav-link,.tm-icon-button,.tm-button) svg.lucide,.tm-dialog svg.lucide {stroke-width:1.85}
-.tm-shell :is(a,button,summary,[tabindex],input,select,textarea):focus-visible,
+/* The skip link focuses main. Keep the control ring off the page itself. */
+.tm-shell :is(a,button,summary,input,select,textarea):focus-visible,
+.tm-shell [tabindex]:not(:where(.tm-main)):focus-visible,
 .tm-dialog :is(a,button,summary,input,textarea,select):focus-visible {
   outline:3px solid var(--tm-accent-ink);outline-offset:2px;scroll-margin-block:8rem;
 }
