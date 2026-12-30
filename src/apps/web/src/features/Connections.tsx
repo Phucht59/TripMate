@@ -1266,12 +1266,13 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
           aria-label={t("Thông báo")} onClick={() => navigate(-1)}><ChevronLeft size={26}/></button>
           : <Link className="tm-icon-button tm-inbox-back" aria-label={t("Về hộp thư")} to={endpoint('/inbox', { trip })}><ChevronLeft size={26}/></Link>)}
         {threadId && <Message error={accessError ?? current.error ?? messages.error} loading={!denied && (current.loading || messages.loading)} retry={() => { setRevoked(undefined); current.refresh(); messages.refresh(); }} />}
-        {!threadId && !threads.loading && !threads.error && <div className="tm-room-welcome">
+        {desktop && !threadId && !threads.loading && !threads.error && <div className="tm-room-welcome">
           <MessageCircle size={42} strokeWidth={1.45} aria-hidden/>
           <Empty>{selecting ? t("Người nhận chỉ mở được chuyến đi khi có quyền truy cập.")
-            : matching.length || onlyUnread ? t("Chọn cuộc trò chuyện để xem tin nhắn.")
+            : matching.length || threads.cursor ? t("Chọn cuộc trò chuyện để xem tin nhắn.")
+            : onlyUnread && !search.trim() ? (en?'No unread conversations.':'Không có hội thoại chưa đọc.')
             : search.trim()?t("Không tìm thấy hội thoại."):box==='waiting'?t("Không có tin nhắn chờ."):t("Chưa có cuộc trò chuyện.")}</Empty>
-          {!onlyUnread && !selecting && !matching.length && (search.trim()?<button className="tm-text-button" type="button" onClick={()=>setSearch('')}>{t('Xóa tìm kiếm')}</button>:
+          {(!onlyUnread || !!search.trim()) && !selecting && !matching.length && !threads.cursor && (search.trim()?<button className="tm-text-button" type="button" onClick={()=>setSearch('')}>{t('Xóa tìm kiếm')}</button>:
             <button className="tm-button tm-primary" type="button" onClick={()=>{setTo('');setNewChat(true)}}>{t('Tin nhắn mới')}</button>)}
         </div>}
         {!denied && current.data && <>

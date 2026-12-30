@@ -72,6 +72,15 @@ export async function run({p,login,record,shot,wait}){
     return ['none','hidden'].includes(style.outlineStyle)?0:parseFloat(style.outlineWidth);
   }));
   assert.ok(rings[0]>=2 && !rings[1]);await shot(p,'blocked-search');
+  const empty=p.getByText('Không tìm thấy hội thoại.',{exact:true});
+  assert.equal(await empty.count(),1);
+  await p.setViewportSize({width:1440,height:900});
+  await p.locator('.tm-room-welcome').getByText('Không tìm thấy hội thoại.',{exact:true}).waitFor();
+  assert.equal(await empty.count(),1);
+  assert.equal(await link.count(),0);
+  await shot(p,'blocked-search-1440');
+  await p.setViewportSize({width:390,height:844});
+  await p.locator('.tm-chat-empty').getByText('Không tìm thấy hội thoại.',{exact:true}).waitFor();
   await p.goto('/settings/privacy#blocks');await button('Bỏ chặn').waitFor();await shot(p,'blocked');
   await button('Bỏ chặn').click();await button('Bỏ chặn',p.locator('.tm-confirm-removal')).click();
   await p.getByText('Bạn chưa chặn ai.').waitFor();await p.reload();await p.getByText('Bạn chưa chặn ai.').waitFor();
