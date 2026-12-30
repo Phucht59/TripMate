@@ -228,7 +228,13 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
   let response: Response;
   try {
     response = await send(false);
-    if (response.status === 401 && actor && useSession.getState().generation === generation) {
+    // Email verified in another tab: Firebase can restore the updated
+    // profile before replacing the pre-verification token. Only re-read
+    // the account on that exact mismatch. A normal denial stays final.
+    const staleVerification = response.status===403 && actor && verified && !options.method &&
+      (path==='/v1/account' || path==='/v1/account?feed=for-you') &&
+      useSession.getState().generation===generation && (await actor.getIdTokenResult()).claims.email_verified===false;
+    if ((response.status === 401 || staleVerification) && actor && useSession.getState().generation === generation) {
       // This attempt was rejected. A cancelled retry may never reach fetch.
       options.onDispatch?.(undefined);
       response = await send(true);

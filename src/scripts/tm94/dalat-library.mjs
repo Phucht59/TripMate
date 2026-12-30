@@ -107,6 +107,40 @@ export async function checkLearning({p,baseURL,record,shot},width){
   }finally{
     await update({dismissed:[],...original});
   }
+  // Exercise feed consent separately from Explore, on emulator accounts only.
+  const topics='/v1/account/community';
+  const before=await call(owner,topics);
+  if(!before.enabled){
+    await p.goto('/settings/privacy#community-learning');
+    const section=p.locator('#community-learning');
+    const toggle=section.getByRole('switch');
+    const change=async control=>{
+      const saved=reply(p,topics,'PUT');
+      await control.click();
+      return (await saved).json();
+    };
+    assert.equal((await change(toggle)).enabled,true);
+    const tune=section.locator('.tm-topic-tune');
+    const select=tune.locator('select');
+    await select.selectOption('Cà phê');
+    const more=await change(button(tune,'Nhiều hơn'));
+    assert(more.more.includes('Cà phê'));
+    assert.deepEqual(more.tuned,[{topic:'Cà phê',choice:'more'}]);
+    await p.reload();
+    await select.selectOption('Cà phê');
+    await tune.locator('button[aria-pressed=true]').filter({hasText:'Nhiều hơn'}).waitFor();
+    assert((await change(button(tune,'Ít hơn'))).less.includes('Cà phê'));
+    await fit(p);await shot(p,'topic-less-'+width);
+    const undone=await change(tune.getByRole('button',{name:/Hoàn tác/}));
+    assert.deepEqual(undone.tuned,more.tuned);
+    await change(button(tune,'Tự động'));
+    const after=await change(toggle);
+    assert.equal(after.enabled,false);
+    assert.equal(after.tuned?.length??0,0);
+    assert.deepEqual(after.more,[]);
+    assert.deepEqual(after.less,[]);
+    await record({id:'topic-tuning',width,more:true,restored:true,less:true,undo:true,cleared:true});
+  }
 }
 
 export async function checkLibrary({p,login,baseURL,record,shot},width){
