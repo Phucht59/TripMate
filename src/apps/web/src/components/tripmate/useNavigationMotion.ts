@@ -79,6 +79,8 @@ export function useNavigationMotion(pathname:string, search:string, overlay:bool
       if(community)surface=target.querySelector('.tm-community-header');
       else if(feed)surface=target.querySelector(':scope > :is(.tm-feed-pending,.tm-feed-entry,.tm-empty)') ??
         target.querySelector('.tm-feed-tools');
+      // Keep the search controls moving independently of incoming results.
+      else if(target.matches('.tm-discover-page'))surface=target.querySelector('.tm-explore-header');
       else if(desktop)surface=target.querySelector([
         ':scope > header',':scope > .tm-page-header','.tm-inbox-conversation-heading',
         '.tm-inbox-list .tm-page-with-actions','.tm-plan-toolbar','.tm-day-heading',

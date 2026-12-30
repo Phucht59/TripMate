@@ -310,6 +310,7 @@ function TravelPrint({topic}:{topic:string}){
   const food=topic==='Ẩm thực';
   const river=topic==='Đi tự túc'||topic==='Đi nhóm';
   return <svg className="tm-travel-print" aria-hidden="true" viewBox="0 0 300 188" preserveAspectRatio="xMidYMid slice">
+    <path fill="var(--haze)" fillOpacity=".42" d="M0 55Q63 47 138 62T300 49V115H0Z"/>
     <circle cx={coast?113:198} cy="77" r="33" fill="#fff6cf"/>
     <path fill="var(--ridge)" d="M0 113 47 88Q56 80 69 86L108 101 158 76Q168 70 181 78L224 96 270 69 300 81V188H0Z"/>
     <path fill="var(--foothill)" d="M0 89Q32 86 74 107T171 106Q208 95 239 103L300 83V188H0Z"/>

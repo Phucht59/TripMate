@@ -661,7 +661,7 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
       const el=event.currentTarget;
       const step=el.children[1] instanceof HTMLElement ? Math.abs(el.children[1].offsetLeft-(el.children[0] as HTMLElement).offsetLeft) : 0;
       if(step)setSlide(Math.max(0,Math.min(item.mediaIds.length-1,Math.round(el.scrollLeft/step))));
-    }:undefined} className="tm-media-grid tm-photo-story" data-count={item.mediaIds.length}
+    }:undefined} className="tm-media-grid tm-photo-story" data-count={item.mediaIds.length} data-lead-album={leadAlbum || undefined}
       onLoadCapture={!photoSize && leadAlbum!==undefined ? event=>{
         // Albums and older posts may lack dimensions. Keep one frame for the
         // whole strip so swiping never pushes the actions out of reach.

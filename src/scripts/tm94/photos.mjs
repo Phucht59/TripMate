@@ -26,6 +26,11 @@ export async function run({p,login,wait,shot,record}){
     for(const [name,item] of [['album',album],['landscape',landscape],['portrait',portrait]]){
       const entry=locate(item.id);
       await center(entry);await photo(entry).locator('img').waitFor();await wait(340);
+      if(!before && name==='album'){
+        const lead=p.locator('.tm-feed [data-lead-album] > [data-slide-id]:first-child img');
+        assert.equal(await lead.count(),1);
+        assert.equal(await lead.evaluate(img=>img.closest('[data-feed-id]').dataset.feedId),album.id);
+      }
       const sizes=await entry.evaluate(n=>{
         const pic=n.querySelector('.tm-photo-story img'),block=n.querySelector('.tm-photo-story');
         const box=el=>{const r=el.getBoundingClientRect();return [Math.round(r.x),Math.round(r.width),Math.round(r.height)]};

@@ -355,7 +355,8 @@ export function ExplorePage() {
   }, [hidden, choicesBlocked, places.loading, result.loading, guides.loading, posts.loading, result.error, guides.error, posts.error]);
   useLayoutEffect(() => {
     const filters = filtersRow.current;
-    if (filters) filters.scrollLeft = useWorkspace.getState().explore.filtersLeft;
+    const left=useWorkspace.getState().explore.filtersLeft;
+    if (filters && left) filters.scrollLeft=left;
     const remember = () => {
       if (document.hidden || restore.current) return;
       const state = useWorkspace.getState();
@@ -373,7 +374,8 @@ export function ExplorePage() {
     const row = filtersRow.current;
     if (!row || expanded) return;
     const revealSelection = () => revealFilter(row, row.querySelector('[aria-pressed="true"]'));
-    revealSelection();
+    // Initial delivery runs after layout, before paint. It also runs when
+    // selecting another filter reinstalls the observer.
     const observer = new ResizeObserver(revealSelection);
     observer.observe(row);
     for (const chip of row.children) observer.observe(chip);

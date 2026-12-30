@@ -11,6 +11,7 @@ function observe() {
   // measures this test environment only, never the traveller's device.
   window.motionFrames=[];
   window.wholeFeedFades=0;
+  window.exploreArrivals=[];
   let running=false;
   const active=new Set();
   function sample(animation) {
@@ -37,6 +38,9 @@ function observe() {
     const item=animate.apply(this,args);
     if (item.id.startsWith('tm-')) {
       if(item.id.startsWith('tm-arrive-') && this.matches('.tm-feed-page,.tm-feed'))window.wholeFeedFades++;
+      if(location.pathname==='/explore' && item.id.startsWith('tm-arrive-')){
+        window.exploreArrivals.push(this.matches('.tm-explore-header')?'search':'other');
+      }
       if(innerWidth>=1024 && item.id.startsWith('tm-arrive-') &&
         this.matches('.tm-screen,.tm-profile-grid,.tm-studio-map,.tm-feed,.tm-trip-content,.tm-settings-content')){
         window.wideLayers.push(item.id);
@@ -173,6 +177,15 @@ export async function run({p,record,shot,wait,dir,browser,baseURL}) {
         assert.equal(await primary(p,true,'community').getAttribute('aria-current'),'page');
         await record({width,sidebar:true,wholePageFades:0});
       }
+      await reset();
+      await primary(p,wide,'explore').click();
+      await p.locator('.tm-explore-search input[type=search]').waitFor();
+      await expectMotion('tm-arrive-tab');
+      await clean();
+      assert.deepEqual(await p.evaluate(()=>window.exploreArrivals),['search']);
+      await checkLayers();
+      await record({width,explore:true,searchOnly:true});
+
       await p.goto(trip.path);
       const days=p.locator('.tm-plan-day-list button');
       await days.nth(1).waitFor();await reset();await days.nth(1).click();
@@ -199,6 +212,7 @@ export async function run({p,record,shot,wait,dir,browser,baseURL}) {
       await choose(1);await note.waitFor();
       await plus.click();await menu.waitFor();await p.keyboard.press('Escape');await menu.waitFor({state:'hidden'});
       await primary(p,wide,'trips').click();await p.locator('.tm-trips-home').waitFor();await clean();
+      await primary(p,wide,'explore').click();await p.locator('.tm-explore-header').waitFor();await clean();
       assert.deepEqual((await observed()).filter(([key])=>/^tm-(arrive|panel|heading|row|selection|menu-label)/.test(key)),[]);
       await record({width,inbox:true,typing:true,reduced:true});
     }

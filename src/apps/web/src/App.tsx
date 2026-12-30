@@ -5,7 +5,7 @@ import { noticeBackground, useNoticeReturn, closeNotices } from '@/lib/noticeRet
 import { LanguagePicker } from '@/components/tripmate/LanguagePicker';
 import { useTranslate } from '@/lib/language';
 import { prepareWorkspaceStyle, workspaceStyleLink } from '@/lib/workspaceStyle';
-import { prepareNavigation, routeCode } from '@/lib/routeCode';
+import { prepareExploreAfterCover, prepareNavigation, routeCode } from '@/lib/routeCode';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useMatch } from 'react-router-dom';
 import { PostOutbox } from '@/components/tripmate/PostOutbox';
@@ -73,10 +73,26 @@ const communityRoute = routeGroup<'CommunityPage' | 'PostDetailPage'>(() => impo
 const CommunityPage = communityRoute('CommunityPage');
 const PostDetailPage = communityRoute('PostDetailPage');
 const ReviewRoute=routeGroup<'DiscoveryReview'>(()=>import('@/features/DiscoveryReview'))('DiscoveryReview');
-const exploreRoute = routeGroup<'ExplorePage'>(() => import('@/features/Explore'));
+const exploreRoute = routeCode(() => import('@/features/Explore'));
 const placeRoute = routeGroup<'PlacePage'>(() => import('@/features/PlaceDetail'));
 const guideRoute = routeGroup<'GuidePage'>(() => import('@/features/GuideDetail'));
-const ExplorePage = exploreRoute('ExplorePage');
+// An immediate tap or a metered connection may skip preparation. Reveal the
+// search controls as soon as the chunk resolves, without waiting for a lazy
+// fallback's minimum display time. Only a mounted route may start data reads.
+function ExplorePage() {
+  const [Page, setPage] = useState<ComponentType | undefined>(() => exploreRoute.current()?.ExplorePage);
+  useEffect(() => {
+    if (Page) return;
+    let active = true;
+    void exploreRoute.prepare().then(
+      module => { if (active) setPage(() => module.ExplorePage); },
+      () => { if (active) setPage(() => PageLoadError); },
+    );
+    return () => { active = false; };
+  }, [Page]);
+  if (!Page) return <Message loading />;
+  return <Suspense fallback={<Message loading />}><Page /></Suspense>;
+}
 const GuideEditorPage = routeGroup<'GuideEditorPage'>(() => import('@/features/GuideEditor'))('GuideEditorPage');
 const GuidePage = guideRoute('GuidePage');
 const StandaloneStory = routeGroup<'StandaloneStory'>(() => import('@/features/PlaceStory'))('StandaloneStory');
@@ -257,6 +273,12 @@ function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
     return prepareNavigation([communityRoute.prepare, connectionsRoute.prepare,
       tripsRoute.prepare, exploreRoute.prepare, libraryRoute.prepare]);
   }, [warm, generation]);
+  useEffect(() => {
+    // A feed photo can finish well before the signed-in queue reaches Explore.
+    // Both paths share one module request. Text-only feeds keep the normal queue.
+    if (!ready || (user && !warm) || requireUser || pathname !== '/community' || exploreRoute.current()) return;
+    return prepareExploreAfterCover(exploreRoute.prepare);
+  }, [ready, user, warm, requireUser, pathname]);
   const state = { returnTo: pathname + search };
   if (!ready) return <Screen title="TripMate"><Message loading /></Screen>;
   if (requireUser && user && !verified) return <Navigate to="/auth/otp" state={state} replace />;

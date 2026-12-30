@@ -482,7 +482,8 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
 /* Give the image the first read. Only a saved item carries the filled accent. */
 .tm-main .tm-moment .tm-moment-photo {border-radius:clamp(16px,1.5vw,23px)}
 .tm-main .tm-moments[data-edition=true] .tm-moment-photo[data-text=true]::before{
-  content:"";position:absolute;inset:0;background:url("./contours.svg") right top/cover no-repeat;pointer-events:none;z-index:-1;opacity:.48
+  content:"";position:absolute;right:-42px;top:-70px;width:142px;height:142px;
+  border:1px solid currentColor;border-radius:50%;opacity:.12;pointer-events:none;z-index:-1
 }
 .tm-main .tm-moments .tm-moment-actions>.tm-save-action:not([aria-pressed=true]) {
   color:var(--tm-ink-primary);background:radial-gradient(circle,var(--tm-surface-base) 0 54%,transparent 57%);

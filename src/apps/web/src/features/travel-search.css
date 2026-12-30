@@ -101,8 +101,8 @@
 }
 .tm-main .tm-moments[data-edition=true] .tm-moment[data-featured] .tm-moment-actions>button,
 .tm-main .tm-moments[data-edition=true] .tm-moment[data-featured]:has(.tm-disc-options) button.tm-location-link{
-  position:absolute;top:12px;bottom:auto;right:12px;border:1px solid #ffffff4d;box-shadow:inset 0 1px 1px #ffffff40,0 2px 7px #001b2530;
-  color:white;background:#091b22a6;-webkit-backdrop-filter:blur(19px) saturate(150%);backdrop-filter:blur(19px) saturate(150%);border-radius:28px
+  position:absolute;top:12px;bottom:auto;right:12px;border:1px solid #ffffff4d;box-shadow:none;
+  color:white;background:#071c28b8;border-radius:28px
 }
 .tm-main .tm-moments[data-edition=true] .tm-moment[data-featured] .tm-moment-actions>button.tm-save-action{right:64px}
 .tm-main .tm-moments[data-edition=true] .tm-moment[data-featured] .tm-moment-actions>button[aria-pressed=true]{background:var(--tm-accent-ink);color:var(--tm-surface-elevated)}
