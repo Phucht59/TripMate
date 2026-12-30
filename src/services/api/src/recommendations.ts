@@ -8,6 +8,7 @@ import {catalog} from './catalog.ts';
 import {enabledAuthors,readAttachedPost,readPage} from './community.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
 import {pageReader,type PageReader} from './page-reader.ts';
+import {listReader} from './list-reader.ts';
 import {questionPlaces} from './trip-access.ts';
 
 const params=z.object({postId:entityId});
@@ -30,7 +31,7 @@ export function registerRecommendations({app,member,db}:ApiScope){
   }),async c=>{
     const store=db(),uid=c.get('actor').uid,{postId}=c.req.valid('param'),{cursor}=c.req.valid('query');
     const page=await store.runTransaction(async tx=>{
-      const reader=pageReader(tx);
+      const reader=listReader(store,tx);
       const base=await access(store,reader,uid,postId);
       const source=base.collection('comments').select('uid','placeIds','withdrawn');
       const {rows,nextCursor}=await readPage(source,cursor,20,tx);

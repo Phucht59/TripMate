@@ -3,6 +3,7 @@ import {pointerForMember,refreshPointers,todayIndex,writePointer} from './today-
 import {retireRoundOnTransfer} from './rounds.ts';
 import {twoParty,rosterManagers} from './finance.ts';
 import { pageReader, type PageReader } from './page-reader.ts';
+import { listReader } from './list-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, grantVersion, operationId, operationReceipt, pageQuery, tripSummary } from '@tripmate/api-contract';
@@ -105,7 +106,7 @@ export function registerInvites({ app, db, member }: ApiScope) {
     const { tripId } = c.req.valid('param');
     const uid = c.get('actor').uid;
     const result = await store.runTransaction(async tx => {
-      const reader = pageReader(tx);
+      const reader = listReader(store,tx);
       const role = await resolveTripAccess(store, reader, uid, tripId);
       if (!role || role.role === 'VIEWER') throw new ApiError(404, 'unavailable');
       const cursor = c.req.valid('query').cursor;

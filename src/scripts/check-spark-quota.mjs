@@ -61,6 +61,18 @@ async function liveFirestore() {
       return n+count;
     },0);
     console.log(key,estimates[key]);
+    if(metric==='read'){
+      // Only fixed metric labels. A missing lookup is already included in
+      // the total, never add it to the quota counter a second time.
+      const types={LOOKUP:0,NOT_FOUND:0,QUERY:0,OTHER:0};
+      for(const row of body.timeSeries){
+        const type=row.metric?.labels?.type;
+        const label=Object.hasOwn(types,type)?type:'OTHER';
+        for(const point of row.points)types[label]+=Number(point.value.int64Value);
+      }
+      console.log('Read breakdown',JSON.stringify(types));
+      console.log('Estimated reads remaining',Math.max(0,limits.firestoreReadsToday-estimates[key]));
+    }
   }
   return estimates;
 }

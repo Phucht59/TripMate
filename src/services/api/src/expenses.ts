@@ -13,7 +13,8 @@ import { checkReceipt, receiptRef } from './trips.ts';
 import { prepareRevision } from './trip-write.ts';
 
 import type { BatchReader } from './page-reader.ts';
-import { financeReader, financeDemo, fundState, adjust, canManageFinance, financeContext, financeOverview, registerFinance, suggestTransfers, twoParty } from './finance.ts';
+import { listReader } from './list-reader.ts';
+import { scopedFinanceReads, financeReader, financeDemo, fundState, adjust, canManageFinance, financeContext, financeOverview, registerFinance, suggestTransfers, twoParty } from './finance.ts';
 type Expense = z.infer<typeof expense>;
 type Balances = Record<string, Record<string, number>>;
 
@@ -61,8 +62,9 @@ export async function participants(store: Firestore, tx: Transaction, tripId: st
   if (candidates.length > 19) throw new ApiError(409, 'trip-member-limit');
   if (!candidates.length) return [ownerUid];
   const pairs = candidates.map(item => blockRefs(store, ownerUid, item.id));
-  const blocks = await reader.getAll(...pairs.flat());
-  const blocked = new Set(blocks.filter(doc => doc.exists).map(doc => doc.ref.path));
+  const checks=reader.checks;
+  const blocks = checks ? await Promise.all(pairs.flat().map(ref=>checks.optional(ref))) : await reader.getAll(...pairs.flat());
+  const blocked = new Set(blocks.flatMap(doc => doc?.exists ? [doc.ref.path] : []));
   const active = candidates.filter((_, index) => !pairs[index].some(ref => blocked.has(ref.path)));
   for (const item of active) versions?.set(item.id,grantSnapshot(item.updateTime)!);
   return [ownerUid, ...active.map(item => item.id)];
@@ -382,7 +384,7 @@ export function registerExpenses(scope: ApiScope) {
     const { tripId } = c.req.valid('param');
     const store = db();
     const result = await store.runTransaction(async tx => {
-      const reader = financeReader(tx);
+      const reader = scopedFinanceReads() ? listReader(store,tx) : tx;
       const access = await resolveTripAccess(store, reader, uid, tripId);
       if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(404, 'unavailable');
       const versions = new Map<string,string>();

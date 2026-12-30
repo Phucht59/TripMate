@@ -86,6 +86,9 @@ export async function indexLegacyCalendar(db:Firestore,uid:string){
     const reader=pageReader(tx);
     const updates=await Promise.all(rows.docs.map(async row=>{
       if(row.get('fromDay') && row.get('throughDay'))return;
+      // An undated trip cannot contribute a hint. Reuse this snapshot in
+      // resolveTripAccess before ever writing a pointer for a dated trip.
+      if(!(await reader.get(db.doc('beta2Trips/'+row.id))).get('startDate'))return;
       const access=await resolveTripAccess(db,reader,uid,row.id);
       if(!access || access.role==='VIEWER'||!access.trip.startDate)return;
       return pointerForMember(db,reader,row.id,access.trip);

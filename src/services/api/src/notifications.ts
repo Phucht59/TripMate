@@ -11,7 +11,7 @@ import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, responses, type ApiScope } from './http.ts';
 import { readGuide } from './guides.ts';
 import { resolveChat, visibleGroupNotice } from './inbox.ts';
-import { pageReader } from './page-reader.ts';
+import { listReader } from './list-reader.ts';
 import { recipientInvite } from './invites.ts';
 
 import { noticeVersionOf } from './notice-version.ts';
@@ -49,7 +49,7 @@ export function registerNotifications({ app, db, member }: ApiScope) {
     // replaced message cannot mix one notice version with another target.
     const {items, nextCursor} = await store.runTransaction(async transaction => {
       const page = await noticePage(transaction, mode === 'unread' ? base.where('read', '==', false) : base, cursor);
-      const tx = pageReader(transaction);
+      const tx = listReader(store,transaction);
       // Several stops can point at the same large plan. Decode it once in
       // this snapshot, after each notice has passed its own actor checks.
       const plans = new Map<string, Promise<FirebaseFirestore.DocumentData | undefined>>();
@@ -129,8 +129,13 @@ export function registerNotifications({ app, db, member }: ApiScope) {
           } else if (row.type === 'mention') {
             const post = (await tx.get(store.doc('beta2Posts/' + row.targetId))).data();
             if (post && await postVisible(store, tx, post, uid) && !await blocked(store, tx, uid, post.uid)) {
-              const [author, member] = await tx.getAll(store.doc('beta2Accounts/' + post.uid), store.doc('members/' + post.uid));
-              if (author.exists && member.data()?.enabled && member.data()?.status !== 'disabling') {
+              const member=store.doc('members/'+post.uid);
+              const [author, active] = await Promise.all([
+                tx.get(store.doc('beta2Accounts/' + post.uid)),
+                tx.checks ? tx.checks.active(member) : tx.get(member).then(doc =>
+                  doc.get('enabled') === true && doc.get('status') !== 'disabling'),
+              ]);
+              if (author.exists && active) {
                 label = (author.data()?.displayName || 'Một người bạn') + ' đã nhắc đến bạn trong bài viết.';
                 href = '/posts/' + row.targetId;
               }

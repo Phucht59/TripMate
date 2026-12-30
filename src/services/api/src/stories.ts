@@ -5,6 +5,7 @@ import { story, storyInput, storyReply, storyPortraitRepresentation, profileMome
 import { created, pageOf, handle } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { pageReader } from './page-reader.ts';
+import { listReader } from './list-reader.ts';
 import { checkMediaAudience, enabledAuthor, enabledAuthors, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { sendMessage, startChat } from './inbox.ts';
@@ -146,7 +147,7 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
       const now = Date.now();
       const rows = page.rows.filter(doc => !doc.get('withdrawn') && doc.get('expiresAt') > now);
       const owners = rows.map(doc => doc.get('uid'));
-      const authors = await enabledAuthors(store, owners, uid, pageReader(tx));
+      const authors = await enabledAuthors(store, owners, uid, listReader(store,tx));
       return {page, rows, owners, authors};
     }, {readOnly: true});
     const items = rows.flatMap((doc, index) => {

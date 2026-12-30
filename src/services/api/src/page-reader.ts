@@ -1,8 +1,18 @@
 import type { DocumentReference, DocumentSnapshot } from 'firebase-admin/firestore';
 import {workload} from './workload.ts';
 
-export type BatchReader = { getAll(...refs: DocumentReference[]): Promise<DocumentSnapshot[]> };
-export type PageReader = BatchReader & { get(ref: DocumentReference): Promise<DocumentSnapshot> };
+export type BatchReader = {
+  getAll(...refs: DocumentReference[]): Promise<DocumentSnapshot[]>;
+  // Only read-only list handlers opt into these narrower lookups.
+  checks?: {
+    active(member: DocumentReference): Promise<boolean>;
+    optional(ref: DocumentReference): Promise<DocumentSnapshot | undefined>;
+  };
+};
+export type PageReader = BatchReader & {
+  get(ref: DocumentReference): Promise<DocumentSnapshot>;
+  pending?(ref: DocumentReference): boolean;
+};
 
 // One reader, one visitor, one page. Coalesce independent
 // lookups at each step of the existing access checks, never across requests.
@@ -35,5 +45,5 @@ export function pageReader(tx: BatchReader, snapshot: readonly DocumentSnapshot[
     reads.set(ref.path, read);
     return read;
   }
-  return { get, getAll: (...refs) => Promise.all(refs.map(get)) };
+  return { get, getAll: (...refs) => Promise.all(refs.map(get)), pending: ref => reads.has(ref.path) };
 }

@@ -4,6 +4,7 @@ import {readAtlas,currentPlace,catalogView,publicEvidence,publicPlace} from './a
 import {isDeepStrictEqual} from 'node:util';
 import {afterPlan,reconcileBookmark} from './disc/feedback.ts';
 import {screen,searchPage} from './disc/feed.ts';
+import {searchWindow} from './disc/search-window.ts';
 import {enabled as discEnabled,hosted,schedule,scheduleThread} from './disc/outbox.ts';
 import {discoverPosts} from './discovery.ts';
 import {createWriteTurn} from './write-turn.ts';
@@ -15,6 +16,7 @@ import {feedPlacesRepresentation, leadFeedRepresentation} from '@tripmate/api-co
 import {isEditorial,recommendationWidth,restoreDepth,needsBroaderWindow} from './recommendation/community-window.ts';
 import {confirmedPostAction,readWithConsent} from './recommendation/feedback.ts';
 import { pageReader, type PageReader, type BatchReader } from './page-reader.ts';
+import { listReader, optionalDoc, useListQueries } from './list-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { compress } from 'hono/compress';
 import { FieldValue, FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
@@ -75,6 +77,11 @@ function openingRefs(store:Firestore){
   }
   // Skip large albums. A changing window must not trigger unbounded extra reads.
   return refs.size<=24?[...refs.values()]:[];
+}
+async function prefetchAuthors(reader:PageReader,refs:FirebaseFirestore.DocumentReference[]){
+  const checks=reader.checks;
+  if(!checks)return reader.getAll(...refs);
+  return Promise.all(refs.map(ref=>ref.parent.path==='members'?checks.active(ref):reader.get(ref)));
 }
 // Restricted paths are scoped to the reader and post. These are hints
 // about which documents to read together, never a cached grant or digest.
@@ -145,7 +152,10 @@ export async function postBatch(store: Firestore, id: string, visitor: string,
 // Inbox membership is already checked. Only the request-local reader can
 // coalesce repeated author, block and post reads across attachments.
 export async function readAttachedPost(store: Firestore, id: string, visitor: string, reader: PageReader, view: 'full' | 'reference' = 'full') {
-  const [post] = await reader.getAll(...postPlan(store, id, visitor, undefined, view === 'full'));
+  // On a list, wait for the actual author before collecting all the
+  // relationship checks together. A stale path hint adds no useful work.
+  const [post] = await reader.getAll(...(reader.checks ? [store.doc('beta2Posts/' + id)]
+    : postPlan(store, id, visitor, undefined, view === 'full')));
   return readPost(store, id, post.data(), visitor, reader, view);
 }
 
@@ -185,6 +195,22 @@ async function authorSnapshots(store: Firestore, requests: {uid: string; heartId
   // author paths and compare full paths, never just that shared ID.
   const presence=new Map<string,boolean>();
   const lookups:Promise<void>[]=[];
+  const active=new Map<string,boolean>();
+  if(reader.checks){
+    for(const {member,blocks,heart} of plans){
+      if(refs.delete(member.path)){
+        lookups.push(reader.checks.active(member).then(ok=>{active.set(member.path,ok)}));
+      }
+      // The ranked timeline already has sparse, directional probes below.
+      // Other lists can have a separate authorSnapshots call per row.
+      if(!sparse)for(const ref of heart?[...blocks,heart]:blocks){
+        if(ref.path.endsWith('/blocks/'+visitor) && process.env.TRIPMATE_INCOMING_BLOCK_BATCH==='off')continue;
+        if(refs.delete(ref.path)){
+          lookups.push(reader.checks.optional(ref).then(doc=>{presence.set(ref.path,!!doc)}));
+        }
+      }
+    }
+  }
   if(visitor && sparse && process.env.TRIPMATE_INCOMING_BLOCK_BATCH!=='off'){
     const incoming=[...refs.values()].filter(ref=>ref.path.endsWith('/blocks/'+visitor));
     for(let offset=0;offset<incoming.length;offset+=30){
@@ -216,7 +242,7 @@ async function authorSnapshots(store: Firestore, requests: {uid: string; heartId
     let author=parsed.get(account.path);
     if(author===undefined){
       const row=byPath.get(member.path)?.data();
-      author=row?.enabled===true && row.status!=='disabling'
+      author=(active.get(member.path)??(row?.enabled===true && row.status!=='disabling'))
         ? postAuthor.safeParse(byPath.get(account.path)?.data()).data??null : null;
       parsed.set(account.path,author);
     }
@@ -346,6 +372,7 @@ export async function postVisible(store: Firestore, reader: BatchReader, row: Fi
   if (row.visibility === 'public' || visitor === row.uid) return true;
   if (!visitor || !['followers', 'members'].includes(row.visibility)) return false;
   if(checked?.visitor===visitor)return checked.following.has(row.uid);
+  if(reader.checks)return !!await reader.checks.optional(store.doc(`beta2Accounts/${visitor}/following/${row.uid}`));
   const [follow] = await reader.getAll(store.doc(`beta2Accounts/${visitor}/following/${row.uid}`));
   return follow.exists;
 }
@@ -492,9 +519,17 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   let following: string[] | null = null;
   if (edges && !(bounded && (profileHandle || placeId))) {
     const probe = edges.select();
-    const authors = await (bounded ? probe.limit(maxAuthors + 1) : probe).get();
+    // An exact bounded count avoids loading 61 names just to throw all
+    // of them away. Keep the original page strategy and raw cursor.
+    const count=bounded && useListQueries(store)
+      ? (await edges.limit(maxAuthors+1).count().get()).data().count : undefined;
     signal?.throwIfAborted();
-    if (!bounded || authors.size <= maxAuthors) following = authors.docs.map(doc => doc.id);
+    if(count===0)following=[];
+    else if(count===undefined || count<=maxAuthors){
+      const authors = await (bounded ? probe.limit(maxAuthors + 1) : probe).get();
+      signal?.throwIfAborted();
+      if (!bounded || authors.size <= maxAuthors) following = authors.docs.map(doc => doc.id);
+    }
   }
   const pageEdges = following === null ? edges : null;
   const sources: Query[] = [];
@@ -513,7 +548,9 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   if(mode==='discovery' && discEnabled()){
     const boundary=await searchPage(uid,'post',options);
     const result=await store.runTransaction(async tx=>{
-      const page=await readPage(query,boundary.after,limit,tx);
+      const read=()=>readPage(query,boundary.after,limit,tx);
+      const page=limit===pageSize && !placeId && !options.questions
+        ? await searchWindow(store,tx,query,boundary.after,!!uid,read) : await read();
       const screened=await screen(store,tx,uid,'post',page.rows,!!options.questions);
       const items:z.infer<typeof post>[]=[];
       for(let i=0;i<screened.length;i+=pageSize){
@@ -526,7 +563,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   }
   // /account?feed=for-you already fetched this exact profile in the current
   // request. The post-transfer recheck still has its own fresh reader.
-  const relationships=pageReader(store,uid && account?.ref?.path==='beta2Accounts/'+uid?[account]:[]);
+  const relationships=listReader(store,undefined,uid && account?.ref?.path==='beta2Accounts/'+uid?[account]:[]);
   const opening=!uid && !!lead && width===8 && !cursor && !options.restore &&
     process.env.TRIPMATE_GUEST_PARALLEL!=='off';
   signal?.throwIfAborted();
@@ -535,7 +572,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   // normally, and a failed read cannot count as permission to show a post.
   const [pages]=await Promise.all([
     Promise.all(sources.map(source=>readPage(source,cursor,limit))),
-    opening?relationships.getAll(...openingRefs(store)):undefined,
+    opening?prefetchAuthors(relationships,openingRefs(store)):undefined,
   ]);
   // Firestore can finish a query after the optional account page timed
   // out. Stop before starting further relationship or author lookups.
@@ -604,7 +641,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     // Check membership once per author, before querying hidden-post IDs.
     const followed = async (docs: typeof eligible) => {
       const matches = await Promise.all(docs.map(async doc =>
-        (await relationships.get(pageEdges.doc(doc.row.uid))).exists ? doc : null));
+        await optionalDoc(relationships,pageEdges.doc(doc.row.uid)) ? doc : null));
       signal?.throwIfAborted();
       return matches.filter(doc => doc !== null);
     };
@@ -649,7 +686,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     const {row} = doc;
     // pageReader deduplicates per author, including postVisible's follower
     // check. A later page or a different visitor gets a new reader.
-    if (pageEdges && (profileHandle || placeId) && !(await relationships.get(pageEdges.doc(row.uid))).exists) return null;
+    if (pageEdges && (profileHandle || placeId) && !await optionalDoc(relationships,pageEdges.doc(row.uid))) return null;
     // The board request already checked membership once. Only this query
     // has a group equality constraint. Never reuse that grant on other routes.
     if (groupId && row.groupId === groupId && row.visibility === 'private' && !row.withdrawn && !(row.moderationUntil>Date.now())) {
@@ -859,7 +896,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       (cursor ? query.startAfter(cursor) : query).get(),
       uid && !cursor ? store.doc(`beta2PlaceReviews/${placeId}/entries/${uid}`).get() : undefined,
     ]);
-    const authors = await enabledAuthors(store, page.docs.map(row => row.id), uid);
+    const authors = await enabledAuthors(store, page.docs.map(row => row.id), uid, listReader(store));
     const results = page.docs.map((row, index) => {
       const author = row.get('moderationUntil')>Date.now()?null:authors[index];
       const { stars, text, visitLength, updatedAt } = row.data();
@@ -1125,7 +1162,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
   }),async c=>{
     const uid=c.get('actor').uid,store=db(),{cursor}=c.req.valid('query');
     const result=await store.runTransaction(async tx=>{
-      const reader=pageReader(tx);
+      const reader=listReader(store,tx);
       const page=await readPage(watching(store,uid),cursor,8,tx);
       // One preference query per page. A hidden post can still be opened
       // directly, but neither its question nor a reply belongs in this list.
@@ -1314,7 +1351,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const extra = cursor ? 0 : Number(restore ?? 0);
     const preview=c.req.valid('query').preview==='1' && !extra && !cursor;
     const page = await readPage(base.collection('comments'), cursor, preview?3:pageSize * (1 + extra));
-    const authors = await enabledAuthors(store, page.rows.map(doc => doc.data().uid), uid, reader);
+    const authors = await enabledAuthors(store, page.rows.map(doc => doc.data().uid), uid, listReader(store,undefined,[],reader));
     // Resolve a direct parent only within the same authorized window. No
     // hidden identifiers, stored quotations or per-reply document lookups.
     const linked=(discEnabled() || hosted()) && parent.visibility==='public' && !parent.groupId;
@@ -1526,7 +1563,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     if (kind) query = query.where('kind', '==', kind);
     const extra = cursor ? 0 : Number(restore ?? 0);
     const page = await readPage(query, cursor, pageSize * (1 + extra));
-    const reader = pageReader(store);
+    const reader = listReader(store);
     const items = await Promise.all(page.rows.map(doc => {
       const row = doc.data();
       return resolveSave(store, uid, row.kind, row.id ?? doc.id, row.collectionId, reader);

@@ -3,7 +3,7 @@ import {api} from './api';
 import {useSession} from './session';
 
 type Listener=()=>void;
-type Entry={image?:string;updated?:number;listeners:Set<Listener>};
+type Entry={image?:string;updated?:number;loading?:number;listeners:Set<Listener>};
 const visible=new Map<string,Entry>();
 const pending=new Set<string>();
 let timer:number|undefined;
@@ -17,11 +17,17 @@ function queue(handle:string){
 function flush(){
   timer=undefined;
   const version=revision;
-  const names=[...pending].filter(handle=>visible.get(handle)?.listeners.size);
+  const names=[...pending].filter(handle=>{
+    const entry=visible.get(handle);
+    return !document.hidden && entry?.listeners.size && entry.loading!==version;
+  });
   pending.clear();
   while(names.length){
     const batch=names.splice(0,16);
     const refs=batch.map(handle=>visible.get(handle));
+    // A row can unmount and remount while the same portrait request
+    // is still in flight. A block or account change starts a new revision.
+    for(const entry of refs)if(entry)entry.loading=version;
     void api<{items:{handle:string;avatar:string|null}[]}>('/v1/portraits?names='+batch.join(','),{priority:'low'})
       .then(({items})=>{
         if(revision!==version)return;
@@ -33,11 +39,15 @@ function flush(){
           entry.updated=Date.now();
           entry.listeners.forEach(notify=>notify());
         });
-      }).catch(()=>{ /* Initials remain usable on slow or offline connections. */ });
+      }).catch(()=>{ /* Initials remain usable on slow or offline connections. */ })
+      .finally(()=>{
+        for(const entry of refs)if(entry?.loading===version)entry.loading=undefined;
+      });
   }
 }
 export function refreshPortraits(){
   revision++;
+  pending.clear();
   visible.forEach((entry,handle)=>{
     entry.image=undefined;
     entry.updated=undefined;

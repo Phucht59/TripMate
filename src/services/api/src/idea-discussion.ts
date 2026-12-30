@@ -7,6 +7,7 @@ import {catalog} from './catalog.ts';
 import {enabledAuthors,readAttachedPost,readPage} from './community.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
 import {pageReader} from './page-reader.ts';
+import {listReader} from './list-reader.ts';
 import {checkPhoto,checkPlaceOrigin} from './proposal-photo.ts';
 import {resolveTripAccess,tripPermissions,teamIdeas} from './trip-access.ts';
 import {checkReceipt,receiptRef} from './trips.ts';
@@ -51,7 +52,7 @@ export function registerDiscussion({db,member,app}:ApiScope){
     const uid=c.get('actor').uid;
     const store=db();
     const result=await store.runTransaction(async tx=>{
-      const reader=pageReader(tx);
+      const reader=listReader(store,tx);
       const access=await resolveTripAccess(store,reader,uid,tripId);
       if(!access || !tripPermissions.contribute(access.role))throw new ApiError(404,'unavailable');
       const target=store.doc('beta2Trips/'+tripId+'/suggestions/'+suggestionId);

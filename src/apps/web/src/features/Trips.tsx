@@ -60,7 +60,7 @@ import { Activity, useCallback, useEffect, useEffectEvent, useLayoutEffect, useR
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, CalendarDays, UserRoundPlus, SlidersHorizontal, WifiOff, Camera, Check, ChevronDown, ChevronRight, Clock3, Images, LockKeyhole, MapPin, Pencil, Pin, RotateCw, Search, NotebookPen, Plus, Share2, Wallet } from 'lucide-react';
 import type { z } from 'zod';
-import type { expensesOverview } from '@tripmate/api-contract/journey';
+import { useSharedBudget } from './useSharedBudget';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { More, Empty, Message, Modal } from '@/components/tripmate/Controls';
 
@@ -1156,7 +1156,7 @@ export function TodayPage() {
   },[actor,remembered,selectedTripId,trips.data,trips.error,trips.refreshing]);
   const current = useResource<TripResult>(selected ? `/v1/trips/${selected.id}` : null, undefined, true);
   const personal = useResource<PersonalTrip>(selected ? `/v1/trips/${selected.id}/private` : null, undefined, true);
-  const finances = useResource<z.infer<typeof expensesOverview>>(selected ? `/v1/trips/${selected.id}/expenses/overview` : null);
+  const finances = useSharedBudget(selected?.id);
   const [receipt, setReceipt] = useState<{tripId:string; title:string; stopId:string; date:string; confirmed:string[]; checkInId:string; undoId:string}>();
   const attempts = useRef(new Map<string,string>());
   function refreshToday() {
@@ -1585,7 +1585,7 @@ export function TodayPage() {
           <TodayError error={check.error} reload={reloadPlan} />
           <div className="tm-today-shortcuts">
                 {(active || quickEntry?.kind==='expense' && quickEntry.tripId===plan.trip.id) && plan.trip.state === 'OPEN' && <QuickExpense recheck={recheck}
-                  key={plan.trip.id} className="tm-inline-action" data={plan} overview={finances.data}
+                  key={plan.trip.id} className="tm-inline-action" data={plan}
                   draft={quickEntry?.kind==='expense' ? quickEntry.draft : undefined}
                   onOpenChange={open=>setQuickEntry(open ? {kind:'expense',tripId:plan.trip.id,draft:createExpenseDraft()} : undefined)}
                   afterSave={() => { current.refresh(); finances.refresh(); }}>

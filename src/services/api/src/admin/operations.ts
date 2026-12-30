@@ -1,9 +1,10 @@
 import {createRoute} from '@hono/zod-openapi';
-import type {Firestore,Transaction} from 'firebase-admin/firestore';
+import {AggregateField,type Firestore,type Transaction} from 'firebase-admin/firestore';
 import {bearer} from '@tripmate/api-contract';
 import {incidentProof,operationsView,type OpsSample} from '@tripmate/api-contract/admin';
 import {ApiError,responses,type ApiScope} from '../http.ts';
 import {adminEnabled,requireStaff,staffOnly} from './access.ts';
+import {useListQueries} from '../list-reader.ts';
 
 // One minute per bucket. No identifiers, URLs, payloads, viewer preferences or query strings.
 const minute=60_000;
@@ -46,6 +47,31 @@ export function runtimeSamples(store:Firestore,now:number){
 export async function proofFor(db:Firestore,tx:Transaction,id:string){
   return incidentProof.safeParse((await tx.get(db.doc('adminIncidentEvidence/'+id))).data()).data;
 }
+// Only a numeric attempts value above one contributes a retry. Keep the
+// original newest-200 sample when a larger queue actually contains retries.
+export async function retrySample(db:Firestore,tx:Transaction){
+  const backlog=db.collection('discJobs');
+  const newest=backlog.orderBy('queuedAt','desc').limit(201);
+  if(useListQueries(db)){
+    const [length,total,retried]=await Promise.all([
+      tx.get(newest.count()),
+      tx.get(backlog.limit(201).count()),
+      tx.get(backlog.where('attempts','>',1).limit(201).aggregate({
+        attempts:AggregateField.sum('attempts'),jobs:AggregateField.count(),
+      })),
+    ]);
+    const sampled=length.data().count>200;
+    const {attempts,jobs}=retried.data();
+    if(!jobs)return {retries:0,sampled};
+    // A legacy job without queuedAt is outside the ordered sample.
+    if(!sampled && length.data().count===total.data().count){
+      return {retries:attempts-jobs,sampled};
+    }
+  }
+  const recent=await tx.get(newest.select('attempts'));
+  const retries=recent.docs.slice(0,200).reduce((sum,d)=>sum+Math.max(0,(d.get('attempts')??0)-1),0);
+  return {retries,sampled:recent.size>200};
+}
 export function registerOperations({app,db,member}:ApiScope){
   const middleware=[staffOnly,member];
   app.openapi(createRoute({method:'get',path:'/v1/admin/operations',middleware,security:bearer,
@@ -57,18 +83,17 @@ export function registerOperations({app,db,member}:ApiScope){
       const backlog=store.collection('discJobs');
       const count=async(status:string)=>(await tx.get(backlog.where('status','==',status).count())).data().count;
       const [pending,processing,failed,recent,cases]=await Promise.all([count('pending'),count('processing'),count('failed'),
-        tx.get(backlog.orderBy('queuedAt','desc').limit(201).select('attempts')),
+        retrySample(store,tx),
         tx.get(store.collection('adminCases').where('kind','==','incident').orderBy('dueAt').orderBy('id').limit(21))]);
       const incidentRows=await Promise.all(cases.docs.slice(0,20).map(async doc=>{
         const proof=await proofFor(store,tx,doc.id);
         return proof?{...doc.data(),proof}:null;
       }));
-      const retries=recent.docs.slice(0,200).reduce((sum,d)=>sum+Math.max(0,(d.get('attempts')??0)-1),0);
       const now=Date.now();
       const build=process.env.TRIPMATE_RELEASE??'';
       const release=/^[a-zA-Z0-9._-]{1,40}$/.test(build)?build:'emulator';
       return operationsView.parse({...runtimeSamples(store,now),release,asOf:now,
-        jobs:{pending,processing,failed,retries,sampled:recent.size>200},
+        jobs:{pending,processing,failed,...recent},
         incidents:incidentRows.filter(Boolean),more:cases.size>20});
     },{readOnly:true});
     return c.json(result,200);

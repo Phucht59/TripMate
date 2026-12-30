@@ -13,6 +13,7 @@ import {matchesSearch} from '@tripmate/api-contract/search';
 import {ApiError,responses,type ApiScope} from '../http.ts';
 import {discoveryState,digest} from '../accounts.ts';
 import {pageReader,type PageReader} from '../page-reader.ts';
+import {listReader,optionalDoc} from '../list-reader.ts';
 import {readPost} from '../community.ts';
 import {blocked} from '../trip-access.ts';
 import {readGuide} from '../guides.ts';
@@ -229,7 +230,7 @@ export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,u
   if(kind==='place')return null;
   const [info,source,hidden]=await Promise.all([
     reader.get(itemRef(db,kind,id)),reader.get(sourceRef(db,kind,id)),
-    uid && kind==='post'?reader.get(db.doc('beta2Accounts/'+uid+'/hiddenPosts/'+id)):undefined,
+    uid && kind==='post'?optionalDoc(reader,db.doc('beta2Accounts/'+uid+'/hiddenPosts/'+id)):undefined,
   ]);
   const r=info.data(),row=source.data();
   // A direct question about this place can remain readable without being
@@ -270,7 +271,7 @@ async function hydrate(db:Firestore,reader:PageReader,uid:string|undefined,kind:
 export async function screen(db:Firestore,tx:Transaction,uid:string|undefined,kind:'post'|'guide',
   rows:QueryDocumentSnapshot[],questions=false){
   if(!enabled())throw new ApiError(404,'unavailable');
-  const reader=pageReader(tx,rows);
+  const reader=listReader(db,tx,rows);
   const [policy,preferences]=await Promise.all([reader.get(current(db)),uid?
     reader.get(db.doc('beta2Accounts/'+uid+'/settings/discovery')):undefined]);
   const config=audience(policy.data(),uid).ranking,profile=discoveryState(preferences?.data());
@@ -338,7 +339,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input,timing
   // A live feed is stateless. Read controls, preferences, blocks and sources
   // against a single consistent snapshot. Only the public candidate index
   // can outlive a request. It is never sufficient to authorize a card.
-  if(live())return db.runTransaction(tx=>servePage(db,uid,input,timing,pageReader(tx)),{readOnly:true});
+  if(live())return db.runTransaction(tx=>servePage(db,uid,input,timing,listReader(db,tx)),{readOnly:true});
   return servePage(db,uid,input,timing);
 }
 
@@ -458,7 +459,7 @@ async function servePage(db:Firestore,uid:string|undefined,input:Input,timing:Ti
     return {items,index};
   };
   const {items,index}=snapshot?await loadCards(snapshot):
-    await db.runTransaction(tx=>loadCards(pageReader(tx)),{readOnly:true});
+    await db.runTransaction(tx=>loadCards(listReader(db,tx)),{readOnly:true});
   timing.cards=Math.round(performance.now()-cardsStart);
   // Attribute position to the actual opening group, not its old grid slot.
   if(issue && edition()?.edition!==issue.edition)throw new ApiError(409,'refresh-discovery');
@@ -513,7 +514,7 @@ export async function serveHosted(db:Firestore,uid:string|undefined,input:Input)
       uid?tx.get(db.doc('beta2Accounts/'+uid+'/settings/discovery')):undefined,
     ]);
     const profile=discoveryState(prefs?.data());
-    const reader=pageReader(tx,[...posts.docs,...guides.docs]);
+    const reader=listReader(db,tx,[...posts.docs,...guides.docs]);
     const cards=new Map<Candidate,Entry>();
     const add=(item:Candidate,entry:Entry)=>{
       const match=contextMatch(item,input);
@@ -528,7 +529,7 @@ export async function serveHosted(db:Firestore,uid:string|undefined,input:Input)
     const load=async(doc:QueryDocumentSnapshot,kind:'post'|'guide')=>{
       const row=doc.data(),id=doc.id;
       if(!permitted(kind,row) || profile.dismissed?.includes(kind+':'+id))return;
-      if(kind==='post' && uid && (await reader.get(db.doc('beta2Accounts/'+uid+'/hiddenPosts/'+id))).exists)return;
+      if(kind==='post' && uid && await optionalDoc(reader,db.doc('beta2Accounts/'+uid+'/hiddenPosts/'+id)))return;
       const body=kind==='post'?postCaption({body:row.body,mediaIds:row.mediaIds??[]}).text:
         [row.title,row.summary,row.tips,...(row.itinerary??[]).map((day:DocumentData)=>day.label)].join(' ');
       const summary=analyse({kind,body,places:row.placeIds??[],location:row.location,photos:[],locked:true,now,

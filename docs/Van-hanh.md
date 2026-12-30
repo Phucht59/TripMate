@@ -108,6 +108,14 @@ Từ thư mục `src`, dùng `npm run quota:check -- --live-firestore` trước 
 
 Khi gần hết hạn mức, ưu tiên kiểm thử trên bộ giả lập. Khi dịch vụ trả mã 8, API tạm ngừng đọc lại danh sách tương ứng trong tối đa 30 giây trên từng tiến trình. Mốc này là khoảng chờ giữa các lần thử. Nếu hạn mức ngày đã cạn, cần đợi kỳ tiếp theo và kiểm tra lại bằng một lượt mở bảng tin. Trong lúc gián đoạn, web có lịch mẫu từ bộ địa điểm đi kèm. Không dùng bản sao dữ liệu cá nhân hay tự phát lại thao tác ghi.
 
+Lệnh trên cũng tách lượt đọc trúng tài liệu (`LOOKUP`), lượt tìm không thấy (`NOT_FOUND`) và kết quả truy vấn (`QUERY`). Tổng đã bao gồm cả lượt tìm không thấy. Không suy ra chi phí từng trang từ số lần gọi API. Một lần mở trang có thể gọi nhiều API, đọc thêm qua bộ lắng nghe và kích hoạt xử lý nền.
+
+Để so sánh trên bộ giả lập, chạy `./scripts/tm94/regression.ps1`. Bộ `list-reader.emulator.test.ts` kiểm tra kết quả với cả hai cách đọc, gồm chặn hai chiều, tài khoản ngừng hoạt động, tài liệu khác chuyến có cùng tên, thay đổi quyền phân phối, phân trang và hàng đợi quản trị.
+
+- Máy chủ gộp tối đa 30 đường dẫn chính xác trong từng lượt xử lý. Chỉ xác nhận cả nhóm khi số tài khoản đang hoạt động khớp đủ. Nếu có ngoại lệ, kiểm tra lại nhóm nhỏ hơn hoặc từng tài liệu. Không coi lỗi truy vấn là được phép truy cập.
+- Tìm bài chỉ nhớ mã bài từng công khai trong tối đa hai phút. Mỗi lần dùng lại đều xác minh số lượng và quyền phân phối hiện tại trong cùng giao dịch. Khi tập bài thay đổi, đọc lại trang theo cách cũ. Dữ liệu hồ sơ, quyền, điểm xếp hạng và ảnh không nằm trong gợi ý này.
+- Nếu cần quay lại đường đọc trước, đặt `TRIPMATE_LIST_READS=off` cho API rồi phát hành lại. Không cần sửa dữ liệu hay chỉ mục. Giữ kiểm tra quyền sau khi chờ tải ảnh ở cả hai chế độ.
+
 ## Trải nghiệm người dùng
 
 Trong thư mục `src`, chạy `./scripts/tm94/check.ps1 -Suite release` để kiểm tra Cộng đồng và Cài đặt với khách và thành viên trên bộ giả lập. TripMate không mời người dùng chấm điểm ứng dụng. Học sở thích trong Cộng đồng vẫn là tùy chọn riêng, mặc định tắt.

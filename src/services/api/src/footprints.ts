@@ -10,6 +10,7 @@ import {searchText} from '@tripmate/api-contract/search';
 import {readPage} from './community.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
 import {pageReader,type PageReader} from './page-reader.ts';
+import {listReader} from './list-reader.ts';
 import {profileMap,resolveTripAccess,tripPermissions} from './trip-access.ts';
 
 // Current province labels for TripMate's Vietnamese destinations.
@@ -109,7 +110,7 @@ export function registerFootprints({app,member,db}:ApiScope){
     if(!profileMap())throw missing();
     const store=db(),uid=c.get('actor').uid,{cursor}=c.req.valid('query');
     const result=await store.runTransaction(async tx=>{
-      const reader=pageReader(tx);
+      const reader=listReader(store,tx);
       const query=store.collection('beta2Accounts/'+uid+'/memories').select('tripId','placeId','visitedAt','stopId','checkInId','title');
       const page=await readPage(query,cursor,20,tx);
       await knownPlaces(store,page.rows.map(row=>row.data()?.placeId).filter(Boolean));

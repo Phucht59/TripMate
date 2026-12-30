@@ -33,6 +33,36 @@ describe.skipIf(!usesFirebaseEmulators())('Today directory for old itineraries',
     await Promise.all(apps.map(client=>deleteApp(client)));
   });
 
+  it('skips calendar repair at exactly 20 trips but finds a dated 21st trip', async()=>{
+    const {db}=getFirebaseAdmin();
+    const actor=await traveler(), day='2026-12-28', directory=db.doc('beta2Accounts/'+actor.uid);
+    const add=async (first:number,last:number)=>{
+      const batch=db.batch();
+      for(let i=first;i<=last;i++){
+        const id='boundary-trip-'+String(i).padStart(2,'0')+'-'+actor.uid;
+        batch.create(directory.collection('trips').doc(id),{id});
+        batch.create(db.doc('beta2Trips/'+id),{id,ownerUid:actor.uid,state:'OPEN',revision:1,
+          title:'Journey',destination:'Đà Lạt',timezone:'Asia/Ho_Chi_Minh',
+          startDate:i===21?day:null,endDate:i===21?day:null});
+      }
+      await batch.commit();
+    };
+    const load=async()=>{
+      const response=await app.request('/v1/trips?today='+day,{headers:{authorization:'Bearer '+actor.token}});
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    await add(1,20);
+    const single=await load();
+    expect(single.items).toHaveLength(20);
+    expect(single.nextCursor).toBeNull();
+    expect((await directory.collection('maintenance').doc('trip-calendar-v1').get()).exists).toBe(false);
+    await add(21,21);
+    const next=await load();
+    expect(next.nextCursor).toBe(single.items[19].id);
+    expect(next.items.at(-1)).toMatchObject({id:'boundary-trip-21-'+actor.uid,available:true});
+  },30_000);
+
   it('finds an active trip beyond three pages, skips revoked entries and keeps normal paging stable', async()=>{
     const {db}=getFirebaseAdmin();
     const day='2026-12-28', prefix=key();

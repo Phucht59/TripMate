@@ -3,6 +3,7 @@ import {afterPlan} from './disc/feedback.ts';
 import {enabled as discEnabled,schedule} from './disc/outbox.ts';
 import {screen,searchPage} from './disc/feed.ts';
 import type { PageReader } from './page-reader.ts';
+import { listReader } from './list-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Query } from 'firebase-admin/firestore';
 import { bearer, entityId, pageSize, pageQuery } from '@tripmate/api-contract';
@@ -165,7 +166,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
           }
         }else{
           const ids = [...new Set<string>(candidates.map(doc => doc.data().ownerUid))].filter(id => !seen.has(id));
-          const authors = await enabledAuthors(store, ids, uid, tx);
+          const authors = await enabledAuthors(store, ids, uid, listReader(store,tx));
           ids.forEach((id, index) => seen.set(id, authors[index]));
           for (const doc of candidates) {
             const author = seen.get(doc.data().ownerUid);

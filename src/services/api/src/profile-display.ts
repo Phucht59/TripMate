@@ -2,6 +2,7 @@ import {createRoute,z} from '@hono/zod-openapi';
 import {bearer} from '@tripmate/api-contract';
 import {handle,pageOf,profileContact,portraitBatch,profileDisplay,profileDisplayWrite} from '@tripmate/api-contract/social';
 import {enabledAuthor,enabledAuthors} from './community.ts';
+import {listReader} from './list-reader.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
 
 type Display=z.infer<typeof profileDisplay>;
@@ -55,7 +56,7 @@ export function registerProfileDisplay({app,db,browse,member}:ApiScope){
         const row=doc.data();
         return row && !row.groupId && !(row.moderationUntil>Date.now()) ? [{uid:String(row.uid),name:doc.id}] : [];
       });
-      const authors=await enabledAuthors(store,profiles.map(p=>p.uid),c.get('actor')?.uid,tx);
+      const authors=await enabledAuthors(store,profiles.map(p=>p.uid),c.get('actor')?.uid,listReader(store,tx));
       const allowed=profiles.filter((p,i)=>authors[i]?.handle===p.name);
       if(!allowed.length)return [];
       const images=await tx.getAll(...allowed.map(p=>store.doc('beta2Accounts/'+p.uid+'/presentation/profile')));
@@ -118,7 +119,7 @@ export function registerProfileDisplay({app,db,browse,member}:ApiScope){
       const batch=await tx.get((time?collection.startAt(time).offset(skip):collection).limit(17));
       const rows=batch.docs.slice(0,16);
       const ids=rows.map(row=>row.id);
-      const members=await enabledAuthors(store,ids,uid,tx);
+      const members=await enabledAuthors(store,ids,uid,listReader(store,tx));
       const profiles=new Map<string,string>();
       for(const [i,m] of members.entries())if(m)profiles.set(m.handle,ids[i]);
       const claims=profiles.size ? await tx.getAll(...Array.from(profiles.keys(),name=>store.doc('beta2Profiles/'+name))) : [];

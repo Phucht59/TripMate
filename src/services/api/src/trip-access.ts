@@ -38,6 +38,8 @@ export function blockRefs(db: Firestore, first: string, second: string) {
 
 export async function blocked(db: Firestore, reader: BatchReader, first: string, second: string) {
   if (first === second) return false;
+  const checks=reader.checks;
+  if(checks)return (await Promise.all(blockRefs(db,first,second).map(ref=>checks.optional(ref)))).some(Boolean);
   const both = await reader.getAll(...blockRefs(db, first, second));
   return both.some(snapshot => snapshot.exists);
 }
@@ -60,9 +62,12 @@ export async function resolveTripAccess(db: Firestore, tx: PageReader, uid: stri
   if (!row || !['OPEN', 'CLOSED'].includes(row.state) || typeof row.ownerUid !== 'string') return null;
   if (row.ownerUid === uid) return { role: 'OWNER', ownerUid: uid, trip: row };
   // Read both directions and the grant together in this access snapshot.
-  const [outgoing, incoming, permission] = await tx.getAll(
-    ...blockRefs(db, uid, row.ownerUid), root.collection('grants').doc(uid));
-  if (outgoing.exists || incoming.exists) return null;
+  const refs=blockRefs(db,uid,row.ownerUid);
+  const roleRef=root.collection('grants').doc(uid);
+  const [outgoing, incoming, permission] = tx.checks
+    ? await Promise.all([tx.checks.optional(refs[0]),tx.checks.optional(refs[1]),tx.get(roleRef)])
+    : await tx.getAll(...refs,roleRef);
+  if (outgoing?.exists || incoming?.exists || !permission) return null;
   const grant = permission.data();
   const parsed = tripRoles.safeParse(grant?.role);
   if (grant?.state !== 'ACTIVE' || !parsed.success || parsed.data === 'OWNER') return null;

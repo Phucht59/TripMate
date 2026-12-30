@@ -74,7 +74,7 @@ export function reviewDay<T extends Item>(rows:readonly T[],zone:string,roads:Re
   return {certain,estimates,active,drive,defaults,unknown,untimed,buffer,longestBreak,measuredGaps,missingWindows,heavy,tight,dense:heavy||tight};
 }
 
-export function budgetStatus(finance?:z.infer<typeof expensesOverview>){
+export function budgetStatus<T extends Pick<z.infer<typeof expensesOverview>,'budget'|'sharedActual'>>(finance?:T){
   const budget=finance?.budget,totals=finance?.sharedActual;
   if(!budget || !totals)return;
   const {currency,amount}=budget;

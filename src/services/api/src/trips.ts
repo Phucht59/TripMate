@@ -22,6 +22,7 @@ import { catalog, discoverable } from './catalog.ts';
 import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { pageReader } from './page-reader.ts';
+import { listReader, optionalDoc } from './list-reader.ts';
 import { teamIdeas, groupRounds, resolveTripAccess, scheduleWindow, scheduledSummary, tripCardSummary, tripPermissions, notifySchedule, activeTripGrants } from './trip-access.ts';
 import { allowClockChoice, initializeTrip, validateWallTimes, offsetDate, writePlan, type PlanStop, type PriorOrder } from './trip-write.ts';
 import {localClockIssue} from '@tripmate/api-contract';
@@ -794,11 +795,11 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
     const uid = c.get('actor').uid;
     const store = db();
     const { totals, cursor, preferred, today } = c.req.valid('query');
-    // The card grid should not offer a final empty page for a full set of 20.
-    // Look ahead only on its lightweight account index. Never fetch the extra
-    // trip or finances, and keep the bounded Today lookup unchanged.
-    const index = await readPage(store.collection(`beta2Accounts/${uid}/trips`), cursor, totals ? pageSize + 1 : pageSize);
-    const page = totals ? {
+    // Avoid a final empty page and a calendar repair for exactly 20 trips.
+    // Look ahead on the actor's own directory only, never on trip details.
+    const lookAhead = totals || (today && todayIndex());
+    const index = await readPage(store.collection(`beta2Accounts/${uid}/trips`), cursor, lookAhead ? pageSize + 1 : pageSize);
+    const page = lookAhead ? {
       rows: index.rows.slice(0, pageSize),
       nextCursor: index.rows.length > pageSize ? index.rows[pageSize - 1].id : null,
     } : index;
@@ -807,7 +808,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
     const candidates=calendar && today && (!cursor || repairing)
       ? await todayCandidates(store,uid,today) : [];
     const items = await store.runTransaction(async transaction => {
-      const tx = pageReader(transaction);
+      const tx = listReader(store,transaction);
       // The preferred ID is never a grant. Check the actor's own index,
       // then apply the same authorization and projection checks as the page.
       const rows: {id:string}[] = [...page.rows];
@@ -833,7 +834,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
           summary = scheduledSummary(data, plan.activities);
         }
         const shared = totals && tripPermissions.contribute(access.role)
-          ? (await tx.get(store.doc(`beta2Trips/${row.id}/financial/current`))).data() : null;
+          ? (await optionalDoc(tx,store.doc(`beta2Trips/${row.id}/financial/current`)))?.data() : null;
         return { id: row.id, available: true as const, trip: summary, role: access.role,
           ...(shared && { finances: { budget: shared.budget ?? null, sharedActual: shared.actual ?? {} } }) };
       }));
@@ -1045,7 +1046,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
   }),async c=>{
     const uid=c.get('actor').uid,store=db(),{cursor}=c.req.valid('query');
     const result=await store.runTransaction(async tx=>{
-      const reader=pageReader(tx);
+      const reader=listReader(store,tx);
       const query=store.collection('beta2Accounts/'+uid+'/memories').select('tripId','placeId');
       const page=await readPage(query,cursor,undefined,tx);
       const resolved=await knownPlaces(store,page.rows.map(row=>row.get('placeId')));
@@ -1070,7 +1071,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
     const { tripId, cursor } = c.req.valid('query');
     const collection = store.collection(`beta2Accounts/${uid}/memories`);
     const result = await store.runTransaction(async tx => {
-      const reader = pageReader(tx);
+      const reader = listReader(store,tx);
       const page = await readPage(tripId ? collection.where('tripId', '==', tripId) : collection, cursor, undefined, tx);
       const items = await Promise.all(page.rows.map(async row => {
         const data = row.data();

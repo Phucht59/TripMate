@@ -58,7 +58,8 @@ import { ArrowDownUp, ArrowRight, Search, RefreshCw, Clock3, CloudRain, TimerRes
 import type { z } from 'zod';
 import {VisitConsent,useProposalVisits} from './VisitConsent';
 import { visitsFor } from '@tripmate/api-contract/journey';
-import type { expensesOverview, suggestion } from '@tripmate/api-contract/journey';
+import type { suggestion } from '@tripmate/api-contract/journey';
+import { useSharedBudget } from './useSharedBudget';
 import { SaveButton } from '@/components/tripmate/SaveButton';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
@@ -601,7 +602,7 @@ export function PlannerPage() {
   const { trip, role, activities } = data;
   useEffect(()=>{checkReturn('suggestion',activities.map(row=>trip.id+'/'+row.id));},[activities,trip.id]);
   const places = usePlaceDirectory<MapPlace>(activities.map(stop=>stop.placeId));
-  const finance = useResource<z.infer<typeof expensesOverview>>(role !== 'VIEWER' ? `/v1/trips/${trip.id}/expenses/overview` : null);
+  const finance = useSharedBudget(role !== 'VIEWER' ? trip.id : undefined);
   const canEdit = (role === 'OWNER' || role === 'EDITOR') && trip.state === 'OPEN';
   // A successful stop edit updates both the plan and this account's note.
   const own = useResource<PersonalTrip>(canEdit ? `/v1/trips/${trip.id}/private` : null, undefined, false, trip.revision);

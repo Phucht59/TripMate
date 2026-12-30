@@ -7,6 +7,7 @@ import {postCaption} from '@tripmate/api-contract/social';
 import {textSketch} from './text.ts';
 import {travelText} from '@tripmate/api-contract/search';
 import {enabledAuthor,enabledAuthors} from '../community.ts';
+import {useListQueries} from '../list-reader.ts';
 import {readObject,matchesAsset} from '../media.ts';
 import {digest} from '../accounts.ts';
 import {reliableScene,analyse,canList,conversation,needsParent,sampleIndices,needsVision,language,languageVersion} from './evidence.ts';
@@ -270,7 +271,14 @@ export async function backfill(db:Firestore,kind:Source,limit=10,epoch=0){
       'albumKey','groupId','guideId','uid','revision','version','mediaIds','lockCover','body','summary'));
     const refs=rows.docs.flatMap(doc=>[jobRef(db,kind,doc.id),itemRef(db,kind,doc.id)]);
     const fields=['revision','sourceKey','listed','owner','rank','summary.state'];
-    const existing=new Map((refs.length?await tx.getAll(...refs,{fieldMask:fields}):[]).map(d=>[d.ref.path,d.data()]));
+    // Most public rows have no pending job. Match the exact keys in
+    // this same transaction, including the ones needed for retirement.
+    const matches=refs.length>2 && useListQueries(db)
+      ? (await Promise.all(['discJobs','discItems'].map(name=>tx.get(db.collection(name)
+          .where(FieldPath.documentId(),'in',refs.filter(ref=>ref.parent.id===name)).select(...fields)))))
+        .flatMap(page=>page.docs)
+      : refs.length?await tx.getAll(...refs,{fieldMask:fields}):[];
+    const existing=new Map(matches.map(d=>[d.ref.path,d.data()]));
     // One membership read per distinct author in this bounded batch. Exclude
     // disabled authors even if an older public source survives erasure.
     const author=(row:DocumentData)=>kind==='post'?row.uid:row.ownerUid;

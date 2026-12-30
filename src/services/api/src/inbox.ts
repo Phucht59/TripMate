@@ -1,6 +1,7 @@
 import { clearPin, pinPage, pinState, recordActivity } from './inbox-pins.ts';
 import { noticeVersionOf } from './notice-version.ts';
 import { pageReader, type PageReader } from './page-reader.ts';
+import { listReader, optionalDoc } from './list-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
@@ -76,8 +77,8 @@ export async function visibleGroupNotice(store: Firestore, tx: PageReader, threa
 async function threadView(store: Firestore, tx: PageReader, id: string, uid: string, unread?: '1') {
   const thread = await authorizedThread(store, tx, id, uid);
   if (!unread || process.env.TRIPMATE_INBOX_RECEIPTS === 'off') return thread;
-  const doc = await tx.get(store.doc('beta2Accounts/' + uid + '/notifications/' + writeKey(id, 'message')));
-  if (doc.updateTime && doc.get('type') === 'message' && doc.get('targetId') === id && doc.get('read') === false &&
+  const doc = await optionalDoc(tx,store.doc('beta2Accounts/' + uid + '/notifications/' + writeKey(id, 'message')));
+  if (doc?.updateTime && doc.get('type') === 'message' && doc.get('targetId') === id && doc.get('read') === false &&
       (thread.kind!=='trip' || await visibleGroupNotice(store,tx,id,uid,doc.data()!))){
     thread.unreadNotice = { id: doc.id, version: noticeVersionOf(doc.updateTime) };
     // Do not duplicate message bodies or sender identities on the inbox.
@@ -264,7 +265,7 @@ async function visibleMessages(store: Firestore, uid: string, kind: 'trip' | 'di
 async function messagePointer(store: Firestore, uid: string, threadId: string, tx: Transaction) {
   const chat = await resolveChat(store, tx, threadId, uid);
   const query = store.collection(`beta2Threads/${threadId}/messages`).select('uid', 'createdAt');
-  const reader = pageReader(tx);
+  const reader = listReader(store,tx);
   let cursor: string | undefined;
   // Grow the window only when every sender so far was filtered.
   for (let scanned = 0; scanned < pageSize;) {
@@ -300,7 +301,7 @@ async function prepareHistory(store: Firestore, uid: string, kind: 'trip' | 'dir
 
 async function presentMessages(store: Firestore, uid: string, page: Awaited<ReturnType<typeof prepareHistory>>) {
   const { rows, senders, trips } = page;
-  const reader = pageReader(store);
+  const reader = listReader(store);
   const links = new Map<string, ReturnType<typeof resolveAttachment>>();
   const resolveOnce = (value: Attachment) => {
     if (value.type === 'guide') return page.guides.get(value.id + ':' + (value.version ?? '')) ?? { available: false };
@@ -324,7 +325,7 @@ async function presentMessages(store: Firestore, uid: string, page: Awaited<Retu
 // The desktop shortcut needs neither trip details nor the whole membership
 // list. Follow directory order, checking the same snapshot for every avatar.
 async function shortcutView(store: Firestore, transaction: Transaction, uid: string) {
-  const tx = pageReader(transaction);
+  const tx = listReader(store,transaction);
   const items = new Map<string, z.infer<typeof author>>();
   let firstId: string | undefined;
   let cursor: string | undefined;
@@ -393,7 +394,7 @@ export function registerInbox({ app, db, member }: ApiScope) {
     const started = performance.now();
     const directoryQuery = store.collection(`beta2Accounts/${uid}/threads`).where('box', '==', box);
     const { page, listed, items, first, history, authorized, fetched } = await store.runTransaction(async transaction => {
-      const tx = pageReader(transaction);
+      const tx = listReader(store,transaction);
       // Overlap only the hinted membership document with the directory.
       // threadView reuses that snapshot and still checks both block directions.
       const [page] = await Promise.all([
@@ -640,7 +641,7 @@ export function registerInbox({ app, db, member }: ApiScope) {
     const timing = c.get('readTiming');
     const started = performance.now();
     const { page, authorized, fetched } = await store.runTransaction(async tx => {
-      const reader = pageReader(tx);
+      const reader = listReader(store,tx);
       const chat = await resolveChat(store, reader, threadId, uid);
       const authorized = performance.now();
       const page = await readPage(store.collection(`beta2Threads/${threadId}/messages`), cursor, pageSize * (1 + extra), tx);

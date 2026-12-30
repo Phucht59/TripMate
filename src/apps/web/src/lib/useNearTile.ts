@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
-export function useNearTile<T extends HTMLElement = HTMLAnchorElement>(enabled: boolean) {
+export function useNearTile<T extends HTMLElement = HTMLAnchorElement>(enabled: boolean, directional = false) {
   const tile = useRef<T>(null);
   const [arrival, setArrival] = useState<'initial' | 'later'>();
   const visible = Boolean(arrival);
   useEffect(() => {
     if (!tile.current || !enabled || visible) return;
-    return observeApproach(tile.current, setArrival);
-  }, [enabled, visible]);
+    return observeApproach(tile.current, setArrival, '240px', directional);
+  }, [enabled, visible, directional]);
   return { tile, visible, initiallyVisible: arrival === 'initial' };
 }
 

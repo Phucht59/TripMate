@@ -145,7 +145,7 @@ function SavedPreview({ row, places, selecting, checked, limitReached, change, d
   const t = useTranslate();
   const location = useLocation();
   const navigate = useNavigate();
-  const { tile, visible, initiallyVisible } = useNearTile(row.kind === 'post');
+  const { tile, visible, initiallyVisible } = useNearTile(row.kind === 'post', true);
   const [firstPresentation] = useState(() => !presented.has(row));
   useEffect(() => { presented.add(row); }, [row]);
   // A later tile can use the media ID as an address, never as a grant.

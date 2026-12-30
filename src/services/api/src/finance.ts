@@ -128,11 +128,13 @@ function permission(access: Access, uid: string, grant: string, snapshot: Fireba
 export async function rosterManagers(reader:PageReader, store:Firestore, tripId:string, access:Access,
   members:{uid:string;grant:string}[]){
   if(!twoParty())return new Set<string>();
-  const docs=members.length?await reader.getAll(...members.map(row=>store.doc('beta2Trips/'+tripId+'/financeGrants/'+row.uid))):[];
+  const refs=members.map(row=>store.doc('beta2Trips/'+tripId+'/financeGrants/'+row.uid));
+  const checks=reader.checks;
+  const docs=checks?await Promise.all(refs.map(ref=>checks.optional(ref))):refs.length?await reader.getAll(...refs):[];
   const active=new Set([access.ownerUid]);
   docs.forEach((doc,i)=>{
     const {uid,grant}=members[i];
-    if(permission(access,uid,grant,doc).manage)active.add(uid);
+    if(doc && permission(access,uid,grant,doc).manage)active.add(uid);
   });
   return active;
 }
