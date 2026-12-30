@@ -64,7 +64,8 @@
   }
   @media (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
     .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock nav:not([data-tracking]):has([aria-current])::before {
-      background:linear-gradient(158deg,light-dark(#ffffff4a,#ffffff14),transparent 68%),var(--tm-mist);
+      /* Slide a solid tint. Keep the highlights on the rim of the lens. */
+      background:color-mix(in srgb,var(--tm-mist) 90%,light-dark(white,#ffffff50));
       box-shadow:inset 0 1px 1px light-dark(#ffffffc9,#ffffff26),inset 0 0 0 1px var(--tm-fine-line);
     }
   }

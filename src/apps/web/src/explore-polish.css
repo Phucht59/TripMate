@@ -59,7 +59,9 @@
 .tm-moment .tm-cover-copy {
   position:relative;
   padding:4.5rem clamp(17px,1.9vw,30px) clamp(17px,1.65vw,26px);
-  background:linear-gradient(transparent,rgba(4,16,23,.73) 48%,rgba(4,16,23,.94));
+  /* A 1 × 256 strip avoids compiling a gradient on the first mobile paint.
+     RGB 4 16 23, linear alpha stops 0% at top, 73% at 48%, 94% at bottom. */
+  background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAEACAYAAAByPhyYAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAMUlEQVQ4y2NgERBnYGJgYGBiYmBgYKQrawCsHFDLR7h/GeBcNNaASgwSZ4yGwcBIAADbngMa3KQSVwAAAABJRU5ErkJggg==") center/100% 100% no-repeat;
   color:white;
 }
 .tm-main .tm-discover-page .tm-moment[data-featured] .tm-cover-copy .tm-cover-title {
