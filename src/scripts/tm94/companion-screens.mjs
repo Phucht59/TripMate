@@ -100,13 +100,29 @@ export async function checkScreens({browser,baseURL,f,record,shot}){
             }));
             assert(controls.length && controls.every(x=>x.w>=44 && x.h>=44),'Small control '+JSON.stringify(controls));
           }
+          if(id==='new-trip' && phone){
+            await shot(p,'shell-'+id+'-'+width);
+            const quick=main.locator('.tm-date-quick button');
+            assert.equal(await quick.count(),4);
+            for(const size of [{width:390,height:844},{width:320,height:568}]){
+              await p.setViewportSize(size);
+              for(const option of await quick.all()){
+                await option.tap();
+                await option.and(main.locator('[aria-pressed=true]')).waitFor();
+              }
+              assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+              await main.locator('.tm-create-submit').scrollIntoViewIfNeeded();
+              await shot(p,'shell-date-options-'+size.width);
+            }
+          }
           assert.equal(errors.length,start);
         }catch(e){
           problem=e.message.split('\n').slice(0,4).join(' ').slice(0,260);
           console.error('screen',id,width,problem,errors.slice(start));
           failures.push({id,width});
         }
-        await shot(p,'shell-'+id+'-'+width);
+        if(id==='new-trip' && phone)await p.setViewportSize({width,height:844});
+        if(problem || id!=='new-trip' || !phone)await shot(p,'shell-'+id+'-'+width);
         await record({id,width,touch:phone,controls,status:problem?'FAIL':'PASS',errors:errors.slice(start)});
       }
     }finally{await context.close()}

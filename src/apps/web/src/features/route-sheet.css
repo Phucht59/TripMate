@@ -94,6 +94,12 @@
     & .tm-route-merge>small {display:block;font-size:.85rem;line-height:1.45}
     & .tm-saved-clock {margin-top:4px}
   }
+  @media (max-width:767px) {
+    /* Date shortcuts can wrap to four rows. Let the whole form scroll as one. */
+    & .tm-trip-create[data-mode=blank]:has(.tm-date-quick) .tm-create-footer {
+      position:static;border-top:0;padding-block-start:12px;background:var(--tm-surface-base)
+    }
+  }
   @media (max-width:600px) {
     & .tm-trip-create {padding-inline:var(--route-space)}
     & .tm-writing-header {padding-inline:calc(var(--route-space) - 10px) var(--route-space)}
@@ -106,8 +112,10 @@
       }
       & .tm-city-ideas:focus-within {mask-image:none}
       & .tm-voyage {min-height:clamp(144px,18svh,220px)}
-      & .tm-date-quick {padding-block:0 12px;gap:8px}
-      & .tm-create-footer {padding-block-start:12px;border-top:0;background:var(--tm-surface-base)}
+      & .tm-date-quick {
+        padding-block:0 4px;gap:8px;
+        & button[aria-pressed=false] {background:var(--control-face)}
+      }
     }
   }
 }
