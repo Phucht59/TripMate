@@ -31,6 +31,8 @@ export type Preferences={
   saved:ReadonlySet<string>;
   following:ReadonlySet<string>;
   interests?:Signals;
+  tastes?:ReadonlySet<string>;
+  guest?:boolean;
 };
 type Candidate=FeedPost & {editorial?:true};
 const hour=3_600_000;
@@ -47,7 +49,7 @@ function topicScore(topics:ReturnType<typeof communityTopics>,interests?:Signals
   return Math.max(-1,Math.min(1,total/Math.sqrt(topics.length)));
 }
 
-function prepare(row:Candidate,{now,saved,following,interests}:Preferences){
+function prepare(row:Candidate,{now,saved,following,interests,tastes}:Preferences){
   const places=row.placeIds.filter(id=>row.placeHints?.some(h=>h.id===id)||catalog.has(id));
   const cities=Array.from(new Set([row.trip?.destination,...places.map(id=>
     row.placeHints?.find(h=>h.id===id)?.destination??catalog.get(id)?.destination)]
@@ -75,9 +77,10 @@ function prepare(row:Candidate,{now,saved,following,interests}:Preferences){
   // No popularity counters or private itinerary values enter this score.
   const quality=(useful?0.56:0)+(places.length?0.28:0)+(structured?0.34:0)+
     (row.trip||row.sequence?0.18:0)+(question?0.48:0)-(outdated?1:0);
+  const preferred=!!tastes?.size && interest>=0 && places.some(id=>tastes.has(catalog.get(id)?.category??''));
   const score=2.35/(1+age/96)+quality+(savedPlace?1.32:0)+(familiar?0.7:0)+
     interest*2-(row.canDelete?0.95:0)-(row.editorial?1.5:0);
-  return {row,places,cities,topics,formatted,score,savedPlace,familiar,interest,useful,promotion,
+  return {row,places,cities,topics,formatted,score,preferred,savedPlace,familiar,interest,useful,promotion,
     lead:text.length>=40?text.split(' ',10).join(' '):'',
     fingerprint:text.length>=18?text.slice(0,160):''};
 }
@@ -148,8 +151,9 @@ export function mixWindow(input:readonly Candidate[],options:Preferences):FeedPo
   const order=prepared.length>=12 && process.env.TRIPMATE_RUST_COMMUNITY!=='off'
     ? numericOrder(prepared) : undefined;
   const ranked=order?order.map(i=>prepared[i]):referenceOrder(prepared);
+  const ordered=options.guest?travelFirst(ranked):options.tastes?personalHead(ranked):ranked;
   const seen=new Set<string>();
-  return ranked.map((item,index)=>{
+  return ordered.map((item,index)=>{
     const fresh=index>0 && item.places.some(id=>!seen.has(id));
     const feedHint=item.savedPlace?'saved':item.familiar?'following':
       item.interest>0.12?'interest':fresh?'variety':
@@ -157,4 +161,63 @@ export function mixWindow(input:readonly Candidate[],options:Preferences):FeedPo
     for(const id of item.places)seen.add(id);
     return {...item.row,feedHint};
   });
+}
+
+// This is only a bounded read decision. It never grants visibility.
+export function needsBroaderWindow(rows:readonly {kind?:string;sequence?:unknown;purpose?:string;placeIds?:unknown}[]){
+  // A full strip of actionable photo posts is already usable. Don't fan
+  // out solely because there is no second format in that window.
+  if(rows.length>=4 && rows.every(p=>p.kind==='photo' && Array.isArray(p.placeIds) && p.placeIds.length))return false;
+  return !rows.some(p=>p.kind==='photo') ||
+    new Set(rows.map(p=>p.sequence?'route':p.purpose??p.kind)).size<2 ||
+    rows.filter(p=>Array.isArray(p.placeIds)&&p.placeIds.length).length<2;
+}
+
+function travelFirst(rows:Prepared[]){
+  const lead=rows.findIndex(p=>!p.promotion && p.places.length && (p.row.kind==='photo'||p.row.trip||p.row.sequence));
+  if(lead<=0)return rows;
+  const order=rows.slice();
+  order.unshift(...order.splice(lead,1));
+  return order;
+}
+
+// Keep the original order as a prior. Only reselect the first eight slots,
+// then emit the entire remaining set in order. Never upgrade a sales pitch.
+function personalHead(rows:Prepared[]){
+  if(rows.length<9 || !rows.some(p=>p.preferred || p.familiar))return rows;
+  const head:Prepared[]=[],pool=rows.filter(p=>!p.promotion);
+  const slots=Math.min(8,pool.length);
+  let required=pool.slice(0,slots).filter(p=>p.places.length).length;
+  const original=new Map(rows.map((p,i)=>[p,i]));
+  const authors=new Set<string>(),cities=new Set<string>();
+  let gotPhoto=false;
+  while(head.length<slots){
+    const n=head.length;
+    const remaining=slots-n;
+    const usable=pool.filter(p=>required<remaining || p.places.length);
+    const separated=usable.filter(p=>p.row.author.handle!==head.at(-1)?.row.author.handle);
+    const options=separated.length?separated:usable;
+    let best=options[0],high=-Infinity;
+    for(const p of options){
+      const duplicate=authors.has(p.row.author.handle);
+      const count=head.filter(t=>p.formatted===t.formatted).length;
+      const score=p.score*0.55+2.8*Number(p.familiar)+1.8*Number(p.preferred)+
+        1.1*Number(!!p.places.length)+0.6*Number(!!p.row.sequence)-
+        Number(p.cities.some(c=>cities.has(c)))*1.65-0.62*count-
+        Number(head.at(-1)?.formatted===p.formatted)*1.85-Number(duplicate)*6-
+        Number(p.row.canDelete)*1.7-original.get(p)!/24+
+        (n===2 && !gotPhoto && p.row.kind==='photo'?8:0)+
+        (n===2 && !head.some(x=>x.places.length) && p.places.length?8:0);
+      if(score>high){high=score;best=p}
+    }
+    if(!best)break;
+    pool.splice(pool.indexOf(best),1);
+    head.push(best);
+    authors.add(best.row.author.handle);
+    for(const city of best.cities)cities.add(city);
+    if(best.places.length)required--;
+    if(best.row.kind==='photo')gotPhoto=true;
+  }
+  const selected=new Set(head);
+  return [...head,...rows.filter(p=>!selected.has(p))];
 }

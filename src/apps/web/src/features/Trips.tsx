@@ -19,6 +19,7 @@ import './journeyHome.css';
 import {AgendaDates,matchingTrips,TripBrowse,type TripFilter} from './TripBrowse';
 import { RegionTransfer, transferFor } from './RegionTransfer';
 import { transferIssue, type Transfer } from '@tripmate/api-contract/journey';
+import {dayPlan} from './dayPlan';
 import {sampleByKey,SampleTimeline} from './TripSamples';
 import {useTripClock} from './useTripClock';
 import {reviewEnabled} from './dayReview';
@@ -104,7 +105,7 @@ function TripHubCard({ entry, photo, clock, onDay, plan }: { plan?:TripResult; c
   const memories = stage === 'past' && entry.role !== 'VIEWER';
   const next = onDay ? 'planner?day='+onDay : planning ? 'planner?dates=1' : memories ? 'memories' : 'planner';
   return <article className="tm-trip-hub-card tm-trip-preview" data-phase={stage} data-featured={active}>
-    <Link className="tm-primary" to={`/trips/${entry.id}/${next}`}>
+    <Link className="tm-primary" state={{tripOrigin:'trips'}} to={`/trips/${entry.id}/${next}`}>
       {photo ? <img src={photo} alt="" loading="lazy" /> : <CalendarDays className="tm-trip-calendar" size={28} aria-hidden="true"/>}
       <div>
         <small className="tm-card-role">{t(roleLabels[entry.role])}</small>
@@ -378,10 +379,16 @@ function TripForm({ source }: { source?: RouteSource }) {
   const fromSavedSelection = mode==='saved' && !!state?.savedOrigin && !!state?.selected?.length;
   const selectedRoute=companionEnabled && fromSavedSelection && state.selected.length>1;
   const savedPreview=companionEnabled && (!!plan || selectedRoute);
-  const [selection, setSelection] = useState<string[]>(draft?.selection ?? source?.placeIds ?? plan ?? state?.selected ?? []);
+  const extra=source && source.placeIds.length===1 && typeof state?.addedPlaceId==='string' &&
+    !source.placeIds.includes(state.addedPlaceId)?state.addedPlaceId as string:undefined;
+  const fromPost=source && (extra?[...source.placeIds,extra]:source.placeIds);
+  const preview=fromPost && Array.isArray(state?.previewOrder) && state.previewOrder.length===fromPost.length &&
+    fromPost.every(id=>state.previewOrder.includes(id))?state.previewOrder as string[]:fromPost;
+  const [selection, setSelection] = useState<string[]>(draft?.selection ?? preview ?? plan ?? state?.selected ?? []);
+  const addingExtra=!!extra && selection.includes(extra);
   const fromToday = mode === 'saved' ? params.get('trip') : null;
   const [choice, setTarget] = useState(draft?.choice ?? '');
-  const target = mode === 'blank' ? '' : fromToday || choice;
+  const target = mode === 'blank' || addingExtra ? '' : fromToday || choice;
   const pending = useWorkspace(state => state.creatingTrip);
   const [roundAfter,setRoundAfter]=useState(draft?.roundAfter??false);
   const [inviteAfter, setInviteAfter] = useState(draft?.inviteAfter ?? false);
@@ -416,7 +423,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const { existing } = dates;
   const update = useWorkspace(state => state.update);
   const international=useWorldPlaces(source?.placeIds??saved.data?.items.filter(entry=>entry.available).map(entry=>entry.id)??[]);
-  const available = [...places.data?.items.filter(place => source ? source.placeIds.includes(place.id) : saved.data?.items.some(entry => entry.available && entry.id === place.id)) ?? [],...international];
+  const available = [...places.data?.items.filter(place => source ? source.placeIds.includes(place.id) || (extra===place.id && places.data?.items.some(origin=>origin.id===source.placeIds[0] && origin.destination===place.destination)) : saved.data?.items.some(entry => entry.available && entry.id === place.id)) ?? [],...international];
   const chosen = selection.flatMap(id => available.find(place => place.id === id) ?? []);
   const {labels,period:datesForTarget} = useTripChoices(existing.items.filter(entry => entry.available &&
     entry.trip.state === 'OPEN' && (entry.role === 'OWNER' || entry.role === 'EDITOR')),chosen[0]?.destination);
@@ -507,7 +514,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const artwork = useCatalog<CatalogPlace>(mode === 'blank');
   const ideas = [...new Set(artwork.data?.items.map(place=>place.destination))].slice(0,5);
   const cover = artwork.data?.items.find(item => item.destination === city.trim() && item.photo)?.photo;
-  const sample=mode==='blank' && !firstStop && !source && !state?.manualStart ? sampleByKey(params.get('sample')):undefined;
+  const sample=mode==='blank' && !firstStop && !source && !state?.manualStart ? dayPlan(params.get('sample'),state?.dayPicks)??sampleByKey(params.get('sample')):undefined;
   const [useSample,applySample]=useState(true);
   const selectedSample=sample && useSample && city.trim()===sample.city && !undated?sample:undefined;
   const sampleDays=selectedSample?.stops.at(-1)?.[0]??0;
@@ -516,7 +523,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const groupChoice=roundAfter && mode==='blank' && undated && city===t('Chưa chốt điểm đến') && !inviteAfter;
   const consistent=!!weekend && includeFirst && city===weekend.place.destination && start===weekend.query.start && end===weekend.query.end && !undated;
   const agendaProblem=activeAgenda && weekend?validateAgenda(activeAgenda,weekend,timezone,consistent,language):undefined;
-  const complete = chosen.length === selection.length && chosen.length > 0;
+  const complete = chosen.length === selection.length && chosen.length > 0 && (!addingExtra || chosen.length===2);
   // Put the nearest matching trip within one actual tap. Keep the full
   // picker for other trips, including those with similar names or dates.
   const directTrips = source && complete && chosen.length===1 && !target
@@ -544,7 +551,7 @@ function TripForm({ source }: { source?: RouteSource }) {
       firstCoordinates: includeFirst && mode === 'blank' && !firstStop?.id ? firstStop?.manualPoint : undefined,
       firstLocation: selectedSample ? (selectedSample.pin?undefined:selectedSample.stops[0][3]) : includeFirst && mode === 'blank' && !firstStop?.id ? firstStop?.name : undefined,
       savedPlaceIds: mode !== 'saved' ? [] : schedule ? route.map(stop => stop.place.id) : selection,
-      postPlaces: source ? { postId: source.id, placeIds: schedule ? route.map(stop => stop.place.id) : selection } : undefined,
+      postPlaces: source ? { postId: source.id, ...(addingExtra && {addedPlaceId:extra}), placeIds: schedule ? route.map(stop => stop.place.id) : selection } : undefined,
       savedSchedule: schedule && route.some(stop => stop.day) ? route.flatMap((stop,i) => stop.day ? [{placeId:stop.place.id,day:stop.day,transfer:legs[i]?.value,
         ...(timings.has(stop.place.id) && {timing:timings.get(stop.place.id)})}] : []) : undefined,
       operationId: operationKey(),
@@ -690,8 +697,8 @@ function TripForm({ source }: { source?: RouteSource }) {
         if(!target && !(event.target as Element).closest('.tm-companion-budget,.tm-route-target'))qa.change(event);
       }} onInvalidCapture={event => { const section = (event.target as HTMLElement).closest('details'); if (section) section.open = true; }} onSubmit={submit}>
         {source && places.data && <details className="tm-journey-settings" open={!complete || undefined}>
-          <summary>{t("Chọn điểm dừng")} · {chosen.length}/{source.placeIds.length}</summary>
-          <PlacePicker choices={available} selected={selection} change={setSelection}/>
+          <summary>{t("Chọn điểm dừng")} · {chosen.length}/{available.length}</summary>
+          <PlacePicker choices={available} selected={selection} change={ids=>setSelection(ids.filter(id=>id!==extra || ids.length===2))}/>
           {selection.length > chosen.length && <button type="button" className="tm-inline-action"
             onClick={() => setSelection(chosen.map(place => place.id))}>{t("Bỏ điểm không còn khả dụng")}</button>}
         </details>}
@@ -731,7 +738,7 @@ function TripForm({ source }: { source?: RouteSource }) {
           </section>}
           {saved.data && places.data && !available.length && !removed.length && <Empty>{t("Chưa có địa điểm đã lưu.")} <Link to="/saved">{t("Mở Đã lưu")}</Link></Empty>}
         </>}
-        {mode !== 'blank' && !fromToday && ((!source && (!savedPreview || target)) || existing.error || existing.cursor || existing.items.some(entry => entry.available &&
+        {mode !== 'blank' && !addingExtra && !fromToday && ((!source && (!savedPreview || target)) || existing.error || existing.cursor || existing.items.some(entry => entry.available &&
           entry.trip.state === 'OPEN' && ['OWNER','EDITOR'].includes(entry.role))) && <>
           {!!directTrips.length && <div className="tm-direct-trips">{directTrips.map(directTrip=><button key={directTrip.item.id} className="tm-direct-trip" type="button" disabled={write.pending}
             onClick={event=>{
@@ -860,6 +867,7 @@ function useTripOrigin() {
   const { state } = useLocation();
   const t = useTranslate();
   if (!(window.history.state?.idx > 0)) return;
+  if (state?.tripOrigin === 'trips') return {origin:'trips',label:t('Quay lại Chuyến đi')};
   if (state?.tripOrigin === 'explore') return {origin:'explore',label:t('Quay lại Khám phá')};
   if (state?.tripOrigin === 'saved') return {origin:'saved',label:t('Quay lại Đã lưu')};
   if (state?.tripOrigin === 'guide') return { origin: 'guide', label: t('Quay lại cẩm nang') };
@@ -914,7 +922,7 @@ export function TripWorkspace() {
   const t = useTranslate();
   const { tripId } = useParams();
   // A shared trip occupies one history entry across its tabs.
-  const tabNavigation = origin ? { replace: true, state: { tripOrigin: origin.origin } } : {};
+  const tabNavigation = { replace: true, state: origin ? { tripOrigin: origin.origin } : undefined };
   const [readerTools, setReaderTools] = useState<HTMLDivElement | null>(null);
   const [expenseTools, setExpenseTools] = useState<HTMLDivElement | null>(null);
   const { pathname } = useLocation();
@@ -942,7 +950,7 @@ export function TripWorkspace() {
     <header className="tm-page-header tm-trip-header">
       <div className="tm-trip-title">
         {origin ? <button type="button" className="tm-icon-button" aria-label={origin.label} title={origin.label} onClick={() => navigate(-1)}><ArrowLeft size={19} /></button>
-          : <Link className="tm-icon-button" to="/trips" aria-label={t("Quay lại Chuyến đi")}><ArrowLeft size={19} /></Link>}
+          : <Link className="tm-icon-button" replace to="/trips" aria-label={t("Quay lại Chuyến đi")}><ArrowLeft size={19} /></Link>}
         <div><h1>{data?.trip.title ?? t("Chuyến đi")}</h1>
           {data && <p className="tm-trip-context">
             <span className="tm-trip-badge">{data.role === 'VIEWER' ? t("Chỉ xem (Viewer)") : t(roleLabels[data.role])}</span>
@@ -1281,6 +1289,9 @@ export function TodayPage() {
     && !trips.refreshing && !current.refreshing
     ? nextTripForToday(entries,remembered,clock) : undefined;
   const dayNumber = plan?.trip.startDate && active && !carryOnly ? (Date.parse(today) - Date.parse(plan.trip.startDate)) / 86_400_000 + 1 : null;
+  const keepsake=finished && !personal.error && !personal.refreshing && !places.error
+    ? plan.activities.find(stop=>visited.has(stop.id) && stop.placeId && places.data?.items.some(place=>place.id===stop.placeId))?.placeId
+    : undefined;
   const checkedCount = stops.filter(stop => visited.has(stop.id) || localDone.includes(stop.id)).length;
   const skippedCount = stops.filter(stop => skipped.has(stop.id)).length;
   const canSwitchTrip = haveChoice || options.length > 1 || !!trips.cursor;
@@ -1538,6 +1549,7 @@ export function TodayPage() {
                 {next && destination && <a className={directionsFirst?'tm-button tm-primary tm-directions-first':'tm-button'} target="_blank" rel="noreferrer" href={'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination)}><MapPin size={16}/>{t("Chỉ đường")}</a>}
                 {searchName && !destination && <a className="tm-button" target="_blank" rel="noreferrer" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(searchName)}><Search size={16}/>{t("Tìm trên bản đồ")}</a>}
                 {finished && <Link className="tm-button tm-primary" to={`/trips/${plan.trip.id}/memories`}>{t("Xem kỷ niệm")}</Link>}
+                {keepsake && <Link className="tm-button" to={'/places/'+keepsake+'?chapter=postcard'}>{document.documentElement.lang==='en'?'Make a postcard':'Tạo bưu thiếp'}</Link>}
                 {offerSaved && <Link className="tm-button tm-primary" to={`/trips/new?from=saved&trip=${plan.trip.id}`}><Bookmark size={16}/>{t("Thêm từ Đã lưu")}</Link>}
                 {!next && !finished && !offerSaved && <Link className="tm-button tm-primary" to={plannerPath + (!plan.trip.startDate && plan.trip.state === 'OPEN' && (plan.role === 'OWNER'||plan.role === 'EDITOR') ? '?dates=1' : '')}>
                   {!plan.trip.startDate && plan.trip.state === 'OPEN' && (plan.role === 'OWNER'||plan.role === 'EDITOR') ? t("Chọn ngày đi") : t("Xem lịch trình")}</Link>}

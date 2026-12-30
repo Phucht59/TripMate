@@ -68,6 +68,35 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
 
   afterAll(async () => { await Promise.all(clients.map(client => deleteApp(client))); });
 
+  it('accepts one reordered local addition to a public single-stop post and rechecks the source',async()=>{
+    const host=await actor('pair-host'),guest=await actor('pair-reader');
+    const id=()=>randomUUID().replaceAll('-','').slice(0,20);
+    const store=getFirebaseAdmin().db;
+    const source=store.doc('beta2Posts/'+id());
+    await source.set({uid:host.uid,kind:'status',visibility:'public',createdAt:Date.now(),
+      body:'Hồ Xuân Hương',mediaIds:[],placeIds:['da-lat']});
+    const viaPost=(extra:string,places=[extra,'da-lat'])=>app.request('/v1/trips',{
+      method:'POST',headers:{authorization:'Bearer '+guest.token,'content-type':'application/json'},
+      body:JSON.stringify({operationId:id(),title:'Một ngày ở Đà Lạt',destination:'Đà Lạt',timezone:'Asia/Ho_Chi_Minh',
+        startDate:null,endDate:null,savedPlaceIds:[],postPlaces:{postId:source.id,placeIds:places,addedPlaceId:extra},
+        savedSchedule:places.map(placeId=>({placeId,day:1}))}),
+    });
+    // A member record without an active public profile is not an author.
+    expect((await viaPost('vn-thuy-ta')).status).toBe(404);
+    await store.doc('beta2Accounts/'+host.uid).set({displayName:'Mây',handle:'may'+id().slice(0,9)});
+    expect((await viaPost('hoi-an')).status).toBe(404);
+    expect((await viaPost('vn-thuy-ta',['vn-thuy-ta','vn-banh-can-tang-bat-ho'])).status).toBe(404);
+    const created=await viaPost('vn-thuy-ta');
+    expect(created.status,await created.clone().text()).toBe(200);
+    const {id:trip}=await created.json();
+    const plan=await store.doc('beta2Trips/'+trip+'/plans/current').get();
+    expect(plan.get('activities').map((a:{placeId:string})=>a.placeId)).toEqual(['vn-thuy-ta','da-lat']);
+    expect((await source.get()).get('placeIds')).toEqual(['da-lat']);
+    await source.update({withdrawn:true});
+    expect((await viaPost('vn-thuy-ta')).status).toBe(404);
+    await source.delete();
+  });
+
   it('lists a flexible trip without reading its plan until the card is stale, and always uses the viewer projection', async () => {
     const traveler = await actor('trip-card');
     const headers = {authorization:'Bearer '+traveler.token,'content-type':'application/json'};

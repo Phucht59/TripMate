@@ -1,3 +1,4 @@
+import {recordReturn} from '@/lib/returnSignals';
 import {useEffect,useRef,useState,type PointerEvent,type CSSProperties} from 'react';
 import type {CardLayer,CardDesign,PostcardView,CardMemory,CardAudience} from '@tripmate/api-contract/journey';
 import {PencilLine,Copy,BookHeart,RotateCw,Check,ChevronLeft,ChevronRight,Download,ImagePlus,Layers,LockKeyhole,Move,Palette,Redo2,Shuffle,Stamp,Trash2,Type,Undo2} from 'lucide-react';
@@ -259,6 +260,7 @@ export function PostcardStudio({place,initial,view,path,audience,report,onSave,o
     try{
       const result=await api<PostcardView>(path+(book.length>2?'?book=1':''),{method:'POST',body:{placeId:place.placeId,operationId:retry.current.id,
         expected:view.revision,shared:!reset && visibility!=='private',audience:reset?'private':visibility,design,inside:reset?null:clean(book[1]),pages:reset?[]:book.slice(2).map(clean)}});
+      recordReturn('postcard');
       onSave?.(result);close();
     }catch(e){
       setError(e instanceof TripMateError && e.status===413 ? txt('Tệp quá lớn. Thử bớt một ảnh hoặc dùng ảnh nhỏ hơn.','File too large. Try fewer or smaller images.') : e instanceof TripMateError && e.code==='media-format' ? txt('Ảnh chưa đúng định dạng. Hãy thay ảnh khác.','This photo could not be saved. Replace the photo.') : e instanceof TripMateError && e.status===422?txt('Kiểm tra ảnh và gỡ kỷ niệm không còn khả dụng trước khi lưu.','Check your images and remove unavailable memories before saving.') : e instanceof TripMateError && e.status===409

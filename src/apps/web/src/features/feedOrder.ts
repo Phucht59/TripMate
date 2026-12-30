@@ -4,6 +4,24 @@ type Entry = {hearted?:boolean} & Pick<Post, 'id'|'author'|'canDelete'|'placeIds
 export type Context = { now:number; city:string; seen:readonly string[];unread?:boolean; places:readonly string[] };
 const fold=(name:string)=>name.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
 
+// An intentional repeat tap can show another part of the same authorized
+// page without counting it as a new publication or recording guest history.
+export function guestOrder<T extends Entry>(rows:readonly T[],retain:readonly string[],rotate=false){
+  const live=new Map(rows.map(p=>[p.id,p]));
+  const joined:T[]=[];
+  for(const id of retain){
+    const current=live.get(id);
+    if(current){joined.push(current);live.delete(id)}
+  }
+  joined.push(...live.values());
+  if(!rotate || joined.length<2)return joined;
+  const split=Math.min(4,Math.ceil(joined.length/3));
+  const fresh=joined.slice(split);
+  const pin=fresh.findIndex(p=>p.placeIds.length || p.trip || p.sequence);
+  if(pin>0)fresh.unshift(...fresh.splice(pin,1));
+  return [...fresh,...joined.slice(0,split)];
+}
+
 // The server supplies the only candidates and the opaque cursor. Keep a
 // bounded reordering window so a prolific author cannot starve older rows.
 export function orderForYou<T extends Entry>(input:readonly T[], context:Context, retain:readonly string[]=[]){
@@ -27,7 +45,8 @@ export function orderForYou<T extends Entry>(input:readonly T[], context:Context
     const useful=p.trip || p.experience || p.sequence || p.purpose==='review';
     const relevance=p.feedHint==='interest'?6:p.feedHint==='saved'?5:p.feedHint==='following'?3:
       !p.hearted && p.placeIds.some(id=>liked.has(id))?2:0;
-    const score=8/(1+hours/72) + (match?5:0) + (freshQuestion?3:0)
+    const priority=p.feedHint && i%24<8 ? 2.4 : 0;
+    const score=priority + (p.placeIds.length?1:0) + 8/(1+hours/72) + (match?5:0) + (freshQuestion?3:0)
       + (relevance + (useful?2:0))/(1+hours/720)
       - (p.editorial?4:0) - (p.canDelete?5:0) - (seen.has(p.id)?context.unread===false?16:64:0);
     return {p,i,score};

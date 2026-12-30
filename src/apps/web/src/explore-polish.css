@@ -160,3 +160,5 @@
   .tm-moment .tm-cover-copy,.tm-moment .tm-art-credit {background:Canvas;color:CanvasText}
   .tm-discover-page .tm-filter-line .tm-chip[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}
 }
+
+.tm-hotel-prompt {display:flex;gap:9px;align-items:center;border:0;border-radius:14px;background:var(--tm-mist);color:var(--tm-teal);padding:12px 14px;min-height:46px;cursor:pointer;font:inherit;font-weight:550;text-align:start}

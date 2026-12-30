@@ -5,7 +5,7 @@ import {money,parseMinor} from './expenseMoney';
 import type {WeekendDraft} from './weekendPlan';
 
 export type Agenda={slots:DraftSlot[];extra:string;earliest:string};
-export const agendaDemo=import.meta.env.MODE==='device-review' && import.meta.env.VITE_TRIPMATE_AGENDA!=='off';
+export const agendaDemo=(import.meta.env.MODE==='device-review' || import.meta.env.VITE_TRIPMATE_DISC==='smart') && import.meta.env.VITE_TRIPMATE_AGENDA!=='off';
 
 export function validateAgenda(plan:Agenda,draft:WeekendDraft,zone:string,same:boolean,language:string){
   if(!same)return 'Lịch đã đổi. Quay lại gợi ý để tính lại.';

@@ -69,8 +69,8 @@ it.each([false,true])('keeps M9 ranking, disjoint raw cursors and stable replay 
   if(process.env.REPORT_COMMUNITY_BENCHMARK==='1')console.info({member,reads:counts.documents,batches:counts.batches.length,queries:counts.queries.length});
   expect(counts.windows).toEqual([width]);
   // Per member row: post, media, account, membership, incoming block.
-  // Plus consent and four sparse viewer collections. Previously 148.
-  expect(counts.documents).toBe(member?24*5+5:8*4);
+  // Plus consent, one viewer taste profile and four sparse viewer collections.
+  expect(counts.documents).toBe(member?24*5+6:8*4);
   expect(first.items[0].editorial).toBeUndefined();
   expect(first.items.some(row=>row.editorial)).toBe(true);
   expect(first.nextCursor).toBe(id(width-1));
@@ -92,6 +92,28 @@ it.each([false,true])('keeps M9 ranking, disjoint raw cursors and stable replay 
   expect(Math.max(...counts.windows)).toBe(member?96:40);
 });
 
+it.each([16,24])('replays an expanded guest opening of %i without repeating or skipping posts',async width=>{
+  const {data,read,counts}=fixture();
+  for(let n=0;n<width-8;n++)Object.assign(data.get('beta2Posts/'+id(n))!,{kind:'status',mediaIds:[],placeIds:[]});
+  const first=await read();
+  expect(first.nextCursor).toBe(id(width-1));
+  expect(counts.windows).toEqual([8,16]);
+  const pages=[...first.items];
+  let cursor=first.nextCursor;
+  for(let n=0;n<4;n++){
+    const result=await read(undefined,cursor!);
+    cursor=result.nextCursor;
+    pages.push(...result.items);
+  }
+  expect(new Set(pages.map(p=>p.id)).size).toBe(width+32);
+  const restored=await read(undefined,undefined,'4');
+  expect(restored.items).toEqual(pages);
+  expect(restored.nextCursor).toBe(cursor);
+  expect(restored.restoredPages).toBe(4);
+  data.get('beta2Posts/'+id(10))!.withdrawn=true;
+  expect((await read(undefined,undefined,'4')).items.map(p=>p.id)).not.toContain(id(10));
+});
+
 it('checks follow-only posts, reaction states and both block directions on every request',async()=>{
   const {data,counts,read,failures}=fixture();
   const viewer='beta2Accounts/reader/';
@@ -106,7 +128,7 @@ it('checks follow-only posts, reaction states and both block directions on every
   if(process.env.REPORT_COMMUNITY_BENCHMARK==='1')console.info({followers:true,reads:counts.documents,batches:counts.batches.length,queries:counts.queries.length});
   expect(first.items).toHaveLength(24);
   // One set of follow matches for access and ranking. Previously 219.
-  expect(counts.documents).toBe(149);
+  expect(counts.documents).toBe(150);
   expect(counts.queries.filter(path=>path===viewer+'following')).toHaveLength(1);
   expect(counts.batches.flat().some(path=>path.startsWith(viewer+'following/'))).toBe(false);
   expect(first.items.every(post=>post.feedHint==='following')).toBe(true);

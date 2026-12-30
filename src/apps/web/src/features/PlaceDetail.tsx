@@ -4,6 +4,7 @@ import {companionEnabled} from '@/lib/companion';
 import {useDesktop} from '@/lib/useDesktop';
 import {HelpMenu} from './assistant/HelpMenu';
 import {recordReturn} from '@/lib/returnSignals';
+import {cafeListing,cafeCurrent} from './CafeFacts';
 import {VisitEvidence} from './VisitEvidence';
 import {visitReliability} from './visitReliability';
 import {directionsTarget,factState,proofs,type VisitorPlace} from './placeVerification';
@@ -123,7 +124,11 @@ function PlaceEssentials({place,preview}:{place:Place;preview?:()=>void}){
       <strong>{preview && value.length>52?action:value}</strong>
     </span>;
   });
-  if(preview && facts && place.category==='Cà phê'){
+  const listing=cafeListing(place.id);
+  if(preview && facts && listing && cafeCurrent() && facts.hours.state==='missing' && !facts.admission.value){
+    details.push(<span key="listing"><Clock3 size={17} aria-hidden/><strong>{listing.from} – {listing.to}</strong></span>);
+    details.push(<span key="estimate"><Ticket size={17} aria-hidden/><strong>{listing.low}–{listing.high}k ₫ · {en?'Estimate':'Tham khảo'}</strong></span>);
+  }else if(preview && facts && place.category==='Cà phê'){
     if(!facts.hours.value && facts.hours.state!=='disputed')details.push(
       <span key="missing-hours"><Clock3 size={17} aria-hidden/><strong>{en?'Hours unconfirmed':'Chưa rõ giờ mở cửa'}</strong></span>);
     details.push(<span key="drink"><Ticket size={17} aria-hidden/><strong>{en?'Drink prices unconfirmed':'Chưa rõ giá đồ uống'}</strong></span>);
@@ -426,7 +431,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
       return;
     }
     showDetailMap(false);
-    navigate({pathname,search:next.toString()},{state:{...state,viaOverview:true},preventScrollReset:true});
+    navigate({pathname,search:next.toString()},{state,replace:true,preventScrollReset:true});
   }
   useFeedVisibilitySignal(!suspended && (active==='stories' || active==='questions'),()=>{posts.discard();posts.refresh();inbox.discard();inbox.refresh()});
   useGuideRecheck(!visit.hidden && !!guides.data,()=>{guides.discard();guides.refresh()});

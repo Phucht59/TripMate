@@ -124,6 +124,7 @@ const drafts = () => ({
   exploreDepth: { key: '', places: 0, guides: 0, posts: 0 },
   explorePin: null as {entry:string;id:string;open:boolean;listTop:number;zoom:number;offset?:{viewKey:string;x:number;y:number};compactMap?:boolean;area?:{west:number;east:number;south:number;north:number}} | null,
   resultAnchor: null as {id:string;top:number}|null,
+  comparison:{query:'',ids:[] as string[]},
   explore: { query: '', destination: '', filter: '', interest:'', guideBudget:0, filtersLeft: 0, placesLeft: 0, scrollTop: 0 },
   weekends: new Map<string, import('@/features/weekendPlan').WeekendDraft>(),
   weekendQuery: null as {key:string;query:import('@/features/weekendPlan').WeekendInput}|null,
@@ -186,7 +187,7 @@ export const useWorkspace = create<Workspace>(set => ({
   ...drafts(),
   setActor: actor => set(state => {
     if (state.actor === actor) {
-      if (!actor) { saveReviews(null,new Map()); savePublications(null,new Map()); saveComments(null, {}); saveChat(null, {}, new Map()); saveCreation(null, null); storeStops(null, {}); storeExpenses(null, {}); storeForwards(null, new Map()); saveGuide(null,null,false); }
+      if (!actor) { saveReviews(null,new Map()); savePublications(null,new Map()); saveComments(null, {}); saveChat(null, {}, new Map()); saveCreation(null, null); storeStops(null, {}); storeExpenses(null, {}); storeForwards(null, new Map()); saveGuide(null,null,false); return takeExploreReload(null); }
       return state;
     }
     if (state.actor) {

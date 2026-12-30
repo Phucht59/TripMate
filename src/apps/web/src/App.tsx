@@ -298,6 +298,14 @@ export function WorkspaceRoutes() {
   const t = useTranslate();
   const location = useLocation();
   useNoticeReturn(location);
+  useEffect(()=>{
+    // Never expose a message, search, invitation key or private trip name in the tab.
+    const [,root,,leaf]=location.pathname.split('/');
+    const routes:Record<string,string>={community:'Cộng đồng',explore:'Khám phá',search:'Khám phá',places:'Địa điểm',guides:'Cẩm nang',posts:'Bài viết',profile:'Hồ sơ',u:'Hồ sơ',inbox:'Tin nhắn',notifications:'Thông báo',settings:'Cài đặt',today:'Hôm nay',saved:'Đã lưu',trips:'Chuyến đi',planner:'Lịch trình',members:'Thành viên',expenses:'Chi phí',memories:'Kỷ niệm',invites:'Lời mời',create:'Tạo nội dung',auth:'Đăng nhập'};
+    const label=location.pathname==='/trips/new'?'Tạo chuyến đi':location.pathname==='/settings/privacy'?'Quyền riêng tư':
+      location.pathname==='/settings/notifications'?'Cài đặt thông báo':routes[root==='trips' && leaf?leaf:root];
+    document.title=typeof label==='string'?t(label)+' · TripMate':'TripMate';
+  },[location.pathname,t]);
   const desktop = useDesktop();
   const user = useSession(state => state.verified ? state.user : null);
   const verified = useSession(state => state.verified);

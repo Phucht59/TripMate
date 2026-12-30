@@ -8,6 +8,7 @@ import { discoveryEnabled,discoveryLab,discoveryCloud } from './Distribution';
 import { useDiscoveryFeedback } from './discoveryFeedback';
 import { DataSuggestions } from './DataSuggestions';
 import { DiscoveryChoices,useDiscoveryChoices } from './DiscoveryChoices';
+import {pageEntry,usePageLayer} from '@/lib/pageLayer';
 import { saveExploreReload } from '@/state/exploreRecovery';
 import { discoveryVisitId } from '@/lib/discoveryStart';
 import { useSelectionMotion } from './useSelectionMotion';
@@ -86,7 +87,7 @@ export function ExplorePage() {
   const anchor = useRef<ReturnType<typeof postAnchor>>(undefined);
   const [hidden, setHidden] = useState(() => globalThis.document?.hidden ?? false);
   const savedLeft = useRef(draft.placesLeft);
-  const [expanded, setExpanded] = useState(false);
+  const {open:expanded,change:setExpanded}=usePageLayer('filters');
   const [showChoices,setShowChoices]=useState(false);
   const filtersRow = useRef<HTMLDivElement>(null);
   const placesTab = useRef<HTMLButtonElement>(null);
@@ -96,12 +97,12 @@ export function ExplorePage() {
   const filter = draft.filter || filters[0];
   const interest = interests[draft.interest];
   const budget = filter==='Cẩm nang' ? draft.guideBudget : 0;
-  const entry = useLocation().key;
+  const entry = pageEntry(useLocation());
   useEffect(()=>{
     const save=(event:PageTransitionEvent)=>{
       if(event.persisted)return;
-      const {actor,explore,explorePin}=useWorkspace.getState();
-      saveExploreReload(actor,entry,explore,explorePin?.entry===entry?explorePin:null);
+      const {actor,explore,explorePin,comparison}=useWorkspace.getState();
+      saveExploreReload(actor,entry,explore,explorePin?.entry===entry?explorePin:null,comparison);
     };
     window.addEventListener('pagehide',save);
     return ()=>window.removeEventListener('pagehide',save);
@@ -129,7 +130,10 @@ export function ExplorePage() {
   // Keep public reads parallel, but present no results until this session's
   // exclusions are verified. The map and the places-only tab share this gate.
   const choicesBlocked=signedIn && (!choices.value || choices.query.refreshing);
-  const [mapOpen,setMapOpen]=useState(position?.entry===entry && position.open);
+  const wide=useSideMap();
+  const map=usePageLayer('map');
+  const [sideMap,setSideMap]=useState(wide && position?.entry===entry && !!position.open && !map.open);
+  const mapOpen=map.open || (wide && sideMap);
   // The public catalog only has parent places. A topic-only request must
   // include the separately approved, permission-filtered editorial cards.
   const feedTopic=editionUI && interest && !['Tiết kiệm','Săn mây'].includes(draft.interest)
@@ -259,7 +263,6 @@ export function ExplorePage() {
     set('resultAnchor',null);
     set('explore', { ...useWorkspace.getState().explore, placesLeft: 0, scrollTop: 0, ...value });
   };
-  const wide=useSideMap();
   const [pin, setPin]=useState(position?.entry===entry ? position.id : undefined);
   const [cities,setCities]=useState<{query:string;items:CatalogPlace[]}>();
   const showWorld=!hidden && !choicesBlocked && !choices.query.loading && !draft.destination && !interest && (filter==='Tất cả'||filter==='Địa điểm');
@@ -449,9 +452,10 @@ export function ExplorePage() {
     if (!hidden && !settling && (selectedPin || pin || bounds || position?.entry===entry)) set('explorePin', {entry, id:selectedPin??pin??'', open:mapOpen, listTop, zoom,offset,compactMap,area:bounds});
   }, [hidden, entry, selectedPin, mapOpen, settling, listTop, zoom,offset,compactMap, bounds,pin,position?.entry,set]);
   const mapped=filter!=='Cẩm nang' && filter!=='Bài viết' && !!selectedPin;
-  const closingAtlas = useRef(false);
+  const closingAtlas = useRef(mapOpen);
   useLayoutEffect(()=>{
-    if(mapOpen || !closingAtlas.current)return;
+    if(mapOpen){closingAtlas.current=true;return}
+    if(!closingAtlas.current)return;
     closingAtlas.current=false;
     // The map and the grid can have different column widths. Let the
     // masonry ResizeObservers recompute row spans before final alignment.
@@ -470,8 +474,9 @@ export function ExplorePage() {
   },[mapOpen,listTop]);
   function toggleMap(open:boolean) {
     if(open && !mapOpen) setListTop(window.scrollY);
-    closingAtlas.current=!open;
-    setMapOpen(open);
+    if(map.open || !wide)map.change(open,map.top==='compare');
+    else setSideMap(open);
+    if(!open)setSideMap(false);
     if(open)requestAnimationFrame(()=>window.scrollTo(0,0));
   }
   function focusPlace(id:string){
@@ -500,14 +505,15 @@ export function ExplorePage() {
     searchText(originText)===searchText(landmark) &&
     scoped.every(place=>place.destination===scoped[0].destination && place.nearby?.anchor===landmark)
     ? scoped[0].destination : undefined;
+  const needHotel=!!subject.trim() && !!originText && /^(khach san|khach san cua (toi|minh)|hotel|my hotel)$/.test(searchText(originText)) && !landmark;
   const worldwide=showWorld && <WorldSearch query={draft.query} compact onCities={setCities}
     activePin={mapOpen?selectedPin:undefined} onMap={place=>{
       setBounds(undefined);setZoom(0);focusPlace(place.id);
     }}/>;
   const [readingQuery,rememberReading]=useState<string>();
-  const [pair,rememberPair]=useState<{query:string;ids:string[]}>({query:'',ids:[]});
+  const pair=useWorkspace(s=>s.comparison);
   const compare=searching && !dynamic && !settling && !hidden && !choicesBlocked && !choices.query.loading &&
-    <ComparePlaces key={'compare:'+query} chosen={pair.query===query?pair.ids:[]} choose={ids=>rememberPair({query,ids})} places={directory?direct:scoped} directory={directory} focus={focusPlace} add={signedIn?planPin:undefined}/>;
+    <ComparePlaces key={'compare:'+query} chosen={pair.query===query?pair.ids:[]} choose={ids=>set('comparison',{query,ids})} places={directory?direct:scoped} directory={directory} focus={focusPlace} sideMap={wide || map.open} add={signedIn?planPin:undefined}/>;
   return <section onClickCapture={rememberLink} className="tm-screen tm-discover-page" data-searching={!!draft.query.trim() || undefined} data-atlas={mapped && mapOpen} data-compact-map={compactMap}>
     <header className="tm-page-header tm-explore-header"><h1>{t("Khám phá")}</h1>
       {filter!=='Bài viết' && filter!=='Cẩm nang' && <button disabled={!mapped && !mapOpen} type="button" className="tm-atlas-toggle" aria-label={t(mapOpen?'Ẩn bản đồ':'Xem bản đồ')} aria-expanded={mapOpen} onClick={()=>toggleMap(!mapOpen)}>
@@ -575,6 +581,11 @@ export function ExplorePage() {
         onClick={event=>{if(!event.detail)shrinkMap(value=>!value)}}>
         {t(compactMap?'Mở rộng bản đồ':'Mở rộng danh sách')}
       </button>}
+      {needHotel && !settling && <button type="button" className="tm-hotel-prompt" onClick={()=>{
+        const input=document.querySelector<HTMLInputElement>('.tm-explore-search input');
+        input?.focus();
+        input?.setSelectionRange(draft.query.lastIndexOf(originText),draft.query.length);
+      }}><MapPin size={18} aria-hidden/>{english?'Which hotel are you near?':'Bạn đang ở gần khách sạn nào?'}</button>}
       <div id="explore-filters" className="tm-filter-bar" data-expanded={expanded}>
         <div className="tm-filter-line">
         <div ref={filtersRow} className="tm-actions tm-explore-filters" role="group"

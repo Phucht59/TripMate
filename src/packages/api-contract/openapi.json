@@ -24761,6 +24761,10 @@
                         "type": "string",
                         "pattern": "^[A-Za-z0-9_-]{1,128}$"
                       },
+                      "addedPlaceId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
                       "placeIds": {
                         "type": "array",
                         "items": {

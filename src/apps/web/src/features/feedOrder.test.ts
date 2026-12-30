@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {authorSamples,orderForYou} from './feedOrder';
+import {authorSamples,guestOrder,orderForYou} from './feedOrder';
 const now=Date.UTC(2026,11,27),ctx={now,city:'Đà Lạt',places:['lake'],seen:[]};
 const row=(id:string,handle=id)=>({id,author:{handle,displayName:handle},createdAt:now,canDelete:handle==='me',
   placeIds:[] as string[],visibility:'public' as const,trip:null});
@@ -49,4 +49,13 @@ it('leaves a read item in place while paging, then gives a fresh author the next
   const context={...ctx,unread:false,seen:['1','2']};
   expect(orderForYou(inputs,context,['1','2']).map(p=>p.id)).toEqual(['1','2','3']);
   expect(orderForYou(inputs,context)[0].id).toBe('3');
+});
+
+it('rotates an unchanged guest opening only on request, then rejoins allowed IDs on Back',()=>{
+  const rows=[row('one'),row('two'),row('three'),{...row('four'),placeIds:['lake']}];
+  expect(guestOrder(rows,[])).toEqual(rows);
+  const ids=guestOrder(rows,[],true).map(p=>p.id);
+  expect(ids).toEqual(['four','three','one','two']);
+  const next=guestOrder([...rows.slice(0,3),row('five'),rows[1]],ids);
+  expect(next.map(p=>p.id)).toEqual(['three','one','two','five']);
 });

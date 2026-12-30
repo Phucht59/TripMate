@@ -38,3 +38,10 @@
 .tm-compare-evidence .tm-visit-evidence>small {font-size:.8rem}
 .tm-visit-evidence [data-hour-source] {line-height:1.65}
 .tm-visit-evidence [data-hour-source]+[data-hour-source] {margin-top:1px}
+
+.tm-cafe-facts{display:grid;gap:4px;min-width:0;line-height:1.4;font-size:.9rem;overflow-wrap:anywhere}
+.tm-cafe-facts strong{font-size:1rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tm-cafe-facts span,.tm-cafe-facts small{color:var(--tm-ink-secondary);font-size:.83rem}
+.tm-cafe-facts a,.tm-compare-distance .tm-walk-estimate{color:var(--tm-teal);font-weight:560}
+.tm-compare-distance .tm-walk-estimate{display:inline-flex;align-items:center;gap:6px;border:none;background:none;font-size:.86rem;min-height:44px;padding:0;cursor:pointer}
+.tm-compare-distance .tm-walk-estimate svg{position:static}

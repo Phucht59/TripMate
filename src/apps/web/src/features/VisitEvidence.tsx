@@ -1,3 +1,4 @@
+import {CafeFacts,cafeListing} from './CafeFacts';
 import {Clock3,Ticket} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import {useLanguage} from '@/lib/language';
@@ -24,8 +25,11 @@ export function VisitEvidence({place,arrival='',limit='',compare=false,pinOnly=f
     {unknown:'Chưa đủ dữ liệu để so mức chi',within:'Trong mức chi',over:'Vượt mức chi',depends:'Tùy loại vé'};
   const {coordinates:pins,hours:hourProof}=proofs(place),pinLink=sourceLink(pins);
   const date=(stamp:string)=>stamp.split('-').reverse().join('/');
+  const id='id' in place && typeof place.id==='string'?place.id:'';
+  const local=cafeListing(id) && noVisitEvidence(place);
   return <div className="tm-visit-evidence">
-    {!pinOnly && (['hours','admission'] as const).map(name=>{
+    {local && <CafeFacts id={id} arrival={arrival} limit={limit}/>}
+    {!pinOnly && !local && (['hours','admission'] as const).map(name=>{
       const item=result[name];
       const isHours=name==='hours';
       const conflict=isHours && item.state==='disputed' && hourProof.sources?.length===2 ? hourProof.sources:undefined;

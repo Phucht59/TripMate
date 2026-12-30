@@ -87,14 +87,17 @@ export async function rankFeed(db:Firestore,reader:PageReader,uid:string|undefin
     const ids=weighted?[...places.flatMap(list=>list.slice(0,1)),...places.flat()]:places.flat();
     return savedPlaces(ids);
   });
-  const [allowed,settings,signals]=await Promise.all([screened,profile,Promise.all(requests)]);
+  const identity=weighted && account && process.env.TRIPMATE_COMMUNITY_HEAD!=='off'?reader.get(account):undefined;
+  const [allowed,settings,signals,member]=await Promise.all([screened,profile,Promise.all(requests),identity]);
+  const declared=member?.get('tastes');
+  const tastes=member && settings?.get('enabled')!==false ? new Set<string>(Array.isArray(declared)?declared.slice(0,5):[]):undefined;
   signal?.throwIfAborted();
   const now=Date.now(),result:FeedPost[]=[];
   const interests=settings?.get('enabled')===true?affinity(settings.get('buckets'),now):undefined;
   for(const [i,saved] of signals.entries()){
     const page=allowed.slice(i*width,(i+1)*width).filter(row=>row!==null);
     const followed=new Set(page.flatMap(row=>following.has(authorIds.get(row.id)??'')?[row.author.handle]:[]));
-    result.push(...(weighted?mixWindow(page,{saved,now,following:followed,interests}):arrangePage(page,saved,now,followed)));
+    result.push(...(weighted?mixWindow(page,{saved,now,following:followed,interests,tastes,guest:!uid && process.env.TRIPMATE_COMMUNITY_HEAD!=='off'}):arrangePage(page,saved,now,followed)));
   }
   return result;
 }

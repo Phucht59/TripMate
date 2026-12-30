@@ -1132,3 +1132,11 @@
       border:solid var(--tm-paper);border-width:0 2px 2px 0}
   }
 }
+
+.tm-weekend .tm-week-choice .tm-inline-action {
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 17px;
+  border-radius:15px;background:var(--tm-lagoon);color:var(--tm-teal);font-weight:620
+}
+.tm-weekend .tm-week-choice summary {min-height:44px;cursor:pointer;color:var(--tm-ink-secondary)}
+.tm-weekend .tm-week-choice details[open] summary {display:flex}
+.tm-weekend .tm-week-choice .tm-week-cost {margin-block:2px 12px;gap:5px;padding:12px 0;border-top:1px solid var(--tm-hairline)}

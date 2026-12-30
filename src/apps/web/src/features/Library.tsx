@@ -204,16 +204,14 @@ function RetrySavedPost({ id, missing }: { id:string; missing:boolean }) {
   </Link>;
 }
 
+import {usePageLayer} from '@/lib/pageLayer';
 export function SavedPage() {
   const t = useTranslate();
   const en=useLanguage(s=>s.language==='en');
   const { entryKey, collectionId, view, depth, places, entries, collections, recheck } = useSavedData();
   const selected = useWorkspace(state => state.savedSelection);
   const update = useWorkspace(state => state.update);
-  const [selecting, setSelecting] = useState(() => {
-    const saved = useWorkspace.getState().savedView;
-    return saved.key === entryKey && (selected.length > 0 || saved.selecting === true);
-  });
+  const {open:selecting,change:setSelecting}=usePageLayer('stops');
   const [collection, setCollection] = useState(false);
   const [renaming,rename] = useState<SavedCollection>();
   const [deleting,confirmDelete]=useState<SavedCollection>();
@@ -921,7 +919,8 @@ export function ProfilePage() {
           </div>
           {current.bio && <p className="tm-bio">{current.bio}</p>}
           {current.tastes.length > 0 && <TravelTastes tastes={current.tastes} />}
-          {isSelf && !current.tastes.length && <button type="button" className="tm-inline-action tm-add-tastes" onClick={()=>setEditing(true)}><Pencil size={15}/>{t("Thêm gu du lịch")}</button>}
+          {isSelf && self.data?.canChooseHandle && <button className="tm-set-identity" type="button" onClick={()=>setEditing(true)}><Pencil size={16}/>{english?'Choose your name and @handle':'Đặt tên và @tên người dùng'}<ChevronRight size={16}/></button>}
+          {isSelf && !self.data?.canChooseHandle && !current.tastes.length && <button type="button" className="tm-inline-action tm-add-tastes" onClick={()=>setEditing(true)}><Pencil size={15}/>{t("Thêm gu du lịch")}</button>}
           {other.data?.groupId && <div className="tm-profile-group">
             <Link to={'/community?groupId=' + encodeURIComponent(other.data.groupId)}><LockKeyhole size={16}/>{t("Bài viết nhóm")}</Link>
             <small>{t("Chỉ thành viên thấy bài nhóm. Theo dõi tác giả không đưa bài nhóm lên bảng tin.")}</small>
@@ -990,10 +989,12 @@ export function ProfilePage() {
           </div>}
           {format!=='visits' && !firstVisit && posts.data && !posts.cursor && !stories.length && !requested && (isSelf
             ? <div className="tm-profile-start">
+              {format==='photos'?<><Grid3X3 size={24} aria-hidden/><h3>{english?'Your first photo':'Bức ảnh đầu tiên'}</h3>
+                <Link className="tm-button tm-primary" to="/community?create=post&pick=photo" state={{quickCreate:true}}>{english?'Choose a photo':'Chọn ảnh'}</Link></>:<>
               <PenLine size={24} aria-hidden="true" />
               <h3>{t("Nơi nào khiến bạn muốn quay lại?")}</h3>
               <p className="tm-muted">{t("Bạn có thể viết vài dòng mà không cần thêm ảnh.")}</p>
-              <Link className="tm-button tm-primary" to="/community?create=post" state={{quickCreate:true}}>{t("Viết bài đầu tiên")}</Link>
+              <Link className="tm-button tm-primary" to="/community?create=post" state={{quickCreate:true}}>{t("Viết bài đầu tiên")}</Link></>}
             </div> : <div className="tm-profile-start"><p>{t("Chưa có bài viết để xem.")}</p>
               {guides.items.length>0 && <button className="tm-text-button" onClick={()=>setSelected('Cẩm nang')}>{t("Đọc cẩm nang")}</button>}
             </div>)}

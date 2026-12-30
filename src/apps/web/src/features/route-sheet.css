@@ -211,3 +211,12 @@ dialog.tm-dialog .tm-dialog-body .tm-delay-day ol.tm-delay-preview {
   .tm-route-sheet .tm-preview-route a:active img {transform:scale(.95)}
   .tm-return-list a:hover svg:last-child {transform:translateX(2px)}
 }
+
+.tm-dialog.tm-route-sheet {
+  & .tm-preview-route li:has(button) {display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center}
+  & .tm-preview-route a {min-width:0}
+  & .tm-preview-edit {display:flex;align-items:center;gap:12px;justify-content:space-between;border-top:1px solid var(--tm-hairline);padding-top:6px}
+  & .tm-preview-edit select {background:var(--control-face);color:var(--tm-ink-primary);min-width:0;font:inherit;border:0;border-radius:12px;padding:9px;min-height:44px}
+  & .tm-preview-edit button {min-height:44px;flex:none}
+  & .tm-preview-edit+p {display:flex;gap:8px;font-size:.88rem;margin-top:10px}
+}

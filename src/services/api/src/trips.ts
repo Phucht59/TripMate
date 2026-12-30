@@ -160,14 +160,20 @@ async function savedCheck(store: Firestore, tx: Transaction, uid: string, ids: s
   });
 }
 
-async function checkRoute(store: Firestore, tx: Transaction, uid: string, places: string[], postId?: string) {
+async function checkRoute(store: Firestore, tx: Transaction, uid: string, places: string[], postId?: string, addedPlaceId?:string) {
   if (postId) {
     // Only copy catalog stops. Neither the post nor its author is part of the shared plan.
     const source = (await tx.get(store.doc('beta2Posts/' + postId))).data();
     if (!source || !await postVisible(store, tx, source, uid) ||
         !await enabledAuthor(store, source.uid, uid, tx) ||
-        !Array.isArray(source.placeIds) || !places.every(place => source.placeIds.includes(place))) {
+        !Array.isArray(source.placeIds) || !places.every(place => place===addedPlaceId || source.placeIds.includes(place))) {
       throw new ApiError(404, 'unavailable');
+    }
+    if(addedPlaceId){
+      const extra=catalog.get(addedPlaceId),anchor=catalog.get(source.placeIds[0]);
+      if(source.visibility!=='public' || source.groupId || source.placeIds.length!==1 || !anchor || !extra ||
+        !discoverable(extra) || !discoverable(anchor) || extra.id===anchor.id || extra.destination!==anchor.destination ||
+        places.length!==2 || !places.includes(anchor.id) || !places.includes(extra.id))throw new ApiError(404,'unavailable');
     }
     await ensurePlaces(store,places);
   } else {
@@ -855,7 +861,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       consent=record.version;
       if (checkReceipt(record.row, input)) return;
       const places = [...new Set(input.postPlaces?.placeIds ?? input.savedPlaceIds)];
-      await checkRoute(store, tx, uid, places, input.postPlaces?.postId);
+      await checkRoute(store, tx, uid, places, input.postPlaces?.postId,input.postPlaces?.addedPlaceId);
       if (input.placeOrigin) await checkPlaceOrigin(store,pageReader(tx),uid,input.placeOrigin,input.firstPlaceId,input.firstLocation);
       if(input.agenda && process.env.TRIPMATE_MANUAL_AGENDA!=='on')throw new ApiError(422,'invalid-input');
       if(input.agenda){
@@ -903,7 +909,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       return tripReadResult.parse({...plan,...(teamIdeas() && {teamIdeas:true}),...(groupRounds() && {groupRounds:true})});
     });
     if(initial){
-      const changes=planChanges(id,[],initial.activities,input.postPlaces?.postId);
+      const changes=planChanges(id,[],initial.activities,input.postPlaces?.postId,input.postPlaces?.addedPlaceId);
       await Promise.all([afterPlan(store,uid,changes),
         source && changes.added?.length?confirmedPostAction(store,uid,source,'plan',consent):undefined]);
     }

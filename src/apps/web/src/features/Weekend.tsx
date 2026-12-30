@@ -9,7 +9,7 @@ import {useWorkspace} from '@/state/workspace';
 import {money} from './expenseMoney';
 import {compareWeekend,type Destination,type WeekendDraft,type WeekendInput,type WeekendResult} from './weekendPlan';
 
-export const weekendDemo=import.meta.env.MODE==='device-review' && import.meta.env.VITE_TRIPMATE_WEEKEND!=='off';
+export const weekendDemo=(import.meta.env.MODE==='device-review' || import.meta.env.VITE_TRIPMATE_DISC==='smart') && import.meta.env.VITE_TRIPMATE_WEEKEND!=='off';
 const defaults:WeekendInput={from:'dinh-doc-lap',start:'',end:'',people:'2',budget:'',perPerson:true,
   taste:'',mode:'',radius:'',fare:'',room:'',meals:''};
 const vnd=(n:number)=>money(n,'VND');
@@ -141,9 +141,12 @@ function Candidate({choice}:{choice:WeekendResult}){
       <strong><MapPin size={16}/>{place.name}</strong>
       <p>{[place.destination,place.id===query.from?t('Ngay mốc xuất phát'):distance.toLocaleString(language,{maximumFractionDigits:1})+' km',t(place.category),
         choice.saved && t('Đã lưu'),choice.visited && t('Đã ghé')].filter(Boolean).join(' · ')}</p>
-      <p>{place.admission || t('Chưa xác nhận giá vé')}</p>
-      {place.visitorSource && place.checkedAt && <a href={place.visitorSource} target="_blank" rel="noreferrer">{t('Nguồn giá vé')} · {place.checkedAt.split('-').reverse().join('/')}</a>}
-      {place.coordinatesSource && <a href={place.coordinatesSource} target="_blank" rel="noreferrer">{t('Nguồn tọa độ')}</a>}
+      {place.admission && <p>{place.admission}</p>}
+      {(place.coordinatesSource || (place.visitorSource && place.checkedAt)) && <details>
+        <summary>{language==='en'?'Sources':'Nguồn dữ liệu'}</summary>
+        {place.visitorSource && place.checkedAt && <a href={place.visitorSource} target="_blank" rel="noreferrer">{t('Nguồn giá vé')} · {place.checkedAt.split('-').reverse().join('/')}</a>}
+        {place.coordinatesSource && <a href={place.coordinatesSource} target="_blank" rel="noreferrer">{t('Nguồn tọa độ')}</a>}
+      </details>}
       <WeekendCost draft={choice}/>
       <button className="tm-inline-action" onClick={draft}>{t('Chuyển thành nháp')}</button>
     </div>
@@ -156,6 +159,6 @@ export function WeekendCost({draft}:{draft:WeekendDraft}){
     <b>{draft.max?t('Đã tính cho nhóm')+' · '+range(draft.min,draft.max):t('Chưa đủ dữ liệu tính chi phí')}</b>
     {(draft.query.fare || draft.query.room && draft.days>1 || draft.query.meals) && <small>{t('Gồm ước tính bạn nhập. Kiểm tra lại cho từng điểm.')}</small>}
     <small>{t('Chưa tính')} · {draft.missing.map(k=>t(k)).join(', ')}</small>
-    <small>{t(draft.max>draft.limit?'Có phương án vé vượt ngân sách.':'Chưa thể kết luận đủ ngân sách.')}</small>
+    {!!draft.max && <small>{t(draft.max>draft.limit?'Có phương án vé vượt ngân sách.':'Chưa thể kết luận đủ ngân sách.')}</small>}
   </div>;
 }

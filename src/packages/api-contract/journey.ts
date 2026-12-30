@@ -71,7 +71,7 @@ export const tripCreate = z.object({
   agenda:z.array(draftSlot).min(1).max(12).optional(),
   operationId, title: z.string().trim().min(1).max(120), destination: z.string().trim().min(1).max(120), timezone,
   ...dates, placeOrigin:placeOrigin.optional(), firstPlaceId: entityId.optional(), firstLocation: tripStop.shape.location, firstCoordinates:tripStop.shape.coordinates, savedPlaceIds: z.array(entityId).max(20),
-  postPlaces: z.object({ postId: entityId, placeIds: z.array(entityId).min(1).max(8) }).strict().optional(),
+  postPlaces: z.object({ postId: entityId, addedPlaceId: entityId.optional(), placeIds: z.array(entityId).min(1).max(8) }).strict().optional(),
   savedSchedule: z.array(z.object({
     placeId: entityId, day: z.number().int().min(1).max(maxTripDays), transfer:transfer.optional(), timing:savedTiming.optional(),
   }).strict()).min(1).max(20).optional(),
@@ -88,6 +88,7 @@ export const tripCreate = z.object({
   if(row.firstCoordinates && (!row.firstLocation || row.placeOrigin))return false;
   if (row.postPlaces && (row.savedPlaceIds.length || row.firstPlaceId || row.firstLocation ||
     new Set(row.postPlaces.placeIds).size !== row.postPlaces.placeIds.length)) return false;
+  if(row.postPlaces?.addedPlaceId && (row.postPlaces.placeIds.length!==2 || !row.postPlaces.placeIds.includes(row.postPlaces.addedPlaceId)))return false;
   if (!row.savedSchedule) return true;
   const days = row.startDate ? 1 + (Date.parse(row.endDate ?? row.startDate) - Date.parse(row.startDate)) / 86400000 : maxTripDays;
   const ids = new Set(row.savedSchedule.map(item => item.placeId));

@@ -328,7 +328,7 @@ type Changes={group:string;moved?:{stop:string;action:'schedule'|'idea'}[];added
 type Stop={id:string;placeId?:string|null;editorial?:{place:string;note?:string;choice?:string};dayIndex?:number|null;date?:string|null};
 const destination=(s:Stop)=>s.editorial?['note',s.editorial.place,s.editorial.note,s.editorial.choice].join('/'):s.placeId;
 const phase=(s:Stop)=>s.dayIndex!=null || s.date?'schedule' as const:'idea' as const;
-export function planChanges(group:string,before:Stop[],after:Stop[],postId?:string):Changes{
+export function planChanges(group:string,before:Stop[],after:Stop[],postId?:string,addedPlaceId?:string):Changes{
   const prior=new Map(before.map(s=>[s.id,s]));
   const next=new Map(after.map(s=>[s.id,s]));
   const wasPresent=new Set(before.map(destination));
@@ -343,7 +343,8 @@ export function planChanges(group:string,before:Stop[],after:Stop[],postId?:stri
       continue;
     }
     if(wasPresent.has(destination(stop)))continue;
-    added.push({stop:stop.id,...(stop.editorial?.note && !postId?{note:stop.editorial.note}:{}),kind:postId?'post':'place',id:postId??id,action:phase(stop)});
+    const attribution=id===addedPlaceId?undefined:postId;
+    added.push({stop:stop.id,...(stop.editorial?.note && !attribution?{note:stop.editorial.note}:{}),kind:attribution?'post':'place',id:attribution??id,action:phase(stop)});
   }
   return {group,added,removed,moved};
 }

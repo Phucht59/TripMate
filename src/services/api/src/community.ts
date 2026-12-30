@@ -12,7 +12,7 @@ import {fastCover,regionalPreview} from './regional-preview.ts';
 import {workload} from './workload.ts';
 import {feedResponses,leadStream,requestLead,type LeadPhoto} from './lead-photo.ts';
 import {feedPlacesRepresentation, leadFeedRepresentation} from '@tripmate/api-contract/social';
-import {isEditorial,recommendationWidth,restoreDepth} from './recommendation/community-window.ts';
+import {isEditorial,recommendationWidth,restoreDepth,needsBroaderWindow} from './recommendation/community-window.ts';
 import {confirmedPostAction,readWithConsent} from './recommendation/feedback.ts';
 import { pageReader, type PageReader, type BatchReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
@@ -491,6 +491,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   // Keep the 20-row fan-out bound for multi-query following feeds.
   // The client replays cursors when the response omits restoredPages.
   const width=recommendationWidth(options,rankedFeed(),!!uid);
+  const adapt=!uid && !cursor && width===8 && process.env.TRIPMATE_COMMUNITY_HEAD!=='off';
   const extra = !cursor && sources.length === 1 ? restoreDepth(width,Number(options.restore??0)) : 0;
   const limit = width * (1 + extra);
   if(mode==='discovery' && discEnabled()){
@@ -537,6 +538,25 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     return !authors || authors.has(row.uid);
   });
   let eligible = screenRows(rows);
+  let mixWidth=width;
+  // Keep every row through the new raw boundary, including the tail of an
+  // expanded opening. Apply all normal visibility and attachment checks below.
+  if(adapt && rows.length>=width && needsBroaderWindow(screenRows(rows.slice(0,width)).map(d=>d.row))){
+    // Back must reconstruct exactly the same first chunk (8, 16 or 24)
+    // followed by ordinary 8-row chunks. Never rank across page boundaries.
+    const sparseMiddle=()=>needsBroaderWindow(screenRows(rows.slice(0,2*width)).map(d=>d.row));
+    const fetchSize=extra && !sparseMiddle()?width:2*width;
+    if(nextCursor){
+      const more=await readPage(query,nextCursor,fetchSize);
+      signal?.throwIfAborted();
+      rows.push(...more.rows);
+    }
+    mixWidth=width*(sparseMiddle()?3:2);
+    const end=mixWidth+extra*width;
+    rows.splice(end);
+    nextCursor=rows.length===end?rows.at(-1)!.id:null;
+    eligible=screenRows(rows);
+  }
   let restoredPages = extra;
   if (pageEdges && !profileHandle && !placeId) {
     // For large following lists a raw window can contain only unrelated
@@ -620,6 +640,8 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     // very same reader, so no extra settings read is billed.
     personalized && uid && width!==pageSize
       ? relationships.get(store.doc('beta2Accounts/'+uid+'/settings/community')) : undefined,
+    personalized && uid && width!==pageSize && process.env.TRIPMATE_COMMUNITY_HEAD!=='off'
+      ? relationships.get(store.doc('beta2Accounts/'+uid)) : undefined,
   ]);
   signal?.throwIfAborted();
   const posts = visible.map((doc, index) => {
@@ -646,11 +668,15 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     // The first filter already removed some rows. Restore empty positions
     // so scrolling and multi-page Back rank identical sets per raw cursor.
     const byId=new Map(items.map(item=>[item.id,item]));
-    items=await rankFeed(store,relationships,uid,rows.map(row=>byId.get(row.id)??null),signal,
-      new Map(visible.map(({id,row})=>[id,String(row.uid)])),width,followedIds);
+    const ordered=rows.map(row=>byId.get(row.id)??null);
+    const authorsById=new Map(visible.map(({id,row})=>[id,String(row.uid)]));
+    const rank=(chunk:typeof ordered,size:number)=>rankFeed(store,relationships,uid,chunk,signal,authorsById,size,followedIds);
+    items=mixWidth!==width && ordered.length>mixWidth
+      ? [...await rank(ordered.slice(0,mixWidth),mixWidth),...await rank(ordered.slice(mixWidth),width)]
+      : await rank(ordered,mixWidth);
     if(opening){
       const ids=items.filter(item=>item.visibility==='public' && !item.groupId).map(item=>item.id);
-      guestWindow.set(store,{ids,expires:Date.now()+30_000});
+      guestWindow.set(store,{ids:ids.slice(0,8),expires:Date.now()+30_000});
     }
     // Bind the loader only after all audience, moderation and attachment
     // checks. The page reader already holds this exact attachment's metadata.

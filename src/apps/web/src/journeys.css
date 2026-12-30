@@ -171,7 +171,7 @@ main.tm-auth[data-keyboard="true"] {margin-block-end:var(--tm-viewport-inset)}
 .tm-post-guide[data-component="guide-attachment"]:not(:has(>img)) .tm-post-guide-copy {grid-column:1/-1}
 .tm-dialog-composer .tm-composer-attachment .tm-post-guide-copy {padding-inline-end:2.5rem}
 .tm-writing-header.tm-page-header {display:flex;align-items:center;gap:var(--tm-space-xs)}
-.tm-writing-header > :is(a,button.tm-icon-button):first-child {display:grid;place-items:center;width:44px;min-height:44px;margin-inline-start:-.55rem}
+.tm-writing-header > :is(a,button.tm-icon-button):first-child {display:grid;place-items:center;width:44px;min-height:44px;flex:none;margin-inline-start:0}
 .tm-guide-notes summary {cursor:pointer;color:var(--tm-accent-ink);font-size:.92rem;line-height:1.5;padding-block:var(--tm-space-md)}
 .tm-guide-notes[open] {padding-bottom:.8rem}
 .tm-explore .tm-guide-stops {display:grid;grid-template-columns:minmax(0,1fr);gap:.9rem}

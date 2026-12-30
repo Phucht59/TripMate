@@ -26,6 +26,9 @@ export function ReturnStats(){
         <div>{en?'Opened suggestions':'Gợi ý đã mở'} · <b>{totals.opened}</b></div>
         <div>{en?'Added suggestions seen in plan after 24 h':'Gợi ý còn trong lịch khi mở lại sau 24 giờ'} · <b>{ratio(totals.planned)}</b></div>
         <div>{en?'Journals revisited within 7 days':'Nhật ký mở lại trong 7 ngày'} · <b>{ratio(totals.recaps)}</b></div>
+        <div>{en?'Active days in the last 30 days':'Ngày có hoạt động hữu ích trong 30 ngày qua'} · <b>{totals.usefulDays}</b></div>
+        <div>{en?'Group responses':'Phản hồi bình chọn'} · <b>{totals.contributions}</b> · {en?'Postcard saves':'Lần lưu bưu thiếp'} · <b>{totals.postcards}</b></div>
+        <div>{en?'Useful action on day 1':'Có thao tác hữu ích vào ngày hôm sau'} · <b>{totals.d1===null?'—':totals.d1?en?'Yes':'Có':en?'No':'Chưa'}</b></div>
         <div>{en?'Useful action on day 7':'Có thao tác hữu ích vào ngày thứ 7'} · <b>{totals.d7===null?'—':totals.d7?en?'Yes':'Có':en?'No':'Chưa'}</b></div>
         <div>{en?'Posts hidden':'Lượt ẩn bài'} · {totals.hides} · {en?'Task reminders turned off':'Lượt tắt nhắc việc'} · {totals.optedOut}</div>
         <small className="tm-muted">{en?'Based on observed activity only. A dash means more time or data is needed.':'Chỉ tính những gì quan sát được trên máy này khi bạn mở lại bài viết, lịch hoặc nhật ký. Dấu gạch ngang nghĩa là chưa đủ thời gian hoặc dữ liệu.'}</small>

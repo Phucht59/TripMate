@@ -1,4 +1,5 @@
 import type {CatalogPlace} from '@/components/tripmate/PlacePicker';
+import {hasCoordinates} from '@/lib/placeCoordinates';
 import {parseMinor} from './expenseMoney';
 
 export type Destination=CatalogPlace & {
@@ -26,7 +27,7 @@ export function compareWeekend(query:WeekendInput,places:Destination[],saved:Set
   const validAmount=(value:string)=>!value || value==='0' || parse(value)>0;
   const limit=parse(query.budget)*(query.perPerson?people:1);
   const radius=query.radius?Number(query.radius):Infinity;
-  if(!origin?.coordinates || !Number.isInteger(days) || days<1 || days>366 ||
+  if(!origin || !hasCoordinates(origin.coordinates) || !Number.isInteger(days) || days<1 || days>366 ||
     !/^[1-9]\d?$/.test(query.people) || !limit || !query.mode ||
     query.radius && !/^[1-9]\d{0,4}$/.test(query.radius) ||
     ![query.fare,query.room,query.meals].every(validAmount))return;
@@ -35,7 +36,7 @@ export function compareWeekend(query:WeekendInput,places:Destination[],saved:Set
   let outside=0,expensive=0,noLocation=0;
   for(const place of places){
     if(query.taste && place.category!==query.taste)continue;
-    if(!place.coordinates){noLocation++;continue}
+    if(!hasCoordinates(place.coordinates)){noLocation++;continue}
     const distance=kilometers(origin.coordinates,place.coordinates);
     if(distance>radius){outside++;continue}
     const admission=place.checkedAt && place.visitorSource?place.admissionRangeVnd:undefined;
@@ -46,7 +47,16 @@ export function compareWeekend(query:WeekendInput,places:Destination[],saved:Set
       ...(!query.meals?['Ăn uống']:[]),...(!admission?['Vé tham quan']:[]),'Phát sinh'];
     choices.push({place,query,days,limit,min,max,missing,distance,saved:saved.has(place.id),visited:history.has(place.id)});
   }
-  choices.sort((a,b)=>Number(b.saved)-Number(a.saved) || Number(b.visited)-Number(a.visited) ||
-    Number(a.max>limit)-Number(b.max>limit) || a.distance-b.distance || a.place.id.localeCompare(b.place.id));
+  // Soft ranking bands in km, not a promise of travel time or road access.
+  // A saved place across the country should not displace a usable local
+  // stop on a short break. Keep all options within the requested radius.
+  const span=Math.min(4,days);
+  const band=query.mode==='Đi bộ'?3*span:query.mode==='Xe máy'?40*span:
+    query.mode==='Ô tô'?80*span:query.mode==='Xe khách'?100*span:50*span;
+  const priority=(r:WeekendResult)=>Math.floor(r.distance/band);
+  choices.sort((a,b)=>priority(a)-priority(b) || Number(a.max>limit)-Number(b.max>limit) ||
+    Number(b.saved)-Number(a.saved) || Number(b.visited)-Number(a.visited) ||
+    Number(a.place.id===origin.id)-Number(b.place.id===origin.id) ||
+    a.distance-b.distance || a.place.id.localeCompare(b.place.id));
   return {origin,days,limit,choices,outside,expensive,noLocation};
 }

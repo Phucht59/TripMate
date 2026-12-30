@@ -1,4 +1,6 @@
-import {SampleCard,sampleByKey} from './TripSamples';
+import {FirstOuting} from './FirstOuting';
+import {dayPlan} from './dayPlan';
+import {sampleByKey} from './TripSamples';
 import { LanguagePicker } from '@/components/tripmate/LanguagePicker';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -117,7 +119,7 @@ export function AuthPage() {
   },attempt);
   const busy=action.pending || google.pending;
   const next=returnPath(state);
-  const sample=next.startsWith('/trips/new?')?sampleByKey(new URLSearchParams(next.split('?')[1]).get('sample')):undefined;
+  const sample=next.startsWith('/trips/new?')?dayPlan(new URLSearchParams(next.split('?')[1]).get('sample'),state?.dayPicks)??sampleByKey(new URLSearchParams(next.split('?')[1]).get('sample')):undefined;
   const saving=next.startsWith('/places/') && typeof state?.saveName==='string'?state.saveName.slice(0,110):null;
   const following=next.startsWith('/u/') && typeof state?.followHandle==='string'?'@'+state.followHandle.slice(0,60):null;
   const goal=following?(en?'Sign in to follow':'Đăng nhập để theo dõi'):
@@ -127,13 +129,15 @@ export function AuthPage() {
   const context=following || (next.startsWith('/guides/')?state?.guideTitle:state?.planName);
   if (user) return <Navigate to={verified ? returnPath(state) : '/auth/otp'} state={state} replace />;
 
-  return <AuthFrame title={creating ? t("Tạo tài khoản") : t("Đăng nhập")}>
+  const start=!creating && !saving && !sample && !goal && !state?.returnTo;
+  return <AuthFrame title={creating ? t("Tạo tài khoản") : start?(en?'Where to today?':'Hôm nay đi đâu?'):t("Đăng nhập")}>
+    {start && <FirstOuting/>}
     {goal?<p role="status" className="tm-auth-context">{goal} {typeof context==='string' && <strong>{context.slice(0,100)}</strong>}</p>:saving || sample?<p role="status" className="tm-auth-context">
       {saving?t('Đăng nhập để quay lại lưu địa điểm'):t('Đăng nhập để dùng lịch mẫu')} <strong>{saving || sample?.name}</strong>
     </p>:!creating && <div className="tm-guest-start">
       <Link to="/explore" className="tm-inline-action">{t('Khám phá không cần đăng nhập')} <ChevronRight size={18}/></Link>
     </div>}
-    {!creating && !saving && !sample && !goal && <div className="tm-auth-sample"><SampleCard compact/></div>}
+    {start && <div className="tm-or">{en?'Already a member? Sign in':'Đã có tài khoản? Đăng nhập'}</div>}
     <button type="button" className="tm-button tm-google" disabled={google.pending || action.pending} onClick={() => void google.run(undefined)}>
       <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
         <path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h6a5.2 5.2 0 0 1-2.2 3.4v2.8h3.6c2.1-2 3.2-4.8 3.2-8.2Z"/>

@@ -1,3 +1,4 @@
+import {recordReturn} from '@/lib/returnSignals';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
@@ -102,6 +103,7 @@ function RoundDialog({close}:{close:()=>void}){
     setInvalid(!parsed.success);
     if(!parsed.success)return;
     if(await mutation.run(parsed.data)){
+      if(parsed.data.action==='answer' || parsed.data.action==='suggest')recordReturn('group-response');
       setEdit(undefined);
       setReceipt(parsed.data.action==='answer'?t('Đã lưu phiếu của bạn.'):t('Đã cập nhật bình chọn.'));
       // Do not render the previous ballot as if it were the saved result.

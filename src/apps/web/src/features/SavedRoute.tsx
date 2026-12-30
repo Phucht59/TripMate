@@ -12,7 +12,8 @@ type Item = z.infer<typeof savedItem>;
 // Mounted inside the account and user gates. Start this visit's authorized
 // reads while the Library module loads, never from hover or speculative code.
 function useSavedVisit() {
-  const { key: entryKey, pathname } = useLocation();
+  const location=useLocation();
+  const entryKey=pageEntry(location),{pathname}=location;
   const { collectionId } = useParams();
   const [view] = useState(() => {
     const { savedView, savedRoot } = useWorkspace.getState();
@@ -44,8 +45,9 @@ function SavedVisit({ children }: { children: ReactNode }) {
   return <Visit value={value}>{children}</Visit>;
 }
 
+import {pageEntry} from '@/lib/pageLayer';
 export function SavedRoute({ children }: { children: ReactNode }) {
-  const { key } = useLocation();
+  const key=pageEntry(useLocation());
   return <SavedVisit key={key}>{children}</SavedVisit>;
 }
 

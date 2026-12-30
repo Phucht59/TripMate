@@ -2,7 +2,7 @@
 // leave this browser. IDs are used solely for joining outcomes across visits.
 import {useSession} from './session';
 const day=86400000;
-type Action='question'|'answer'|'suggestion'|'recap'|'hide'|'opened'|'optout'|'view-place'|'save-place'|'plan-place'|'plan-post';
+type Action='question'|'answer'|'suggestion'|'recap'|'hide'|'opened'|'optout'|'view-place'|'save-place'|'plan-place'|'plan-post'|'postcard'|'group-response';
 export type Signal={kind:Action;at:number;ref?:string;outcome?:number};
 export function summary(rows:Signal[],now:number){
   const observed=rows.filter(r=>r.at>now-30*day && r.at<=now);
@@ -10,8 +10,13 @@ export function summary(rows:Signal[],now:number){
     const base=observed.filter(r=>r.kind===kind && now>=r.at+window);
     return [base.filter(r=>r.outcome!==undefined).length,base.length];
   };
-  const actions=observed.filter(r=>['question','answer','suggestion','recap'].includes(r.kind));
-  const first=actions[0]?.at;
+  const actions=observed.filter(r=>['question','answer','suggestion','recap','plan-place','plan-post','save-place','postcard','group-response'].includes(r.kind));
+  const first=actions.length?Math.min(...actions.map(r=>r.at)):undefined;
+  // A pending day cannot count as a missed return. A rolling 30-day
+  // activity count is distinct from full cohort retention on day 30.
+  const returned=(n:number)=>first===undefined || now<first+(n+1)*day?null:
+    actions.some(r=>r.at>=first+n*day && r.at<first+(n+1)*day);
+  const usefulDays=new Set(actions.map(r=>new Date(r.at).toDateString())).size;
   // Count unique pins over a complete 7-day window. Direct planning is a
   // separate outcome, never infer a bookmark from creating a new trip.
   const views=observed.filter(r=>r.ref && r.kind==='view-place' && now>=r.at+7*day);
@@ -25,7 +30,9 @@ export function summary(rows:Signal[],now:number){
     places:[views.length,saves.length,plannedFromSave.length],posts:observed.filter(r=>r.kind==='plan-post').length,
     hides:observed.filter(r=>r.kind==='hide').length,opened:observed.filter(r=>r.kind==='opened').length,
     optedOut:observed.filter(r=>r.kind==='optout').length,
-    d7:first===undefined || now<first+8*day?null:actions.some(r=>r.at>=first+7*day && r.at<first+8*day)};
+    d1:returned(1),d7:returned(7),usefulDays,
+    contributions:actions.filter(r=>r.kind==='group-response').length,
+    postcards:actions.filter(r=>r.kind==='postcard').length};
 }
 export function observe(rows:Signal[],kind:'question'|'suggestion'|'recap',ids:ReadonlySet<string>,at:number){
   return rows.map(r=>{

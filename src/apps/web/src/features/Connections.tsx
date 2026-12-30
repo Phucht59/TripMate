@@ -1248,7 +1248,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
           const at=latest?.createdAt??receipt?.at;
           const sharedPlace=latest?(latest.attachment?.available && latest.attachment.type==='place'?latest.attachment.title:undefined):receipt?.place;
           return <Link className="tm-thread-link" key={thread.id} aria-current={threadId === thread.id ? 'page' : undefined}
-          data-unread={hasUnread(thread)} replace={selecting} to={endpoint(`/inbox/${thread.id}`, { trip: selecting ? trip : undefined })}>
+          data-unread={hasUnread(thread)} replace={selecting || !!routeThreadId} state={{fromInbox:!selecting && (!routeThreadId || !!state?.fromInbox)}} to={endpoint(`/inbox/${thread.id}`, { trip: selecting ? trip : undefined })}>
           <RoomPortrait thread={thread}/>
           {hasUnread(thread) && <span className="sr-only">{t("Chưa đọc")}</span>}
           <div className="tm-inbox-name"><div className="tm-thread-title">
@@ -1280,9 +1280,9 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         {!scan && !threads.more.error && <More cursor={threads.cursor} pending={threads.more.pending} onMore={() => void threads.more.run(undefined)} />}
       </section>
       <section ref={threadPane} className="tm-inbox-thread tm-stack">
-        {threadId && (state?.fromNotices ? <button type="button" className="tm-icon-button tm-inbox-back"
-          aria-label={t("Thông báo")} onClick={() => navigate(-1)}><ChevronLeft size={26}/></button>
-          : <Link className="tm-icon-button tm-inbox-back" aria-label={t("Về hộp thư")} to={endpoint('/inbox', { trip })}><ChevronLeft size={26}/></Link>)}
+        {threadId && ((state?.fromNotices || state?.fromInbox) && window.history.state?.idx>0 ? <button type="button" className="tm-icon-button tm-inbox-back"
+          aria-label={t(state?.fromNotices ? "Thông báo" : "Về hộp thư")} onClick={() => navigate(-1)}><ChevronLeft size={26}/></button>
+          : <Link className="tm-icon-button tm-inbox-back" replace aria-label={t("Về hộp thư")} to={endpoint('/inbox', { trip })}><ChevronLeft size={26}/></Link>)}
         {threadId && <Message error={accessError ?? current.error ?? messages.error} loading={!denied && (current.loading || messages.loading)} retry={() => { setRevoked(undefined); current.refresh(); messages.refresh(); }} />}
         {desktop && !threadId && !threads.loading && !threads.error && <div className="tm-room-welcome">
           <MessageCircle size={42} strokeWidth={1.45} aria-hidden/>
@@ -1323,7 +1323,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
               onClick={() => void decideRequest(true)}>{t("Từ chối")}</button>}
             <button type="button" className="tm-button tm-primary" disabled={accept.pending || decide.pending} onClick={async () => {
               if (await accept.run(undefined)) {
-                if (!routeThreadId) navigate(endpoint('/inbox/' + threadId, { trip }));
+                if (!routeThreadId) navigate(endpoint('/inbox/' + threadId, { trip }),{state:{fromInbox:true}});
                 setBox('main'); current.refresh(); threads.refresh();
               }
             }}>{t("Chấp nhận")}</button>

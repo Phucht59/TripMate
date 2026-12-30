@@ -363,3 +363,5 @@
  }
  .tm-main .tm-studio .tm-profile-content .tm-visit-gallery .tm-profile-grid:has(>:nth-child(4))>*{flex:0 0 34%;scroll-snap-align:start}
 }
+
+.tm-studio .tm-set-identity{display:inline-flex;gap:8px;align-items:center;min-height:44px;max-width:100%;color:var(--tm-teal);font-size:.92rem;border:0;border-radius:16px;background:var(--tm-mist);padding:8px 12px;font-weight:600;cursor:pointer}

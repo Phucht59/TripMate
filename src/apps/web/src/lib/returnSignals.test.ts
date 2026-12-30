@@ -35,3 +35,12 @@ it('measures a useful action on day seven, excluding passive visits and old even
   expect(summary([...rows,{kind:'answer',at:7*day+400}],8*day).d7).toBe(true);
   expect(summary(rows,40*day).questions).toEqual([0,0]);
 });
+
+it('counts saved work, postcards and votes, excluding page opens and duplicate days',()=>{
+  const start=Date.UTC(2026,1,8,12);
+  const rows:Signal[]=[{kind:'plan-place',at:start},{kind:'opened',at:start+day},
+    {kind:'postcard',at:start+day},{kind:'group-response',at:start+7*day},{kind:'save-place',at:start+7*day}];
+  expect(summary(rows,start+day).d1).toBeNull();
+  expect(summary(rows,start+8*day)).toMatchObject({d1:true,d7:true,usefulDays:3,postcards:1,contributions:1});
+  expect(summary(rows,start+38*day)).toMatchObject({d1:null,d7:null,usefulDays:0});
+});

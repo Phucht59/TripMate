@@ -1050,7 +1050,7 @@ function SortStatus(){
   if(sort==='suggested')return null;
   return <div className="tm-order-status" role="status">
     <span>{t(sort==='recent'?'Mới nhất':'Ưu tiên bài chưa xem')}</span>
-    {sort==='unread' && <button className="tm-inline-action" type="button" onClick={refreshOrder}>{t('Làm mới')}</button>}
+    {sort==='unread' && <button className="tm-inline-action" type="button" onClick={()=>refreshOrder()}>{t('Làm mới')}</button>}
     <button className="tm-icon-button" type="button" aria-label={t('Gợi ý cho bạn')}
       onClick={()=>{const {update}=useWorkspace.getState();update('feedRead',[]);update('feedSort','suggested');}}><X size={16}/></button>
   </div>;
@@ -1160,8 +1160,8 @@ export function CommunityPage() {
     return () => window.removeEventListener('tripmate:photo-published',published);
   },[firstPage,groupId,mode,refresh]);
   const update = useWorkspace(state => state.update);
-  const cameraRequest=useRef(false);
   const hasDraft = useWorkspace(state => hasContent(state.composer));
+  const cameraRequest=useRef(!hasDraft && params.get('pick')==='photo');
   const canStartQuestion=useWorkspace(state=>!state.restoringPosts && canAsk(state.composer));
   const draftGroup = useWorkspace(state => state.composer.groupId);
   const restoring = useWorkspace(state=>state.restoringPosts);
@@ -1299,8 +1299,8 @@ export function CommunityPage() {
       <h1>{t("Cộng đồng")}</h1>{state?.blocked && <p role="status">{t("Đã chặn người dùng.")} <Link to="/settings/privacy#blocks">{t('Danh sách đã chặn')}</Link></p>}
       <div ref={sources} className="tm-page-tabs" role="group" aria-label={t("Nguồn bài viết")} data-source={groups ? 2 : mode==='following' ? 1 : 0}>
         {([['for-you', 'Dành cho bạn'], ['following', 'Đang theo dõi']] as const).map(([id, label]) =>
-          <button key={id} type="button" aria-pressed={!groups && mode === id} onClick={() => !user && id === 'following' ? navigate('/auth', { state: { returnTo: '/community?feed=following' } }) : setParams({ feed: id })}>{t(label)}</button>)}
-        {user && <button type="button" aria-pressed={groups} onClick={() => setParams({ feed: 'groups' })}>{t("Nhóm")}</button>}
+          <button key={id} type="button" aria-pressed={!groups && mode === id} onClick={() => !user && id === 'following' ? navigate('/auth', { state: { returnTo: '/community?feed=following' } }) : setParams({ feed: id },{replace:true})}>{t(label)}</button>)}
+        {user && <button type="button" aria-pressed={groups} onClick={() => setParams({ feed: 'groups' },{replace:true})}>{t("Nhóm")}</button>}
       </div>
     </header>
     {bookmark}
@@ -1330,6 +1330,7 @@ export function CommunityPage() {
             <strong>{en ? 'Where would you like to start?' : 'Bạn muốn bắt đầu từ đâu?'}</strong>
             <div className="tm-actions">
               <Link className="tm-inline-action" to="/explore">{en ? 'Find inspiration' : 'Tìm cảm hứng'}</Link>
+              <Link className="tm-inline-action" to="/trips/new?from=weekend">{en ? 'Weekend ideas' : 'Đi đâu cuối tuần?'}</Link>
               <Link className="tm-inline-action" to="/trips/new">{en ? 'Create a trip' : 'Tạo chuyến đi'}</Link>
               <button type="button" className="tm-inline-action" onClick={() => skip(true)}>{en ? 'Skip' : 'Bỏ qua'}</button>
             </div>
@@ -2237,7 +2238,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
           event.preventDefault();
           if (!event.repeat && canSend && !send.pending) event.currentTarget.form?.requestSubmit();
         }}
-        placeholder={t(post.purpose==="question" ? "Gợi ý một địa điểm…" : "Bình luận…")} value={body} onChange={event => editComment({body:event.target.value})} /></label>
+        placeholder={post.purpose==="question" ? (document.documentElement.lang==='en'?'Write an answer…':'Viết câu trả lời…') : t("Bình luận…")} value={body} onChange={event => editComment({body:event.target.value})} /></label>
       <button type="submit" className="tm-button tm-primary tm-attachment-trigger" aria-label={t("Gửi bình luận")} disabled={send.pending || !canSend}>{desktop ? t('Gửi') : <Send size={20} />}</button></div>
       {showPins && <div ref={strip} className="tm-actions tm-comment-chips">
         {placeIds.map((id,index) => {

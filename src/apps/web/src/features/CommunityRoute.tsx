@@ -4,7 +4,7 @@ import { TripMateError, endpoint, readFeedPage, usePaged, type Page } from '@/li
 import { usePageHidden, useDisconnected } from '@/lib/pageVisibility';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
-import {orderForYou,type Context} from './feedOrder';
+import {guestOrder,orderForYou,type Context} from './feedOrder';
 import type { Post } from './PostCard';
 
 // The account request can carry the first page for the same signed-in visit.
@@ -57,32 +57,33 @@ function openingContext():Context {
 
 // Keep only identity and order across Back. Every render joins to the
 // current authorized rows, including when access changes during pagination.
-function useRankedFeed(items:Post[],active:boolean,resume:boolean){
+function useRankedFeed(items:Post[],active:boolean,resume:boolean,guest:boolean){
   const sort=useWorkspace(state=>state.feedSort);
-  const [session,setSession]=useState(()=>({sort,active,context:openingContext(),
+  const [session,setSession]=useState(()=>({sort,active,guest,context:openingContext(),
     retain:resume?useWorkspace.getState().feedOrder:[] as string[],first:''}));
   const first=items[0]?.id ?? '';
   let current=session;
-  if(active!==session.active || sort!==session.sort || (first && session.first && first!==session.first)){
-    current={sort,active,context:openingContext(),retain:[],first};
+  if(active!==session.active || guest!==session.guest || sort!==session.sort || (first && session.first && first!==session.first)){
+    current={sort,active,guest,context:openingContext(),retain:[],first};
     setSession(current);
   }
-  const ranked=!active?items:sort==='recent'?
+  const ranked=guest?guestOrder(items,current.retain):!active?items:sort==='recent'?
     Array.from(new Map(items.map(p=>[p.id,p])).values()).sort((a,b)=>b.createdAt-a.createdAt):
     orderForYou(items,current.context,current.retain);
   // Preserve an already mixed page when fetching more. An opening page of
   // just my posts may still be diversified by the bounded look-ahead.
-  if(active && sort!=='recent' && ranked.length && (first!==current.first ||
+  if((guest || (active && sort!=='recent')) && ranked.length && (first!==current.first ||
       ranked.length!==current.retain.length) && ranked.some(p=>!p.canDelete)){
     setSession({...current,first,retain:ranked.map(p=>p.id)});
   }
-  const ids=active?ranked.slice(0,300).map(p=>p.id).join(','):'';
+  const ids=active||guest?ranked.slice(0,300).map(p=>p.id).join(','):'';
   useLayoutEffect(()=>{
     if(!ids)return;
     const state=useWorkspace.getState();
     state.update('feedOrder',ids.split(','));
   },[ids]);
-  const refreshOrder=()=>setSession({sort,active,context:openingContext(),retain:[],first});
+  const refreshOrder=(rotate?:boolean)=>setSession({sort,active,guest,context:openingContext(),
+    retain:guest && rotate===true?guestOrder(ranked,[],true).map(p=>p.id):[],first});
   return {ranked,context:current.context,refreshOrder};
 }
 
@@ -129,7 +130,7 @@ function useFeedVisit(photoPost?: string) {
       refresh();
     });
   }, [items, discard, refresh]);
-  const {ranked:mixed,context,refreshOrder}=useRankedFeed(items,!!user && feedKey==='/community',Boolean(resume?.id));
+  const {ranked:mixed,context,refreshOrder}=useRankedFeed(items,!!user && feedKey==='/community',Boolean(resume?.id),!user && feedKey==='/community');
   return { groupId, groups, mode, feedKey, feed:{...feed,items:mixed}, context, refreshOrder, photoPost, hidden };
 }
 

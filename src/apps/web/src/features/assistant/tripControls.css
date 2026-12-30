@@ -293,3 +293,33 @@ dialog.tm-dialog.tm-venue-save {
   & .tm-private-idea-note textarea {min-height:60px;border-radius:14px;resize:none;background:var(--control-face)}
   & .tm-dialog-body button.tm-button.tm-primary {background:var(--control-face);color:var(--action-text);border:0;border-radius:99px;min-height:48px;box-shadow:none}
 }
+
+/* A selected place can be much longer than the date picker. Its intrinsic
+   width must not become the minimum width of the whole departure form. */
+.tm-main .tm-trip-create {
+  min-inline-size:0;max-inline-size:100%;
+  & .tm-departure {grid-template-columns:minmax(0,1fr);min-width:0}
+  & .tm-departure > *,& :is(.tm-route-draft,.tm-picked-order,.tm-stop-picker,.tm-date-pair,.tm-travel-date-title,.tm-route-length,.tm-create-footer) > * {min-width:0;max-width:100%}
+  & .tm-stop-picker > summary {min-width:0}
+  & .tm-stop-picker > summary > span {min-width:0;flex:1;overflow-wrap:anywhere}
+  & .tm-stop-picker .tm-chosen-names {white-space:normal;text-wrap:pretty}
+  & .tm-picked-order label {grid-template-columns:minmax(0,1fr) 4.5rem;gap:12px}
+  & .tm-picked-order label select {max-width:100%;min-width:0}
+  & .tm-travel-date-title {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+  & .tm-travel-date-title > strong {overflow-wrap:anywhere}
+  & .tm-route-line > span {min-width:0}
+  & .tm-route-move {min-height:44px}
+  @media(max-width:480px){
+    & .tm-departure :is(input,textarea,select){max-width:100%;min-width:0}
+    & .tm-date-pair {grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+    & .tm-departure .tm-date-pair .tm-date-field {min-width:0;overflow-wrap:anywhere;padding-inline:9px}
+    & .tm-create-footer {flex-wrap:wrap}
+    & .tm-route-modes {flex-wrap:wrap}
+    & .tm-departure :is(.tm-route-line,.tm-route-modes,.tm-travel-date-title,.tm-picked-order) {overflow-wrap:anywhere}
+  }
+  @media(max-width:355px) {
+    & .tm-date-pair {grid-template-columns:repeat(2,minmax(0,1fr)); & > svg{display:none}}
+    & .tm-route-line {grid-template-columns:40px minmax(0,1fr)}
+    & .tm-route-line .tm-route-move {grid-column:2;justify-self:start}
+  }
+}

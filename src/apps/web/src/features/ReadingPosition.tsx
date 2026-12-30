@@ -19,7 +19,7 @@ export function ReadingPosition({ scope, feedKey, ready, depth, atEnd }: { scope
       window.removeEventListener('scroll', measure);
       cancelAnimationFrame(first);
       const state = useWorkspace.getState();
-      if (state.actor !== actor || location.pathname.startsWith('/auth')) return;
+      if (state.actor !== actor || (actor && location.pathname.startsWith('/auth'))) return;
       // A second navigation during a fetch must preserve the last readable
       // position. Store IDs and geometry only, never post data or permissions.
       const previous = state[scope].find(view => view.key === feedKey);

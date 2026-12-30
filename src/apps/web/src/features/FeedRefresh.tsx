@@ -59,7 +59,7 @@ export function FeedRefresh({exhausted,showSources,dismissed}:{exhausted:boolean
       // their place. A changed head replaces the cursor and all old pages.
       if(nav || fresh || !sameHead || !feed.depth || !next.nextCursor){
         feed.adopt(next);
-        if(nav||fresh)refreshOrder();
+        if(nav||fresh)refreshOrder(nav && !fresh && sameHead);
       }
       if(!nav && fresh){
         // WebKit can cancel an in-flight smooth scroll as the last row is

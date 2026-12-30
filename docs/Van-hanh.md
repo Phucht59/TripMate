@@ -59,6 +59,14 @@ Bản `prod` có `TRIPMATE_DISC_RELEASE=smart` bật Companion trên web và API
 2. Đưa API lên trước. Kiểm tra `/api/health` với đúng phiên bản và `checks.companion` bằng `true`. Khách chưa đăng nhập phải bị từ chối khi đọc tùy chọn ngày trong chuyến. Kiểm tra ảnh đầu bảng tin rồi mới chuyển web. Đối chiếu mã ở `/release.json` với API.
 3. Khi cần tắt, đặt `TRIPMATE_COMPANION=off` khi đóng gói cả web lẫn API, dựng lại và kiểm tra hai bản. Có thể tắt riêng API trong cấu hình chạy của Vercel rồi triển khai lại. Để quay lại phiên bản trước, khôi phục hai bản đã lưu. Giữ nguyên tùy chọn cá nhân. Không xóa lịch hoặc dữ liệu nhóm.
 
+### Bảng tin và lịch nháp
+
+- Phiên khách bắt đầu với 8 bài gốc. Khi thiếu địa điểm hoặc ảnh, máy chủ có thể đọc thêm tối đa 16 bài. Trang đầu kết thúc ở mốc 8, 16 hoặc 24. Dùng đúng con trỏ máy chủ trả về, kể cả khi bài đã bị gỡ. Những trang sau giữ kích thước 8. Đặt `TRIPMATE_COMMUNITY_HEAD=off` trên API để tắt phần mở rộng và ưu tiên sở thích mới.
+- Với thành viên, mỗi trang đề xuất dùng tối đa 24 bài gốc. Máy chủ đọc thêm một hồ sơ của người đang xem cho cả yêu cầu, kể cả khi khôi phục nhiều trang. Kiểm tra số tài liệu, quyền xem và thứ tự khi quay lại trong [bài thử phân trang](../src/services/api/test/community-read-budget.test.ts).
+- API mới nhận thêm `postPlaces.addedPlaceId`. Cần cập nhật API trước web. Máy chủ kiểm tra lại quyền đọc bài gốc khi tạo chuyến. Bài công khai ngoài nhóm có đúng một điểm được ghép thêm một điểm khác cùng khu vực từ danh mục. Thử đảo thứ tự hai điểm, đăng nhập, tạo chuyến và kiểm tra lại lịch. Bài gốc phải giữ nguyên.
+- Thống kê hoạt động là tùy chọn cục bộ. Số ngày có thao tác trong 30 ngày gần nhất khác tỷ lệ người quay lại sau 30 ngày. Không dùng tài khoản thử cho số liệu người dùng thực.
+- Với gợi ý cuối tuần, khoảng cách là đường thẳng. Phương tiện và số ngày chỉ ảnh hưởng thứ tự trong bán kính đã chọn. Chỉ xem chi phí đã có nguồn hoặc được người dùng nhập là phần đã tính.
+
 ## Theo dõi hiệu năng và mức sử dụng
 
 API ghi sự kiện `ops.window` vào nhật ký hiện có khi một tiến trình xử lý đủ 256 yêu cầu hoặc có hoạt động sau 60 giây kể từ lần ghi trước. Chỉ số theo nhóm chức năng không chứa URL, mã tài khoản, mã yêu cầu hay nội dung. Hệ thống không ghi thêm tài liệu Firestore cho thống kê này. Đặt `TRIPMATE_OPS=off` để tắt. Một tiến trình kết thúc sớm có thể mất phần đang đếm, vì vậy cần báo kèm số cửa sổ và số yêu cầu quan sát được.
