@@ -25,7 +25,8 @@ function useSavedVisit() {
   const [visit, setVisit] = useState(() => ({
     hidden: globalThis.document?.hidden ?? false, depth: view?.depth ?? 0,
   }));
-  const entries = usePaged<Item>(visit.hidden ? null : endpoint('/v1/saved', { collectionId }), false, visit.depth, readFeedPage<Item>);
+  const [head] = useState(()=>window.innerHeight<=920?6:window.innerHeight<=1150?9:12);
+  const entries = usePaged<Item>(visit.hidden ? null : endpoint('/v1/saved', { collectionId, head }), false, visit.depth, readFeedPage<Item>);
   usePageVisibility(hidden => {
     setVisit({ hidden, depth: hidden && entries.data ? entries.depth : visit.depth });
   });

@@ -19,7 +19,7 @@ export function SaveButton({ kind, id, context, compact = false, short = false, 
   // A compact action can belong to a long feed, message thread or plan.
   // Admit it just ahead of scrolling or keyboard focus, once per mount.
   const defer = compact && typeof IntersectionObserver !== 'undefined';
-  const { tile, visible } = useNearTile<HTMLButtonElement>(Boolean(user) && defer);
+  const { tile, visible } = useNearTile<HTMLButtonElement>(Boolean(user) && defer,true);
   const ready = !defer || visible;
   const saved = useSavedAction(path, Boolean(user) && ready);
   if (!user) return null;

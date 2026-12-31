@@ -17,6 +17,7 @@ import {isEditorial,recommendationWidth,restoreDepth,needsBroaderWindow} from '.
 import {confirmedPostAction,readWithConsent} from './recommendation/feedback.ts';
 import { pageReader, type PageReader, type BatchReader } from './page-reader.ts';
 import { listReader, optionalDoc, useListQueries } from './list-reader.ts';
+import { rememberByline } from './list-proofs.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { compress } from 'hono/compress';
 import { FieldValue, FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
@@ -81,7 +82,11 @@ function openingRefs(store:Firestore){
 async function prefetchAuthors(reader:PageReader,refs:FirebaseFirestore.DocumentReference[]){
   const checks=reader.checks;
   if(!checks)return reader.getAll(...refs);
-  return Promise.all(refs.map(ref=>ref.parent.path==='members'?checks.active(ref):reader.get(ref)));
+  return Promise.all(refs.map(ref=>{
+    if (ref.parent.path==='members') return checks.active(ref);
+    if (ref.parent.path==='beta2Accounts' && checks.byline) return checks.byline(ref);
+    return reader.get(ref);
+  }));
 }
 // Restricted paths are scoped to the reader and post. These are hints
 // about which documents to read together, never a cached grant or digest.
@@ -196,8 +201,12 @@ async function authorSnapshots(store: Firestore, requests: {uid: string; heartId
   const presence=new Map<string,boolean>();
   const lookups:Promise<void>[]=[];
   const active=new Map<string,boolean>();
+  const bylines=new Map<string,AuthorSnapshot['author']|null>();
   if(reader.checks){
-    for(const {member,blocks,heart} of plans){
+    for(const {account,member,blocks,heart} of plans){
+      if(reader.checks.byline && refs.delete(account.path)){
+        lookups.push(reader.checks.byline(account).then(value=>{bylines.set(account.path,value)}));
+      }
       if(refs.delete(member.path)){
         lookups.push(reader.checks.active(member).then(ok=>{active.set(member.path,ok)}));
       }
@@ -243,7 +252,7 @@ async function authorSnapshots(store: Firestore, requests: {uid: string; heartId
     if(author===undefined){
       const row=byPath.get(member.path)?.data();
       author=(active.get(member.path)??(row?.enabled===true && row.status!=='disabling'))
-        ? postAuthor.safeParse(byPath.get(account.path)?.data()).data??null : null;
+        ? bylines.get(account.path)??postAuthor.safeParse(byPath.get(account.path)?.data()).data??null : null;
       parsed.set(account.path,author);
     }
     return author?{author,hearted:Boolean(heart && exists(heart.path))}:null;
@@ -338,6 +347,7 @@ function projectPost(store: Firestore, id: string, row: FirebaseFirestore.Docume
   const heartCount = row.heartCount ?? 0;
   const result = post.parse({ ...row, editorial:isEditorial(row.uid)?true:undefined, distribute:visitor===row.uid?row.distribute:undefined,lockCover:visitor===row.uid?row.lockCover:undefined, sharedVisit:process.env.TRIPMATE_SHARED_VISIT!=='off' && !row.groupId && row.placeIds?.length===1 && row.placeIds[0]===row.sharedVisit ? row.sharedVisit:undefined, feedHint:undefined, recommendations:visitor && row.purpose==='question' && questionPlaces()?true:undefined, placeHints: undefined, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
   if (row.visibility === 'public' && row.groupId === undefined) {
+    if(useListQueries(store))rememberByline(store,row.uid,author);
     rememberPublicPaths(store, id, row.uid, Boolean(heartCount), result.mediaIds);
   } else if (visitor) {
     rememberAudience(store, id, visitor, row, result.mediaIds);
@@ -463,8 +473,7 @@ const communityQuery = resumeQuery.extend({ questions:z.literal('1').optional(),
 // A slow storage read cannot extend the lifetime of an earlier permission.
 // Both the regular image route and the first feed image use the same gate.
 async function recheckPhoto(store:Firestore,uid:string|undefined,postId:string,mediaId:string,
-  original:FirebaseFirestore.DocumentData,expected:Buffer|{sha256:string;bytes:number},first=false){
-  const fresh=pageReader(store);
+  original:FirebaseFirestore.DocumentData,expected:Buffer|{sha256:string;bytes:number},first=false,fresh=pageReader(store)){
   const [parent,identity,allowed]=await Promise.all([
     fresh.get(store.doc('beta2Posts/'+postId)),
     attachedMediaMetadata(store,mediaId,postId,fresh),
@@ -823,7 +832,61 @@ const feedPlaces = z.object({
   nextCursor: z.null(),
 });
 
+// A grid can show several albums at once. Only exact, already-authorized
+// first photos go through this bounded transfer. The client treats a
+// zero-length slot as unavailable and -1 as "use the normal media route".
+const previewBatch=z.object({items:z.array(z.object({postId:entityId,mediaId:entityId}).strict()).min(2).max(6)}).strict();
+
+export async function readPreviewBatch(store:Firestore,uid:string,items:z.infer<typeof previewBatch>['items']){
+  const reader=listReader(store);
+  const downloads=await Promise.all(items.map(async ({postId,mediaId})=>{
+    try{
+      const original=(await reader.get(store.doc('beta2Posts/'+postId))).data();
+      if(!original || original.mediaIds?.[0]!==mediaId)return null;
+      const post=await readPost(store,postId,original,uid,reader,'reference',mediaId);
+      if(!post || post.mediaIds[0]!==mediaId)return null;
+      const identity=await attachedMediaMetadata(store,mediaId,postId,reader);
+      if(!Number.isSafeInteger(identity.bytes) || identity.bytes<1 || identity.bytes>600*1024)return 'single' as const;
+      const file=await readAttachedMedia(store,mediaId,postId,reader,post.visibility==='public' && !post.groupId);
+      return {bytes:file.bytes,postId,mediaId,original};
+    }catch(error){
+      if(error instanceof ApiError && error.status===404)return null;
+      if(error instanceof ApiError && error.code==='media-unavailable')return 'single' as const;
+      throw error;
+    }
+  }));
+  // A fast file may have waited for five slower ones. Recheck every parent,
+  // exact byte identity, account, relationship and block AFTER the last byte.
+  const checked=await store.runTransaction(async tx=>{
+    const fresh=listReader(store,tx);
+    return Promise.all(downloads.map(async result=>{
+      if(!result || result==='single')return result;
+      const {postId,mediaId,bytes,original}=result;
+      try{
+        await recheckPhoto(store,uid,postId,mediaId,original,bytes,false,fresh);
+        return bytes;
+      }catch(error){
+        if(error instanceof ApiError && error.status===404)return null;
+        throw error;
+      }
+    }));
+  },{readOnly:true});
+  const lengths=checked.map(file=>file==='single'?-1:file?.length??0);
+  return Buffer.concat([Buffer.from(JSON.stringify(lengths)+'\n'),...checked.flatMap(f=>f && f!=='single'?[f]:[])]);
+}
+
 export function registerCommunity({ app, db, member, browse, browsePost }: ApiScope & { browsePost: ApiScope['browse'] }) {
+  app.openapi(createRoute({
+    method:'post',path:'/v1/saved/previews',middleware:[member] as const,security:bearer,
+    request:{body:jsonBody(previewBatch)},
+    responses:{200:{description:'Read only. JSON array of byte lengths, LF, original WebP files in order. 0 denied, -1 use individual route.',
+      content:{'application/octet-stream':{schema:z.string().openapi({format:'binary'})}}}},
+  }),async c=>{
+    if(process.env.TRIPMATE_PREVIEW_BATCH==='off')throw new ApiError(404,'unavailable');
+    const data=await readPreviewBatch(db(),c.get('actor').uid,c.req.valid('json').items);
+    c.header('Cache-Control','private, no-store');
+    return c.body(data,200,{'content-type':'application/octet-stream'});
+  });
   app.openapi(createRoute({
     method: 'get', path: '/v1/place-areas',
     responses: responses(z.object({ items: z.array(placeHint.pick({ destination: true, region: true })) }), 'Catalog destinations grouped by region'),
@@ -1552,17 +1615,18 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/saved', middleware: [member] as const, security: bearer,
-    request: { query: resumeQuery.extend({ collectionId: entityId.optional(), kind: savedKind.optional() }) },
+    request: { query: resumeQuery.extend({ collectionId: entityId.optional(), kind: savedKind.optional(), head:z.enum(['6','9','12']).optional() }) },
     responses: responses(restorablePageOf(savedItem), 'Actor-owned saved places, Living Guides and posts'),
   }), async c => {
-    const { cursor, collectionId, kind, restore } = c.req.valid('query');
+    const { cursor, collectionId, kind, restore, head } = c.req.valid('query');
     const uid = c.get('actor').uid;
     const store = db();
     let query: Query = store.collection(`beta2Accounts/${uid}/saved`);
     if (collectionId) query = query.where('collectionId', '==', collectionId);
     if (kind) query = query.where('kind', '==', kind);
     const extra = cursor ? 0 : Number(restore ?? 0);
-    const page = await readPage(query, cursor, pageSize * (1 + extra));
+    const start = head && !cursor && !kind && process.env.TRIPMATE_LIST_HEAD!=='off' ? Number(head) : pageSize;
+    const page = await readPage(query, cursor, start + pageSize * extra);
     const reader = listReader(store);
     const items = await Promise.all(page.rows.map(doc => {
       const row = doc.data();

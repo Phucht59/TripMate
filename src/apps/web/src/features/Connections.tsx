@@ -629,6 +629,13 @@ function useInboxControls() {
   return { to, setTo, newChat, setNewChat, info, setInfo, mobileInfo, setMobileInfo };
 }
 
+import {useOpeningTail} from '@/lib/useOpeningTail';
+import {offerPortraits} from '@/lib/portraits';
+
+function readNextRooms(path:string,options?:Parameters<typeof api>[1]){
+  return api<Page<Thread>>(path+'&unread=1',options);
+}
+
 export function InboxPage() {
   // VisibleInbox unmounts while hidden. Keep only typed search text,
   // separate from messages and attachments, for the current visit.
@@ -695,17 +702,24 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     handoff.current = null;
   }, [resume, returning]);
   const [offers,setOffers]=useState(false);
+  const [roomHead]=useState(()=>{
+    const rows=Math.ceil((window.innerHeight-(desktop?220:270))/76);
+    return rows<=8?8:rows<=9?9:rows<=12?12:rows<=16?16:20;
+  });
   const loadThreads = useCallback(async (path: string, signal: AbortSignal) => {
     const started = performance.now();
     const room = requestedRoom.current;
     const source = room && path === '/v1/inbox?box=main&pinOrder=1' ? path + '&openThread=' + encodeURIComponent(room) : path;
-    const { opening, placeOffers, ...page } = await api<Page<Thread> & {
+    const offer=offerPortraits();
+    const { opening, placeOffers, portraits, ...page } = await api<Page<Thread> & {
+      portraits?:{items:{handle:string;avatar:string|null}[]};
       placeOffers?:true;
       opening?: { threadId: string; messages: Page<ChatMessage> };
-    }>(source + '&unread=1', { signal });
+    }>(source + '&unread=1' + (roomHead<20 && !selecting && !room && path.includes('pinOrder=1') ? '&head='+roomHead : ''), { signal });
     if (signal.aborted) return page;
     setOffers(!!placeOffers);
     if (room !== requestedRoom.current) return page;
+    offer(portraits);
     requestedRoom.current = undefined;
     if (opening && opening.threadId === (room ?? page.items[0]?.id) && page.items.some(row => row.id === opening.threadId)) {
       handoff.current = { path: `/v1/inbox/${opening.threadId}/messages`, messages: recordPreviewChecks(opening.messages, started), signal };
@@ -714,7 +728,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
       }, { once: true });
     }
     return page;
-  }, []);
+  }, [roomHead,selecting]);
   const loadHistory = useCallback(async (path: string, signal: AbortSignal, restore?: number) => {
     // Consume exactly once. A send, realtime event, retry or room switch
     // always reads fresh history, even if the list hasn't changed.
@@ -726,7 +740,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     return recordPreviewChecks(await api<Page<ChatMessage> & { restoredPages?: number }>(source, { signal }), started);
   }, []);
   const combine = !selecting && !views.some(entry => entry.depth) && coldDesktop && desktop && !routeThreadId && box === 'main' && !newChat;
-  const threads = usePaged<Thread>(endpoint('/v1/inbox', { box, pinOrder: box==='main' ? 1 : undefined, openFirst: combine ? 1 : undefined }), false, directory.depth, loadThreads);
+  const threads = usePaged<Thread>(endpoint('/v1/inbox', { box, pinOrder: box==='main' ? 1 : undefined, openFirst: combine ? 1 : undefined }), false, directory.depth, loadThreads,undefined,undefined,readNextRooms);
   const loadedList = useRef(0);
   useLayoutEffect(() => {
     if (threads.data) loadedList.current = threads.depth;
@@ -1160,13 +1174,16 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
       ? searchText(thread.title).includes(term) || thread.members.some(person=>includes(person.displayName,person.handle))
       : includes(thread.participant.displayName,thread.participant.handle);
   });
+  const split = !selecting && box==='main' && roomHead<20 && threads.depth===0 && threads.items.length<=roomHead;
+  const tail=useOpeningTail(Boolean(split && showingList && threads.cursor && !threads.loading && !threads.more.pending && !threads.more.error && !threads.error),
+    !!term || onlyUnread || !matching.length,()=>void threads.more.run(undefined));
   const scan = showingList && term.length >= 2 && !matching.length && threads.cursor && threads.depth < 4 && !threads.more.error;
   const nextPage = threads.more.run;
   useEffect(() => {
-    if (!scan || threads.more.pending) return;
+    if (split || !scan || threads.more.pending) return;
     const timer = window.setTimeout(() => void nextPage(undefined), 300);
     return () => window.clearTimeout(timer);
-  }, [scan, term, nextPage, threads.more.pending]);
+  }, [scan, term, nextPage, threads.more.pending,split]);
   const meetings = [...new Set(messages.items.flatMap(m => m.placeName ? [m.placeName] : []))];
   const shared = [...new Map(messages.items.flatMap(message => message.attachment?.available
     ? [[message.attachment.type + message.attachment.id + ':' + (message.attachment.version ?? ''), message.attachment] as const] : [])).values()];
@@ -1264,6 +1281,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
           </div>
           {box==='main' && thread.pinned?<Pin size={15} aria-label={t('Đã ghim')}/>:<ChevronRight className="tm-room-chevron" size={16} aria-hidden />}
         </Link>; })}
+        {split && threads.cursor && <div ref={tail} aria-hidden="true"/>}
         {scan && <span className="tm-muted" role="status">{t("Đang tìm hội thoại…")}</span>}
         {threads.more.error instanceof TripMateError && threads.more.error.code==='inbox-pins-changed'
           ? <button type="button" className="tm-link" onClick={threads.refresh}>

@@ -11762,6 +11762,67 @@
         }
       }
     },
+    "/v1/saved/previews": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "postId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "mediaId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        }
+                      },
+                      "required": [
+                        "postId",
+                        "mediaId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 2,
+                    "maxItems": 6
+                  }
+                },
+                "required": [
+                  "items"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read only. JSON array of byte lengths, LF, original WebP files in order. 0 denied, -1 use individual route.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/place-areas": {
       "get": {
         "responses": {
@@ -17858,6 +17919,19 @@
             },
             "required": false,
             "name": "kind",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "6",
+                "9",
+                "12"
+              ]
+            },
+            "required": false,
+            "name": "head",
             "in": "query"
           }
         ],
@@ -49601,6 +49675,20 @@
             "required": false,
             "name": "unread",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "8",
+                "9",
+                "12",
+                "16"
+              ]
+            },
+            "required": false,
+            "name": "head",
+            "in": "query"
           }
         ],
         "responses": {
@@ -49828,6 +49916,39 @@
                         "null"
                       ],
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "portraits": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "handle": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                              },
+                              "avatar": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "minLength": 24,
+                                "maxLength": 20480,
+                                "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+                              }
+                            },
+                            "required": [
+                              "handle",
+                              "avatar"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
                     },
                     "placeOffers": {
                       "type": "boolean",

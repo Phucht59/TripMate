@@ -48,6 +48,7 @@ import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import { retryPhoto } from '@/lib/postReading';
 import { postLink } from '@/lib/postOpen';
 import { observeApproach, useNearTile } from '@/lib/useNearTile';
+import {useOpeningTail} from '@/lib/useOpeningTail';
 import { elapsed, PostActions, ReopenPost, audienceIcons, audiences, describePhoto, photoLabel, type Post } from './PostCard';
 import { MemoryAlbum } from './TripMemories';
 
@@ -171,7 +172,7 @@ function SavedPreview({ row, places, selecting, checked, limitReached, change, d
   const KindIcon = row.kind === 'guide' ? BookOpen : row.kind === 'post' ? PenLine : MapPin;
   const preview = <>{media && visible
     ? <PrivatePhoto path={`/v1/posts/${row.id}/media/${media}`} alt={alt}
-        key={direct ? 'fresh' : 'listed'} publicPost={!direct && publicPhoto}
+        key={direct ? 'fresh' : 'listed'} savedGrid publicPost={!direct && publicPhoto}
         onFreshRead={direct ? () => setConfirmed(media) : undefined}
         onDenied={() => denyPhoto(row.id)} />
     : cover ? <SavedCover src={cover} /> : <Bookmark aria-hidden="true" />}
@@ -398,7 +399,10 @@ export function SavedPage() {
     (!filterQuery ||
     (row.kind === 'post' && row.id === resume && paused.includes(row.id) && !withdrawn.includes(row.id)) ||
     row.available && matchesSearch(filterQuery,row.title, row.kind==='place'?byId.get(row.id)?.destination:undefined)));
-  const searching = !displayed.length && entries.cursor && entries.depth < 3 &&
+  const split=entries.depth===0 && !!entries.cursor && entries.items.length<20;
+  const tail=useOpeningTail(split && !entries.loading && !entries.error && !entries.more.pending && !entries.more.error,
+    Boolean(filterQuery || filterKind || filtering || selecting || !displayed.length),()=>void entries.more.run(undefined));
+  const searching = !split && !displayed.length && entries.cursor && entries.depth < 3 &&
     !entries.loading && !entries.error && !entries.more.error;
   useEffect(() => {
     if (searching && !entries.more.pending) void entries.more.run(undefined);
@@ -546,6 +550,7 @@ export function SavedPage() {
         </article>)}
       </div>
       {selectedPlace && <AddPlaceToTrip place={selectedPlace} close={()=>plan(undefined)}/>}
+      {split && <div ref={tail} aria-hidden="true"/>}
       <MoreResults page={entries} />
       </div>
     </div>

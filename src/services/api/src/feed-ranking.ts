@@ -4,6 +4,7 @@ import type {post} from '@tripmate/api-contract/social';
 import {pageSize} from '@tripmate/api-contract';
 import {catalog} from './catalog.ts';
 import {type PageReader} from './page-reader.ts';
+import {attachedPairs} from './list-proofs.ts';
 import {mixWindow} from './recommendation/community-window.ts';
 import {affinity} from './recommendation/interests.ts';
 
@@ -63,9 +64,18 @@ export async function rankFeed(db:Firestore,reader:PageReader,uid:string|undefin
     }));
     return new Set(matches.flat());
   };
+  // Keep guest requests on the existing small parallel metadata read.
+  const grouped = uid && reader.checks?.byline && process.env.TRIPMATE_MEDIA_PROOFS!=='off'
+    ? attachedPairs(db,reader,rows.flatMap(row=>row?.kind==='photo'
+      ? row.mediaIds.map(id=>({ref:db.doc('beta2Media/'+id),postId:row.id})):[]))
+    : undefined;
   const screened=Promise.all(rows.map(async row=>{
     if(!row || (row.kind==='trip' && !row.trip) || (row.kind==='status' && !row.body.trim()))return null;
     if(row.kind==='photo'){
+      if(grouped){
+        const links=await grouped;
+        return row.mediaIds.length && row.mediaIds.every(id=>links.get('beta2Media/'+id)===row.id) ? row : null;
+      }
       const files=await reader.getAll(...row.mediaIds.map(id=>db.doc('beta2Media/'+id)));
       if(!files.length || files.some(file=>{
         const record=file.data();

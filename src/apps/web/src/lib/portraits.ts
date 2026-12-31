@@ -9,6 +9,26 @@ const pending=new Set<string>();
 let timer:number|undefined;
 let revision=0;
 
+// A directory response can only fill the very next mount in this
+// generation. A visibility change, block or sign-out cancels the offer.
+export function offerPortraits(){
+  const version=revision;
+  const started=Date.now();
+  return (batch?:{items:{handle:string;avatar:string|null}[]})=>{
+    if(!batch || version!==revision || document.hidden || Date.now()-started>10_000)return;
+    for(const {handle,avatar} of batch.items){
+      const entry=visible.get(handle);
+      if(entry && (entry.loading!==undefined || entry.listeners.size || (entry.updated??0)>started))continue;
+      const next:Entry={listeners:new Set(),updated:started,image:avatar?'data:image/webp;base64,'+avatar:undefined};
+      visible.set(handle,next);
+      // Never retain a picture from a response which nobody opened.
+      window.setTimeout(()=>{
+        if(!next.listeners.size && visible.get(handle)===next)visible.delete(handle);
+      },3000);
+    }
+  };
+}
+
 function queue(handle:string){
   if(document.hidden)return;
   pending.add(handle);

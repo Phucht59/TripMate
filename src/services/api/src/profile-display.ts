@@ -1,6 +1,6 @@
 import {createRoute,z} from '@hono/zod-openapi';
 import {bearer} from '@tripmate/api-contract';
-import {handle,pageOf,profileContact,portraitBatch,profileDisplay,profileDisplayWrite} from '@tripmate/api-contract/social';
+import {author as byline,handle,pageOf,profileContact,portraitBatch,profileDisplay,profileDisplayWrite} from '@tripmate/api-contract/social';
 import {enabledAuthor,enabledAuthors} from './community.ts';
 import {listReader} from './list-reader.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
@@ -56,7 +56,15 @@ export function registerProfileDisplay({app,db,browse,member}:ApiScope){
         const row=doc.data();
         return row && !row.groupId && !(row.moderationUntil>Date.now()) ? [{uid:String(row.uid),name:doc.id}] : [];
       });
-      const authors=await enabledAuthors(store,profiles.map(p=>p.uid),c.get('actor')?.uid,listReader(store,tx));
+      const reader=listReader(store,tx);
+      for(const doc of docs){
+        const row=doc.data();
+        const name=byline.safeParse({handle:doc.id,displayName:row?.displayName}).data;
+        if(name && name.handle===doc.id && typeof row?.uid==='string' && row.uid && !row.groupId && !(row.moderationUntil>Date.now())){
+          reader.checks?.suggest?.(store.doc('beta2Accounts/'+row.uid),name);
+        }
+      }
+      const authors=await enabledAuthors(store,profiles.map(p=>p.uid),c.get('actor')?.uid,reader);
       const allowed=profiles.filter((p,i)=>authors[i]?.handle===p.name);
       if(!allowed.length)return [];
       const images=await tx.getAll(...allowed.map(p=>store.doc('beta2Accounts/'+p.uid+'/presentation/profile')));

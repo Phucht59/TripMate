@@ -6,7 +6,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
 import { conversationPin, pinRevision, messageHead, messageHeadRepresentation, inboxShortcut, shortcutRepresentation, attachment, attachmentResolution, chatInput, chatMemberChange, leaveMembership, chatMessage, chatThread, messageInput } from '@tripmate/api-contract/connection';
-import { author, created, handle, pageOf, restorablePageOf } from '@tripmate/api-contract/social';
+import { author, created, handle, pageOf, portraitBatch, profileDisplay, restorablePageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { catalog } from './catalog.ts';
 import { enabledAuthors, readPage, readAttachedPost } from './community.ts';
@@ -74,8 +74,8 @@ export async function visibleGroupNotice(store: Firestore, tx: PageReader, threa
 
 // Ask for a receipt only after resolving membership. Group and direct rows
 // share the same actor-owned notice key. Never return sender or message IDs.
-async function threadView(store: Firestore, tx: PageReader, id: string, uid: string, unread?: '1') {
-  const thread = await authorizedThread(store, tx, id, uid);
+async function threadView(store: Firestore, tx: PageReader, id: string, uid: string, unread?: '1', direct?:Map<string,string>) {
+  const thread = await authorizedThread(store, tx, id, uid, direct);
   if (!unread || process.env.TRIPMATE_INBOX_RECEIPTS === 'off') return thread;
   const doc = await optionalDoc(tx,store.doc('beta2Accounts/' + uid + '/notifications/' + writeKey(id, 'message')));
   if (doc?.updateTime && doc.get('type') === 'message' && doc.get('targetId') === id && doc.get('read') === false &&
@@ -92,12 +92,13 @@ async function threadView(store: Firestore, tx: PageReader, id: string, uid: str
   return thread;
 }
 
-async function authorizedThread(store: Firestore, tx: PageReader, id: string, uid: string) {
+async function authorizedThread(store: Firestore, tx: PageReader, id: string, uid: string, direct?:Map<string,string>) {
   const {row, others, version} = await chatMembers(store, tx, id, uid);
   if (typeof row.tripId !== 'string') {
     if (others.length !== 1) throw new ApiError(404, 'unavailable');
     const [person] = await enabledAuthors(store, others, uid, tx);
     if (!person) throw new ApiError(404, 'unavailable');
+    direct?.set(id,others[0]);
     const recipient = row.pendingRecipient === uid;
     const requestState = !recipient || !row.firstMessage ? undefined : row.declined === true ? 'declined'
       : process.env.TRIPMATE_REQUEST_DECLINE !== 'off' ? 'waiting' : undefined;
@@ -366,19 +367,40 @@ async function shortcutView(store: Firestore, transaction: Transaction, uid: str
   return inboxShortcut.parse({ firstId, items: [...items.values()] });
 }
 
+// Only direct peers in the final, visible directory. Their membership,
+// account and both block directions were checked in this exact transaction.
+// Never send a Firebase UID or carry a permission to a later request.
+async function directoryPortraits(store:Firestore,tx:PageReader,peers:Map<string,string>,items:z.infer<typeof chatThread>[]){
+  const rows=items.flatMap(item=>{
+    const uid=peers.get(item.id);
+    return uid && item.kind==='direct' ? [{uid,name:item.participant.handle}] : [];
+  });
+  const pictures=await Promise.all(rows.map(async ({uid,name})=>{
+    const [profile,image]=await tx.getAll(store.doc('beta2Profiles/'+name),store.doc('beta2Accounts/'+uid+'/presentation/profile'));
+    if(profile.get('uid')!==uid || profile.get('groupId') || profile.get('moderationUntil')>Date.now())return null;
+    const avatar=profileDisplay.shape.avatar.safeParse(image.get('avatar')??null);
+    return avatar.success ? {handle:name,avatar:avatar.data} : null;
+  }));
+  return {items:pictures.filter(p=>p!==null)};
+}
+
 export function registerInbox({ app, db, member }: ApiScope) {
   const directory = responses(pageOf(chatThread).extend({
+    portraits:portraitBatch.optional(),
     placeOffers:z.literal(true).optional(), pinRevision:pinRevision.optional(), activityRevision:pinRevision.optional(),
     opening: z.object({ threadId: entityId, messages: pageOf(chatMessage) }).optional(),
   }), 'Actor-scoped conversations or message requests. Exact inbox-preview Accept returns only main shortcut avatars and an optional navigation hint.');
   app.openapi(createRoute({
     method: 'get', path: '/v1/inbox', middleware: [member] as const, security: bearer,
-    request: { query: pageQuery.extend({ box: z.enum(['main', 'waiting']).optional(), pinOrder: z.literal('1').optional(), forGroupPost:entityId.optional(), openFirst: z.literal('1').optional(), openThread: entityId.optional(), unread: z.literal('1').optional() }) },
+    request: { query: pageQuery.extend({ box: z.enum(['main', 'waiting']).optional(), pinOrder: z.literal('1').optional(), forGroupPost:entityId.optional(), openFirst: z.literal('1').optional(), openThread: entityId.optional(), unread: z.literal('1').optional(), head:z.enum(['8','9','12','16']).optional() }) },
     responses: { ...directory, 200: { ...directory[200], content: {
       ...directory[200].content, [shortcutRepresentation]: { schema: inboxShortcut },
     } } },
   }), async c => {
-    const { cursor, box = 'main', pinOrder, openFirst, openThread, unread, forGroupPost } = c.req.valid('query');
+    const { cursor, box = 'main', pinOrder, openFirst, openThread, unread, forGroupPost, head } = c.req.valid('query');
+    // A fresh directory can start at the viewport. A returning thread,
+    // a picker and all subsequent pages keep their full original range.
+    const width = !cursor && !openThread && pinOrder && head && process.env.TRIPMATE_LIST_HEAD!=='off' ? Number(head) : pageSize;
     if (pinOrder && (box !== 'main' || forGroupPost || c.req.header('accept') === shortcutRepresentation))
       throw new ApiError(422, 'invalid-pin-query');
     if(forGroupPost && (openFirst || openThread || unread || box!=='main' || c.req.header('accept')===shortcutRepresentation))
@@ -393,12 +415,13 @@ export function registerInbox({ app, db, member }: ApiScope) {
     const timing = c.get('readTiming');
     const started = performance.now();
     const directoryQuery = store.collection(`beta2Accounts/${uid}/threads`).where('box', '==', box);
-    const { page, listed, items, first, history, authorized, fetched } = await store.runTransaction(async transaction => {
+    const { page, listed, items, first, history, authorized, fetched, portraits } = await store.runTransaction(async transaction => {
       const tx = listReader(store,transaction);
+      const direct=width<pageSize && tx.checks?.byline ? new Map<string,string>() : undefined;
       // Overlap only the hinted membership document with the directory.
       // threadView reuses that snapshot and still checks both block directions.
       const [page] = await Promise.all([
-        box === 'main' ? pinPage(store, transaction, uid, cursor) :
+        box === 'main' ? pinPage(store, transaction, uid, cursor, width) :
           readPage(directoryQuery, cursor, pageSize, transaction).then(page => ({
             ids: page.rows.map(row => row.id), nextCursor: page.nextCursor,
             revision: undefined, activityRevision: undefined, included: undefined,
@@ -418,7 +441,7 @@ export function registerInbox({ app, db, member }: ApiScope) {
             if(row.tripId || row.pendingRecipient || others.length!==1 ||
               !await readAttachedPost(store,source.id,others[0],tx,'reference'))return null;
           }
-          const thread = await threadView(store, tx, id, uid, unread);
+          const thread = await threadView(store, tx, id, uid, unread, direct);
           if (box === 'main' && thread.canAccept) return null;
           if (pinOrder && page.included?.has(id)) {
             if (thread.pending) return null;
@@ -435,19 +458,22 @@ export function registerInbox({ app, db, member }: ApiScope) {
       const items = rows.filter(row => row !== null);
       const first = openThread ? items.find(item => item.id === openThread) : items[0];
       const authorized = performance.now();
-      const messages = (openFirst || openThread) && box === 'main' && !cursor && first && !first.pending
-        ? await readPage(store.collection(`beta2Threads/${first.id}/messages`), undefined, pageSize, transaction)
-        : undefined;
+      const [messages,portraits] = await Promise.all([
+        (openFirst || openThread) && box === 'main' && !cursor && first && !first.pending
+          ? readPage(store.collection(`beta2Threads/${first.id}/messages`), undefined, pageSize, transaction)
+          : undefined,
+        direct ? directoryPortraits(store,tx,direct,items) : undefined
+      ]);
       const fetched = performance.now();
       const history = messages && first ? await prepareHistory(store, uid, first.kind, messages, tx) : undefined;
-      return { page, listed, items, first, history, authorized, fetched };
+      return { page, listed, items, first, history, authorized, fetched, portraits };
     }, { readOnly: true });
     const opening = history && first ? {
       threadId: first.id, messages: await presentMessages(store, uid, history),
     } : undefined;
     if (timing) c.set('readTiming', timing +
       `, directory;dur=${Math.round(listed - started)}, access;dur=${Math.round(authorized - listed)}, history;dur=${Math.round(fetched - authorized)}, enrich;dur=${Math.round(performance.now() - fetched)}`);
-    return c.json({ items, nextCursor: page.nextCursor,
+    return c.json({ items, nextCursor: page.nextCursor, ...(portraits && {portraits}),
       ...(pinOrder && {pinRevision:page.revision,activityRevision:page.activityRevision}),
       ...(placeOffers() && {placeOffers:true as const}), ...(opening && { opening }) }, 200);
   });

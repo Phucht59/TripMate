@@ -10,7 +10,7 @@ const demoImages: Record<string, string> = {
 
 export function Avatar({ handle, name = handle, className = '' }: { handle: string; name?: string; className?: string }) {
   const canObserve = typeof IntersectionObserver !== 'undefined';
-  const {tile,visible} = useNearTile<HTMLSpanElement>(canObserve);
+  const {tile,visible} = useNearTile<HTMLSpanElement>(canObserve,true);
   const photo = usePortrait(visible || !canObserve ? handle : '') ?? (import.meta.env.DEV ? demoImages[handle] : undefined);
   const [failed,setFailed] = useState<string>();
   const showPhoto = photo && photo !== failed;

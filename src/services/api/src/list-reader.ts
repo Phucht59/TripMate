@@ -1,5 +1,6 @@
 import { FieldPath, Firestore, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 import { pageReader, type PageReader } from './page-reader.ts';
+import {bylineLoader, type Byline} from './list-proofs.ts';
 
 // Each queue belongs to ONE page and its transaction, never a worker or user.
 // Simultaneous calls (e.g. one per thread) share the same bounded query.
@@ -81,7 +82,13 @@ export function listReader(db: Firestore, tx?: Transaction, initial: readonly Do
     return refs.map(ref => found.get(ref.path));
   });
 
+  const suggestions = new Map<string,Byline>();
+  const byline = queue(bylineLoader(db,tx,reader,suggestions));
   return { ...reader, checks: {
+    ...(process.env.TRIPMATE_LIST_PROOFS!=='off' && {
+      byline,
+      suggest: (ref:DocumentReference,value:Byline)=>{suggestions.set(ref.path,value)},
+    }),
     active: ref => reader.pending?.(ref) ? reader.get(ref).then(isActive) : active(ref),
     optional: async ref => {
       if (!reader.pending?.(ref)) return optional(ref);

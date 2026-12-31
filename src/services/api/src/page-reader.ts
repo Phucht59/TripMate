@@ -1,10 +1,13 @@
 import type { DocumentReference, DocumentSnapshot } from 'firebase-admin/firestore';
 import {workload} from './workload.ts';
+import type { Byline } from './list-proofs.ts';
 
 export type BatchReader = {
   getAll(...refs: DocumentReference[]): Promise<DocumentSnapshot[]>;
   // Only read-only list handlers opt into these narrower lookups.
   checks?: {
+    byline?(account:DocumentReference): Promise<Byline|null>;
+    suggest?(account:DocumentReference, name:Byline):void;
     active(member: DocumentReference): Promise<boolean>;
     optional(ref: DocumentReference): Promise<DocumentSnapshot | undefined>;
   };

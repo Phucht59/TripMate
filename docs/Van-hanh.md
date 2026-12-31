@@ -115,6 +115,9 @@ Lệnh trên cũng tách lượt đọc trúng tài liệu (`LOOKUP`), lượt t
 - Máy chủ gộp tối đa 30 đường dẫn chính xác trong từng lượt xử lý. Chỉ xác nhận cả nhóm khi số tài khoản đang hoạt động khớp đủ. Nếu có ngoại lệ, kiểm tra lại nhóm nhỏ hơn hoặc từng tài liệu. Không coi lỗi truy vấn là được phép truy cập.
 - Tìm bài chỉ nhớ mã bài từng công khai trong tối đa hai phút. Mỗi lần dùng lại đều xác minh số lượng và quyền phân phối hiện tại trong cùng giao dịch. Khi tập bài thay đổi, đọc lại trang theo cách cũ. Dữ liệu hồ sơ, quyền, điểm xếp hạng và ảnh không nằm trong gợi ý này.
 - Nếu cần quay lại đường đọc trước, đặt `TRIPMATE_LIST_READS=off` cho API rồi phát hành lại. Không cần sửa dữ liệu hay chỉ mục. Giữ kiểm tra quyền sau khi chờ tải ảnh ở cả hai chế độ.
+- Bảng tin chỉ dùng tên hiển thị và tên tài khoản từng công khai làm gợi ý tối đa hai phút. Mỗi lần hiển thị đều đối chiếu đúng từng cặp với dữ liệu hiện tại. Kiểm tra ảnh gắn với bài và trạng thái thu hồi cùng một thời điểm. Tắt riêng bước gộp kiểm tra ảnh bằng `TRIPMATE_MEDIA_PROOFS=off` hoặc tắt cả hai bằng `TRIPMATE_LIST_PROOFS=off`.
+- Đã lưu và Tin nhắn mở trước một phần danh sách. Cuộn hoặc lọc sẽ gọi trang tiếp theo. Đặt `TRIPMATE_LIST_HEAD=off` để trả ngay trang đủ như cũ. Đặt `TRIPMATE_PREVIEW_BATCH=off` để trình duyệt tải riêng từng ảnh Đã lưu thay vì gộp tối đa sáu ảnh. Các cờ này áp dụng ở API sau khi phát hành lại.
+- Khi đo, tách lượt mở đầu khỏi thao tác cuộn hết cùng số mục. So cùng tài khoản, thứ tự kết quả và trạng thái máy chủ. Số đếm trong giả lập không thay thế số liệu tính phí của Firestore.
 
 ## Trải nghiệm người dùng
 
