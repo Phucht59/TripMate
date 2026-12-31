@@ -9130,6 +9130,9 @@
                                   true
                                 ]
                               },
+                              "editionAt": {
+                                "type": "integer"
+                              },
                               "feedHint": {
                                 "type": "string",
                                 "enum": [
@@ -13964,6 +13967,9 @@
                               true
                             ]
                           },
+                          "editionAt": {
+                            "type": "integer"
+                          },
                           "feedHint": {
                             "type": "string",
                             "enum": [
@@ -15563,6 +15569,9 @@
                         true
                       ]
                     },
+                    "editionAt": {
+                      "type": "integer"
+                    },
                     "feedHint": {
                       "type": "string",
                       "enum": [
@@ -16710,6 +16719,9 @@
                         true
                       ]
                     },
+                    "editionAt": {
+                      "type": "integer"
+                    },
                     "feedHint": {
                       "type": "string",
                       "enum": [
@@ -17111,6 +17123,9 @@
                           "enum": [
                             true
                           ]
+                        },
+                        "editionAt": {
+                          "type": "integer"
                         },
                         "feedHint": {
                           "type": "string",
@@ -21568,6 +21583,9 @@
                                       true
                                     ]
                                   },
+                                  "editionAt": {
+                                    "type": "integer"
+                                  },
                                   "feedHint": {
                                     "type": "string",
                                     "enum": [
@@ -24859,6 +24877,30 @@
                         "type": "string",
                         "pattern": "^[A-Za-z0-9_-]{1,128}$"
                       },
+                      "privateNotes": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "placeId": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                            },
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "placeId",
+                            "text"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "maxItems": 8
+                      },
                       "addedPlaceId": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -27591,6 +27633,30 @@
                         "enum": [
                           "append-post"
                         ]
+                      },
+                      "privateNotes": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "placeId": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                            },
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "placeId",
+                            "text"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "maxItems": 8
                       },
                       "repeatOf": {
                         "type": "array",
