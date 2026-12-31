@@ -30,6 +30,16 @@ async function chatMembers(store: Firestore, tx: PageReader, threadId: string, u
 
 async function eligibleRecipients(store: Firestore, tx: PageReader, uid: string, others: string[]) {
   const allowed = await Promise.all(others.map(async id => {
+    // Only list reads have these request-scoped checks. Merge the two
+    // block directions without changing the write-side recipient checks.
+    if (tx.checks && process.env.TRIPMATE_SCROLL_READS !== 'off' && process.env.TRIPMATE_INCOMING_BLOCK_BATCH !== 'off') {
+      const checks = tx.checks;
+      const [active, ...blocks] = await Promise.all([
+        checks.active(store.doc('members/' + id)),
+        ...blockRefs(store, uid, id).map(ref => checks.optional(ref)),
+      ]);
+      return active && blocks.every(doc => !doc);
+    }
     const [account, ...blocks] = await tx.getAll(store.doc('members/' + id), ...blockRefs(store, uid, id));
     const member = account.data();
     return member?.enabled === true && member.status !== 'disabling' && blocks.every(block => !block.exists);
@@ -257,7 +267,13 @@ async function visibleMessages(store: Firestore, uid: string, kind: 'trip' | 'di
   authors.delete(uid);
   const ids = [...authors];
   const people = await enabledAuthors(store, ids, uid, tx);
-  people.forEach((person, index) => { if (person) senders.set(ids[index], person); });
+  people.forEach((person, index) => {
+    if (!person) return;
+    senders.set(ids[index], person);
+    // Carry only the two author fields. The next page must prove the
+    // exact pair again and repeat its membership and block checks.
+    if (tx.checks?.byline && process.env.TRIPMATE_SCROLL_READS !== 'off') rememberByline(store, ids[index], person);
+  });
   const rows = messages.filter(({ row }) => row.uid === uid || senders.has(row.uid));
   return { rows, senders };
 }

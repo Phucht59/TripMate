@@ -8,6 +8,7 @@ import {listReader} from '../src/list-reader.ts';
 import {enabledAuthors,readPage,readPreviewBatch,readPost} from '../src/community.ts';
 import {savedWindow} from '../src/saved-window.ts';
 import {pinPage} from '../src/inbox-pins.ts';
+import {resolveChat} from '../src/inbox.ts';
 
 describe.skipIf(!usesFirebaseEmulators())('Bounded opening reads',()=>{
   let db:Firestore;
@@ -16,6 +17,25 @@ describe.skipIf(!usesFirebaseEmulators())('Bounded opening reads',()=>{
   });
   afterEach(()=>{vi.unstubAllEnvs();vi.restoreAllMocks()});
   afterAll(async()=>{await db?.terminate()});
+
+  it('rechecks each block direction and account on every direct history page',async()=>{
+    const room='historyAB', viewer='readerA', peer='readerB';
+    const member=db.doc('members/'+peer);
+    await member.set({enabled:true,status:'active'});
+    await db.doc('beta2Threads/'+room).set({people:[viewer,peer]});
+    const load=()=>db.runTransaction(tx=>resolveChat(db,listReader(db,tx),room,viewer),{readOnly:true});
+    for(const path of ['readerA/blocks/readerB','readerB/blocks/readerA']){
+      expect((await load()).kind).toBe('direct');
+      const ref=db.doc('beta2Accounts/'+path);
+      await ref.set({});
+      await expect(load()).rejects.toMatchObject({code:'unavailable'});
+      await ref.delete();
+    }
+    await member.update({status:'disabling'});
+    await expect(load()).rejects.toMatchObject({code:'unavailable'});
+    await member.delete();
+    await expect(load()).rejects.toMatchObject({code:'unavailable'});
+  });
 
   it('checks exact author/name pairs, replacements, deletions, disables and blocks in the current snapshot',async()=>{
     const ids=Array.from({length:34},(_,i)=>'writer'+i);
