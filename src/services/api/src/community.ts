@@ -18,6 +18,7 @@ import {confirmedPostAction,readWithConsent} from './recommendation/feedback.ts'
 import { pageReader, type PageReader, type BatchReader } from './page-reader.ts';
 import { listReader, optionalDoc, useListQueries } from './list-reader.ts';
 import { rememberByline } from './list-proofs.ts';
+import { savedWindow } from './saved-window.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { compress } from 'hono/compress';
 import { FieldValue, FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
@@ -30,7 +31,7 @@ import {knownPlace,knownPlaces,ensurePlaces} from './world.ts';
 import { catalog, placeSchema } from './catalog.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { placeOffers, questionPlaces, blocked, blockRefs, inDiscussion, resolveTripAccess } from './trip-access.ts';
-import { matchesAsset, attachedMediaMetadata, mediaForPost, rememberPublishedAlbum, readAttachedMedia, retireMedia, forgetPublicAlbum } from './media.ts';
+import { archiveCandidate, matchesAsset, attachedMediaMetadata, mediaForPost, rememberPublishedAlbum, preparedPublicFile, readAttachedMedia, retireMedia, forgetPublicAlbum } from './media.ts';
 import { readGuide, readGuideCard } from './guides.ts';
 
 const reactionTurn = createWriteTurn();
@@ -65,6 +66,17 @@ const hints = new WeakMap<Firestore, Map<string, { uid: string; heart: boolean; 
 // digests, scores or grants survive the request. Resolve paths through the same
 // short-lived, revocable hints used by individual public posts.
 const guestWindow = new WeakMap<Firestore,{ids:string[];expires:number}>();
+// Short-lived, actor-scoped routing for licensed covers only. Unlike a
+// permission, this does not release even a byte, label or existence flag.
+const archivePaths=new WeakMap<Firestore,Map<string,number>>();
+function rememberArchivePath(store:Firestore,visitor:string,postId:string,mediaId:string){
+  const paths=archivePaths.get(store)??new Map<string,number>();
+  const key=writeKey(visitor,postId+'/'+mediaId);
+  paths.delete(key);
+  paths.set(key,Date.now()+90_000);
+  if(paths.size>512)paths.delete(paths.keys().next().value!);
+  archivePaths.set(store,paths);
+}
 function openingRefs(store:Firestore){
   const window=guestWindow.get(store),now=Date.now();
   if(!window || window.expires<=now)return [];
@@ -345,10 +357,12 @@ function projectPost(store: Firestore, id: string, row: FirebaseFirestore.Docume
   trip: Awaited<ReturnType<typeof readGuideCard>>, visitor?: string) {
   const {author, hearted} = snapshot;
   const heartCount = row.heartCount ?? 0;
-  const result = post.parse({ ...row, editorial:isEditorial(row.uid)?true:undefined, distribute:visitor===row.uid?row.distribute:undefined,lockCover:visitor===row.uid?row.lockCover:undefined, sharedVisit:process.env.TRIPMATE_SHARED_VISIT!=='off' && !row.groupId && row.placeIds?.length===1 && row.placeIds[0]===row.sharedVisit ? row.sharedVisit:undefined, feedHint:undefined, recommendations:visitor && row.purpose==='question' && questionPlaces()?true:undefined, placeHints: undefined, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
+  const result = post.parse({ ...row, editorial:isEditorial(row.uid)?true:undefined, distribute:visitor===row.uid?row.distribute:undefined,lockCover:visitor===row.uid?row.lockCover:undefined, sharedVisit:process.env.TRIPMATE_SHARED_VISIT!=='off' && !row.groupId && row.placeIds?.length===1 && row.placeIds[0]===row.sharedVisit ? row.sharedVisit:undefined, feedHint:undefined, viewerSaved:undefined, recommendations:visitor && row.purpose==='question' && questionPlaces()?true:undefined, placeHints: undefined, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
   if (row.visibility === 'public' && row.groupId === undefined) {
     if(useListQueries(store))rememberByline(store,row.uid,author);
     rememberPublicPaths(store, id, row.uid, Boolean(heartCount), result.mediaIds);
+    if(visitor && result.editorial && result.mediaIds[0] && process.env.TRIPMATE_SCROLL_READS!=='off')
+      rememberArchivePath(store,visitor,id,result.mediaIds[0]);
   } else if (visitor) {
     rememberAudience(store, id, visitor, row, result.mediaIds);
   }
@@ -756,7 +770,8 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     const byId=new Map(items.map(item=>[item.id,item]));
     const ordered=rows.map(row=>byId.get(row.id)??null);
     const authorsById=new Map(visible.map(({id,row})=>[id,String(row.uid)]));
-    const rank=(chunk:typeof ordered,size:number)=>rankFeed(store,relationships,uid,chunk,signal,authorsById,size,followedIds);
+    const rank=(chunk:typeof ordered,size:number)=>rankFeed(store,relationships,uid,chunk,signal,authorsById,size,followedIds,
+      uid && process.env.TRIPMATE_SCROLL_READS!=='off' ? id=>writeKey('post',id) : undefined);
     items=mixWidth!==width && ordered.length>mixWidth
       ? [...await rank(ordered.slice(0,mixWidth),mixWidth),...await rank(ordered.slice(mixWidth),width)]
       : await rank(ordered,mixWidth);
@@ -835,20 +850,30 @@ const feedPlaces = z.object({
 // A grid can show several albums at once. Only exact, already-authorized
 // first photos go through this bounded transfer. The client treats a
 // zero-length slot as unavailable and -1 as "use the normal media route".
-const previewBatch=z.object({items:z.array(z.object({postId:entityId,mediaId:entityId}).strict()).min(2).max(6)}).strict();
+const previewBatch=z.object({items:z.array(z.object({postId:entityId,mediaId:entityId,feed:z.literal(true).optional()}).strict()).min(1).max(6)}).strict();
 
 export async function readPreviewBatch(store:Firestore,uid:string,items:z.infer<typeof previewBatch>['items']){
   const reader=listReader(store);
-  const downloads=await Promise.all(items.map(async ({postId,mediaId})=>{
+  const downloads=await Promise.all(items.map(async ({postId,mediaId,feed})=>{
     try{
+      if(process.env.TRIPMATE_SCROLL_READS!=='off'){
+        const ready=await preparedPublicFile(store,mediaId,postId,feed);
+        if(ready)return {postId,mediaId,prepared:ready};
+        const path=hints.get(store)?.get(postId);
+        if(path && path.expires>Date.now() && path.mediaIds[0]===mediaId && isEditorial(path.uid) &&
+           (archivePaths.get(store)?.get(writeKey(uid,postId+'/'+mediaId))??0)>Date.now()){
+          const prepared=await archiveCandidate(store,mediaId,postId,path.uid,feed);
+          if(prepared)return {postId,mediaId,prepared};
+        }
+      }
       const original=(await reader.get(store.doc('beta2Posts/'+postId))).data();
       if(!original || original.mediaIds?.[0]!==mediaId)return null;
       const post=await readPost(store,postId,original,uid,reader,'reference',mediaId);
       if(!post || post.mediaIds[0]!==mediaId)return null;
       const identity=await attachedMediaMetadata(store,mediaId,postId,reader);
       if(!Number.isSafeInteger(identity.bytes) || identity.bytes<1 || identity.bytes>600*1024)return 'single' as const;
-      const file=await readAttachedMedia(store,mediaId,postId,reader,post.visibility==='public' && !post.groupId);
-      return {bytes:file.bytes,postId,mediaId,original};
+      const file=await readAttachedMedia(store,mediaId,postId,reader,post.visibility==='public' && !post.groupId,feed?'strip-cover':false);
+      return {bytes:file.bytes,preview:file.preview,postId,mediaId,original};
     }catch(error){
       if(error instanceof ApiError && error.status===404)return null;
       if(error instanceof ApiError && error.code==='media-unavailable')return 'single' as const;
@@ -861,25 +886,45 @@ export async function readPreviewBatch(store:Firestore,uid:string,items:z.infer<
     const fresh=listReader(store,tx);
     return Promise.all(downloads.map(async result=>{
       if(!result || result==='single')return result;
-      const {postId,mediaId,bytes,original}=result;
+      const {postId,mediaId}=result;
       try{
+        if(result.prepared){
+          // All storage work in the group has now finished. No old grant
+          // or mutable post state can cross the wait for a slower sibling.
+          const row=(await fresh.get(store.doc('beta2Posts/'+postId))).data();
+          if(!row || row.mediaIds?.[0]!==mediaId)return null;
+          const [post,viewer]=await Promise.all([
+            readPost(store,postId,row,uid,fresh,'reference',mediaId),
+            fresh.get(store.doc('members/'+uid)),
+          ]);
+          if(!post || viewer.get('enabled')!==true || viewer.get('status')==='disabling' ||
+            viewer.get('sandboxSynthetic')===true)return null;
+          if(row.groupId!==undefined || row.visibility!=='public')return 'single' as const;
+          const identity=await attachedMediaMetadata(store,mediaId,postId,fresh);
+          if(identity.edition && identity.edition.uid!==row.uid)return null;
+          if(identity.bytes>600*1024)return 'single' as const;
+          return result.prepared(identity) ?? 'single' as const;
+        }
+        const {bytes,original}=result;
         await recheckPhoto(store,uid,postId,mediaId,original,bytes,false,fresh);
-        return bytes;
+        return {bytes,preview:result.preview};
       }catch(error){
         if(error instanceof ApiError && error.status===404)return null;
         throw error;
       }
     }));
   },{readOnly:true});
-  const lengths=checked.map(file=>file==='single'?-1:file?.length??0);
-  return Buffer.concat([Buffer.from(JSON.stringify(lengths)+'\n'),...checked.flatMap(f=>f && f!=='single'?[f]:[])]);
+  // Negative WebP lengths below -1 identify the exact same derivative
+  // as the single feed route. Only opted-in slots may receive one.
+  const lengths=checked.map(file=>file==='single'?-1:file?.preview?-file.preview.length:file?.bytes.length??0);
+  return Buffer.concat([Buffer.from(JSON.stringify(lengths)+'\n'),...checked.flatMap(f=>f && f!=='single'?[f.preview??f.bytes]:[])]);
 }
 
 export function registerCommunity({ app, db, member, browse, browsePost }: ApiScope & { browsePost: ApiScope['browse'] }) {
   app.openapi(createRoute({
     method:'post',path:'/v1/saved/previews',middleware:[member] as const,security:bearer,
     request:{body:jsonBody(previewBatch)},
-    responses:{200:{description:'Read only. JSON array of byte lengths, LF, original WebP files in order. 0 denied, -1 use individual route.',
+    responses:{200:{description:'Read only. JSON byte lengths, LF, WebP files in order. Positive for original, 0 denied, -1 use individual route, below -1 absolute length for an opted-in feed preview.',
       content:{'application/octet-stream':{schema:z.string().openapi({format:'binary'})}}}},
   }),async c=>{
     if(process.env.TRIPMATE_PREVIEW_BATCH==='off')throw new ApiError(404,'unavailable');
@@ -1626,12 +1671,12 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     if (kind) query = query.where('kind', '==', kind);
     const extra = cursor ? 0 : Number(restore ?? 0);
     const start = head && !cursor && !kind && process.env.TRIPMATE_LIST_HEAD!=='off' ? Number(head) : pageSize;
-    const page = await readPage(query, cursor, start + pageSize * extra);
+    const count=start + pageSize * extra;
+    const scope=writeKey(uid,JSON.stringify([collectionId,kind]));
+    const page=await savedWindow(store,scope,query,cursor,count,()=>readPage(query,cursor,count));
     const reader = listReader(store);
-    const items = await Promise.all(page.rows.map(doc => {
-      const row = doc.data();
-      return resolveSave(store, uid, row.kind, row.id ?? doc.id, row.collectionId, reader);
-    }));
+    const items=await Promise.all(page.rows.map(row=>
+      resolveSave(store,uid,row.kind as SaveKind,row.id,row.collectionId,reader)));
     return c.json({ items, nextCursor: page.nextCursor, ...(extra && { restoredPages: extra }) }, 200);
   });
   const savedResponse = responses(savedItem.nullable(),

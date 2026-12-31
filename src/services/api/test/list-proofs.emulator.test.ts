@@ -3,9 +3,10 @@ import {readFile} from 'node:fs/promises';
 import {Firestore} from 'firebase-admin/firestore';
 import {afterAll,afterEach,beforeAll,describe,expect,it,vi} from 'vitest';
 import {usesFirebaseEmulators} from '../lib/firebase-admin.mjs';
-import {attachedPairs,rememberByline} from '../src/list-proofs.ts';
+import {attachedPairs,rememberByline,unscopedProfiles} from '../src/list-proofs.ts';
 import {listReader} from '../src/list-reader.ts';
-import {enabledAuthors,readPreviewBatch} from '../src/community.ts';
+import {enabledAuthors,readPage,readPreviewBatch,readPost} from '../src/community.ts';
+import {savedWindow} from '../src/saved-window.ts';
 import {pinPage} from '../src/inbox-pins.ts';
 
 describe.skipIf(!usesFirebaseEmulators())('Bounded opening reads',()=>{
@@ -119,6 +120,113 @@ describe.skipIf(!usesFirebaseEmulators())('Bounded opening reads',()=>{
     expect(frame.subarray(end+1).equals(file)).toBe(true);
     await db.doc('members/testviewer').update({enabled:false});
     expect((await readPreviewBatch(db,'testviewer',items)).toString()).toBe('[0,0,0,0,0]\n');
+  },20000);
+
+  it('gates prepared covers after archive reads and refuses an edited file, a block or a scope change',async()=>{
+    const image=await readFile(new URL('../../../apps/web/public/assets/catalog/ha-long.webp',import.meta.url));
+    const owner='tm-ed-v1-'+'9'.repeat(20);
+    const viewer='archiveviewer';
+    const postId='archivepost',mediaId='licensed';
+    const pointer={postId,mediaId};
+    const meta={uid:owner,postId,bytes:image.length,sha256:createHash('sha256').update(image).digest('hex'),editionKey:'e2',editorialFile:true};
+    const post={uid:owner,createdAt:2,kind:'photo',body:'',visibility:'public',mediaIds:[mediaId],placeIds:[]};
+    const parent=db.doc('beta2Posts/'+postId),block=db.doc('beta2Accounts/'+viewer+'/blocks/'+owner);
+    const batch=db.batch();
+    batch.set(db.doc('members/'+owner),{enabled:true,status:'active'});
+    batch.set(db.doc('members/'+viewer),{enabled:true,status:'active'});
+    batch.set(db.doc('beta2Accounts/'+owner),{handle:'archived',displayName:'Album'});
+    batch.set(parent,post);
+    batch.set(db.doc('beta2Media/'+mediaId),meta);
+    batch.set(db.doc('beta2EditorialFiles/'+mediaId),{...meta,file:image});
+    await batch.commit();
+    expect(await readPost(db,postId,post,viewer)).toBeTruthy();
+    const read=()=>readPreviewBatch(db,viewer,[pointer]);
+    const real=db.runTransaction.bind(db);
+    vi.spyOn(db,'runTransaction').mockImplementationOnce(async(callback,options)=>{
+      await block.set({});
+      return real(callback,options);
+    });
+    expect((await read()).toString()).toBe('[0]\n');
+    await block.delete();
+    const ok=await read();
+    expect(ok.subarray(ok.indexOf(10)+1).equals(image)).toBe(true);
+    await parent.update({visibility:'private'});
+    expect((await read()).toString()).toBe('[0]\n');
+    await parent.update({visibility:'public'});
+    await db.doc('beta2Media/'+mediaId).update({sha256:'changed'});
+    const changed=await read();
+    expect(changed.toString()).toMatch(/^\[(-1|0)\]\n$/);
+  },20000);
+
+  it('checks exact portrait ownership, group and moderation even after a clean directory',async()=>{
+    const peers=Array.from({length:8},(_,i)=>({uid:'viewer'+i,name:'public'+i}));
+    const ref=(i:number)=>db.doc('beta2Profiles/'+peers[i].name);
+    const batch=db.batch();
+    peers.forEach((person,i)=>batch.set(ref(i),{uid:person.uid}));
+    await batch.commit();
+    const read=()=>db.runTransaction(tx=>unscopedProfiles(db,tx,peers),{readOnly:true});
+    expect(await read()).toBe(true);
+    await ref(0).update({groupId:'family'});
+    expect(await read()).toBe(false);
+    await ref(0).set({uid:peers[0].uid,moderationUntil:Date.now()+5000});
+    expect(await read()).toBe(false);
+    await ref(0).set({uid:peers[1].uid});
+    await ref(1).set({uid:peers[0].uid});
+    expect(await read()).toBe(false);
+  });
+
+  it('checks the current range on every repeated cursor, including same-size replacement and stale recent IDs',async()=>{
+    const account=db.doc('beta2Accounts/scrollreader');
+    const ids=Array.from({length:20},(_,i)=>'thread'+String(i).padStart(2,'0'));
+    const ref=(id:string)=>account.collection('threads').doc(id);
+    const batch=db.batch();
+    batch.set(account,{});
+    ids.forEach(id=>batch.set(ref(id),{box:'main'}));
+    await batch.commit();
+    const read=(cursor?:string,n=20)=>db.runTransaction(tx=>pinPage(db,tx,account.id,cursor,n),{readOnly:true});
+    const head=await read(undefined,8);
+    expect((await read(head.nextCursor!)).ids).toEqual(ids.slice(8));
+    expect((await read(head.nextCursor!)).ids).toEqual(ids.slice(8));
+    await db.batch().update(ref(ids[11]),{box:'waiting'}).set(ref('thread21'),{box:'main'}).commit();
+    const tail=await read(head.nextCursor!);
+    expect(tail.ids).toEqual([...ids.slice(8).filter(id=>id!==ids[11]),'thread21']);
+    const active=[...head.ids,...tail.ids].reverse();
+    await account.update({inboxRecent:{ids:active,revision:1}});
+    const open=await read(undefined,8);
+    expect((await read(open.nextCursor!)).ids).toEqual(active.slice(8));
+    await ref('thread22').set({box:'main'});
+    expect((await read(open.nextCursor!)).ids).toEqual([...active.slice(8),'thread22']);
+  },20000);
+
+  it.each([true,false])('verifies the saved page boundary, exact targets, folder changes and missing collection fields (legacy %s)',async legacy=>{
+    const scope=legacy?'old':'organized';
+    const saved=db.collection('beta2Accounts/'+scope+'/saved');
+    const keys=Array.from({length:20},(_,i)=>'s'+String(i).padStart(2,'0'));
+    const item=(id:string)=>({kind:'post',id,...(!legacy && {collectionId:'default'})});
+    const batch=db.batch();
+    for(const key of keys)batch.set(saved.doc(key),item('post'+key));
+    await batch.commit();
+    let reads=0;
+    const get=(cursor?:string,n=20)=>savedWindow(db,scope,saved,cursor,n,()=>{
+      reads++;
+      return readPage(saved,cursor,n);
+    });
+    await get();
+    const head=await get(undefined,6);
+    const next=await get(head.nextCursor!);
+    expect(next.nextCursor).toBeNull();
+    expect(next.rows.map(r=>r.key)).toEqual(keys.slice(6));
+    expect(reads).toBe(1);
+    await saved.doc('s12').update({id:'replacement'});
+    expect((await get(head.nextCursor!)).rows[6].id).toBe('replacement');
+    await saved.doc('s12').update({collectionId:'family'});
+    expect((await get(head.nextCursor!)).rows[6].collectionId).toBe('family');
+    await db.batch().delete(saved.doc('s16')).set(saved.doc('s20'),item('fresh')).commit();
+    expect((await get(head.nextCursor!)).rows.at(-1)?.id).toBe('fresh');
+    await saved.doc('s21').set(item('last'));
+    expect((await get(head.nextCursor!)).rows.at(-1)?.id).toBe('last');
+    await saved.doc('s00a').set(item('insert'));
+    expect((await get(undefined,6)).rows[1].id).toBe('insert');
   },20000);
 
   it('retains original pin and recent order across a short head and rejects a stale cursor',async()=>{

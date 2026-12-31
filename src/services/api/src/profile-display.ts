@@ -2,7 +2,8 @@ import {createRoute,z} from '@hono/zod-openapi';
 import {bearer} from '@tripmate/api-contract';
 import {author as byline,handle,pageOf,profileContact,portraitBatch,profileDisplay,profileDisplayWrite} from '@tripmate/api-contract/social';
 import {enabledAuthor,enabledAuthors} from './community.ts';
-import {listReader} from './list-reader.ts';
+import {listReader,useListQueries} from './list-reader.ts';
+import {rememberByline} from './list-proofs.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
 
 type Display=z.infer<typeof profileDisplay>;
@@ -67,6 +68,12 @@ export function registerProfileDisplay({app,db,browse,member}:ApiScope){
       const authors=await enabledAuthors(store,profiles.map(p=>p.uid),c.get('actor')?.uid,reader);
       const allowed=profiles.filter((p,i)=>authors[i]?.handle===p.name);
       if(!allowed.length)return [];
+      if(useListQueries(store) && process.env.TRIPMATE_SCROLL_READS!=='off'){
+        profiles.forEach((p,i)=>{
+          const person=authors[i];
+          if(person && person.handle===p.name)rememberByline(store,p.uid,person);
+        });
+      }
       const images=await tx.getAll(...allowed.map(p=>store.doc('beta2Accounts/'+p.uid+'/presentation/profile')));
       return allowed.map((p,i)=>({handle:p.name,avatar:profileDisplay.shape.avatar.parse(images[i].get('avatar')??null)}));
     },{readOnly:true});
@@ -138,6 +145,7 @@ export function registerProfileDisplay({app,db,browse,member}:ApiScope){
         if(!person || (sources && !sources[i].exists)) return [];
         const entry=current.get(person.handle);
         if(!entry || entry.uid!==ids[i] || entry.groupId || entry.moderationUntil>Date.now())return [];
+        if(useListQueries(store) && process.env.TRIPMATE_SCROLL_READS!=='off')rememberByline(store,ids[i],person);
         return [profileContact.parse(person)];
       });
       const last=rows.at(-1)?.get('since');

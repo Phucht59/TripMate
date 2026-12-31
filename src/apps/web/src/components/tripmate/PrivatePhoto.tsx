@@ -178,6 +178,13 @@ function acquirePhoto(path: string, generation: number, shared: boolean, signal:
     // readAlbumPhoto before issuing a guest fetch without a token await.
     const result = Promise.resolve().then(async () => {
       const lead=feedEntry && !tile && !prior ? await takeLeadPhoto(feedEntry,path,generation,controller.signal) : undefined;
+      // Only the first public photo receives a feed entry. Grouping it
+      // must also work when a dense saved list defers bookmark checks.
+      const session=useSession.getState();
+      if(!lead && !prior && !tile && feedPriority==='auto' && feedEntry &&
+          session.verified && session.user && location.pathname==='/community'){
+        return savedPhoto(path,generation,controller.signal,true);
+      }
       return lead ?? readAlbumPhoto(path, generation, controller.signal, prior, feedPriority, tile);
     }).finally(() => {
       if (downloads.get(key)?.controller === controller) downloads.delete(key);

@@ -211,6 +211,7 @@ export const post = heartState.extend({
   sharedVisit:entityId.optional(),
   editorial:z.literal(true).optional(),
   feedHint:z.enum(['saved','variety','experience','recent','following','interest']).optional(),
+  viewerSaved:z.boolean().optional(),
   recommendations:z.literal(true).optional(),
   revision:z.number().int().positive().optional(),editedAt:z.number().int().optional(),
   purpose: postPurpose.optional(),

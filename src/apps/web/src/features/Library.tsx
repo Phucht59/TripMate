@@ -146,14 +146,18 @@ function SavedPreview({ row, places, selecting, checked, limitReached, change, d
   const t = useTranslate();
   const location = useLocation();
   const navigate = useNavigate();
-  const { tile, visible, initiallyVisible } = useNearTile(row.kind === 'post', true);
+  const { tile, visible, initiallyVisible } = useNearTile(row.kind === 'post', true,'saved');
   const [firstPresentation] = useState(() => !presented.has(row));
   useEffect(() => { presented.add(row); }, [row]);
   // A later tile can use the media ID as an address, never as a grant.
   // The binary endpoint checks the post, viewer and attachment together.
   const direct = visible && !(initiallyVisible && firstPresentation) && !!row.postPreview?.photo;
   const [confirmed, setConfirmed] = useState<string>();
-  const summary = (initiallyVisible && firstPresentation) || (direct && confirmed === row.postPreview?.photo?.id) ? row.postPreview : undefined;
+  // A text card already has its title, author and place in the saved page.
+  // Only a photo needs a second authorization when it comes into view.
+  // Remounts after a filter or account change keep the normal recheck.
+  const summary = (firstPresentation && (initiallyVisible || !row.postPreview?.photo)) ||
+    (direct && confirmed === row.postPreview?.photo?.id) ? row.postPreview : undefined;
   const guide = useResource<Guide>(row.kind === 'guide' && !row.guidePreview ? '/v1/guides/' + row.id : null);
   // Keep the detail fallback for older APIs. The new list only supplies
   // metadata. Image bytes still come from the authorized media reader.

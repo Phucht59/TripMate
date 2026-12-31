@@ -12,7 +12,7 @@ import { Message } from './Controls';
 type Kind = z.infer<typeof savedKind>;
 const labels: Record<Kind, string> = { place: 'Lưu địa điểm', guide: 'Lưu cẩm nang', post: 'Lưu bài viết' };
 
-export function SaveButton({ kind, id, context, compact = false, short = false, onMap = false }: { kind: Kind; id: string; context?:string; compact?: boolean; short?: boolean; onMap?: boolean }) {
+export function SaveButton({ kind, id, context, compact = false, short = false, onMap = false, marker }: { kind: Kind; id: string; context?:string; compact?: boolean; short?: boolean; onMap?: boolean; marker?:{id:string;viewerSaved?:boolean} }) {
   const t = useTranslate();
   const user = useSession(state => state.verified ? state.user : null);
   const path = `/v1/saved/${kind}/${id}`;
@@ -21,7 +21,7 @@ export function SaveButton({ kind, id, context, compact = false, short = false, 
   const defer = compact && typeof IntersectionObserver !== 'undefined';
   const { tile, visible } = useNearTile<HTMLButtonElement>(Boolean(user) && defer,true);
   const ready = !defer || visible;
-  const saved = useSavedAction(path, Boolean(user) && ready);
+  const saved = useSavedAction(path, Boolean(user) && ready, marker);
   if (!user) return null;
   const waiting = saved.value === undefined && !saved.error;
   const unavailable = !ready || waiting || saved.pending || Boolean(saved.error);

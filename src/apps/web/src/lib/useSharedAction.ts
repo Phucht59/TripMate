@@ -106,8 +106,12 @@ export async function writeBookmark(path: string, generation: number, enabled: b
   notify(enabled ? 'saved' : 'removed');
 }
 
-export function useSavedAction(path: string, active: boolean) {
+// Only a fresh ranked-feed object can supply the initial marker. Consuming
+// it once prevents a detail return or filtered remount replaying old state.
+const seeded=new WeakSet<object>();
+export function useSavedAction(path: string, active: boolean, marker?:{id:string;viewerSaved?:boolean}) {
   const { value, pending, error, run } = useBookmark(path);
+  const fromFeed=typeof marker?.viewerSaved==='boolean' && path==='/v1/saved/post/'+marker.id;
   // Both the marker and legacy item/null responses reflect the actor's own save.
   const refresh = useCallback(() => run(async generation => Boolean(await api(path, { generation, bookmarkOnly: true }))), [path, run]);
   const recheck = useRef<string | null>(null);
@@ -121,17 +125,25 @@ export function useSavedAction(path: string, active: boolean) {
     window.addEventListener('tripmate:places-saved',saved);
     return ()=>window.removeEventListener('tripmate:places-saved',saved);
   },[path,active,pending,refresh]);
-  useSavedSignal(active, changed => {
+  useSavedSignal(active || fromFeed, changed => {
     if (changed !== path) return;
     if (pending) recheck.current = path;
     else void refresh();
   });
   useEffect(() => {
+    if(fromFeed && marker && !seeded.has(marker)){
+      seeded.add(marker);
+      if(value===undefined && !error && !pending && recheck.current!==path){
+        const saved=marker.viewerSaved!;
+        void run(async()=>saved,saved);
+        return;
+      }
+    }
     if (!active || pending) return;
     const stale = recheck.current === path;
     recheck.current = null;
     if (stale || (value === undefined && !error)) void refresh();
-  }, [active, value, pending, error, refresh, path]);
+  }, [active, value, pending, error, refresh, path,fromFeed,marker,run]);
   function toggle(display?:string) {
     if (!active || value === undefined || pending || error) return;
     void run(async generation => {

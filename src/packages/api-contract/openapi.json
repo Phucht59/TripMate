@@ -9141,6 +9141,9 @@
                                   "interest"
                                 ]
                               },
+                              "viewerSaved": {
+                                "type": "boolean"
+                              },
                               "recommendations": {
                                 "type": "boolean",
                                 "enum": [
@@ -11788,6 +11791,12 @@
                         "mediaId": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "feed": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
                         }
                       },
                       "required": [
@@ -11796,7 +11805,7 @@
                       ],
                       "additionalProperties": false
                     },
-                    "minItems": 2,
+                    "minItems": 1,
                     "maxItems": 6
                   }
                 },
@@ -11810,7 +11819,7 @@
         },
         "responses": {
           "200": {
-            "description": "Read only. JSON array of byte lengths, LF, original WebP files in order. 0 denied, -1 use individual route.",
+            "description": "Read only. JSON byte lengths, LF, WebP files in order. Positive for original, 0 denied, -1 use individual route, below -1 absolute length for an opted-in feed preview.",
             "content": {
               "application/octet-stream": {
                 "schema": {
@@ -13966,6 +13975,9 @@
                               "interest"
                             ]
                           },
+                          "viewerSaved": {
+                            "type": "boolean"
+                          },
                           "recommendations": {
                             "type": "boolean",
                             "enum": [
@@ -15562,6 +15574,9 @@
                         "interest"
                       ]
                     },
+                    "viewerSaved": {
+                      "type": "boolean"
+                    },
                     "recommendations": {
                       "type": "boolean",
                       "enum": [
@@ -16706,6 +16721,9 @@
                         "interest"
                       ]
                     },
+                    "viewerSaved": {
+                      "type": "boolean"
+                    },
                     "recommendations": {
                       "type": "boolean",
                       "enum": [
@@ -17104,6 +17122,9 @@
                             "following",
                             "interest"
                           ]
+                        },
+                        "viewerSaved": {
+                          "type": "boolean"
                         },
                         "recommendations": {
                           "type": "boolean",
@@ -21557,6 +21578,9 @@
                                       "following",
                                       "interest"
                                     ]
+                                  },
+                                  "viewerSaved": {
+                                    "type": "boolean"
                                   },
                                   "recommendations": {
                                     "type": "boolean",

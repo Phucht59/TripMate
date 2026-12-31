@@ -1,6 +1,7 @@
 import type {DocumentData,Firestore} from 'firebase-admin/firestore';
 import {afterEach,expect,it,vi} from 'vitest';
 import {readCommunityPage} from '../src/community.ts';
+import {writeKey} from '../src/accounts.ts';
 
 afterEach(()=>vi.unstubAllEnvs());
 const id=(n:number)=>'post'+String(n).padStart(3,'0');
@@ -75,6 +76,41 @@ function fixture(compact=false){
   return {data,counts,failures,read:(user?:string,cursor?:string,restore?:'1'|'2'|'3'|'4')=>
     readCommunityPage(store,user,{mode:'for-you',cursor,restore})};
 }
+
+it('loads only the current readers bookmark flags without affecting ranking, cursors or guest data',async()=>{
+  const {data,read}=fixture();
+  const target=id(2);
+  const key='beta2Accounts/reader/saved/'+writeKey('post',target);
+  data.set(key,{id:target,kind:'post'});
+  data.set('beta2Accounts/reader/saved/'+writeKey('post',id(4)),{id:id(4),kind:'guide'});
+  data.get('beta2Posts/'+id(1))!.viewerSaved=true;
+  const marked=await read('reader');
+  expect(marked.items.filter(row=>row.viewerSaved).map(row=>row.id)).toEqual([target]);
+  expect((await read('other')).items.every(row=>row.viewerSaved===false)).toBe(true);
+  expect((await read()).items.every(row=>row.viewerSaved===undefined)).toBe(true);
+  data.delete(key);
+  expect((await read('reader')).items.every(row=>row.viewerSaved===false)).toBe(true);
+  vi.stubEnv('TRIPMATE_SCROLL_READS','off');
+  const classic=await read('reader');
+  expect(marked.nextCursor).toEqual(classic.nextCursor);
+  expect(marked.items.map(row=>({...row,viewerSaved:undefined}))).toEqual(classic.items);
+});
+
+it('bounds eager markers on dense pages without clipping the saved-place signal',async()=>{
+  const {data,read,counts}=fixture(true);
+  const root='beta2Accounts/reader/saved/';
+  data.set(root+'hoi-an',{kind:'place',id:'hoi-an'});
+  for(let i=0;i<24;i++)data.set(root+writeKey('post',id(i)),{id:id(i),kind:'post'});
+  const first=await read('reader');
+  expect(first.items.filter(post=>post.viewerSaved)).toHaveLength(2);
+  expect(first.items.every(post=>post.viewerSaved!==false)).toBe(true);
+  const cost=counts.documents;
+  vi.stubEnv('TRIPMATE_SCROLL_READS','off');
+  const classic=await read('reader');
+  expect(cost-(counts.documents-cost)).toBeLessThanOrEqual(2);
+  expect(first.items.map(item=>({...item,viewerSaved:undefined}))).toEqual(classic.items);
+  expect(first.nextCursor).toBe(classic.nextCursor);
+});
 
 it('reduces reads and replays every compact guest cursor',async()=>{
   const {read,counts}=fixture(true);

@@ -301,7 +301,7 @@ export function PostActions({ item, detail, tools, discussion, stops }: { stops?
       </Interaction>
       {!groupShare && share}
       {stops && <PostPlan compact item={item} stops={stops}/>}
-      <SaveButton kind="post" id={item.id} compact />
+      <SaveButton kind="post" id={item.id} compact marker={detail?undefined:item} />
     </footer>
   );
 }
@@ -563,7 +563,8 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
     const release = observeApproach(grid, when => {
       window.clearTimeout(timer);
       admit(when === 'initial' && window.scrollY < 2);
-    }, '640px 0px', true, bottomInset);
+    }, '640px 0px', true, bottomInset,
+       user && !restricted && leadAlbum!==undefined && !detail && location.pathname==='/community' ? 'covers' : undefined);
     // Intersection delivery may stall with the browser's frame clock.
     // Check only the leading album once in the next task, after layout
     // effects restore the reading anchor. Let an earlier observer win.
@@ -582,7 +583,7 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
       window.clearTimeout(timer);
       release();
     };
-  }, [admitted, leadAlbum, multipleRows, firstRow, carousel]);
+  }, [admitted, leadAlbum, multipleRows, firstRow, carousel, restricted, user, detail, location.pathname]);
 
   if (!detail && paused && !removed) return <ReopenPost id={item.id} className="tm-inline-action" />;
   if (removed) return <p role="status" className="tm-muted tm-withdrawn-post">{t("Bài viết không còn khả dụng.")}</p>;

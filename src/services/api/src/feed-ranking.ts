@@ -50,19 +50,50 @@ export function arrangePage(rows:FeedPost[],saved:ReadonlySet<string>,now:number
 }
 
 export async function rankFeed(db:Firestore,reader:PageReader,uid:string|undefined,rows:(FeedPost|null)[],signal?:AbortSignal,
-  authorIds:ReadonlyMap<string,string>=new Map(),width:number=pageSize,following:ReadonlySet<string>=new Set()){
+  authorIds:ReadonlyMap<string,string>=new Map(),width:number=pageSize,following:ReadonlySet<string>=new Set(),
+  bookmarkKey?:(id:string)=>string){
   const account=uid?db.doc('beta2Accounts/'+uid):undefined;
   // Only query the current window's authors and place links. A restore
   // resolves each window independently to preserve normal scrolling order.
-  const savedPlaces=async (values:string[])=>{
-    const ids=[...new Set(values)].slice(0,width);
-    if(!account || !ids.length)return new Set<string>();
-    const matches=await Promise.all(Array.from({length:Math.ceil(ids.length/30)},async(_,i)=>{
-      const query=account.collection('saved').where(FieldPath.documentId(),'in',ids.slice(i*30,i*30+30));
-      const result=await query.select('kind','id').get();
+  const markers=new Map<string,boolean>();
+  const savedPlaces=async (values:string[],window:(FeedPost|null)[])=>{
+    // Preserve the ranker's exact place budget. Post keys are only used
+    // to initialize this viewer's controls, never to score candidates.
+    const places=[...new Set(values)].slice(0,width);
+    const posts=new Map<string,string>();
+    if(account && bookmarkKey)for(const row of window)if(row)posts.set(bookmarkKey(row.id),row.id);
+    if(!account)return new Set<string>();
+    const query=(ids:string[])=>account.collection('saved').where(FieldPath.documentId(),'in',ids).select('kind','id');
+    const readPlaces=async()=>new Set((await Promise.all(Array.from({length:Math.ceil(places.length/30)},async(_,i)=>{
+      const result=await query(places.slice(i*30,i*30+30)).get();
       return result.docs.filter(doc=>doc.get('kind')==='place'&&doc.get('id')===doc.id).map(doc=>doc.id);
-    }));
-    return new Set(matches.flat());
+    }))).flat());
+    if(!posts.size)return readPlaces();
+    // A heavy saver should not pay for every off-screen post at open.
+    // Only a complete result proves absence. Unresolved controls keep
+    // using the original on-approach lookup. Never cap the ranker's input.
+    const combined=places.length+posts.size<=30 && places.length<=1;
+    const ids=combined?[...places,...posts.keys()]:[...posts.keys()];
+    const saved=combined?undefined:readPlaces();
+    const [batches,knownPlaces]=await Promise.all([
+      Promise.all(Array.from({length:Math.ceil(ids.length/30)},async(_,i)=>{
+        const keys=ids.slice(i*30,i*30+30);
+        const result=await query(keys).limit(2).get();
+        if(result.docs.length<2)for(const key of keys){
+          const id=posts.get(key);
+          if(id)markers.set(id,false);
+        }
+        for(const doc of result.docs){
+          const id=posts.get(doc.id);
+          if(id)markers.set(id,doc.get('kind')==='post');
+        }
+        return result.docs;
+      })),saved,
+    ]);
+    if(knownPlaces)return knownPlaces;
+    const docs=batches[0];
+    if(places.length && docs.length===2 && !docs.some(doc=>doc.id===places[0]))return readPlaces();
+    return new Set(docs.filter(doc=>places.includes(doc.id)&&doc.get('kind')==='place'&&doc.get('id')===doc.id).map(doc=>doc.id));
   };
   // Keep guest requests on the existing small parallel metadata read.
   const grouped = uid && reader.checks?.byline && process.env.TRIPMATE_MEDIA_PROOFS!=='off'
@@ -95,7 +126,7 @@ export async function rankFeed(db:Firestore,reader:PageReader,uid:string|undefin
     // the read cap, even when the first row is an eight-stop itinerary.
     const places=window.map(row=>row?.placeHints?.map(h=>h.id)??[]);
     const ids=weighted?[...places.flatMap(list=>list.slice(0,1)),...places.flat()]:places.flat();
-    return savedPlaces(ids);
+    return savedPlaces(ids,window);
   });
   const identity=weighted && account && process.env.TRIPMATE_COMMUNITY_HEAD!=='off'?reader.get(account):undefined;
   const [allowed,settings,signals,member]=await Promise.all([screened,profile,Promise.all(requests),identity]);
@@ -109,5 +140,5 @@ export async function rankFeed(db:Firestore,reader:PageReader,uid:string|undefin
     const followed=new Set(page.flatMap(row=>following.has(authorIds.get(row.id)??'')?[row.author.handle]:[]));
     result.push(...(weighted?mixWindow(page,{saved,now,following:followed,interests,tastes,guest:!uid && process.env.TRIPMATE_COMMUNITY_HEAD!=='off'}):arrangePage(page,saved,now,followed)));
   }
-  return result;
+  return account && bookmarkKey ? result.map(row=>markers.has(row.id)?{...row,viewerSaved:markers.get(row.id)}:row) : result;
 }

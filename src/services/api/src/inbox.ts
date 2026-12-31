@@ -2,6 +2,7 @@ import { clearPin, pinPage, pinState, recordActivity } from './inbox-pins.ts';
 import { noticeVersionOf } from './notice-version.ts';
 import { pageReader, type PageReader } from './page-reader.ts';
 import { listReader, optionalDoc } from './list-reader.ts';
+import { rememberByline, unscopedProfiles } from './list-proofs.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
@@ -370,14 +371,22 @@ async function shortcutView(store: Firestore, transaction: Transaction, uid: str
 // Only direct peers in the final, visible directory. Their membership,
 // account and both block directions were checked in this exact transaction.
 // Never send a Firebase UID or carry a permission to a later request.
-async function directoryPortraits(store:Firestore,tx:PageReader,peers:Map<string,string>,items:z.infer<typeof chatThread>[]){
+async function directoryPortraits(store:Firestore,transaction:Transaction,tx:PageReader,peers:Map<string,string>,items:z.infer<typeof chatThread>[]){
   const rows=items.flatMap(item=>{
     const uid=peers.get(item.id);
-    return uid && item.kind==='direct' ? [{uid,name:item.participant.handle}] : [];
+    return uid && item.kind==='direct' ? [{uid,name:item.participant.handle,person:item.participant}] : [];
   });
-  const pictures=await Promise.all(rows.map(async ({uid,name})=>{
-    const [profile,image]=await tx.getAll(store.doc('beta2Profiles/'+name),store.doc('beta2Accounts/'+uid+'/presentation/profile'));
-    if(profile.get('uid')!==uid || profile.get('groupId') || profile.get('moderationUntil')>Date.now())return null;
+  const [verified,images]=await Promise.all([
+    unscopedProfiles(store,transaction,rows),
+    tx.getAll(...rows.map(({uid})=>store.doc('beta2Accounts/'+uid+'/presentation/profile'))),
+  ]);
+  const pictures=await Promise.all(rows.map(async ({uid,name,person},index)=>{
+    if(!verified){
+      const profile=await tx.get(store.doc('beta2Profiles/'+name));
+      if(profile.get('uid')!==uid || profile.get('groupId') || profile.get('moderationUntil')>Date.now())return null;
+    }
+    if(process.env.TRIPMATE_SCROLL_READS!=='off')rememberByline(store,uid,person);
+    const image=images[index];
     const avatar=profileDisplay.shape.avatar.safeParse(image.get('avatar')??null);
     return avatar.success ? {handle:name,avatar:avatar.data} : null;
   }));
@@ -417,7 +426,9 @@ export function registerInbox({ app, db, member }: ApiScope) {
     const directoryQuery = store.collection(`beta2Accounts/${uid}/threads`).where('box', '==', box);
     const { page, listed, items, first, history, authorized, fetched, portraits } = await store.runTransaction(async transaction => {
       const tx = listReader(store,transaction);
-      const direct=width<pageSize && tx.checks?.byline ? new Map<string,string>() : undefined;
+      const withPortraits=width<pageSize || (cursor && head && box==='main' && pinOrder &&
+        process.env.TRIPMATE_LIST_HEAD!=='off' && process.env.TRIPMATE_SCROLL_READS!=='off');
+      const direct=withPortraits && tx.checks?.byline ? new Map<string,string>() : undefined;
       // Overlap only the hinted membership document with the directory.
       // threadView reuses that snapshot and still checks both block directions.
       const [page] = await Promise.all([
@@ -462,7 +473,7 @@ export function registerInbox({ app, db, member }: ApiScope) {
         (openFirst || openThread) && box === 'main' && !cursor && first && !first.pending
           ? readPage(store.collection(`beta2Threads/${first.id}/messages`), undefined, pageSize, transaction)
           : undefined,
-        direct ? directoryPortraits(store,tx,direct,items) : undefined
+        direct ? directoryPortraits(store,transaction,tx,direct,cursor ? items.slice(0,Number(head)) : items) : undefined
       ]);
       const fetched = performance.now();
       const history = messages && first ? await prepareHistory(store, uid, first.kind, messages, tx) : undefined;

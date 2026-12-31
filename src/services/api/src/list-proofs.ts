@@ -29,6 +29,27 @@ function paired(ref: DocumentReference, fields: Record<string,string>) {
     ...Object.entries(fields).map(([field,value]) => Filter.where(field,'==',value)));
 }
 
+// A directory already knows each authorized peer's UID and public handle.
+// Count exact ownership pairs and check the two optional restrictions in
+// the same transaction. The global probes each stop after ONE index entry.
+// Even one group or moderation field falls back to ordinary profile reads.
+export async function unscopedProfiles(db: Firestore, tx: Transaction, peers: {uid:string;name:string}[]) {
+  if (peers.length<6 || peers.length>30 || new Set(peers.map(p=>p.name)).size!==peers.length ||
+    process.env.TRIPMATE_SCROLL_READS==='off')return false;
+  const profiles=db.collection('beta2Profiles');
+  try{
+    const [owners,groups,moderation]=await Promise.all([
+      tx.get(profiles.where(Filter.or(...peers.map(p=>paired(profiles.doc(p.name),{uid:p.uid})))).count()),
+      tx.get(profiles.orderBy('groupId').limit(1).count()),
+      tx.get(profiles.orderBy('moderationUntil').limit(1).count()),
+    ]);
+    return owners.data().count===peers.length && groups.data().count===0 && moderation.data().count===0;
+  }catch(error){
+    if(!unsupported(error))throw error;
+    return false;
+  }
+}
+
 export function bylineLoader(db: Firestore, tx: Transaction | undefined, reader: PageReader,
   suggestions: Map<string,Byline>) {
   return async (refs: DocumentReference[]): Promise<(Byline | null)[]> => {
@@ -39,7 +60,7 @@ export function bylineLoader(db: Firestore, tx: Transaction | undefined, reader:
       return value && ref.parent.path === 'beta2Accounts' && !reader.pending?.(ref) ? [{ref,value}] : [];
     });
     const result = new Map<string,Byline|null>();
-    if (hints.length >= 3) {
+    if (hints.length >= (process.env.TRIPMATE_SCROLL_READS==='off'?3:2)) {
       const query = db.collection('beta2Accounts').where(Filter.or(...hints.map(({ref,value}) =>
         paired(ref,{handle:value.handle,displayName:value.displayName})))).count();
       try {

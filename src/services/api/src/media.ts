@@ -45,7 +45,7 @@ function provider() {
   return { base, bucket, send };
 }
 
-type Representation = boolean|'portrait'|'tile'|'cover';
+type Representation = boolean|'portrait'|'tile'|'cover'|'strip-cover';
 async function readValidatedObject(id: string, expected?: { bytes: number; sha256: string }, compact:Representation = false,
   previewSignal?:AbortSignal) {
   const response = await provider().send(id, 'GET');
@@ -149,10 +149,12 @@ async function validateImage(bytes: Buffer, compact:Representation = false) {
     // A successful resize decodes the source under the same strict limits.
     // If resizing fails, still require the normal decode before accepting it.
     const isTile = compact==='tile';
+    const queuedCover = compact==='strip-cover';
     const attempt = isTile ? bytes.length>=tileMinimum && await reserveTile() :
+      queuedCover ? bytes.length>=feedMinimum && needsResize(size) && await reserveTile() :
       (compact===true || compact==='cover') && bytes.length >= feedMinimum && encoding < 2 && needsResize(size);
     if (attempt) {
-      if (!isTile) encoding++;
+      if (!isTile && !queuedCover) encoding++;
       try {
         // Release the validated original to concurrent full-size readers
         // before encoding. At most two 840 x 1200 RGBA buffers are in flight.
@@ -160,7 +162,7 @@ async function validateImage(bytes: Buffer, compact:Representation = false) {
         const {default: sharp} = await import('sharp');
         const image = sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } });
         if (isTile) return {size,variant:undefined,tile:trackPreview(encodeTile(image,bytes.length))};
-        return { size, variant: trackPreview(encodePreview(image,bytes.length,compact==='cover')) };
+        return { size, variant: trackPreview(encodePreview(image,bytes.length,compact==='cover'||queuedCover)) };
       } catch {
         releaseEncoder();
       }
@@ -215,6 +217,53 @@ type PublicFile = Transfer<{
   postId: string; edition?: string; digest: string; size: number; expires: number; preview?: Variant; tile?: Variant;
 };
 const publicFiles = new WeakMap<Firestore, Map<string, PublicFile>>();
+
+// Do not start or join I/O here. A completed public file can be matched
+// against live metadata in the final read-only transaction of a batch.
+// Returning the closure alone never authorizes access.
+export async function preparedPublicFile(db: Firestore, mediaId: string, postId: string,feed=false) {
+  const entry = publicFiles.get(db)?.get(mediaId);
+  if (!entry?.ready || entry.postId !== postId || entry.expires <= Date.now()) return;
+  const {bytes,size,variant}=await entry.file;
+  if(feed && bytes.length>=feedMinimum && (!size || needsResize(size))){
+    entry.preview??=variant;
+    if(!entry.preview && await reserveTile()){
+      if(entry.preview)releaseEncoder();
+      else entry.preview=trackPreview(feedVersion(bytes,true));
+    }
+  }
+  const preview=feed ? await entry.preview?.file : undefined;
+  return (identity: Awaited<ReturnType<typeof attachedMediaMetadata>>) => {
+    const edition = identity.edition && identity.edition.uid + ':' + identity.edition.key;
+    if (entry.edition !== edition || entry.digest !== identity.sha256 || entry.size !== identity.bytes ||
+        entry.expires <= Date.now() || publicFiles.get(db)?.get(mediaId) !== entry) return;
+    return {bytes,preview};
+  };
+}
+
+// Curated archive rows are Firestore documents, not member objects. A
+// recently listed, exact public address may schedule this one local read.
+// Treat the result as untrusted until a later transaction proves the live
+// parent, visitor and metadata. Never use these paths to open external storage.
+export async function archiveCandidate(db:Firestore,mediaId:string,postId:string,owner:string,feed=false) {
+  if(!isEditorial(owner))return;
+  const doc=(await db.doc('beta2EditorialFiles/'+mediaId).get()).data();
+  if(!doc || doc.uid!==owner || doc.postId!==postId || typeof doc.editionKey!=='string' ||
+     !doc.editionKey || !Buffer.isBuffer(doc.file) || doc.file.length>600*1024)return;
+  const bytes=Buffer.from(doc.file);
+  if(!matchesAsset(bytes,{bytes:bytes.length,sha256:doc.sha256}))return;
+  const decoded=await validateImage(bytes,feed?'strip-cover':false);
+  if(!decoded)return;
+  const preview=feed?await decoded.variant?.file:undefined;
+  return (identity:Awaited<ReturnType<typeof attachedMediaMetadata>>)=>{
+    if(identity.edition?.uid!==owner || identity.edition.key!==doc.editionKey ||
+       identity.bytes!==bytes.length || identity.sha256!==doc.sha256)return;
+    // Publish only a verified file. Never wait for another download after
+    // the final snapshot, even if a different request filled the same slot.
+    reusePublicFile(db,mediaId,postId,identity,()=>Promise.resolve({bytes,...decoded}));
+    return {bytes,preview};
+  };
+}
 
 export function forgetPublicAlbum(store:Firestore, postId:string) {
   const files = publicFiles.get(store);
@@ -331,7 +380,7 @@ function trackPreview(work: Variant['file']): Variant {
 }
 
 export async function readAttachedMedia(db: Firestore, mediaId: string, postId: string,
-  reader?: import('./page-reader.ts').PageReader, allowReuse = false, compact: boolean|'tile'|'cover' = false,
+  reader?: import('./page-reader.ts').PageReader, allowReuse = false, compact: boolean|'tile'|'cover'|'strip-cover' = false,
   previewSignal?:AbortSignal) {
   const row = await attachedMediaMetadata(db, mediaId, postId, reader);
   // Licensed files in the editorial archive are separate from metadata so
@@ -374,7 +423,7 @@ export async function readAttachedMedia(db: Firestore, mediaId: string, postId: 
   if (prepared) entry.preview = prepared;
   if (!entry.preview && encoding < 2) {
     encoding++;
-    entry.preview = trackPreview(feedVersion(bytes,compact==='cover'));
+    entry.preview = trackPreview(feedVersion(bytes,compact==='cover'||compact==='strip-cover'));
   }
   const version = entry.preview;
   const recheck = waited || Boolean(version && !version.ready);

@@ -49,7 +49,7 @@ export function listReader(db: Firestore, tx?: Transaction, initial: readonly Do
     // strict subset, all pass the original enabled && !disabling predicate.
     // A legacy status, deletion or suspension falls back to the original
     // individual decisions. A failed count must never authorize anyone.
-    if (refs.length >= 3 && refs.every(ref => ref.parent.path === 'members')) {
+    if (refs.length >= (process.env.TRIPMATE_SCROLL_READS==='off'?3:2) && refs.every(ref => ref.parent.path === 'members')) {
       const query = db.collection('members').where(FieldPath.documentId(), 'in', refs)
         .where('enabled', '==', true).where('status', '==', 'active').count();
       const result = tx ? await tx.get(query) : await query.get();

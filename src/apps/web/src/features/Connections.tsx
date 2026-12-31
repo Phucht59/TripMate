@@ -632,8 +632,14 @@ function useInboxControls() {
 import {useOpeningTail} from '@/lib/useOpeningTail';
 import {offerPortraits} from '@/lib/portraits';
 
-function readNextRooms(path:string,options?:Parameters<typeof api>[1]){
-  return api<Page<Thread>>(path+'&unread=1',options);
+async function readNextRooms(path:string,options?:Parameters<typeof api>[1]){
+  const offer=offerPortraits();
+  const tail=path.includes('pinOrder=1') && path.includes('cursor=') && !options?.signal;
+  const {portraits,...page}=await api<Page<Thread> & {
+    portraits?:{items:{handle:string;avatar:string|null}[]};
+  }>(path+'&unread=1'+(tail?'&head=12':''),options);
+  if(!options?.signal?.aborted)offer(portraits);
+  return page;
 }
 
 export function InboxPage() {
