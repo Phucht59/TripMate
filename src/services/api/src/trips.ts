@@ -161,6 +161,18 @@ async function savedCheck(store: Firestore, tx: Transaction, uid: string, ids: s
   });
 }
 
+// Use only newly allocated stops of this transaction. A revisit must
+// never overwrite the member's note on a previous visit to the same place.
+function notesForNewVisits(stops:{id:string;placeId:string|null}[],notes:{placeId:string;text:string}[]){
+  const entries=new Map<string,string>();
+  for(const {placeId,text} of notes){
+    const stop=stops.find(s=>s.placeId===placeId);
+    if(!stop || entries.has(stop.id))throw new ApiError(422,'invalid-route');
+    entries.set(stop.id,text);
+  }
+  return Object.fromEntries(entries);
+}
+
 async function checkRoute(store: Firestore, tx: Transaction, uid: string, places: string[], postId?: string, addedPlaceId?:string) {
   if (postId) {
     // Only copy catalog stops. Neither the post nor its author is part of the shared plan.
@@ -634,6 +646,11 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
         return timing?{...stop,date,time:timing.time,visit:{minutes:timing.minutes}}:{ ...stop, date };
       });
       if(confirmed.size)throw new ApiError(409,'conflict',{currentRevision:trip.revision});
+      if(input.action==='append-post' && input.privateNotes){
+        const {actorState,savePersonal}=eager??await loadPersonal();
+        Object.assign(actorState.stopNotes,notesForNewVisits(additions,input.privateNotes));
+        savePersonal();
+      }
       activities = [...activities, ...additions];
     }
     if (input.action==='arrive'){
@@ -866,18 +883,25 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       if (input.placeOrigin) await checkPlaceOrigin(store,pageReader(tx),uid,input.placeOrigin,input.firstPlaceId,input.firstLocation);
       if(input.agenda && process.env.TRIPMATE_MANUAL_AGENDA!=='on')throw new ApiError(422,'invalid-input');
       if(input.agenda){
-        await ensurePlaces(store,input.agenda.flatMap(slot=>slot.placeId?[slot.placeId]:[]));
+        // The first pin is carried outside the slots. Validate it against
+        // the same itinerary destination before accepting dependent stops.
+        const pins=await ensurePlaces(store,[
+          ...(input.firstPlaceId?[input.firstPlaceId]:[]),
+          ...input.agenda.flatMap(slot=>slot.placeId?[slot.placeId]:[]),
+        ]);
+        if(input.firstPlaceId && pins.get(input.firstPlaceId)?.destination!==input.destination)
+          throw new ApiError(409,'conflict');
         const ids=new Set([input.firstPlaceId]);
         for(const slot of input.agenda){
           if(!slot.placeId)continue;
-          const place=catalog.get(slot.placeId);
+          const place=pins.get(slot.placeId);
           if(!place || !discoverable(place) || place.name!==slot.title || place.destination!==input.destination || ids.has(slot.placeId))
             throw new ApiError(409,'conflict');
           ids.add(slot.placeId);
         }
       }
       if(input.firstCoordinates && !teamIdeas())throw new ApiError(422,'invalid-input');
-      if (input.firstPlaceId) await ensurePlaces(store,[input.firstPlaceId]);
+      if (input.firstPlaceId && !input.agenda) await ensurePlaces(store,[input.firstPlaceId]);
       const second=input.secondEditorial;
       if(second && resolveEditorial(second.source)?.title!==second.title)throw new ApiError(422,'invalid-input');
       if(input.firstEditorial && resolveEditorial(input.firstEditorial)?.title!==input.firstLocation)throw new ApiError(422,'invalid-input');
@@ -906,6 +930,13 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
           }),
         ],
       });
+      if(input.postPlaces?.privateNotes){
+        const stopNotes=notesForNewVisits(plan.activities,input.postPlaces.privateNotes);
+        const personal=store.doc('beta2Trips/'+id+'/private/'+uid);
+        const row={ownerUid:uid,stopNotes,visited:[],reminders:[]};
+        checkTripSize(personal.path,row,'private');
+        tx.create(personal,row);
+      }
       tx.create(receipt, { operationId: input.operationId, tripId: id, status: 'confirmed', revision: 1, digest: digest(input) });
       return tripReadResult.parse({...plan,...(teamIdeas() && {teamIdeas:true}),...(groupRounds() && {groupRounds:true})});
     });

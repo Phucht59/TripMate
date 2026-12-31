@@ -11,7 +11,7 @@ function clocks(locale:string,offset:number){
   return clockCache;
 }
 
-export function postTime(createdAt: number, locale: string, now = Date.now()) {
+export function postTime(createdAt: number, locale: string, now = Date.now(), exactToday = false) {
   const today = new Date(now);
   const formats = clocks(locale,today.getTimezoneOffset());
   const full = formats.full.format(createdAt);
@@ -25,7 +25,7 @@ export function postTime(createdAt: number, locale: string, now = Date.now()) {
     const clock = formats.short.format(date);
     label = (en ? 'Yesterday at ' : 'Hôm qua lúc ') + clock;
   } else if (createdAt >= now || date.toDateString() === today.toDateString()) {
-    label = !minutes ? (en ? 'Just now' : 'Vừa xong')
+    label = exactToday ? formats.short.format(date) : !minutes ? (en ? 'Just now' : 'Vừa xong')
       : minutes < 60 ? minutes + (en ? ' min ago' : ' phút trước')
       : Math.floor(minutes/60) + (en ? ' hr ago' : ' giờ trước');
   }

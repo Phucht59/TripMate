@@ -129,6 +129,11 @@ export function GuideEditorPage() {
   const t = useTranslate();
   const navigate = useNavigate();
   const {state}=useLocation();
+  const source=state?.writerFrom;
+  const fromProfile=source==='profile';
+  const fromCommunity=source==='community';
+  const back=window.history.state?.idx>0 && (state?.quickCreate===true || fromProfile || fromCommunity);
+  const backName=t(fromProfile?'Hồ sơ':fromCommunity?'Về Cộng đồng':'Quay lại');
   const en=useLanguage(s=>s.language==='en');
   const stored = useWorkspace(state => state.guideDraft);
   const setGuide = useWorkspace(state => state.setGuide);
@@ -178,12 +183,13 @@ export function GuideEditorPage() {
     if (result && useWorkspace.getState().guideDraft === draft) {
       if(draft.guideId)announceGuideWithdrawal();
       setGuide(null);
-      if (mounted.current) navigate('/guides/'+result.id,{replace:true});
+      if (mounted.current) navigate('/guides/'+result.id,{replace:true,state:back && fromProfile?{fromProfile:true}:back && fromCommunity?{guideOrigin:'community'}:null});
     }
   }
   return <section className="tm-screen">
     <header className="tm-page-header tm-writing-header">
-      {state?.quickCreate && window.history.state?.idx>0 ? <button type="button" className="tm-icon-button" aria-label={t("Quay lại")} onClick={()=>returnFromCreate(()=>navigate(-1))}><ArrowLeft size={20}/></button> : <Link to="/community" aria-label={t("Về Cộng đồng")}><ArrowLeft size={20}/></Link>}<h1>{t("Viết cẩm nang")}</h1>
+      {back ? <button type="button" className="tm-icon-button" aria-label={backName}
+        onClick={()=>state?.quickCreate?returnFromCreate(()=>navigate(-1)):navigate(-1)}><ArrowLeft size={20}/></button> : <Link to="/community" aria-label={t("Về Cộng đồng")}><ArrowLeft size={20}/></Link>}<h1>{t("Viết cẩm nang")}</h1>
       {stored && <button className="tm-text-button" type="button" disabled={save.pending} onClick={()=>setConfirm('draft')}>{t("Xóa nháp")}</button>}
     </header>
     <div className="tm-guide-desk">
@@ -224,7 +230,7 @@ export function GuideEditorPage() {
           ? t("Mọi thành viên TripMate đều có thể xem cẩm nang này.")
           : t("Ai cũng có thể xem khi tính năng duyệt công khai được bật.")}</small>
         <section className="tm-guide-checklist" aria-label={t("Điều kiện vào Khám phá")}>
-          <strong role="status">{eligible && draft.visibility==='public' && draft.distribute!==false ? t("Đủ điều kiện vào Khám phá khi xuất bản") : t("Điều kiện vào Khám phá")}</strong>
+          <strong role="status">{eligible ? (en?'Meets all content criteria':'Đủ tiêu chí nội dung') : t("Điều kiện vào Khám phá")}</strong>
           <ul>{criteria.map((item,index)=>{
             const Icon=item.met ? CheckCircle2 : Circle;
             return <li key={item.name} data-met={item.met}>
@@ -233,6 +239,8 @@ export function GuideEditorPage() {
               {index===2 && <span>{needsCatalog ? '…' : Math.min(distinct,3)+'/3'}</span>}
             </li>;
           })}</ul>
+          {eligible && draft.visibility==='public' && draft.distribute!==false &&
+            <small>{en?'Anyone can open the link. Search inclusion depends on review and indexing.':'Ai cũng mở được liên kết. Khám phá còn xét chất lượng và cần thời gian đồng bộ.'}</small>}
           {eligible && (draft.visibility!=='public' || draft.distribute===false) &&
             <small>{en?'Content meets the criteria. Recommendations are off for this audience or setting.':
               'Nội dung đã đủ tiêu chí. Phạm vi xem hoặc tùy chọn hiện tại chưa cho phép đề xuất.'}</small>}

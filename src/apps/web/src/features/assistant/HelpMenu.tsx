@@ -61,6 +61,8 @@ const destinations = {
   directions: '.tm-day-home a[href^="https://www.google.com/maps/"]',
   agenda: '.tm-today-agenda',
   trips: '.tm-trip-unavailable a[href="/trips"]',
+  itinerary: '.tm-trip-tabs a[href$="/planner"]',
+  footprints: '.tm-memory-home [data-memory-map]',
   downloaded: '.tm-offline a',
 };
 type Destination = keyof typeof destinations;
@@ -78,7 +80,12 @@ function HelpPanel({id, trigger, close, screen, en, label}: {
   const [failure, fail] = useState(false);
   const [recent] = useState(() => ledger?.current?.recent);
   const [pending] = useState(() => !!findControl('pending'));
-  const [reader] = useState(() => !!document.querySelector('#main-content .tm-trip-workspace[data-reader=true]'));
+  const [trip] = useState(() => {
+    const workspace=Array.from(document.querySelectorAll<HTMLElement>('#main-content .tm-trip-workspace'))
+      .find(el=>el.getClientRects().length && !el.closest('[inert]'));
+    return {role:workspace?.dataset.role,stage:workspace?.dataset.tripPhase};
+  });
+  const reader=trip.role==='VIEWER';
   useLayoutEffect(() => {
     const node = panel.current!;
     const opener = trigger.current;
@@ -147,10 +154,26 @@ function HelpPanel({id, trigger, close, screen, en, label}: {
   }
   const ledgerAction = (scope: 'recent'|'private'|'shared', text: string) =>
     action(text, () => !!ledger?.current?.reveal(scope));
-  const access = topic(en ? 'Why can’t I edit?' : 'Sao mình không sửa được?',
-    en ? 'Check the account that accepted the invitation. Ask the trip owner to check your role. A viewer cannot access expenses.'
-      : 'Kiểm tra tài khoản đã nhận lời mời. Nhờ chủ chuyến kiểm tra lại vai trò của bạn. Người chỉ xem không mở được sổ chi phí.',
-    jump('trips',en ? 'Find my trips' : 'Tìm lối về Chuyến đi'));
+  const memories=screen==='memories';
+  const guidance=memories && trip.role
+    ? reader
+      ? en?'Viewers can see the itinerary, but cannot open albums or footprints.':'Bạn đang ở chế độ Chỉ xem. Bạn có thể xem lịch trình, nhưng không mở được album hoặc dấu chân.'
+      : trip.stage==='upcoming' || trip.stage==='undated'
+        ? en?'Your trip hasn’t started. During the trip, confirm visits in Today to put them on your private map.':'Chuyến đi chưa bắt đầu. Khi đang đi, xác nhận Đã ghé trong Hôm nay để lưu dấu chân riêng của bạn.'
+        : trip.stage==='past'
+          ? en?'Your map only contains visits you confirmed. Editing the itinerary won’t add a visit.':'Bản đồ chỉ hiện những lần bạn xác nhận đã ghé. Sửa lịch trình không tạo thêm dấu chân.'
+          : en?'Confirm a stop in Today after visiting it. Only you can edit your private memories.':'Sau khi đến nơi, chọn Đã ghé trong Hôm nay. Chỉ bạn sửa được kỷ niệm riêng của mình.'
+    : reader && screen==='expenses'
+      ? en?'Viewers cannot open the trip ledger. Check your role in the trip.':'Người chỉ xem không mở được sổ chi phí. Kiểm tra lại vai trò của bạn trong chuyến.'
+    : trip.role==='OWNER'
+      ? en?'You own this trip. Check that the trip is open and reload any recent changes.':'Bạn là trưởng chuyến. Kiểm tra chuyến còn mở và tải lại các thay đổi mới nhất.'
+      : en?'Check the account that accepted the invitation and your role in the trip.':'Kiểm tra tài khoản đã nhận lời mời và vai trò của bạn trong chuyến.';
+  const access = topic(en ? 'Why can’t I edit?' : 'Sao mình không sửa được?',guidance,
+    memories && trip.role
+      ? !reader && (trip.stage==='past'||trip.stage==='active')
+        ? jump('footprints',en?'Find my map':'Đến nút Bản đồ dấu chân')
+        : jump('itinerary',en?'Find my itinerary':'Đến lịch trình')
+      : jump('trips',en ? 'Find my trips' : 'Tìm lối về Chuyến đi'));
   return <aside id={id} ref={panel} className="tm-help-panel" role="dialog" aria-labelledby={id+'-title'}>
     <header>
       <div><small>{screenNames[screen][en?1:0]}</small><h2 id={id+'-title'}>{label}</h2></div>

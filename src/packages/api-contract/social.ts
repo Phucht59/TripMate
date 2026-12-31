@@ -120,7 +120,9 @@ const photoDescriptions = z.array(z.string().trim().max(500)).max(5).optional();
 const postPurpose = z.enum(['question','review']);
 // Older photo posts store a final, separate license paragraph in the caption.
 export function postCaption(item: {mediaIds:string[];body:string}) {
-  const credit = item.mediaIds.length && /\r?\n\r?\n📷 ([^\r\n]+ · CC(?:0| BY(?:-SA)? \d\.\d))$/.exec(item.body);
+  // Preserve the entire attribution on edit. Only the optional final
+  // technical description belongs outside the readable credit.
+  const credit = item.mediaIds.length && /\r?\n\r?\n📷 ([^\r\n]+ · CC(?:0(?: 1\.0)?| BY(?:-SA)? \d\.\d)(?:(?: · |\r?\n)(?:Ảnh đại diện cắt vuông|avatar) 128[×x]128\.?)?)$/iu.exec(item.body);
   return credit ? { text: item.body.slice(0, credit.index), credit: credit[1] } : { text: item.body };
 }
 export const sequenceDraft=z.object({
@@ -210,6 +212,7 @@ export const post = heartState.extend({
   estimate:postEstimate.optional(),
   sharedVisit:entityId.optional(),
   editorial:z.literal(true).optional(),
+  editionAt:z.number().int().optional(),
   feedHint:z.enum(['saved','variety','experience','recent','following','interest']).optional(),
   viewerSaved:z.boolean().optional(),
   recommendations:z.literal(true).optional(),

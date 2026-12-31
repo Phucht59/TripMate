@@ -13,7 +13,8 @@ import { useWorkspace } from '@/state/workspace';
 import { publicationExpiry, type PublicationDraft } from '@/state/guideRecovery';
 import { isTripDenial, useTripDenial } from './useTripDenial';
 import { hasCoordinates } from '@/lib/placeCoordinates';
-import { useTranslate } from '@/lib/language';
+import { useLanguage, useTranslate } from '@/lib/language';
+import {useTripClock} from './useTripClock';
 import { GuideArticle } from './GuideArticle';
 import { Activity, useEffect, useEffectEvent, useId, useState, useRef, useLayoutEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -318,7 +319,8 @@ function TripAlbum({ title, date, cover, photo, count, photos, partial, open, gu
   </article>;
 }
 
-export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, onRevoked }: {
+export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, onRevoked, stage }: {
+  stage?:ReturnType<typeof phase>;
   groupAlbum?:boolean;
   tripId?: string; footprint?: boolean; showMap?: () => void; onRevoked?: () => void;
 }) {
@@ -327,6 +329,7 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
   const [picked,pick] = useState<string[]>([]);
   const [selecting, setSelecting] = useState(false);
   const panelId = useId();
+  const en=useLanguage(s=>s.language==='en');
   const albumPins=useAlbumPins();
   const stories=albumPins.list.filter((row):row is StoryLink=>row.kind==='story' && row.trip===tripId);
   const selectionPanel = useRef<HTMLElement>(null);
@@ -484,7 +487,13 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
       </section>}
     </>}
     {entries.data && !entries.items.length && (footprint || !tripId || (!stories.length && posts.data && !posts.items.length && !posts.cursor)) &&
-      <Empty>{footprint ? t("Đánh dấu Đã ghé trong Hôm nay để xem các điểm dừng trên bản đồ.") :
+      <Empty>{stage==='upcoming'||stage==='undated'
+          ? footprint
+            ? (en?'Your map will show stops you confirm during your trip.':'Khi chuyến đi bắt đầu, bản đồ sẽ hiện những nơi bạn xác nhận đã ghé.')
+            : (en?'Photos you post with this trip and stops you confirm will appear here.':'Ảnh bạn đăng kèm chuyến đi và những nơi bạn xác nhận đã ghé sẽ hiện ở đây.')
+          : stage==='past'
+            ? (en?'There are no confirmed visits for this trip.':'Bạn chưa xác nhận lần ghé nào trong chuyến này.')
+          : footprint ? t("Đánh dấu Đã ghé trong Hôm nay để xem các điểm dừng trên bản đồ.") :
         tripId ? t("Đăng ảnh kèm chuyến đi hoặc đánh dấu Đã ghé để lưu kỷ niệm ở đây.") : t("Đánh dấu Đã ghé trong Hôm nay để tạo album.")}
         {' '}<Link className="tm-inline-action" to={tripId ? '/trips/'+tripId+'/planner' : '/today'}>{tripId ? t("Xem lịch trình") : t("Hôm nay")}</Link></Empty>}
     {showMap && !footprint && entries.items.length > 0 && <div className="tm-footprint-summary tm-static-panel">
@@ -638,16 +647,17 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
 export function MemoriesPage() {
   const t = useTranslate();
   const { data, share, recheck } = useTrip();
+  const stage=phase(data.trip,useTripClock());
   const [view,setView]=useState('mine');
   const [skip,dismiss]=useState(false);
   if (data.role === 'VIEWER') return <Empty>{t("Kỷ niệm không khả dụng trong chế độ Chỉ xem.")}</Empty>;
-  const ready=data.recap && (data.trip.state==='CLOSED' || phase(data.trip)==='past');
+  const ready=data.recap && (data.trip.state==='CLOSED' || stage==='past');
   return <div className="tm-stack tm-memory-home">
     <h2 className="sr-only">{t("Kỷ niệm")}</h2>
     <div className="tm-page-tabs" role="group" aria-label={t("Chế độ xem kỷ niệm")}>
       <button type="button" aria-pressed={view==='mine'} onClick={()=>setView('mine')}>Album</button>
       {data.groupAlbum && <button type="button" aria-pressed={view==='group'} aria-label={t('Album nhóm')} onClick={()=>setView('group')}><span className="tm-full-tab">{t('Album nhóm')}</span><span className="tm-small-tab">{t('Nhóm')}</span></button>}
-      <button type="button" aria-pressed={view==='map'} aria-label={t('Bản đồ dấu chân')} onClick={()=>setView('map')}><span className="tm-full-tab">{t('Bản đồ dấu chân')}</span><span className="tm-small-tab">{t('Dấu chân')}</span></button>
+      <button type="button" data-memory-map="" aria-pressed={view==='map'} aria-label={t('Bản đồ dấu chân')} onClick={()=>setView('map')}><span className="tm-full-tab">{t('Bản đồ dấu chân')}</span><span className="tm-small-tab">{t('Dấu chân')}</span></button>
       {ready && <button type="button" aria-pressed={view==='recap'} onClick={()=>setView('recap')}>{t('Tổng kết')}</button>}
     </div>
     {ready && !skip && view==='mine' && <div className="tm-actions tm-after-trip">
@@ -656,7 +666,7 @@ export function MemoriesPage() {
       <button type="button" className="tm-text-button" onClick={()=>dismiss(true)}>{t('Để sau')}</button>
     </div>}
     {ready && view==='recap' ? <TripRecap activities={data.activities} id={data.trip.id} owner={data.role==='OWNER'} key={data.trip.id}/> : view==='group' && data.groupAlbum ? <GroupAlbum key={data.trip.id} id={data.trip.id}/> :
-      <MemoryAlbum key={data.trip.id} groupAlbum={data.groupAlbum} tripId={data.trip.id} footprint={view==='map'} onRevoked={recheck} />}
+      <MemoryAlbum key={data.trip.id} stage={stage} groupAlbum={data.groupAlbum} tripId={data.trip.id} footprint={view==='map'} onRevoked={recheck} />}
     {data.role === 'OWNER' && <button type="button" className="tm-inline-action tm-album-guide" onClick={share}>{t("Biến thành cẩm nang")}</button>}
   </div>;
 }

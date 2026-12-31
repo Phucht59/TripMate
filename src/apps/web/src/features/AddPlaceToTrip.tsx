@@ -237,7 +237,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   }, trip ?? undefined);
   const pending = add.error instanceof TripMateError && add.error.code === 'suggestion-pending';
   if (hidden) return null;
-  return <Modal className="tm-schedule-sheet tm-add-to-trip" title={t("Thêm vào chuyến đi")} sheet busy={add.pending} close={close}>
+  return <Modal className="tm-schedule-sheet tm-add-to-trip" title={t(place.idea?'Thêm ý tưởng':'Thêm vào chuyến đi')} sheet busy={add.pending} close={close}>
     <form className="tm-form" onKeyDown={event => {
       // Completing the date or time is not consent to change the trip.
       if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
@@ -357,7 +357,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
         <button type="button" className="tm-inline-action" onClick={() => {changeDay('');setTime('');}}>{t("Bỏ ngày và giờ")}</button>
       </div> : <small role="status">{t("Chọn ngày cho giờ này hoặc bỏ giờ để lưu vào ý tưởng.")}</small>)}
       {eligible.length > 0 && !pending && <button type="submit" className="tm-button tm-primary" disabled={!trip || needsDay || checking || undecided || check?.clockIssue==='gap' || add.pending}>{previous && !add.pending ? t('Kiểm tra và thử lại') : add.pending ? t('Đang xử lý…') : proposing ? t('Gửi đề xuất') : needsDay ? t("Chọn ngày") : check?.overlaps.length ? t('Vẫn lưu lịch trùng') : day ? t("Thêm vào lịch") : t("Lưu vào ý tưởng")}</button>}
-      {!add.pending && <Link className={trips.data && !eligible.length && !trips.cursor ? 'tm-button tm-primary' : 'tm-inline-action'} to="/trips/new" onClick={remember} state={place.id ? { place, tripOrigin, placeOrigin } : { manualStart, tripOrigin, placeOrigin }}>{t("Tạo chuyến đi với địa điểm này")}</Link>}
+      {!add.pending && <Link className={trips.data && !eligible.length && !trips.cursor ? 'tm-button tm-primary' : 'tm-inline-action'} to="/trips/new" onClick={remember} state={place.id ? { place, tripOrigin, placeOrigin } : { manualStart, tripOrigin, placeOrigin }}>{t(place.idea?'Tạo chuyến đi với ý tưởng này':'Tạo chuyến đi với địa điểm này')}</Link>}
     </form>
   </Modal>;
 }

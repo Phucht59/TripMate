@@ -1,3 +1,4 @@
+import {useReadingReturn} from './useReadingReturn';
 import {comparableTrip,nearestTrip,usePlanComparison} from './tripPreview';
 import './saved-comparison.css';
 import type {TripEntry} from './journey';
@@ -12,7 +13,7 @@ import {lazy as loadPart,Suspense as WhileLoading} from 'react';
 const PostcardShelf=loadPart(()=>import('./PostcardShelf').then(m=>({default:m.PostcardShelf})));
 import {ProfileHighlights} from './ProfileHighlights';
 import {useSelectionMotion} from './useSelectionMotion';
-import {AlignLeft,Grid3X3,Heart,Maximize2} from 'lucide-react';
+import {AlignLeft,Grid3X3,Heart,Maximize2,X} from 'lucide-react';
 import {Avatar} from '@/components/tripmate/Avatar';
 import {SavedPlan} from './SavedPlan';
 import {savedGroups} from '@/lib/savedRoute';
@@ -474,6 +475,15 @@ export function SavedPage() {
             <button key={value} type="button" className="tm-chip" aria-pressed={kind === value} onClick={() => setKind(value)}>{t(label)}</button>)}
         </div>}
       </div>
+      {selecting && selected.length>0 && <div className="tm-saved-picked" role="group" aria-label={en?'Selected places':'Điểm đã chọn'}>
+        {selected.map((id,i)=>{
+          const title=byId.get(id)?.name??(en?'Stop ':'Điểm ')+(i+1);
+          return <button type="button" key={id} aria-label={(en?'Deselect ':'Bỏ chọn ')+title}
+            onClick={()=>update('savedSelection',selected.filter(key=>key!==id))}>
+            <span>{title}</span><X size={15} aria-hidden/>
+          </button>;
+        })}
+      </div>}
       {selecting && target && <div className="tm-compare-plan">
         <label>
           <span>{en?'Compare with':'Đối chiếu với'}</span>
@@ -563,7 +573,8 @@ export function SavedPage() {
       <button type="button" className="tm-button tm-primary" disabled={!selected.length || selected.length > 20}
         onClick={() => {
           update('savedView', {key:entryKey, query, kind, stopQuery, depth:entries.depth, scrollTop:window.scrollY});
-          navigate('/trips/new?from=saved', { state: { selected, savedOrigin:true, previewPair:selected.length===2 } });
+          navigate('/trips/new?from=saved', { state: { selected, savedOrigin:true, previewPair:selected.length===2,
+            comparedId:comparison.data?.trip.id===compareId ? compareId : undefined } });
         }}>{selected.length===2?(en?'Preview day':'Xem lịch nháp'):t("Thêm vào chuyến đi")}</button>
       <button type="button" className="tm-button" onClick={() => update('savedSelection', [])}>{t("Bỏ chọn")}</button>
     </div>}
@@ -737,6 +748,7 @@ async function readOlderPins(key:string,signal:AbortSignal){
 }
 
 export function ProfilePage() {
+  const rememberWriting=useReadingReturn();
   const english=useLanguage(s=>s.language==='en');
   const t = useTranslate();
   const { handle } = useParams();
@@ -1028,12 +1040,14 @@ export function ProfilePage() {
           <More cursor={pages.searching || pages.denied ? null : posts.cursor} pending={posts.more.pending} onMore={() => void posts.more.run(undefined)} />
         </>}
         {guideSection && <>
+          {isSelf && guides.data && (guides.items.length>0 || guides.cursor || arranged.length>0 || posts.cursor) &&
+            <Link className="tm-inline-action" onClick={rememberWriting} to="/guides/new" state={{writerFrom:'profile'}}>{t("Viết cẩm nang")}</Link>}
           <Message error={guides.error} loading={guides.loading} retry={guides.refresh} />
           {guides.data && !guides.cursor && !guides.items.length && posts.data && !posts.cursor && !arranged.length && (isSelf
             ? <div className="tm-profile-start">
               <BookOpen size={28} aria-hidden="true" />
               <h3>{t("Nếu chỉ có một ngày, bạn sẽ dẫn bạn bè đi đâu?")}</h3>
-              <Link className="tm-button tm-primary" to="/guides/new">{t("Viết cẩm nang")}</Link>
+              <Link className="tm-button tm-primary" onClick={rememberWriting} to="/guides/new" state={{writerFrom:'profile'}}>{t("Viết cẩm nang")}</Link>
             </div> : <div className="tm-profile-start"><p>{t("Chưa có cẩm nang công khai.")}</p></div>)}
           <Message error={pin.error ?? featured.error} retry={featured.error ? featured.refresh : undefined}/>
           {guides.items.length>0 && <h3 className="tm-profile-subheading">{t("Cẩm nang đã xuất bản")}</h3>}

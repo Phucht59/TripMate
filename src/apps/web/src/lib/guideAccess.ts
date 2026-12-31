@@ -12,7 +12,7 @@ export function announceGuideWithdrawal() {
 
 // A browser window can lose focus without becoming hidden. A separate
 // page-visibility check already handles tab switches and BFCache restores.
-export function useGuideRecheck(active: boolean, recheck: () => void) {
+export function useGuideRecheck(active: boolean, recheck: () => void, signalOnly=false) {
   const refresh = useEffectEvent(recheck);
   useEffect(() => {
     if (!active) return;
@@ -30,6 +30,7 @@ export function useGuideRecheck(active: boolean, recheck: () => void) {
         if (!document.hidden && event.data === 'recheck') refresh();
       };
     } catch { /* Cross-tab messaging may be disabled. */ }
+    if(signalOnly)return ()=>channel?.close();
     window.addEventListener('blur', blur);
     window.addEventListener('focus', focus);
     document.addEventListener('visibilitychange', visibility);
@@ -39,5 +40,5 @@ export function useGuideRecheck(active: boolean, recheck: () => void) {
       document.removeEventListener('visibilitychange', visibility);
       channel?.close();
     };
-  }, [active]);
+  }, [active,signalOnly]);
 }

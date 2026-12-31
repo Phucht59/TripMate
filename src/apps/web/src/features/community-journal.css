@@ -62,6 +62,14 @@
     & > .tm-feed-locale{max-width:calc(100% - 139px)}
   }
 }
+/* Give the back its own minimum height. A short panoramic photo
+   must not trap the actions in a second scrolling region. */
+.tm-feed-entry [data-stamped=true]:has(.tm-feed-destination[data-turned=true]){
+  & .tm-photo-story, & .tm-feed-destination {grid-area:1/1;}
+  & .tm-feed-destination {position:relative;display:grid;min-width:0}
+  & .tm-photo-reverse {position:relative;overflow:visible;min-width:0}
+  & .tm-reverse-links {padding-inline-end:4.5rem}
+}
 .tm-feed-entry .tm-photo-reverse{
   --print-edge:color-mix(in srgb,var(--stamp-ink) 30%,transparent);
   position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;

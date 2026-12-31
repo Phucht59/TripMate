@@ -130,7 +130,7 @@ function useFeedVisit(photoPost?: string) {
       refresh();
     });
   }, [items, discard, refresh]);
-  const {ranked:mixed,context,refreshOrder}=useRankedFeed(items,!!user && feedKey==='/community',Boolean(resume?.id),!user && feedKey==='/community');
+  const {ranked:mixed,context,refreshOrder}=useRankedFeed(items,!!user && feedKey==='/community',Boolean(resume),!user && feedKey==='/community');
   return { groupId, groups, mode, feedKey, feed:{...feed,items:mixed}, context, refreshOrder, photoPost, hidden };
 }
 

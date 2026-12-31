@@ -65,8 +65,8 @@ function GuideQuality({guide,catalog,latest}:{guide:Guide;catalog:Map<string,Cat
     navigate('/guides/new');
   };
   return <section className="tm-guide-checklist tm-published-checklist" aria-label={t('Điều kiện vào Khám phá')}>
-    <strong className="tm-guide-published">{t('Đã xuất bản')} · {eligible && (guide.visibility!=='public' || guide.distribute===false)
-      ?(en?'Meets all content criteria':'Đủ tiêu chí nội dung'):t(eligible?'Đủ điều kiện vào Khám phá':'Chưa đủ điều kiện vào Khám phá')}</strong>
+    <strong className="tm-guide-published">{t('Đã xuất bản')} · {eligible
+      ?(en?'Meets all content criteria':'Đủ tiêu chí nội dung'):t('Chưa đủ điều kiện vào Khám phá')}</strong>
     <ul>{guide.criteria.map(rule=>{
       const Icon=rule.met?CheckCircle2:Circle;
       return <li key={rule.name} data-met={rule.met}><Icon size={17} aria-label={t(rule.met?'Đã đạt':'Còn thiếu')}/>
@@ -74,7 +74,7 @@ function GuideQuality({guide,catalog,latest}:{guide:Guide;catalog:Map<string,Cat
     })}</ul>
     <small>{guide.visibility!=='public'?(en?'Members can read it. It stays out of public recommendations.':'Thành viên xem được. Cẩm nang không vào đề xuất công khai.'):
       guide.distribute===false?(en?'Public link. Recommendations are off.':'Liên kết công khai. Đã tắt đề xuất.'):
-      (en?'Visible to everyone. Eligible guides can be recommended.':'Mọi người xem được. Cẩm nang đủ điều kiện có thể được đề xuất.')}</small>
+      (en?'Anyone can open the link. Search inclusion depends on review and indexing.':'Ai cũng mở được liên kết. Khám phá còn xét chất lượng và cần thời gian đồng bộ.')}</small>
     {!latest?<Link to={'/guides/'+guide.id} className="tm-inline-action">{en?'Open current edition':'Xem bản mới nhất'}</Link>:
       stored?<Link to="/guides/new" className="tm-inline-action">{en?'Resume existing draft':'Tiếp tục bản nháp đang có'}</Link>:
       editable && <button className="tm-inline-action" type="button" onClick={repair}>{en?'Edit guide':'Chỉnh sửa cẩm nang'}</button>}
@@ -206,7 +206,9 @@ function GuideVisit({ guideId }: { guideId: string }) {
       }} close={() => setCopyVersion(undefined)} />}
     {withdraw && guide.data && guide.data.author.handle === account.data?.profile?.handle && <ConfirmRemoval title={t("Thu hồi cẩm nang")} pending={deletion.pending} error={deletion.error}
       label={t("Xác nhận thu hồi")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => setWithdraw(false)} confirm={async () => {
-        if (await deletion.run(undefined)) { announceGuideWithdrawal(); setWithdraw(false); navigate('/explore', { replace: true, state: { withdrawn: true } }); }
+        if (await deletion.run(undefined)) { announceGuideWithdrawal(); setWithdraw(false);
+          if (state?.fromProfile && window.history.state?.idx>0) navigate(-1);
+          else navigate('/explore', { replace: true, state: { withdrawn: true } }); }
       }}>{t("Người khác sẽ không thể mở liên kết cẩm nang này. Các chuyến đi đã tạo từ cẩm nang vẫn tồn tại.")}</ConfirmRemoval>}
   </section>;
 }

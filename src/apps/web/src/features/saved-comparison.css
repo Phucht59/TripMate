@@ -96,3 +96,13 @@
 @media(max-width:359px){
   .tm-main .tm-screen.tm-library .tm-library-tools .tm-actions .tm-chip[aria-pressed] {padding-inline:4px;font-size:.8125rem}
 }
+.tm-saved-picked {
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  & button {max-width:100%;display:inline-flex;min-height:44px;align-items:center;gap:8px;
+    border:1px solid var(--tm-fine-line);border-radius:16px;padding:6px 12px;
+    background:var(--tm-surface-raised);color:var(--tm-teal);font-size:.92rem;font-weight:550}
+  & span {overflow-wrap:anywhere;text-align:start}
+  & svg {flex-shrink:0}
+}

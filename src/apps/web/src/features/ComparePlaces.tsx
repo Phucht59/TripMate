@@ -1,6 +1,7 @@
 import {cafeCurrent,cafeListing,WalkingLink} from './CafeFacts';
 import {usePageLayer} from '@/lib/pageLayer';
-import {useState} from 'react';
+import {useId,useState} from 'react';
+import {MoneyInput} from './MoneyInput';
 import {Link} from 'react-router-dom';
 import {ArrowUpRight,ChevronDown,MapPin,Plus,Scale,Route} from 'lucide-react';
 import {Modal} from '@/components/tripmate/Controls';
@@ -14,7 +15,8 @@ import {CompareEvidence,useComparisonPlace} from './VisitEvidence';
 
 type Pin=CatalogPlace & {coordinates:[number,number]};
 
-export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap}:{
+export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap,initialLimit}:{
+  initialLimit?:number;
   sideMap?:boolean;
   chosen:string[];choose:(ids:string[])=>void;
   places:CatalogPlace[];focus:(id:string)=>void;add?:(place:CatalogPlace)=>void;directory?:boolean
@@ -24,7 +26,8 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap}
   const {open,change:show}=usePageLayer('compare');
   const [arrival,setArrival]=useState('');
   const admission=useState('');
-  const spending=useState('');
+  const spending=useState(initialLimit===undefined?'':String(initialLimit));
+  const amountError=useId();
   const [expanded,setExpanded]=useState<boolean>();
   const pins=places.filter((p):p is Pin=>!p.match && hasCoordinates(p.coordinates));
   const unpinned=companionEnabled?places.length-pins.length:0;
@@ -32,8 +35,14 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap}
     {en?unmappedLabel(unpinned):unpinned+' kết quả chưa có ghim riêng nên chỉ hiện trong danh sách.'}
   </small>;
   // Keep only IDs in state. A visibility change must remove a pin from the sheet immediately.
-  const a=pins.find(p=>p.id===chosen[0])??pins[0];
-  const b=pins.find(p=>p.id!==a.id && p.id===chosen[1])??pins.find(p=>p.id!==a.id);
+  // Prefer a meaningful comparison in a mixed city directory. Never replace
+  // a user's own choice or break distance order around a selected landmark.
+  const candidates=!chosen.length && companionEnabled && cafeCurrent() && !pins.some(p=>p.nearby) ?
+    pins.filter(p=>p.category==='Cà phê' && cafeListing(p.id)):[];
+  const first=candidates[0];
+  const pair=first && candidates.find(p=>p!==first && p.destination===first.destination);
+  const a=pins.find(p=>p.id===chosen[0])??(pair ? first : pins[0]);
+  const b=pins.find(p=>p.id!==a.id && p.id===chosen[1])??pair??pins.find(p=>p.id!==a.id);
   const read=companionEnabled && open && !!b;
   const left=useComparisonPlace(read?a.id:undefined);
   const right=useComparisonPlace(read?b.id:undefined);
@@ -79,9 +88,11 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap}
               <input type="time" aria-label={!en && cafes?'Giờ địa phương khi ghé quán':undefined} value={arrival} onChange={event=>setArrival(event.currentTarget.value)}/>
             </label>
             {!sharedMissing && <label>{listings?(en?'Budget per person (VND)':'Mức chi mỗi người (₫)'):en?'Admission limit (VND)':'Phí vào cửa tối đa (₫)'}
-              <input type="text" inputMode="numeric" placeholder={en?'Optional':'Tùy chọn'} aria-invalid={invalidLimit}
-                value={limit} onChange={event=>setLimit(event.currentTarget.value)}/>
-              {invalidLimit && <small role="alert">{en?'Enter 1–12 digits, e.g. 50000.':'Nhập 1–12 chữ số, ví dụ 50000.'}</small>}
+              <MoneyInput currency="VND" amount={limit} onChange={setLimit} maxVnd={999_999_999_999}
+                allowUnits aria-invalid={invalidLimit}
+                aria-label={listings?(en?'Budget per person (VND)':'Mức chi mỗi người (₫)'):en?'Admission limit (VND)':'Phí vào cửa tối đa (₫)'}
+                aria-describedby={invalidLimit?amountError:undefined}/>
+              {invalidLimit && <small id={amountError} role="alert">{en?'Enter up to 12 digits, e.g. 50k.':'Nhập tối đa 12 chữ số, ví dụ 50k.'}</small>}
             </label>}
             {cafes && !listings && <small className="tm-drink-note" role="status" data-both-missing={sharedMissing || undefined}>
               {sharedMissing

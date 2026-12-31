@@ -65,13 +65,16 @@ export function savedTimesFit(slots:SavedTiming[],date:string,zone:string){
   if(slots.some(s=>!savedTiming.safeParse(s).success || !fitsVisit(minuteOfDay(s.time),{minutes:s.minutes})))return false;
   return !routeIssue(zone,slots.map(s=>({date,time:s.time,visit:{minutes:s.minutes}})),slots.slice(1).map(()=>0));
 }
+const postNotes=z.array(z.object({
+  placeId:entityId,text:z.string().trim().min(1).max(500),
+}).strict()).min(1).max(8).optional();
 export const tripCreate = z.object({
   secondEditorial:z.object({source:editorialOrigin,title:z.string().trim().min(1).max(120)}).strict().optional(),
   firstEditorial:editorialOrigin.optional(),firstIdea:z.literal(true).optional(),
   agenda:z.array(draftSlot).min(1).max(12).optional(),
   operationId, title: z.string().trim().min(1).max(120), destination: z.string().trim().min(1).max(120), timezone,
   ...dates, placeOrigin:placeOrigin.optional(), firstPlaceId: entityId.optional(), firstLocation: tripStop.shape.location, firstCoordinates:tripStop.shape.coordinates, savedPlaceIds: z.array(entityId).max(20),
-  postPlaces: z.object({ postId: entityId, addedPlaceId: entityId.optional(), placeIds: z.array(entityId).min(1).max(8) }).strict().optional(),
+  postPlaces: z.object({ postId: entityId, privateNotes:postNotes, addedPlaceId: entityId.optional(), placeIds: z.array(entityId).min(1).max(8) }).strict().optional(),
   savedSchedule: z.array(z.object({
     placeId: entityId, day: z.number().int().min(1).max(maxTripDays), transfer:transfer.optional(), timing:savedTiming.optional(),
   }).strict()).min(1).max(20).optional(),
@@ -209,7 +212,7 @@ export const mutation = z.discriminatedUnion('action', [
     fields: editFields, privateNote: z.string().max(2000) }).strict(),
   z.object({ action: z.literal('remove-stop'), operationId, baseRevision: revision, stopId: entityId }).strict(),
   z.object({ action: z.literal('append-saved'), repeatOf:z.array(entityId).max(20).optional(), operationId, baseRevision: revision, placeIds: z.array(entityId).min(1).max(20), days: routeDays, times:z.array(savedTiming.nullable()).min(1).max(20).optional() }).strict(),
-  z.object({ action: z.literal('append-post'), repeatOf:z.array(entityId).max(8).optional(), operationId, baseRevision: revision, postId: entityId,
+  z.object({ action: z.literal('append-post'), privateNotes:postNotes, repeatOf:z.array(entityId).max(8).optional(), operationId, baseRevision: revision, postId: entityId,
     placeIds: z.array(entityId).min(1).max(8), days: routeDays, times:z.array(savedTiming.nullable()).min(1).max(20).optional() }).strict(),
   z.object({ action: z.literal('state'), operationId, baseRevision: revision, state: z.enum(['OPEN', 'CLOSED']) }).strict(),
   z.object({ action: z.literal('dates'), operationId, baseRevision: revision, ...dates,

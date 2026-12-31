@@ -65,8 +65,8 @@ export function elapsed(createdAt: number, locale = document.documentElement.lan
   return postTime(createdAt,locale).label;
 }
 
-function PostTimestamp({createdAt}:{createdAt:number}){
-  const {label,full}=postTime(createdAt,document.documentElement.lang);
+function PostTimestamp({createdAt,exact}:{createdAt:number;exact?:boolean}){
+  const {label,full}=postTime(createdAt,document.documentElement.lang,undefined,exact);
   const [expanded,show]=useState(false);
   return <time dateTime={new Date(createdAt).toISOString()}>
     {label===full ? full : <button type="button" className="tm-post-clock" title={full}
@@ -160,10 +160,11 @@ function PostByline({ item, place, postcard }: { item: Post; postcard?:boolean; 
         </Link>}
         {!postcard && !place && item.location?.trim() && <span className="tm-byline-region">{item.location.trim()}</span>}
         <span className="tm-post-when">
-          <PostTimestamp createdAt={item.createdAt}/>
+          {item.editorial && (english?'Posted':'Đăng')} <PostTimestamp createdAt={item.createdAt} exact={item.editorial}/>
           <span role="img" title={audience} aria-label={audience}><Audience size={13} /></span>
         </span>
-        {item.editorial && <span className="tm-editorial-note" title={english?'From the TripMate editorial team':'Nội dung do TripMate biên tập'}>{english?'Editorial':'Biên tập'}</span>}
+        {item.editorial && <span className="tm-editorial-note" title={english?'From the TripMate editorial team':'Nội dung do TripMate biên tập'}>{english?'TripMate selection':'TripMate tuyển chọn'}
+          {item.editionAt && <PostTimestamp createdAt={item.editionAt} exact/>}</span>}
         {item.editedAt && <span title={new Date(item.editedAt).toLocaleString(document.documentElement.lang)}>{t('Đã chỉnh sửa')}</span>}
         {item.canDelete && <span className="tm-own-audience">{audience}</span>}
       </div>
@@ -365,10 +366,11 @@ function FeedCard({refresh,...props}:CardProps & {refresh:()=>void}){
 // Wrapping depends on glyphs, line breaks and text zoom, not character count.
 function PhotoCredit({credit}:{credit:string}){
   // Link only the two known attribution hosts. Other credits stay plain text.
-  const parts=credit.split(' · ');
+  const readable=credit.replace(/(?: · |\r?\n)(?:Ảnh đại diện cắt vuông|avatar) 128[×x]128\.?$/iu,'');
+  const parts=readable.split(' · ');
   const [format,source,license,label]=parts.slice(-4);
   if(format!=='WebP' || !source?.startsWith('https://commons.wikimedia.org/wiki/File:') ||
-    !/^https:\/\/creativecommons\.org\/(licenses|publicdomain)\//.test(license))return <span>{credit}</span>;
+    !/^https:\/\/creativecommons\.org\/(licenses|publicdomain)\//.test(license))return <span>{readable}</span>;
   return <span>{parts.slice(0,-4).join(' · ')} · WebP · <a href={source} target="_blank" rel="noopener noreferrer">Wikimedia Commons</a> · <a href={license} target="_blank" rel="noopener noreferrer">{label}</a></span>;
 }
 
@@ -651,7 +653,7 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
     {headingTarget ? createPortal(heading,headingTarget) : heading}
     <Message error={follow.error} />
     <ExperienceNote value={item.experience}/>
-    <PostEstimate value={item.estimate}/>
+    {(!detail || item.purpose!=='question') && <PostEstimate value={item.estimate}/>}
     {item.sharedVisit && <small className="tm-visit-declaration">{t('Tác giả chia sẻ đã ghé')}</small>}
     {item.purpose && <div className="tm-post-intent">
       <strong>{t(item.purpose==='review' ? 'Kể trải nghiệm' : 'Hỏi đáp')}</strong>
@@ -662,10 +664,13 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
         <MapPin size={16} aria-hidden="true"/>{t('Xem địa điểm')}
       </Link>}
     </div>}
-    {user && detail && item.purpose==='question' && <QuestionWatch key={item.id} id={item.id}/>}
     {adding && createPortal(<AddPlaceToTrip placeOrigin={{postId:item.id}} place={adding} close={() => setAdding(undefined)} />, document.body)}
     {caption.text && <Caption text={caption.text} author={!detail && item.mediaIds.length ? item.author : undefined}
       full={detail && !item.mediaIds.length}/>}
+    {detail && item.purpose==='question' && <>
+      <PostEstimate value={item.estimate}/>
+      {user && <QuestionWatch key={item.id} id={item.id}/>}
+    </>}
     {postcard && onlyPlace && <PlacePostcard {...onlyPlace} place={tagged[0]} pending={placePreview==='pending'} postId={item.id}/>}
     {detail && item.purpose==='question' && tagged.length>=2 &&
       <QuestionComparison key={JSON.stringify([item.id,item.revision,tagged.map(place=>place.id)])} postId={item.id} places={tagged}/>}

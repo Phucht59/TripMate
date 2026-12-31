@@ -77,8 +77,8 @@ export function inMapArea(point:CatalogPlace['coordinates'],area:MapArea) {
   return lon>=area.west && lon<=area.east && mercator(lat)>=area.south && mercator(lat)<=area.north;
 }
 
-export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLevel,onZoom,offsetView,onOffset,route,driving,activeDay,dayScope,detail=false,street=false,localOnly=false,actions,placePin,repairPin,missingPin,changeMode,saving,transportError}:{
-  searchArea?:(area:MapArea)=>void;appliedArea?:MapArea;
+export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLevel,onZoom,offsetView,onOffset,route,driving,activeDay,dayScope,detail=false,street=false,localOnly=false,explore=false,actions,placePin,repairPin,missingPin,changeMode,saving,transportError}:{
+  explore?:boolean;searchArea?:(area:MapArea)=>void;appliedArea?:MapArea;
   places:CatalogPlace[];selected?:string;choose?:(id:string)=>void;route?:Visit[];driving?:ReturnType<typeof useDriving>;activeDay?:string;detail?:boolean;street?:boolean;
   localOnly?:boolean; actions?:ReactNode; zoomLevel?:number; onZoom?:(level:number)=>void;
   offsetView?:{viewKey:string;x:number;y:number};onOffset?:(value:{viewKey:string;x:number;y:number})=>void;
@@ -133,8 +133,8 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
   // Fit the route between the counter and the place card. Keep the selected
   // marker in the usable area even on short displays.
   // Leave the selected marker above the whole card, including a failed save or enlarged text.
-  const usableHeight = h - extraHeight;
-  const centerY=detail?h/2-8:usableHeight/2-(route && desktop ? 34 : 18);
+  const usableHeight = h - extraHeight - (explore ? 18 : 0);
+  const centerY=detail?h/2-8:explore?(usableHeight-40)/2:usableHeight/2-(route && desktop ? 34 : 18);
   const base=detail?Math.min(w,h*1.7):
     Math.max(1,Math.min((w-172)/Math.max(span*.45,(east-west)*cos),(usableHeight-(route?250:210))/Math.max(span*.45,heightDegrees)));
   // Match native tile pixels at rest so small street labels stay sharp.
@@ -178,6 +178,7 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
     north:midY+centerY/pixels,south:midY-(usableHeight-100-centerY)/pixels,
   };
   const changed=!appliedArea || (Object.keys(bounds) as (keyof MapArea)[]).some(k=>Math.abs(bounds[k]-appliedArea[k])*pixels>1);
+  const showSearch=searchArea && changed && (zoom>0 || !!pan.x || !!pan.y || !!appliedArea) && scale>0 && usableHeight>100;
   const streetLayer=onlineMaps && !localOnly && (!!zoom || !local || (!!route && span<.24));
   const {tiles,preview,retry:retryTiles}=useStreetTiles(streetLayer && !!current && scale>0 && !loading,midLon-w/2/pixels,midY+centerY/pixels,pixels,w,h);
   const positions=pins.map(p=>p.coordinates.join(',')).join(';');
@@ -186,7 +187,12 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
   const nearby=new Map<number,number[]>();
   for(const n of current?[index,...pins.map((_,k)=>k).filter(k=>k!==index)]:[]){
     const {x,y}=point(n);
-    if(x<23||x>w-23||y<24||y>usableHeight-(detail?40:route?124:100)||(x>w-82 && y<130))continue;
+    if(explore){
+      // Keep map-space, hit targets and canvas on the same projection.
+      // Toolbar ends at 54px. Below it the search chip occupies the left edge on narrow maps.
+      if(x<26 || x>w-26 || y<78 || y>usableHeight-100 ||
+        (w<=475 && x<132 && y<132 && showSearch))continue;
+    }else if(x<23||x>w-23||y<24||y>usableHeight-(detail?40:route?124:100)||(x>w-82 && y<130))continue;
     const neighbor=visible.find(j=>Math.hypot(point(j).x-x,point(j).y-y)<45);
     if(neighbor!==undefined){
       nearby.get(neighbor)?.push(n);
@@ -357,6 +363,8 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
       <b>{formatDistance(fromLandmark.meters)}</b> {t('theo đường thẳng')} · {fromLandmark.anchor}
     </small>:<small>{current.destination}{!custom && ' · '+t(current.category)}</small>}
   </span>;
+  const mapState=streetLayer?(!tiles?t('Đang tải bản đồ…'):!tiles.length?(en?'Street layer unavailable':'Chưa tải được đường phố'):(en?'Street map':'Bản đồ đường phố')):
+    !data?t(failed?'Chưa tải được nền bản đồ.':'Đang tải bản đồ…'):(en?'Overview':'Tổng quan');
   return <section className="tm-atlas" data-route={!!route} data-streets={!streetLayer?'off':!tiles?'loading':tiles.length?'ready':'error'} data-legs={complete.length} data-detail={detail} data-ready={!!data && towns.length>0} aria-label={t('Bản đồ')}>
     <canvas ref={surface} aria-hidden="true" data-zoomed={zoom>0} data-level={zoom}
       onPointerDown={event=>{
@@ -435,7 +443,7 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
       </div>
     </details>}
     {!localOnly && (route || !!zoom) && <div className="tm-road-credit">
-      {streetLayer && tiles && !tiles.length && <button type="button" onClick={retryTiles}>{t('Tải lại bản đồ')}</button>}
+      {!explore && streetLayer && tiles && !tiles.length && <button type="button" onClick={retryTiles}>{t('Tải lại bản đồ')}</button>}
       {route && legs.some(leg=>leg.road?.source==='OSRM') && <a href="https://project-osrm.org/" target="_blank" rel="noreferrer">OSRM</a>}
       {route && legs.some(leg=>leg.road?.source==='Valhalla') &&
         <a href="https://valhalla.openstreetmap.de/" target="_blank" rel="noreferrer">Valhalla</a>}
@@ -447,10 +455,20 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
       <span className="tm-map-scale" style={{width:scaleKm/kmPerPixel}}>
         {scaleKm>=1 ? scaleKm+' km' : scaleKm*1000+' m'}
       </span>}
-    {searchArea && changed && (zoom>0 || !!pan.x || !!pan.y || appliedArea) && scale>0 && usableHeight>100 &&
+    {showSearch &&
       <button type="button" className="tm-search-area"
         disabled={camera.scale!==fitScale || camera.latitude!==targetLat || camera.longitude!==targetLon}
         onClick={()=>searchArea(bounds)}>{t('Tìm trong vùng này')}</button>}
+    {explore && <div className="tm-map-status">
+      <span role="status" className={streetLayer && tiles?.length===0?'sr-only':undefined}>{mapState}</span>
+      {streetLayer && tiles?.length===0 && <button type="button" onClick={retryTiles}>
+        {en?'Map unavailable · Retry':'Lỗi tải bản đồ · Thử lại'}
+      </button>}
+      {!streetLayer && onlineMaps && !localOnly && !zoom &&
+        <button type="button" onClick={()=>setZoom(Math.min(maxZoom,Math.max(1,14-baseLevel)))}>
+          {en?'Show streets':'Xem đường phố'}
+        </button>}
+    </div>}
     <div className="tm-zoom">
       <button type="button" aria-label={t('Phóng to')} disabled={zoom>=maxZoom} onClick={()=>setZoom(zoom+1)}><Plus size={18}/></button>
       <button type="button" aria-label={t('Thu nhỏ')} disabled={!zoom} onClick={()=>setZoom(zoom-1)}><Minus size={18}/></button>

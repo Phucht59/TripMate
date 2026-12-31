@@ -123,6 +123,17 @@
 .tm-place-page .tm-notebook-head button{display:grid;place-items:center;height:44px;width:44px;border-radius:50%}
 .tm-place-page .tm-notebook-head button:disabled{opacity:.32}
 .tm-place-page .tm-notebook{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.tm-place-page .tm-related-place{
+  grid-area:tools;min-width:0;
+  & summary{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer;list-style:none;color:var(--tm-ink-secondary);font-size:.92rem;line-height:1.4}
+  & summary::-webkit-details-marker{display:none}
+  & summary span{flex:1;min-width:0;overflow-wrap:anywhere}
+  & summary strong{color:var(--tm-ink-primary);font-weight:600}
+  &[open] summary svg:last-child{transform:rotate(180deg)}
+  & .tm-place-tasks button.tm-primary{height:auto;white-space:normal;overflow-wrap:anywhere}
+}
+.tm-disc-actions button:has(small){display:grid;gap:4px;white-space:normal;height:auto;line-height:1.35}
+.tm-disc-actions button small{font-weight:420;color:var(--tm-ink-secondary)}
 .tm-place-page .tm-note-rail{display:flex;align-self:start;gap:6px;overflow-x:auto;scrollbar-width:none}
 .tm-place-page .tm-note-rail button{
   display:flex;gap:8px;align-items:center;text-align:start;min-height:44px;padding:7px 13px;
@@ -131,7 +142,7 @@
 }
 .tm-place-page .tm-note-rail button:focus-visible{outline-offset:-3px}
 .tm-place-page .tm-note-rail button[aria-current]{color:var(--tm-ink-primary);background:var(--tm-lagoon);font-weight:640}
-.tm-place-page .tm-note-rail span[aria-hidden]{font:560 1.22rem/1 var(--tm-editor);letter-spacing:-.025em;color:var(--tm-teal)}
+.tm-place-page .tm-note-rail span[aria-hidden]{flex:none;white-space:nowrap;overflow-wrap:normal;font:560 1.22rem/1 var(--tm-editor);letter-spacing:-.025em;color:var(--tm-teal)}
 .tm-main .tm-place-page .tm-notebook .tm-experience-list article{gap:16px;align-items:start;border:0;padding:0}
 .tm-main .tm-place-page .tm-notebook .tm-experience-list .tm-note-photo img{aspect-ratio:1.98}
 .tm-main .tm-place-page .tm-notebook .tm-note-detail h3{font:550 clamp(1.68rem,2.5vw,2.2rem)/1.1 var(--tm-editor)}

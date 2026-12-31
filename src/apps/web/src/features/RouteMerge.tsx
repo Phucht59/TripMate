@@ -1,3 +1,4 @@
+import {PrivateReasons,notesFor,type ReasonProps} from './PrivateReasons';
 import { visitsFor } from '@tripmate/api-contract/journey';
 import {recordReturn} from '@/lib/returnSignals';
 import {SavedDayClock} from './SavedDayClock';
@@ -15,8 +16,8 @@ import { useWorkspace } from '@/state/workspace';
 import { applyTrip, localDate, type TripResult } from './journey';
 import { useTripClock } from './useTripClock';
 
-export function RouteMerge({ fromPlan, target, selection, refreshSaved, places, postId, complete, showTitle, days, setDays, onSaved }: {
-  fromPlan?: boolean; selection: string[]; refreshSaved: () => void;
+export function RouteMerge({ reasons,fromPlan, target, selection, refreshSaved, places, postId, complete, showTitle, days, setDays, onSaved }: {
+  reasons?:ReasonProps; fromPlan?: boolean; selection: string[]; refreshSaved: () => void;
   days: Record<string, number>; setDays: (days: Record<string, number>) => void; onSaved: () => void;
   target: string; places: CatalogPlace[]; postId?: string; complete: boolean; showTitle: boolean;
 }) {
@@ -65,12 +66,13 @@ export function RouteMerge({ fromPlan, target, selection, refreshSaved, places, 
     const times=additions.map(place=>slots.get(place.id)??null);
     const fields = { baseRevision: trip.revision,...(times.some(Boolean) && {times}),...(repeats.length && {repeatOf:repeats}), placeIds: additions.map(place => place.id),
       days: additions.map(place => days[place.id] || null) };
-    const body = JSON.stringify([postId, fields]);
+    const notes=postId && reasons?notesFor(fields.placeIds,reasons.values):{};
+    const body = JSON.stringify([postId, fields,notes]);
     const retry = intent.current?.body === body;
     if (!retry || !intent.current) intent.current = {body, key:operationKey()};
     const operationId = intent.current.key;
     try {
-      return await applyTrip(target, postId ? { action:'append-post', postId, ...fields, operationId }
+      return await applyTrip(target, postId ? { action:'append-post', postId, ...fields, ...notes, operationId }
         : { action:'append-saved', ...fields, operationId }, retry);
     } catch (error) {
       if (!postId && error instanceof TripMateError && error.code === 'saved-place-unavailable') {
@@ -132,6 +134,7 @@ export function RouteMerge({ fromPlan, target, selection, refreshSaved, places, 
           </span>
         </div>;
       })}
+      {postId && reasons && <PrivateReasons {...reasons} places={additions} disabled={save.pending}/>}
       {previews.map(({day,stops,slots,settings,conflict,invalid})=>{
         const previous = activities.filter(stop => first ? stop.date===date(day) : stop.dayIndex===day)
           .sort((a,b)=>(a.time??'99').localeCompare(b.time??'99'));

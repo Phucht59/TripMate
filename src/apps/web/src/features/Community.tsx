@@ -1,3 +1,4 @@
+import {useReadingReturn} from './useReadingReturn';
 import {ServiceDelay} from '@/components/tripmate/ServiceDelay';
 import {observeFeedReads} from './feedReads';
 import {useCommunityLearning} from './CommunityLearning';
@@ -313,6 +314,7 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
   const [locating, setLocating] = useState(pickPlace);
   const [fileError, setFileError] = useState('');
   const origin = useLocation().state;
+  const rememberWriter=useReadingReturn('composer');
   const captureTrip = origin?.captureTrip;
   const scope = board ? 'group:'+board : captureTrip ? 'trip:'+captureTrip : 'main';
   const source = useWorkspace(state => scope==='main' ? state.composer : state.scopedPosts[scope]);
@@ -836,7 +838,7 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
           </>}>
             <button type="button" aria-label={t("Bỏ đính kèm cẩm nang")} className="tm-icon-button" onClick={() => edit({ tripId: '' })}><X size={16} /></button>
           </GuideAttachment>}
-          {!guide && <div className="tm-stack"><Link className="tm-inline-action" to="/guides/new">{t("Tạo cẩm nang mới")}</Link>
+          {!guide && <div className="tm-stack"><Link className="tm-inline-action" to="/guides/new" state={{writerFrom:'community'}} onClick={rememberWriter}>{t("Tạo cẩm nang mới")}</Link>
             <Link className="tm-inline-action" to="/trips">{t("Chọn chuyến đi để xuất bản lịch trình")}</Link>
             <small className="tm-muted">{t("Chỉ chia sẻ lịch trình đã duyệt. Chi tiêu và ghi chú riêng vẫn được giữ kín.")}</small></div>}
         </div>}

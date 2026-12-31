@@ -50,12 +50,18 @@ export type PlannerFields = {
 export type PlannerDraft = PlannerFields & {
     tripId: string; activityId: string; operationId: string; baseRevision: number; suggestedPlaceId?:string;
     editLocation?:boolean;
+    customTitle?:boolean;
+    replacedTitle?:string;
+    suggestedTitle?:string;
+    priorHours?:import('@tripmate/api-contract').VisitPlan['windows'];
+    replacement?:{name:string;placeId:string;location:string;coordinates?:[number,number]};
     base?: PlannerFields;
     personal?: boolean;
 };
 type PlannerView = { day?: string; ideasOpen?: boolean; inspector?: PlannerDraft };
 
 export type TripDraft = {
+  privateReasons?: Record<string,string>;
   savedClocks?:Record<number,import('../features/savedClock').DayClock>;
   transfers?:Record<string,import('@tripmate/api-contract/journey').Transfer>;
   agenda?:import('../features/ManualAgenda').Agenda;
@@ -84,10 +90,10 @@ const drafts = () => ({
   chatViews: [] as { thread: string; atEnd: boolean; id: string; top: number; latest: string; depth: number }[],
   todayTrip: '',
   profileTab: '',
-  profileViews: [] as { key: string; id: string; nextId?: string; previousId?: string; offset: number; depth: number; atEnd: boolean }[],
+  profileViews: [] as { focus?: never; key: string; id: string; nextId?: string; previousId?: string; offset: number; depth: number; atEnd: boolean }[],
   tripList: { depth: 0, top: 0 },
   savedRoot: { query: '', kind: '' as '' | 'place' | 'guide' | 'post', depth: 0, scrollTop: 0 },
-  feedViews: [] as { key: string; atEnd: boolean; id: string; nextId?: string; previousId?: string; offset: number; depth: number }[],
+  feedViews: [] as { key: string; atEnd: boolean; id: string; nextId?: string; previousId?: string; offset: number; depth: number; focus?: { group:string; ordinal:number; top:number; index:number } }[],
   communitySample: '',
   sampleInterest: {city:'',places:[] as string[]},
   feedSort: 'suggested' as 'suggested'|'recent'|'unread',
@@ -123,6 +129,7 @@ const drafts = () => ({
   deliveries: new Map() as Deliveries,
   exploreDepth: { key: '', places: 0, guides: 0, posts: 0 },
   explorePin: null as {entry:string;id:string;open:boolean;listTop:number;zoom:number;offset?:{viewKey:string;x:number;y:number};compactMap?:boolean;area?:{west:number;east:number;south:number;north:number}} | null,
+  exploreReading:null as {entry:string;query:string}|null,
   resultAnchor: null as {id:string;top:number}|null,
   comparison:{query:'',ids:[] as string[]},
   explore: { query: '', destination: '', filter: '', interest:'', guideBudget:0, filtersLeft: 0, placesLeft: 0, scrollTop: 0 },

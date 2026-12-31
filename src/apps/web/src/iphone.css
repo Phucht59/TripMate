@@ -24,6 +24,9 @@
 .tm-sample-open strong{font-size:1rem;letter-spacing:-.025em}
 .tm-sample-open small,.tm-sample-times small{font-size:.82rem;color:var(--tm-ink-secondary)}
 .tm-sample-open small:first-child,.tm-sample-open>svg{color:var(--tm-teal);font-weight:640}
+.tm-sample-period{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 14px}
+.tm-sample-period strong{font-variant-numeric:tabular-nums;color:var(--tm-teal)}
+.tm-sample-period small{flex:1 1 16rem;color:var(--tm-ink-secondary);line-height:1.5}
 .tm-sample-open:hover{box-shadow:inset 0 0 0 1px var(--tm-teal)}
 .tm-sample-sheet .tm-dialog-body{display:grid;gap:.8rem}
 .tm-sample-sheet .tm-inline-action{display:flex;align-items:center;gap:.4rem;min-height:44px;overflow-wrap:anywhere}

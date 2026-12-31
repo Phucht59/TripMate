@@ -7,7 +7,7 @@ export const circuits:Circuit[]=[
     [[1,"08:00",90,"Bán đảo Sơn Trà","son-tra"],[1,"16:00",90,"Cầu Rồng","vn-cau-rong"]],
     [[2,"08:00",90,"Ngũ Hành Sơn","vn-ngu-hanh-son"],[2,"16:30",90,"Bãi biển Mỹ Khê","vn-bai-bien-my-khe"]],
     [[3,"09:00",90,"Bảo tàng Điêu khắc Chăm","vn-bao-tang-dieu-khac-cham"],[3,"11:30",45,"Chợ Hàn","vn-cho-han"]]]},
-  {key:"dalat",city:"Đà Lạt",name:"Một ngày quanh hồ",days:[
+  {key:"dalat",city:"Đà Lạt",name:"Một buổi sáng quanh hồ",days:[
     [[1,"07:00",75,"Hồ Xuân Hương","da-lat"],[1,"08:45",45,"Bánh căn Tăng Bạt Hổ","vn-banh-can-tang-bat-ho"],[1,"10:00",45,"Thủy Tạ","vn-thuy-ta"]],
     [[2,"09:00",90,"Vườn hoa thành phố Đà Lạt","vn-vuon-hoa-thanh-pho-da-lat"],[2,"15:00",90,"Quảng trường Lâm Viên","vn-quang-truong-lam-vien"]],
     [[3,"09:00",45,"Cà phê Tùng","vn-ca-phe-tung"],[3,"15:00",45,"Chợ Đà Lạt","vn-cho-da-lat"]]]},

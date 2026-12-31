@@ -38,8 +38,11 @@ import { ClockNotice, SlotNotice } from './SlotNotice';
 import { ClockChoice, occurrenceLabel, repeatedTimes } from './ClockChoice';
 import {compareTripTime} from './todayTiming';
 import { inspectSlot, localClockIssue, visitPlan, type VisitPlan } from '@tripmate/api-contract';
+import {replaceStop,stopLabel} from './stopIdentity';
+import {ListedVisit} from './CafeFacts';
 import { PinPicker } from './PinPicker';
 import { OptimizeDay } from './OptimizeDay';
+import {routeKey,type RouteQuote} from './delayRoads';
 import type { TimedVisit } from './optimize';
 import { distance, modeName, travelTime, useDriving, type Point } from './driving';
 import { StopSearch, parsePin } from './StopSearch';
@@ -141,7 +144,7 @@ function DayStartPlace({scope,places,used,destination,suggest,automatic,prepare,
       <span aria-live="polite" aria-atomic="true"><small>{title} · {place.destination}</small>{place.name}</span>
       <b><Plus size={16} aria-hidden/>{en?'Add':'Thêm'}</b>
     </button>
-    {options.length>1 && <button type="button" className="tm-icon-button" aria-label={t('Điểm tiếp theo')} title={t('Điểm tiếp theo')}
+    {options.length>1 && <button type="button" className="tm-icon-button"
       onClick={()=>useWorkspace.setState(s=>({dayIdeas:{...s.dayIdeas,[scope]:options[(index+1)%options.length].id}}))}>
       <RefreshCw size={15} aria-hidden/>{en?'Another place':'Gợi ý khác'}
     </button>}
@@ -283,6 +286,8 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
   const t = useTranslate();
   const desktop = useSyncExternalStore(subscribeInspector, () => matchMedia(inspectorQuery).matches, () => false);
   const [locationOpen,setLocationOpen]=useState(!!draft.editLocation);
+  const [askDiscard,confirmDiscard]=useState(false);
+  const english=useLanguage(state=>state.language==='en');
   const [choosing,setChoosing]=useState(false);
   const editorForm = useId();
   const mounted = useRef(false);
@@ -298,7 +303,6 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
 
   const [removing, setRemoving] = useState(false);
   const panel = useRef<HTMLElement>(null);
-  const initialOperation = useRef(draft.operationId);
   useLayoutEffect(() => {
     if (!desktop || !panel.current) return;
     const opener = document.activeElement;
@@ -347,7 +351,7 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
   const repeated=visits[0];
   const [acceptedVisit,acceptVisit]=useState('');
   const visitToken=JSON.stringify([data.trip.revision,draft.activityId,repeated?.id]);
-  const invalidFields = (!!repeated && acceptedVisit!==visitToken) || changedLock || gap || needsOccurrence || (!draft.placeId && address.excess > 0) || !visitPlan.optional().safeParse(draft.visit).success;
+  const invalidFields = !!draft.replacement || (!!repeated && acceptedVisit!==visitToken) || changedLock || gap || needsOccurrence || (!draft.placeId && address.excess > 0) || !visitPlan.optional().safeParse(draft.visit).success;
   const apply = useMutation(async (action: 'save-stop' | 'remove-stop') => {
     const base = { stopId: draft.activityId, operationId: action === 'remove-stop' ? deleteId : draft.operationId, baseRevision: draft.baseRevision };
     const input: TripMutation = action === 'remove-stop' ? { action, ...base } : {
@@ -387,6 +391,12 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
     if (uncertainDelete) refresh();
   }
   const close = () => setPlanner(draft.tripId, { inspector: undefined }, draft.operationId);
+  function requestClose(){
+    if(apply.pending)return;
+    const dirty=draft.base?hasPlanChanges(draft,draft.base):
+      !!(draft.title||draft.location||draft.placeId||draft.time||draft.privateNote||draft.sharedNote||draft.visit||draft.priority);
+    if(dirty)confirmDiscard(true);else close();
+  }
   // A copy must not inherit visits or private notes belonging to the old ID.
   // Changing the key remounts the editor. Only a later submit writes the copy.
   const copyDraft = () => change({ activityId: crypto.randomUUID(), base: undefined, baseRevision: data.trip.revision });
@@ -451,7 +461,17 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
       </div>
     </Modal>;
   }
-  const cover = places.find(place => place.id === draft.placeId) ?? selected[0];
+  const cover = places.find(place => place.id === draft.placeId) ?? selected.find(row=>row.id===draft.placeId);
+  const basePlace=places.find(p=>p.id===draft.base?.placeId);
+  const oldName=draft.replacement?.name || cover?.name || stopLabel(draft.location??'') || basePlace?.name || stopLabel(draft.base?.location??'');
+  const choosePlace=(place:Pick<CatalogPlace,'id'|'name'>)=>{
+    change(replaceStop(draft,oldName,{name:place.name,placeId:place.id}));
+    setLocationOpen(false);
+  };
+  function chooseAddress(label:string,point:Point){
+    change(replaceStop(draft,draft.replacement?.name || cover?.name || basePlace?.name || stopLabel(draft.base?.location??''),
+      {name:stopLabel(label),label,coordinates:point}));
+  }
   const previousDay = data.trip.startDate
     ? !draft.date && draft.dayIndex ? dayLabel('Ngày ' + draft.dayIndex) : ''
     : draft.date ? dayLabel(draft.date) : '';
@@ -463,10 +483,19 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
   const editor =
     <form className="tm-form tm-activity-note" id={editorForm} onSubmit={event => { event.preventDefault(); if (!needsDay) void submit('save-stop'); }}>
       {removed && <small role="status">{t("Hoạt động đã bị xóa")}. {t("Bản sao sẽ là hoạt động mới, không kèm lượt ghé thăm cũ. Bạn có thể kiểm tra trước khi lưu.")}</small>}
-      <label className="tm-writing-title">{t("Hoạt động")}<input placeholder={t("Ví dụ, ăn sáng")} value={draft.title} onChange={event => change({title:event.target.value})} maxLength={120} required /></label>
+      <label className="tm-writing-title">{t("Hoạt động")}<input placeholder={t("Ví dụ, ăn sáng")} value={draft.title} onChange={event => change({title:event.target.value,customTitle:true,replacedTitle:undefined,suggestedTitle:undefined})} maxLength={120} required /></label>
+      {draft.replacedTitle && <button className="tm-inline-action tm-restore-title" type="button"
+        onClick={()=>change({title:draft.replacedTitle,customTitle:true,replacedTitle:undefined,suggestedTitle:draft.title})}>
+        {english?'Keep previous title':'Giữ tên cũ'} · {draft.replacedTitle}
+      </button>}
+      {draft.suggestedTitle && draft.title!==draft.suggestedTitle && <button type="button" className="tm-inline-action tm-restore-title"
+        onClick={()=>change({title:draft.suggestedTitle,customTitle:false,replacedTitle:draft.title,suggestedTitle:undefined})}>
+        {english?'Use place name':'Dùng tên địa điểm'} · {draft.suggestedTitle}
+      </button>}
       {newer && (newer.time ?? '')===draft.time && <SlotChange stop={newer}/>}
       {newer && (newer.time ?? '')!==draft.time && <small role="status">
-        {t('Giờ bắt đầu')} · <del>{newer.time || '—'}</del> → <ins>{draft.time || '—'}</ins>
+        {newer.time && draft.time?<><del>{newer.time}</del> → <ins>{draft.time}</ins></>:
+          draft.time?t('Đã xếp giờ')+' '+draft.time:t('Đã bỏ giờ')+' '+newer.time}
       </small>}
       {locked && <div className="tm-locked-notice" role="status">
         <LockKeyhole size={16}/> {t('Mở khóa giờ trên lịch chung trước khi thay đổi.')}
@@ -504,30 +533,41 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
         <div>
       {cover ? <div className="tm-place-match">
         <img src={cover.photo} alt=""/><Link to={'/places/'+cover.id}>{cover.name} · {cover.destination}</Link>
-        <button type="button" className="tm-icon-button" aria-label={t("Bỏ địa điểm")} onClick={()=>change({placeId:'',location:'',coordinates:undefined})}><X size={18}/></button>
+        <button type="button" className="tm-inline-action tm-replace-place" onClick={()=>change({
+          replacement:{name:cover.name,placeId:cover.id,coordinates:draft.coordinates,location:draft.location??''},
+          placeId:'',location:'',coordinates:undefined})}>{english?'Change place':'Đổi địa điểm'}</button>
+        <button type="button" className="tm-icon-button" aria-label={t("Bỏ địa điểm")} onClick={()=>change({placeId:'',location:'',coordinates:undefined,
+          ...(draft.visit?.windows && {priorHours:draft.visit.windows,visit:{minutes:draft.visit.minutes}})})}><X size={18}/></button>
       </div> : <>
+        {draft.replacement && <button className="tm-inline-action" type="button" onClick={()=>{
+          const {placeId,coordinates,location}=draft.replacement!;
+          change({placeId,coordinates,location,replacement:undefined});
+        }}>{english?'Keep':'Giữ'} {draft.replacement.name}</button>}
         <label>{t("Địa điểm", 1)}<input placeholder={t("Tên hoặc địa chỉ")} {...address.input}/></label>
         {address.notice}
-        {locationOpen && !address.label && <SavedStops places={places} pick={place=>{
-          change({placeId:place.id,location:'',coordinates:undefined,title:draft.title || place.name});
-          setLocationOpen(false);
-        }}/> }
+        {locationOpen && !address.label && <SavedStops places={places} pick={choosePlace}/> }
         {address.label && places.filter(place => searchText(place.name+' '+place.destination).includes(searchText(address.label))).slice(0,3).map(place =>
-          <button type="button" key={place.id} className="tm-place-match" onClick={() => change({placeId:place.id, location:'', coordinates:undefined, title:draft.title || place.name})}><img src={place.photo} alt=""/>{place.name}</button>)}
+          <button type="button" key={place.id} className="tm-place-match" onClick={()=>choosePlace(place)}><img src={place.photo} alt=""/>{place.name}</button>)}
         {draft.coordinates ? <div className="tm-actions tm-pin-confirmed">
           <MapPin size={16}/><small>{draft.coordinates.join(', ')}</small>
           <button type="button" className="tm-inline-action" onClick={()=>change({coordinates:undefined})}>{t('Bỏ ghim')}</button>
         </div> : <>
-          <DestinationMatches query={address.label} worldPick={place=>change({placeId:place.id,location:'',coordinates:undefined,title:draft.title||place.name})} pick={(location,coordinates)=>change({location,coordinates,placeId:'',title:draft.title || location})}/>
+          <DestinationMatches query={address.label} worldPick={choosePlace} pick={chooseAddress}/>
           {onlineMaps && address.label && <StopSearch key={address.label} address={address.label}
-            pick={(location,coordinates)=>change({location,coordinates,placeId:'',title:draft.title || location.split(',')[0]})}/>}
+            pick={chooseAddress}/>}
         </>}
       </>}
       {onlineMaps && <button type="button" className="tm-inline-action tm-choose-pin" onClick={()=>setChoosing(true)}>
-        <MapPinPlus size={17}/>{t('Chọn trên bản đồ')}
+        <MapPinPlus size={17}/>{cover || draft.coordinates?(english?'Adjust pin':'Chỉnh ghim'):t('Chọn trên bản đồ')}
       </button>}
         </div>
       </details>
+      {draft.replacement && <small role="status">{english?'Choose a new place or keep the current one.':'Chọn địa điểm mới hoặc giữ điểm cũ trước khi lưu.'}</small>}
+      {draft.coordinates && !draft.placeId && <small role="status">{english?'Custom pin · Hours not verified':'Ghim tự đặt · Chưa xác minh giờ mở cửa'}</small>}
+      {draft.priorHours && !draft.visit?.windows && <button type="button" className="tm-inline-action" onClick={()=>change({
+        visit:{minutes:draft.visit?.minutes??60,windows:draft.priorHours},priorHours:undefined
+      })}>{english?'Use previous hours':'Dùng lại khung giờ cũ'} · {hoursText({minutes:60,windows:draft.priorHours})||t('Đóng cả ngày')}</button>}
+      <ListedVisit id={draft.placeId} time={draft.time} date={draft.date} zone={data.trip.timezone} minutes={draft.visit?.minutes??60}/>
       {reviewEnabled && draft.visit?.windows && newer && (newer.date!==(draft.date || null) || (!draft.date && newer.dayIndex!==(Number(draft.dayIndex)||null))) &&
         <small role="status">{t('Ngày đã đổi. Hãy kiểm tra lại khung giờ cho ngày mới.')}</small>}
       <VisitFields applyWindow={!draft.date && !draft.dayIndex?undefined:(visit,time)=>change({visit,...(time && {time})})} locked={locked} time={draft.time} visit={draft.visit} change={visit=>change({visit})}/>
@@ -560,27 +600,38 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
   return <>
     {desktop ? <aside className="tm-card tm-planner-inspector" ref={panel} onKeyDown={event => {
       if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.defaultPrevented || apply.pending || removing || conflict) return;
+      if (choosing || askDiscard || !(event.target instanceof Element) || event.target.closest('dialog')) return;
+      if (CSS.supports('selector(:open)') && event.target.matches('input:open,select:open')) return;
+      // A native Escape cancel must not land on the confirmation just opened
+      // by this keydown in the non-modal desktop inspector.
+      event.preventDefault();
       event.stopPropagation();
-      const blank = !existing && !draft.title && !draft.sharedNote && !draft.privateNote
-        && !draft.location && !draft.placeId && !draft.time;
-      if (blank && initialOperation.current === draft.operationId) close();
-      else panel.current?.querySelector<HTMLButtonElement>('header button')?.focus();
+      if (!event.repeat) requestClose();
     }}>
     <header className="tm-actions tm-page-with-actions"><h3>{t(existing?"Chi tiết hoạt động":"Thêm hoạt động")}</h3>
-      <button className="tm-icon-button" type="button" aria-label={t("Đóng chi tiết")} disabled={apply.pending} onClick={close}><X size={18} /></button>
+      <button className="tm-icon-button" type="button" aria-label={t("Đóng chi tiết")} disabled={apply.pending} onClick={requestClose}><X size={18} /></button>
     </header>
     <div className="tm-plan-form-area" data-scroll-region>{editor}</div>
     <footer>{footer}</footer>
-  </aside> : <Modal title={existing ? t("Chi tiết hoạt động") : t("Thêm hoạt động")} close={() => { if (!apply.pending) close(); }} sheet
+  </aside> : <Modal title={existing ? t("Chi tiết hoạt động") : t("Thêm hoạt động")} close={requestClose} sheet
     headerAction={<span className="tm-writing-scope" aria-hidden="true">
       {personal && <LockKeyhole size={14} />}{personal ? t('Chỉ mình tôi') : t('Cả nhóm')}
     </span>}
     className="tm-plan-inspector-sheet" footer={footer}>{editor}</Modal>}
+      {askDiscard && <Modal title={english?'Discard unsaved edits?':'Bỏ thay đổi chưa lưu?'} close={()=>confirmDiscard(false)} sheet>
+        <p className="tm-muted">{draft.title || t('Thêm hoạt động')}</p>
+        <div className="tm-actions">
+          <button type="button" className="tm-button tm-primary" onClick={()=>confirmDiscard(false)}>{english?'Keep editing':'Tiếp tục sửa'}</button>
+          <button type="button" className="tm-button tm-danger-action" onClick={close}>{english?'Discard changes':'Bỏ thay đổi'}</button>
+        </div>
+      </Modal>}
       {choosing && <PinPicker initial={draft.coordinates??cover?.coordinates??undefined} anchor={anchor}
         title={draft.coordinates || cover?draft.title:undefined} close={()=>setChoosing(false)}
         accept={({point,label})=>{
-          change({placeId:'',coordinates:point,location:label?.slice(0,120).trim()||point.join(', '),
-            title:draft.title || label?.split(',')[0].slice(0,120) || ''});
+          if(label)chooseAddress(label,point);
+          else if(!cover?.coordinates || !cover.coordinates.every((v,i)=>Number(v.toFixed(6))===point[i])){
+            change({placeId:'',coordinates:point,location:cover?.name??point.join(', '),replacement:undefined});
+          }
           setChoosing(false);
         }}/>}
       {removing && !removed && <ConfirmRemoval key={desktop ? "center" : "sheet"} sheet
@@ -634,6 +685,7 @@ export function PlannerPage() {
   // Only an existing stop carries fields from the captured plan revision.
   if(picker && (!canEdit || picker.tripId!==trip.id))setPicker(undefined);
   const [arrangement,setArrangement]=useState<DayDraft>();
+  const [quote,setQuote]=useState<RouteQuote>();
   const [optimization,setOptimization]=useState<{day:TimedVisit[];prior:TimedVisit[];next?:TimedVisit;revision:number}>();
   const [focusPin, setFocusPin] = useState('');
   const [suggest, setSuggest] = useState('');
@@ -806,6 +858,7 @@ export function PlannerPage() {
     const start=ordered.findIndex(s=>currentStops.includes(s));
     if(start<0)return;
     const end=start+currentStops.length;
+    setQuote(undefined);
     setOptimization({prior:visits.slice(0,start),day:visits.slice(start,end),next:visits[end],revision:trip.revision});
   };
   const unpinned=dayStops.filter(stop=>(!stop.placeId || places.data) && !hasCoordinates(pinFor(stop)?.coordinates));
@@ -1299,7 +1352,7 @@ export function PlannerPage() {
             roads={roads}
             ordered={data.preparation?ordered:undefined} budget={budgetStatus(finance.data??undefined)} tripId={trip.id}/> :
             <strong>{dayStops.length} {t('hoạt động')}</strong>}
-          {(onlineMaps || currentStops.length>1 || scheduled) && <button type="button" className="tm-arrange-toggle" aria-label={t('Công cụ ngày')}
+          {(onlineMaps || currentStops.length>1 || scheduled) && <button type="button" className="tm-arrange-toggle" aria-label={en?'Adjust day':'Điều chỉnh ngày'}
             aria-controls={actionsId} aria-expanded={expandedDay===focused} onClick={()=>expandDay(expandedDay===focused?undefined:focused)}>
             {en?'Adjust day':'Điều chỉnh ngày'}<ChevronDown size={15} aria-hidden="true"/>
           </button>}
@@ -1456,7 +1509,8 @@ export function PlannerPage() {
         if(done)refresh();
         return !!done;
       }}/> }
-    {late && reviewEnabled && canEdit && !inspectorOpen && <DelayDay tripTitle={trip.title} initial={hint.id} minutesHint={hint.minutes} endDate={trip.automaticEnd?null:trip.endDate}
+    {late && reviewEnabled && canEdit && !inspectorOpen && <DelayDay tripTitle={trip.title}
+      quote={quote?.key===routeKey(trip.id,trip.revision,dailyVisits)?quote:undefined} initial={hint.id} minutesHint={hint.minutes} endDate={trip.automaticEnd?null:trip.endDate}
       zone={trip.timezone} revision={trip.revision} rows={ordered.filter(row=>currentStops.includes(row))}
       busy={send.pending} refreshing={refreshing} error={send.error}
       close={()=>{
@@ -1472,7 +1526,8 @@ export function PlannerPage() {
         if(done)refresh();
         return !!done;
       }}/>}
-    {canEdit && optimization && <OptimizeDay prior={optimization.prior} day={optimization.day} next={optimization.next}
+    {canEdit && optimization && <OptimizeDay quoteKey={routeKey(trip.id,optimization.revision,optimization.day)} onQuote={setQuote}
+      prior={optimization.prior} day={optimization.day} next={optimization.next}
       editPin={id=>{
         const stop=currentStops.find(s=>s.id===id);
         if(!stop || optimization.revision!==trip.revision)return;

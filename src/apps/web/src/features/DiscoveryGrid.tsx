@@ -13,7 +13,7 @@ import type { z } from 'zod';
 import type { guideDetail } from '@tripmate/api-contract/social';
 import { type Post, photoCaption, audiences } from './PostCard';
 import { useNearTile } from '@/lib/useNearTile';
-import { useTranslate } from '@/lib/language';
+import { useLanguage,useTranslate } from '@/lib/language';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { useWorkspace } from '@/state/workspace';
 import { matchesSearch,searchText } from '@tripmate/api-contract/search';
@@ -25,11 +25,14 @@ import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
 export const editionUI=discoveryCloud || discoveryLab && import.meta.env.VITE_TRIPMATE_DISC_UI==='on';
+import {cafeCurrent,cafeListing} from './CafeFacts';
+import {compareRange} from './venueBudget';
+
 const openingStory=editionUI && import.meta.env.VITE_TRIPMATE_DISC_OPENING==='story';
 type Guide = z.infer<typeof guideDetail>;
 type Item = {kind:'place'; value:CatalogPlace} | {kind:'post'; value:Post} | {kind:'guide'; value:Guide};
 export type Suggestion=Item & {id:string;reason:string;topic?:string;display:string;version:number;cover?:string;catalogPhoto?:string;save:boolean};
-type Props = {directory?:{compare:ReactNode;reading:boolean;showReading:(open:boolean)=>void};vicinity?:{clearOrigin:()=>void;compare:ReactNode};suggestions?:Suggestion[];explain?:(entry:Suggestion)=>void;reasons?:Map<string,string>;places:CatalogPlace[]; guides:Guide[]; posts:Post[]; pin?:string; focusPin:(id:string)=>void;
+type Props = {venueLimit?:number;directory?:{compare:ReactNode;reading:boolean;showReading:(open:boolean)=>void};vicinity?:{clearOrigin:()=>void;compare:ReactNode};suggestions?:Suggestion[];explain?:(entry:Suggestion)=>void;reasons?:Map<string,string>;places:CatalogPlace[]; guides:Guide[]; posts:Post[]; pin?:string; focusPin:(id:string)=>void;
   add?:(place:CatalogPlace)=>void; searching:boolean; query:string; reloadPosts:()=>void};
 
 function arrange({places,guides,posts,searching}:Props) {
@@ -185,9 +188,15 @@ export function DiscoveryGrid(props:Props) {
       const thumbnail=place?.feature && place.feature.noteId===place.match?.id?place.feature.thumbnail:undefined;
       const cover=card.kind==='guide'?card.value.cover:place?.match
         ? place.match.photoSrc??thumbnail?.replace('-thumb.webp','.webp') : place?.photo;
-      const unique = cover && !covers.has(cover) ? cover : undefined;
+      // The recommendation service resolves a note's own credit. A known
+      // file without that credit (or its parent photo) is not a fallback.
+      const credit=place?.photoCredit;
+      const verified=!props.suggestions || !place || (cover && Object.hasOwn(dimensions,cover) &&
+        credit?.author?.trim() && credit.license?.trim() && credit.url?.startsWith('https://') &&
+        (!place.match || (cover===place.match.photoSrc && cover===place.photo)));
+      const unique = verified && cover && !covers.has(cover) ? cover : undefined;
       if (unique) covers.add(unique);
-      return <Moment suggestion={props.suggestions?card as Suggestion:undefined} explain={props.explain} reason={props.reasons?.get(card.kind+'-'+card.value.id)} key={card.kind+':'+(props.suggestions?(card as Suggestion).id:card.value.id)} card={card} query={props.query} cover={unique} index={index}
+      return <Moment venueLimit={props.venueLimit} suggestion={props.suggestions?card as Suggestion:undefined} explain={props.explain} reason={props.reasons?.get(card.kind+'-'+card.value.id)} key={card.kind+':'+(props.suggestions?(card as Suggestion).id:card.value.id)} card={card} query={props.query} cover={unique} index={index}
         directory={!!props.directory}
         plan={offer?.anchor===card.value.id && card.kind==='place' && !card.value.match?plan:null}
         active={props.pin===card.value.id} add={single ? props.add : undefined} focus={props.focusPin} denied={props.reloadPosts}/>;
@@ -337,8 +346,20 @@ function TravelPrint({topic}:{topic:string}){
     </g>:<path fill="#214e43" d="M0 112 43 130 60 94 66 130 90 75 103 132 194 160 257 113 278 64 300 117V188H0Z"/>}
   </svg>;
 }
-function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,denied,cover,add,directory}:{
+function VenuePrice({id,limit}:{id:string;limit:number}){
+  const en=useLanguage(s=>s.language==='en');
+  const amount=cafeCurrent()?cafeListing(id):undefined;
+  const status=compareRange(amount,limit);
+  const labels=en?{within:'Within budget',above:'Over budget',depends:'Depends on order',unknown:'Price unknown'}:
+    {within:'Trong mức chi',above:'Vượt mức chi',depends:'Tùy món',unknown:'Chưa rõ giá'};
+  return <span className="tm-venue-price" data-budget={status}>
+    {amount && <span>{amount.low}–{amount.high}k</span>}
+    <span>{labels[status]}</span>
+  </span>;
+}
+function Moment({venueLimit,plan,suggestion,explain,reason,card,query,index,active,focus,denied,cover,add,directory}:{
   directory:boolean;
+  venueLimit?:number;
   plan:React.ReactNode;
   suggestion?:Suggestion;explain?:Props['explain'];reason?:string;card:Item;query:string;index:number;active:boolean;focus:(id:string)=>void;denied:()=>void;cover?:string;add?:(place:CatalogPlace)=>void;
 }) {
@@ -361,12 +382,12 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
   const [saving,showSave]=useState(false);
   const signedIn=useSession(session=>session.verified && !!session.user);
   const note=place?.match;
-  const TopicIcon=topicIcons[note?.topic??'']??Compass;
+  const TopicIcon=topicIcons[note?.topic??place?.category??'']??Compass;
   const photo=cover;
   const [w,h]=dimensions[photo??'']??[];
   const showPhoto=!!photo && failed!==photo;
   const by=guide?.author ?? post?.author;
-  const label=(!query && note?.idea) || place?.match?.subject || place?.name || guide?.title || (post && photoCaption(post).text) || post?.location || post?.placeHints?.[0]?.name || t('Xem ảnh');
+  const label=note?.idea || note?.subject || place?.name || guide?.title || (post && photoCaption(post).text) || post?.location || post?.placeHints?.[0]?.name || t('Xem ảnh');
   const scope=post && (post.groupId || post.visibility!=='public')
     ? ' · '+t(post.groupId ? 'Nhóm kín' : audiences[post.visibility]) : '';
   const Icon=place ? MapPin : guide ? BookOpen : post?.purpose==='question'?CircleHelp:Camera;
@@ -375,9 +396,10 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
   // personal recommendation or change the order of keyboard navigation.
   const drawing=!!photo?.startsWith('/assets/pins/');
   const featured=editionUI && !drawing && !!suggestion && !query && index===0 && !!place && !note && showPhoto && !add;
-  const print=editionUI && !query && !showPhoto && !!note?.topic && !add;
+  const brief=!!suggestion && !!place && !query && !add && (!showPhoto || drawing);
+  const print=!brief && editionUI && !query && !showPhoto && !!note?.topic && !add;
   const nearby=query && !note && place?.nearby;
-  const textOnly=!!query && !!place && (!note || directory) && (drawing || !showPhoto);
+  const textOnly=brief || (!!query && !!place && (!note || directory) && (drawing || !showPhoto));
   const noteLead=note && (note.mention?note.text.split(/(?<=[.!?]) /).find(sentence=>sentence.includes(note.mention!))??note.text:
     query && !directory?note.text:note.text.split(/(?<=[.!?]) /)[0]);
   const pin=place && !place.match && hasCoordinates(place.coordinates) && <button className="tm-location-link" type="button" onClick={()=>focus(id)}
@@ -387,10 +409,11 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
     <MapPin size={15} aria-hidden/>{nearby ? <>{nearby.meters.toLocaleString(document.documentElement.lang)} m</> : !directory && place.destination}
   </button>;
   const hook=place?.lead && !note && !nearby ? place.lead.split(/(?<=\.) /)[0] : undefined;
-  return <article className="tm-moment" data-nearby={nearby?true:undefined} data-drawing={drawing || undefined} data-featured={featured || undefined} data-display={suggestion?.display} data-result={card.kind+'-'+(suggestion?.id??id)} data-illustrated={showPhoto && !textOnly} data-topic={note?.topic} data-feed-id={post?.id} data-kind={card.kind} data-note={!!place?.match} data-selected={active}
+  return <article className="tm-moment" data-brief={brief || undefined} data-nearby={nearby?true:undefined} data-drawing={drawing || undefined} data-featured={featured || undefined} data-display={suggestion?.display} data-result={card.kind+'-'+(suggestion?.id??id)} data-illustrated={showPhoto && !textOnly} data-topic={note?.topic} data-feed-id={post?.id} data-kind={card.kind} data-note={!!place?.match} data-selected={active}
     style={{'--crop':w && h?w/h:[0.83,1.16,0.92,0.78,1.04,1.26,0.85][index%7]} as CSSProperties}>
     <div>
       <Link ref={tile} {...link}>
+        {brief && place && <small className="tm-brief-topic"><TopicIcon aria-hidden size={15}/>{t(note?.topic??place.category)}</small>}
         {!textOnly && <div className="tm-moment-photo" data-text={!media && !showPhoto} data-print={print || undefined}>
           {media && post ? visible && <PrivatePhoto tile={!!suggestion} key={media} path={'/v1/posts/'+id+'/media/'+media}
             onDenied={denied} publicPost={post.visibility==='public' && !post.groupId} alt={post.photoDescriptions?.[slide] ?? ''}/> :
@@ -404,8 +427,8 @@ function Moment({plan,suggestion,explain,reason,card,query,index,active,focus,de
           {guide && showPhoto && <span><BookOpen size={14}/>{t('Cẩm nang thành viên')}</span>}
         </div>}
         {!featured && (media || showPhoto || print || textOnly) && <strong>{label}</strong>}
-        {place && !note && !nearby && (query || drawing) && <small className="tm-venue-type">
-          {directory?place.destination:<>{query && !hasCoordinates(place.coordinates) && label!==place.destination && searchText(query)!==searchText(place.destination) &&
+        {place && !note && !nearby && !brief && (query || drawing) && <small className="tm-venue-type">
+          {venueLimit!==undefined?<VenuePrice id={place.id} limit={venueLimit}/>:directory?place.destination:<>{query && !hasCoordinates(place.coordinates) && label!==place.destination && searchText(query)!==searchText(place.destination) &&
             <>{place.destination} · </>}{query && hasCoordinates(place.coordinates) && label!==place.destination &&
             <span className="tm-mobile-city">{place.destination} · </span>}{t(place.category)}</>}
           {place.aliases?.includes('miễn phí') && ' · '+t('Miễn phí')}</small>}

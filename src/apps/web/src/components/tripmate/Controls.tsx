@@ -131,12 +131,16 @@ export function Modal({ onKeyDown, dismissInPlace, title, emblem, headerAction, 
   return <dialog ref={ref} onKeyDown={event => {
     onKeyDown?.(event);
     cycleDialog(event);
-    // A second native cancellation can be non-cancelable in Chromium.
-    // Handle the editor's steps before the browser tears down the dialog.
-    if (className !== 'tm-dialog-composer' || event.key !== 'Escape' ||
-        event.defaultPrevented || event.nativeEvent.isComposing ||
+    if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing ||
         !(event.target instanceof Element) || event.target.closest('dialog') !== event.currentTarget) return;
+    // Chromium can deliver two cancel events from a segmented time field.
+    // The second may not be cancelable. Give the native picker first refusal,
+    // then dispatch the same single dismiss as the header close button.
+    const temporal = event.target.matches('input:is([type=time],[type=date],[type=datetime-local],[type=month],[type=week])');
+    if (temporal && CSS.supports('selector(:open)') && event.target.matches(':open')) return;
+    if (!temporal && className !== 'tm-dialog-composer') return;
     event.preventDefault();
+    event.stopPropagation();
     if (!event.repeat) dismiss();
   }} onPointerDownCapture={event => {
     // Dragging an attachment choice onto the backdrop also fires a click

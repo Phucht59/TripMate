@@ -8,10 +8,14 @@ import { usePageHidden } from '@/lib/pageVisibility';
 
 // Reuse the trip selector's pages. Stop at the first authorised match.
 // A lookup is advisory and never prevents creating a trip.
-export function useTripDates(start: string, end: string, selecting = false) {
+export function useTripDates(start: string, end: string, selecting = false, comparedId?:string) {
   const hidden = usePageHidden();
   const checking = !hidden && !!start && !!end && start <= end;
-  const existing = usePaged<TripEntry>(selecting || checking ? '/v1/trips' : null);
+  // Ask the authorized list for a previously compared trip even if it
+  // belongs to a later page. When that page arrives, its permission wins.
+  const path=comparedId?'/v1/trips?preferred='+encodeURIComponent(comparedId):'/v1/trips';
+  const page=usePaged<TripEntry>(selecting || checking ? path : null);
+  const existing=comparedId ? {...page,items:[...new Map(page.items.map(item=>[item.id,item])).values()]} : page;
   const match = checking && existing.items.find(entry => entry.available && entry.role !== 'VIEWER' &&
     entry.trip.state === 'OPEN' && entry.trip.startDate && entry.trip.startDate <= end &&
     (entry.trip.endDate ?? entry.trip.startDate) >= start);

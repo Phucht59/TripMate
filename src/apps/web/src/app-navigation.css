@@ -6,11 +6,12 @@
     --app-nav:var(--tm-side-wide);
     --tm-topbar-height:0px;
     --nav-rule:light-dark(#e4e6e9,#2b3033);
-    padding-inline-start:var(--app-nav);
+    padding-inline-start:calc(var(--app-nav) + env(safe-area-inset-left,0px));
   }
   /* Use the same links and keyboard order on every standard route. */
   .tm-shell[data-side] > .tm-topbar {
-    position:fixed;inset:0 auto 0 0;height:100dvh;width:var(--app-nav);
+    position:fixed;inset:env(safe-area-inset-top,0px) auto env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+    height:auto;width:var(--app-nav);
     display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
     overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
     padding:clamp(12px,2.8vh,30px) clamp(12px,1.25vw,24px) 18px;
@@ -82,7 +83,7 @@
   }
   .tm-shell[data-side=compact] .tm-topbar :is(div,nav) .tm-nav-link .tm-nav-label {display:none}
   .tm-shell[data-side=compact] .tm-topbar :is(div,nav) .tm-nav-link .tm-nav-tooltip {
-    display:block;position:fixed;inset:auto auto auto 84px;translate:none;align-self:center;
+    display:block;position:fixed;inset:auto auto auto calc(84px + env(safe-area-inset-left,0px));translate:none;align-self:center;
     border-radius:9px;background:var(--tm-ink-primary);color:var(--tm-panel);white-space:nowrap;
     padding:7px 11px;font-size:.83rem;pointer-events:none;visibility:hidden;opacity:0;
   }
@@ -111,5 +112,12 @@
   .tm-shell[data-side]:has(>.tm-mobile-utility) {--tm-mobile-nav-height:calc(min(3.5rem,68px) + env(safe-area-inset-top,0px))}
   .tm-shell[data-side]>.tm-mobile-utility {flex-wrap:nowrap}
   .tm-shell[data-side]>.tm-mobile-utility nav {align-items:center}
+  /* When a keyboard leaves only a narrow strip, keep the focused field
+     and its suggestions reachable. Restore the dock as soon as focus moves. */
+  @media(max-height:340px) {
+    .tm-shell[data-side]:has(main :is(input:not([type=checkbox],[type=radio],[type=button],[type=submit]),textarea,[contenteditable=true]):focus) > .tm-mobile-bottom {
+      visibility:hidden;
+    }
+  }
   .tm-shell[data-side]>.tm-mobile-utility nav .tm-nav-link {min-height:44px}
 }

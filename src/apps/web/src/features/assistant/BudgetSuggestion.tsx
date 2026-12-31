@@ -1,7 +1,7 @@
 import {useRef,useState} from 'react';
 import {Check,Info,UsersRound} from 'lucide-react';
 import './travelNotes.css';
-import {useTranslate} from '@/lib/language';
+import {useLanguage,useTranslate} from '@/lib/language';
 import {budgetText} from './companionInput';
 import {localDate} from '../journey';
 import {weekendRange,type Period} from '../civilDates';
@@ -30,6 +30,14 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
   const budget=budgetText(text,choice);
   const period=budget?.weekend && zone?weekendRange(localDate(zone),0):undefined;
   const destination=budget?.destination || eventualPlace;
+  const en=useLanguage(s=>s.language==='en');
+  const replacing=eventualPlace?.trim() && budget?.destination && eventualPlace.trim()!==budget.destination;
+  const hint=!/[0-9]+ (?:người|đứa|people)/iu.test(text) ?
+    (en?'How many travellers?':'Bạn đi mấy người?'):
+    !/\d\s*(?:k|nghìn|ngàn|triệu|tr|million)/iu.test(text)?
+      (en?'Add an amount, e.g. 800k.':'Thêm số tiền, ví dụ 800k.'):
+      en?'Check the date range and destination. Try “4 people, 1.5 million, Da Lat”.':
+        'Kiểm tra số tiền, nơi và số ngày. Ví dụ 4 người, 1,5 triệu, Đà Lạt.';
   const range=period && [period.start,period.end].map(day=>day.split('-').reverse());
   const dates=range && (range[0].slice(1).join()===range[1].slice(1).join()?
     range[0][0]+'–'+range[1].join('/'):range.map(day=>day.join('/')).join(' – '));
@@ -59,7 +67,7 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
           placeholder={t(applyPlan?'4 người, 1,5 triệu, Đà Lạt':'4 người, 1,5 triệu mỗi người')}
           onChange={e=>{setText(e.target.value);select(undefined);mark(false)}}/>
       </label>
-      {!budget && text.trim() && <small role="status">{t('Nhập số người và số tiền, ví dụ 4 người, 800k mỗi người.')}</small>}
+      {!budget && text.trim() && <small role="status">{hint}</small>}
       {budget && <>
         {(!budget.mode || choice) && <div className="tm-budget-scope">
           <span>{money(budget.amount,'VND')}</span>
@@ -88,7 +96,8 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
           <div className="tm-ticket-action">
             {applyPlan && budget.destination && <button type="button" className="tm-button" disabled={pending}
               onClick={()=>{applyPlan(budget.destination!,period);finish()}}>
-              {t(period?'Điền điểm đến và ngày':'Điền điểm đến')}</button>}
+              {replacing ? (en?'Change '+eventualPlace+' to '+destination:'Đổi từ '+eventualPlace+' sang '+destination)+
+                (period?' · '+dates:'') : t(period?'Điền điểm đến và ngày':'Điền điểm đến')}</button>}
             {applyBudget && <button type="button" className="tm-button" disabled={pending}
               onClick={()=>{applyBudget(String(budget.totalVND));finish()}}>
               {t('Điền số tiền')}</button>}

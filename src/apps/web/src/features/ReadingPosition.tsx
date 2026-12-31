@@ -1,6 +1,27 @@
 import { useRef, useLayoutEffect } from 'react';
 import { useWorkspace } from '@/state/workspace';
 
+// Store only a route family and ordinal, never a URL, media or post object.
+const family=(a:HTMLAnchorElement)=>a.pathname.split('/')[1];
+function links(row:HTMLElement,group:string){
+  return Array.from(row.querySelectorAll<HTMLAnchorElement>('a[href]')).filter(a=>family(a)===group);
+}
+
+function departingPost(target:EventTarget|null){
+  const link=target instanceof Element ? target.closest<HTMLAnchorElement>('a[href]') : null;
+  const row=link?.closest<HTMLElement>('.tm-feed [data-feed-id]');
+  if(!link || !row?.dataset.feedId || link.target || link.origin!==location.origin)return;
+  const rows=Array.from(document.querySelectorAll<HTMLElement>('.tm-feed [data-feed-id]'));
+  const index=rows.indexOf(row);
+  const rect=link.getBoundingClientRect();
+  if(!rect.height || rect.bottom<=0 || rect.top>=innerHeight)return;
+  const group=family(link);
+  const ordinal=links(row,group).indexOf(link);
+  return { id:row.dataset.feedId, offset:row.getBoundingClientRect().top,
+    previousId:rows[index-1]?.dataset.feedId, nextId:rows[index+1]?.dataset.feedId,
+    focus:{group,ordinal,top:rect.top,index} };
+}
+
 export function ReadingPosition({ scope, feedKey, ready, depth, atEnd }: { scope: 'feedViews' | 'profileViews'; feedKey: string; ready: boolean; depth: number; atEnd: boolean }) {
   const resume = useWorkspace(state => state[scope].find(view => view.key === feedKey));
   const restored = useRef(false);
@@ -8,6 +29,14 @@ export function ReadingPosition({ scope, feedKey, ready, depth, atEnd }: { scope
   useLayoutEffect(() => { latest.current = { ready, depth, atEnd }; }, [ready, depth, atEnd]);
   useLayoutEffect(() => {
     const actor = useWorkspace.getState().actor;
+    // Capture the actual action before Router removes its ancestors. The
+    // first post may have been read for a long time without a single scroll.
+    let departure:ReturnType<typeof departingPost>;
+    const capture=(event:MouseEvent)=>{
+      departure=event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+        ? undefined : departingPost(event.target);
+    };
+    if(scope==='feedViews')document.addEventListener('click',capture,true);
     // Scroll events run before paint. Avoid laying out a partially unmounted
     // feed to rediscover that the reader is still at the top. If the page
     // leaves before the first frame, fall back to the actual scroll position.
@@ -24,6 +53,7 @@ export function ReadingPosition({ scope, feedKey, ready, depth, atEnd }: { scope
     window.addEventListener('resize', rememberOrigin);
     window.addEventListener('scroll', measure, { passive: true });
     return () => {
+      document.removeEventListener('click',capture,true);
       window.removeEventListener('resize', rememberOrigin);
       window.removeEventListener('scroll', measure);
       cancelAnimationFrame(first);
@@ -33,7 +63,10 @@ export function ReadingPosition({ scope, feedKey, ready, depth, atEnd }: { scope
       // position. Store IDs and geometry only, never post data or permissions.
       const previous = state[scope].find(view => view.key === feedKey);
       if (!latest.current.ready && !previous) return;
-      const rows = latest.current.ready && lastScroll !== 0 && feedKey !== '/community?feed=groups' && window.scrollY > 0
+      // Forward after a restore does not dispatch a click.
+      if(!departure && scope==='feedViews' && previous?.focus)
+        departure=departingPost(document.activeElement);
+      const rows = !departure && latest.current.ready && lastScroll !== 0 && feedKey !== '/community?feed=groups' && window.scrollY > 0
         ? Array.from(document.querySelectorAll<HTMLElement>(scope === 'feedViews' ? '.tm-feed [data-feed-id]' : '.tm-profile-grid [data-feed-id]')) : [];
       const moved = rows.length && previousOrigin !== undefined ? previousOrigin - origin() : 0;
       // Chromium may already have anchored the viewport by exactly the
@@ -57,6 +90,7 @@ export function ReadingPosition({ scope, feedKey, ready, depth, atEnd }: { scope
       const view = !latest.current.ready && previous ? previous : {
         nextId: row && rows[index + 1]?.dataset.feedId, previousId: rows[index - 1]?.dataset.feedId,
         key: feedKey, atEnd: latest.current.atEnd, depth: latest.current.depth, id: row?.dataset.feedId ?? '', offset: row ? row.getBoundingClientRect().top + shift : 0,
+        ...departure,
       };
       state.update(scope, [view, ...state[scope].filter(entry => entry.key !== feedKey)].slice(0, 8));
     };
@@ -68,14 +102,35 @@ export function ReadingPosition({ scope, feedKey, ready, depth, atEnd }: { scope
     // surviving neighbour in the newly authorized list, then the previous one.
     const rows = new Map(Array.from(document.querySelectorAll<HTMLElement>(scope === 'feedViews' ? '.tm-feed [data-feed-id]' : '.tm-profile-grid [data-feed-id]'),
       item => [item.dataset.feedId, item] as const));
-    const row = rows.get(resume.id) ?? rows.get(resume.nextId) ?? rows.get(resume.previousId);
+    const {focus}=resume;
+    const original=rows.get(resume.id);
+    const row = original ?? rows.get(resume.nextId) ?? rows.get(resume.previousId)
+      ?? (focus && Array.from(rows.values())[Math.min(focus.index,rows.size-1)]);
     if (!row) return;
+    // Rejoin only to the authorized page. A neighbour may not have the
+    // same actions, so move to its article rather than a random control.
+    let active:HTMLElement|undefined;
     const align = () => {
-      if (row.isConnected) window.scrollBy(0, row.getBoundingClientRect().top - resume.offset);
+      if(!row.isConnected)return;
+      // On narrow screens the place catalog can arrive after the post.
+      // The plan link does not exist until its places are resolved.
+      const action=focus && original ? links(original,focus.group)[focus.ordinal] : undefined;
+      const anchor=action??row;
+      if(focus && active!==anchor){
+        if(!action)row.setAttribute('tabindex','-1');
+        anchor.focus({preventScroll:true});
+        active=anchor;
+      }
+      const top=action && focus ? Math.max(0,Math.min(focus.top,innerHeight-action.offsetHeight)) :
+        focus && !original ? Math.max(64,Math.min(resume.offset,innerHeight-120)) : resume.offset;
+      const delta=anchor.getBoundingClientRect().top-top;
+      if(Math.abs(delta)>.5)window.scrollBy({top:delta,behavior:'instant'});
     };
     align();
     const frame = requestAnimationFrame(align);
     const observer = new ResizeObserver(align);
+    const changes=focus && original ? new MutationObserver(align) : undefined;
+    changes?.observe(row,{subtree:true,childList:true});
     observer.observe(document.body);
     observer.observe(row);
     if (row.parentElement?.parentElement) observer.observe(row.parentElement.parentElement);
@@ -83,6 +138,7 @@ export function ReadingPosition({ scope, feedKey, ready, depth, atEnd }: { scope
     const stop = () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      changes?.disconnect();
       for (const event of events) window.removeEventListener(event, stop);
       window.clearTimeout(timer);
     };

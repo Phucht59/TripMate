@@ -19,15 +19,14 @@ export function SlotChange({stop,compact=false}:{stop:Stop;compact?:boolean}) {
   const before=(sameDay ? old.time || t('Chưa xếp giờ') : label(old))+offset(old);
   const after=(sameDay ? stop.time || t('Chưa xếp giờ') : label(stop))+offset(stop);
   const source=t(old.source==='OWNER'?'Chủ chuyến đổi lịch':'Người chỉnh sửa đổi lịch');
+  const summary=sameDay && !old.time && stop.time ? t('Đã xếp giờ')+' '+after :
+    sameDay && old.time && !stop.time ? t('Đã bỏ giờ')+' '+before : before+' → '+after;
   // The new time is already in the day rail. Preserve the full change for
   // screen readers and in the detail panel, including changes across days.
   if(compact)return <small className="tm-slot-change tm-slot-short" title={source}>
-    <span className="sr-only">{source}. {t('Giờ cũ')} {before}. {t('Giờ mới')} {after}.</span>
-    <span aria-hidden="true">{t('Trước đó')} {before}</span>
+    <span>{sameDay && !old.time?t('Mới xếp giờ'):sameDay && !stop.time?t('Đã bỏ giờ')+' '+before:t('Trước đó')+' '+before}</span>
   </small>;
   return <small className="tm-slot-change">
-    {source}
-    <span aria-hidden="true">{before} → <ins>{after}</ins></span>
-    <b className="sr-only">{t('Giờ cũ')} {before}. {t('Giờ mới')} {after}.</b>
+    {source} · <span>{summary}</span>
   </small>;
 }

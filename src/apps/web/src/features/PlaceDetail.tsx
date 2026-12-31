@@ -39,7 +39,7 @@ import { ShareDiscovery } from './ShareDiscovery';
 import { useWorldPlaces } from '@/lib/world';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import { useLanguage,useTranslate } from '@/lib/language';
-import { useEffect,useLayoutEffect,useRef,useState } from 'react';
+import { useEffect,useLayoutEffect,useRef,useState,type ReactNode } from 'react';
 import { NotebookPen, Route, MessagesSquare, Flag, Trash2, Clock3,Ticket,ChevronRight,ChevronDown,MessageCirclePlus,PenLine,ArrowRight,ArrowLeft,Expand,LayoutGrid,Map as MapIcon,MapPin,Plus,Star } from 'lucide-react';
 import { Link,useLocation,useNavigate,useParams,useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
@@ -153,6 +153,15 @@ export function PlacePage() {
   return placeId ? <PlaceDetail key={JSON.stringify([generation,placeId,params.get('post')])} placeId={placeId} /> : null;
 }
 
+function RelatedPlace({name,children}:{name?:string;children:ReactNode}){
+  const t=useTranslate();
+  if(!name)return <>{children}</>;
+  return <details className="tm-related-place">
+    <summary><MapPin size={17} aria-hidden/><span>{t('Địa điểm liên quan')} · <strong>{name}</strong></span><ChevronDown size={16} aria-hidden/></summary>
+    {children}
+  </details>;
+}
+
 function PlaceDetail({ placeId }: {placeId: string}) {
   const rememberLink=useReadingReturn();
   const t = useTranslate();
@@ -187,6 +196,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const notes=(place.data?.notes??[]).filter(item=>item.revision || item.text!==lead);
   const note=requestedNote?notes.find(item=>item.id===requestedNote):notes[0];
   const featured=note??notes[0];
+  const readingIdea=!!requestedNote && !!note?.idea && !storyId;
   const pageNumber=featured?notes.indexOf(featured)+1:0;
   const noteRail=useRef<HTMLElement>(null);
   useLayoutEffect(()=>{
@@ -418,6 +428,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
     choose(next.id);
     setCoverId(next.id);
   }
+  const cafe=companionEnabled && place.data?.category==='Cà phê' && cafeListing(place.data.id);
+  const recentCafe=cafe && cafeCurrent();
   const experienceTitle=!notes.length?'Trong khu vực':place.data?.category==='Cà phê'?'Ở quán':place.data?.category==='Văn hóa'?'Góc khám phá':'Ăn & chơi';
   function selectChapter(id:Chapter,selectedNote?:string){
     const next=new URLSearchParams(search);
@@ -483,6 +495,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
       {(state?.viaStory || state?.viaOverview) && window.history.state?.idx>0 ? <button className="tm-inline-action" type="button" onClick={()=>navigate(-1)}><ArrowLeft size={18}/>{t('Quay lại')}</button> :
        state?.nearbyId && window.history.state?.idx>0 ? <button className="tm-inline-action" type="button" onClick={()=>navigate(-1)}>
         <ArrowLeft size={18}/>{t("Quay lại")} · {state.nearbyName}
+      </button> : state?.fromTripSample && window.history.state?.idx>0 ? <button type="button" className="tm-inline-action" onClick={()=>navigate(-1)}>
+        <ArrowLeft size={18}/>{t('Quay lại tạo chuyến')}
       </button> : state?.fromExplore && window.history.state?.idx>0 ? <button type="button" className="tm-inline-action" onClick={()=>navigate(-1)}>
         <ArrowLeft size={18}/>{t("Quay lại Khám phá")}
       </button> : state?.fromGuide && window.history.state?.idx>0 ? <button className="tm-inline-action" type="button" onClick={()=>navigate(-1)}>
@@ -567,7 +581,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 {lead && <p className="tm-place-summary">{lead}</p>}
                 <div className="tm-visit-ledger">
                   <PlaceEssentials preview={()=>selectChapter('practical')} place={place.data}/>
-                  {companionEnabled && !storyId && !visitReliability(place.data).hours.value &&
+                  {companionEnabled && !storyId && !recentCafe && !visitReliability(place.data).hours.value &&
                     <button type="button" className="tm-inline-action tm-hours-question" onClick={()=>selectChapter('questions')}>
                       <MessageCirclePlus size={17}/>{en?'Ask about opening hours':'Hỏi giờ mở cửa'}
                     </button>}
@@ -575,16 +589,18 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 {leadSource && <a className="tm-note-source" target="_blank" rel="noopener noreferrer" href={leadSource.source}>
                   {new URL(leadSource.source).hostname} · {leadSource.checkedAt.split('-').reverse().join('/')} ↗</a>}
               </div>
+              <RelatedPlace key={readingIdea?requestedNote:undefined} name={readingIdea?place.data.name:undefined}>
               <div className="tm-place-tasks" data-tools={user?"member":"guest"}>
-                {user ? <><button className="tm-button tm-primary" type="button" aria-label={t('Thêm vào chuyến đi')} onClick={()=>setAdding(true)}>
-                  <Plus size={20} aria-hidden="true"/>{t('Thêm vào chuyến đi')}</button>
+                {user ? <><button className="tm-button tm-primary" type="button" onClick={()=>setAdding(true)}>
+                  <Plus size={20} aria-hidden="true"/>{readingIdea?t('Thêm')+' '+place.data.name:t('Thêm vào chuyến đi')}</button>
                   <SaveButton short kind="place" id={place.data.id}/></> :
-                  <Link to="/auth" className="tm-button tm-primary" state={{returnTo:pathname+search,saveName:requestedNote && note ? note.subject+' · '+place.data.destination:place.data.name}}>{t('Đăng nhập để lưu')}</Link>}
+                  <Link to="/auth" className="tm-button tm-primary" state={{returnTo:pathname+search,saveName:requestedNote && note ? (note.idea??note.subject)+' · '+place.data.destination:place.data.name}}>{t('Đăng nhập để lưu')}</Link>}
                 {target && !requestedNote && <PinDirections key={placeId} name={place.data.entrance?.label??place.data.name} point={target}/>}
                 {hasMap && <button type="button" className="tm-button tm-place-map-toggle" aria-expanded={detailMap}
                   aria-label={t(detailMap?'Ẩn bản đồ':'Xem bản đồ')} title={t('Xem bản đồ')}
                   onClick={()=>{revealMap.current=!detailMap;showDetailMap(!detailMap)}}><MapIcon size={19}/></button>}
               </div>
+              </RelatedPlace>
             </div>
           </div>}
         </div>
@@ -670,11 +686,13 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 </button>})}
                 <div className="tm-note-detail">
                 {requestedNote===featured.id ? <small className="tm-note-area"><MapPin size={14} aria-hidden="true"/>
-                  {featured.scope==='area' ? t('Trong khu vực')+' · '+place.data.destination : place.data.name}
+                  {readingIdea ? place.data.destination+' · '+(en?'No pin yet':'Chưa có ghim riêng')
+                    : featured.scope==='area' ? t('Trong khu vực')+' · '+place.data.destination : place.data.name}
                 </small> : (featured.scope==='area' || photos.some(pic=>pic.noteId===featured.id && pic.scope==='area')) && <small>{t('Trong khu vực')}</small>}
-                <h3>{featured.subject}</h3>
+                <h3>{featured.idea??featured.subject}</h3>
                 <p>{featured.text}</p>
                 <VenueChoices note={featured} parent={placeId} detail/>
+                {readingIdea && !user && <Link className="tm-inline-action" to="/auth" state={{returnTo:pathname+search,saveName:featured.idea}}>{t('Đăng nhập để lưu')}</Link>}
                 {featured.idea && user && (companionEnabled && (featured.venues?.length??0)>1
                   ? <details className="tm-note-reference tm-venue-save">
                       <summary>{en?'Save or plan a visit':'Lưu hoặc thêm vào chuyến đi'}<ChevronDown size={15} aria-hidden/></summary>
@@ -735,10 +753,13 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 <MessagesSquare className="tm-panel-mark" size={32} aria-hidden="true"/><p role="status">{en?'No questions yet. What would you like to know?':'Chưa có câu hỏi nào. Bạn muốn biết điều gì?'}</p>
                 {user?<div className="tm-question-starters">
                   {[
+                    recentCafe?(en?'Is there a quiet corner to read?':'Ở đây có góc nào yên tĩnh để đọc sách không?'):
+                    cafe?(en?'The hours were last checked in December 2026. Has anyone visited recently?':'Giờ niêm yết được kiểm tra từ tháng 12/2026. Ai mới ghé cho mình hỏi giờ mở cửa bây giờ với?'):
                     companionEnabled && place.data.category==='Cà phê' && !visitReliability(place.data).hours.value?
                       (en?'Is the café open at 8 am? When did you last visit?':'Quán có mở lúc 8 giờ sáng không nhỉ? Bạn ghé hôm nào vậy?'):
                     notes.some(n=>n.id==='tren-vinh')?t('Tàu dừng ở đâu và có bao lâu để chèo kayak?'):
                       (en?'What is the quietest time to visit?':'Ghé lúc nào thì vắng khách nhất nhỉ?'),
+                    recentCafe?(en?'Are there power sockets near the tables?':'Bàn nào có ổ cắm gần chỗ ngồi vậy?'):
                     place.data.category==='Cà phê'?(en?'How much is a cup of coffee here?':'Một ly cà phê ở đây khoảng bao nhiêu vậy?'):
                     en?'What should I budget for a visit?':'Mình nên dự trù chi phí bao nhiêu?',
                     en?'How do I get here without a car?':'Có tuyến xe buýt nào đến đây không?',

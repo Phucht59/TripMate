@@ -86,7 +86,7 @@ export function DayRail({data,day,time,occurrence,exclude,disabled,choose,title,
         {!time && <span aria-hidden="true">{t('Chưa chốt giờ')}</span>}
         <input type="time" disabled={disabled} aria-label={t('Giờ bắt đầu')} value={time} onChange={e=>setTime(e.target.value)}/>
       </span></label>
-      <button type="button" disabled={disabled} aria-expanded={times} onClick={()=>showTimes(!times)}>{t(times?'Xong':'Gợi ý giờ')}</button>
+      <button type="button" disabled={disabled} aria-expanded={times} onClick={()=>showTimes(!times)}>{times?t('Xong'):(lang==='en'?'Quick times':'Chọn nhanh giờ')}</button>
     </section>
     {!disabled && times && presets}
     {selected>0 && time && showPreview && schedule}

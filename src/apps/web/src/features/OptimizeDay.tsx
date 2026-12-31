@@ -1,3 +1,5 @@
+import {cafeListing,ListedVisit} from './CafeFacts';
+import {quoteRoute,type RouteQuote} from './delayRoads';
 import { useEffect, useId, useState } from 'react';
 import { Clock3, ChevronDown, LockKeyhole } from 'lucide-react';
 import { ClockNotice } from './SlotNotice';
@@ -13,7 +15,8 @@ import { hoursText } from './VisitFields';
 import { clock, stay } from './visitTiming';
 
 type Result=Awaited<ReturnType<typeof optimizeDay>>;
-export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
+export function OptimizeDay({day,prior,next,close,save,stale,editPin,quoteKey,onQuote}:{
+  quoteKey:string;onQuote:(quote:RouteQuote|undefined)=>void;
   editPin:(id:string)=>void;
   day:TimedVisit[];prior:TimedVisit[];next?:TimedVisit;close:()=>void;stale:boolean;
   save:(ids:string[],times:string[],key:string,travelMinutes?:number[])=>Promise<boolean>;
@@ -51,7 +54,13 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
     const signal=controller.signal;
     const timer=setTimeout(()=>{
       void optimizeDay(day,exit,()=>!signal.aborted,locked,manual,prior)
-        .then(plan=>{if(!signal.aborted)setResult(plan);}).catch(error=>{
+        .then(plan=>{
+          if(signal.aborted)return;
+          setResult(plan);
+          // The user has not yet approved any reordering. Quote only the
+          // original sequence, excluding the onward leg to the next day.
+          onQuote(quoteRoute(quoteKey,day,plan.originalLegs,Date.now()));
+        }).catch(error=>{
           if(!signal.aborted){
             atLeg(routeGuard && error instanceof MissingRoad?error.index:0);
             setFailed(true);
@@ -59,7 +68,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
         });
     },0);
     return ()=>{controller.abort();clearTimeout(timer);};
-  },[day,exit,attempt,missing,stale,locked,manual,prior]);
+  },[day,exit,attempt,missing,stale,locked,manual,prior,quoteKey,onQuote]);
   const duration=(s:number)=>s?travelTime(s,document.documentElement.lang):'0 '+t('phút');
   const estimateDuration=(s:number)=>(companionEnabled?'≈ ':'')+duration(s);
   const issue=(stop:TimedVisit)=>stop.timezone?localClockIssue(stop.timezone,stop.date,stop.time):undefined;
@@ -165,7 +174,11 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
             {row.timeLocked && <small>{t('Đã cố định giờ')}</small>}
             <small>{i?t(modeName[modes[i]])+' · '+estimateDuration(result.legs[i-1]):t('Điểm xuất phát')}</small>
             <small>{row.visit?stay(row)+' '+t('phút'):t('Tạm tính 60 phút')}</small>
-            <small>{hoursText(row.visit) || t('Chưa rõ giờ mở cửa')}</small>
+            {row.visit?.windows ?
+              <small>{t('Khung giờ')} · {hoursText(row.visit) || t('Đóng cả ngày')}</small> :
+              row.place && cafeListing(row.place.id)?
+                <ListedVisit id={row.place.id} time={row.time} date={row.date} minutes={stay(row)} zone={row.timezone??''}/> :
+                <small>{t('Chưa rõ giờ mở cửa')}</small>}
             {item.wait>0 && <small>{t('Chờ mở cửa')} · {duration(item.wait*60)}</small>}</div>
           <div><strong>{row.time}–{clock(item.end)}</strong>{prior.time!==row.time && prior.time && <small>{t('Giờ cũ')} {prior.time}</small>}</div>
         </li>;
@@ -174,7 +187,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin}:{
     {next && !exit && <small>{t('Chưa tính chặng sang ngày sau do thiếu ghim.')}</small>}
     {exit && !exit.time && <small>{t('Chưa biết giờ hẹn tiếp theo để kiểm tra thời gian đến.')}</small>}
     {!!result && !failed && !stale && !missing && <>
-    {unknown>0 && <small>{t('Chưa kiểm tra giờ mở cửa tại')} {unknown} {t('điểm đến')}.</small>}
+    {unknown>0 && <small>{document.documentElement.lang.startsWith('en')?'Hours not confirmed for this date':'Chưa xác nhận giờ theo ngày ghé'} · {unknown} {t('điểm đến')}.</small>}
     <small>{t(routeGuard?'Giữ điểm đầu, điểm cuối, vị trí ưu tiên và phương tiện theo chặng. Giờ chưa khóa có thể thay đổi.':'Giữ điểm đầu và phương tiện theo chặng. Giờ chưa khóa có thể thay đổi.')}
       {day.some(s=>!s.visit)?' '+t('Mặc định 60 phút mỗi điểm chưa đặt thời lượng.'):''}</small>
     </>}

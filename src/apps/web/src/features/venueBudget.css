@@ -1,0 +1,26 @@
+.tm-discover-page .tm-price-scope select {
+  appearance:auto;
+  background:transparent;
+  border:0;
+  border-radius:10px;
+  color:var(--tm-teal);
+  font:inherit;
+  font-size:.88rem;
+  font-weight:600;
+  min-height:44px;
+  padding:0 6px;
+  width:auto;
+}
+.tm-price-scope option {background:var(--tm-surface-base);color:var(--tm-ink)}
+.tm-discover-page .tm-venue-price {
+  display:flex;
+  align-items:baseline;
+  gap:2px 8px;
+  flex-wrap:wrap;
+  font-size:.86rem;
+  font-variant-numeric:tabular-nums;
+  & span {white-space:nowrap}
+  & span+span:before {content:'·';margin-inline-end:8px;color:var(--tm-ink-secondary)}
+  &[data-budget=within] span:last-child,
+  &[data-budget=depends] span:last-child {color:var(--tm-teal);font-weight:600}
+}

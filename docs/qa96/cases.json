@@ -1,0 +1,1309 @@
+{
+  "proofs": [
+    "2b0701529ace33a8ce963f4ae095419031749b8ec8814e71a141e9ebf9160565",
+    "c3594fb1b5014cb48954a2b491835cf848da2a0c825fad4aa50076334bb7e52c"
+  ],
+  "baseline": [
+    {
+      "id": "Q01",
+      "level": "P2",
+      "module": "Cộng đồng và điều hướng",
+      "title": "Một tuyển tập trông như cả cộng đồng vừa đăng cùng lúc",
+      "repro": "Cộng đồng → Dành cho bạn. Đếm theo từng bài trong một lượt tải.",
+      "history": "24/24 bài có nhãn Biên tập và cùng hiện “Hôm qua lúc 19:58”. Tiêu đề tuyển tập đã nói rõ có 24 bài. Mẫu ở khung 390 cũng có 24/24 cùng mốc.",
+      "request": "Cho biết ai tuyển chọn, giữ thời gian có thật, tách đợt phát hành tuyển tập khỏi thời điểm tác giả viết. Đừng tạo tương tác hay đổi giờ giả để trông đông hơn.",
+      "board": "B10",
+      "accept": "Tạo hai bài đăng khác lúc nhưng vào cùng tuyển tập. Người đọc phân biệt được thời điểm bài và thời điểm tuyển tập, cả khi cùng phút thật."
+    },
+    {
+      "id": "Q02",
+      "level": "P1",
+      "module": "Cộng đồng và điều hướng",
+      "title": "Nút Về bài viết đưa người đọc cách bài gốc hơn 11.000 px",
+      "repro": "390 × 844. Mở Lên lịch ở bài Tam Cốc đầu tiên → Về bài viết. Đối chiếu liên kết thảo luận trước và sau khi ảnh đã ổn định.",
+      "history": "Cùng 24 định danh, thứ tự đổi. Bài từ số 1 xuống 24, mép trên cách khung nhìn khoảng 11.190 CSS px, trang ở đầu. Không còn đứng ở bài vừa đọc.",
+      "request": "Giữ thứ tự theo phiên xem, lưu định danh và vị trí tương đối. Trở về phải thấy đúng bài và tiêu điểm. Xếp lại khi người dùng yêu cầu làm mới.",
+      "board": "B01",
+      "accept": "Ghi ID và khoảng cách đến mép nhìn trước khi mở. Quay về từ bài thứ 1, 12 và 24 với ảnh chưa tải xong. ID và tiêu điểm phải đúng sau khi ảnh ổn định."
+    },
+    {
+      "id": "Q03",
+      "level": "P1",
+      "module": "Cộng đồng và điều hướng",
+      "title": "Back của trình duyệt cũng làm mất mạch đọc",
+      "repro": "1536 × 699. Từ bài đầu có Cà phê Tùng và Hồ Xuân Hương → Lên lịch → Back của trình duyệt.",
+      "history": "Đầu trang đổi sang bài khác. Bài chứa tên quán xuất hiện ở vị trí 23/24. Đây là lần đối chiếu theo nội dung, không phải phép so đủ 24 ID như trên mobile.",
+      "request": "Dùng cùng quy tắc cho Back, nút trở về và mở chi tiết. Nếu bài biến mất vì mất quyền, trở về bài lân cận hợp lệ.",
+      "board": "B01",
+      "accept": "Thử Back → Forward → Back và thử sau khi một bài mất quyền. Không lặp lịch sử, không làm mới ngầm hay hiện lại bài bị rút."
+    },
+    {
+      "id": "Q04",
+      "level": "P2",
+      "module": "Cộng đồng và điều hướng",
+      "title": "Nguồn ảnh chen vào lời kể",
+      "repro": "390 px. Mở Xem thêm của bài ảnh Hồ Hoàn Kiếm buổi tối. So với Đang theo dõi.",
+      "history": "Sau câu chuyện là tên tệp, WebP, hai URL dài, giấy phép và cả “Ảnh đại diện cắt vuông 128×128”. Có 8/24 phần nội dung bài chứa chuỗi 128×128 trong mẫu kiểm tra.",
+      "request": "Giữ ghi công và liên kết giấy phép dễ tìm. Đưa chi tiết kỹ thuật vào Thông tin ảnh như tab Đang theo dõi. Mở rộng lời kể chỉ mở nội dung tác giả.",
+      "board": "B10",
+      "accept": "Bài có nguồn dài phải còn tên tác giả và giấy phép truy cập được. Lời kể, phần rút gọn và trình đọc màn hình không lẫn thông số tệp nội bộ."
+    },
+    {
+      "id": "Q05",
+      "level": "GIỮ",
+      "module": "Cộng đồng và điều hướng",
+      "title": "Ảnh có mặt sau dẫn đến hành động",
+      "repro": "Lật ảnh ở bài Hồ Hoàn Kiếm.",
+      "history": "Mặt sau có tên nơi, tọa độ, Bưu thiếp, Bản đồ và Thêm vào lịch. Đây là lý do hữu ích để tương tác với ảnh du lịch.",
+      "request": "Giữ các đích này trong cả bàn phím và màn hẹp. Quay lại mặt trước phải thấy đúng ảnh.",
+      "board": "B02",
+      "accept": "Mở và lật hai ảnh khác nhau có cùng địa danh bằng chuột và phím. Thao tác bản đồ, thêm và quay về phải giữ đúng ảnh nguồn."
+    },
+    {
+      "id": "Q06",
+      "level": "P3",
+      "module": "Cộng đồng và điều hướng",
+      "title": "Mặt sau bưu thiếp có thanh cuộn riêng chỉ vì dư 5 px",
+      "repro": "390 px. Lật ảnh Hồ Hoàn Kiếm rồi đo vùng nội dung lật được.",
+      "history": "Chiều cao nội dung 214 px, khung 209 px. Có hai thanh cuộn dọc sát nhau, nút Ảnh nằm sát cạnh phải.",
+      "request": "Nới chiều cao theo nội dung hoặc co khoảng đệm. Thử chữ lớn. Giữ cuộn khi thực sự cần.",
+      "board": "B10",
+      "accept": "Đo phần cuộn dư sau khi font tải ở cỡ mặc định. Khi tăng cỡ chữ, mọi điều khiển vẫn tiếp cận được và không có vùng kẹt cuộn."
+    },
+    {
+      "id": "Q07",
+      "level": "GIỮ",
+      "module": "Cộng đồng và điều hướng",
+      "title": "Lên lịch mang đúng điểm và giải thích phạm vi",
+      "repro": "Thử bài hai điểm ở Đà Lạt và bài ảnh một điểm ở Tam Cốc.",
+      "history": "Lần lượt nhận 2/2 và 1/1 điểm, đúng địa danh. Màn hình giải thích chỉ sao chép địa điểm, không kèm bài hoặc ảnh.",
+      "request": "Giữ thông tin nguồn và phạm vi, cho quay lại đúng bài. Chưa kiểm tra ghi chuyến.",
+      "board": "B02",
+      "accept": "Trong staging tạo một chuyến từ mỗi bài. Đọc lại sau tải mới và kiểm số lần ghé, ID nơi, thứ tự và phạm vi dữ liệu được sao chép."
+    },
+    {
+      "id": "Q08",
+      "level": "P2",
+      "module": "Cộng đồng và điều hướng",
+      "title": "Câu chuyện ban đầu dễ mất khi chuyển sang lịch",
+      "repro": "Đọc mục tiêu đọc sách và đi dạo trong bài đầu. So màn tạo chuyến.",
+      "history": "Tên hai nơi có sẵn. Không thấy lý do đọc sách, đi dạo bên cạnh từng điểm đang xếp. Người dùng phải tự nhớ khi quay lại.",
+      "request": "Cho thêm ghi chú riêng hoặc liên kết về nguồn còn quyền xem. Không tự sao chép nội dung người khác sang lịch nhóm.",
+      "board": "B02",
+      "accept": "Thêm lý do riêng trước khi chuyển sang chuyến nhóm. Phiên thành viên không thấy ghi chú riêng. Khi bài gốc bị rút, vẫn giữ được ý tưởng do người dùng tự viết."
+    },
+    {
+      "id": "Q09",
+      "level": "P3",
+      "module": "Cộng đồng và điều hướng",
+      "title": "Nút dẫn đến giá trị chính nhỏ hơn chữ nội dung",
+      "repro": "Đo kiểu chữ một bài trên desktop ở chế độ tối.",
+      "history": "Nội dung 16/24,64 px, tên tác giả 16/20,48 px, mốc giờ 13/17,55 px. Lên lịch từ bài viết chỉ 12,74/19,11 px, nhỏ hơn cả mốc giờ.",
+      "request": "Thử nhãn 14–15 px cùng biểu tượng, giữ khoảng thở. Đo khả năng tìm thấy nút và tỷ lệ nhấn nhầm. Đây là nhận xét thị giác.",
+      "board": "B10",
+      "accept": "So phương án hiện hành và phương án mới với cùng bài dài ngắn, kiểm độ nổi bật, tràn dòng, vùng bấm và tìm được hành động bằng bàn phím."
+    },
+    {
+      "id": "Q10",
+      "level": "GIỮ",
+      "module": "Cộng đồng và điều hướng",
+      "title": "Hai tab có mục đích khác nhau",
+      "repro": "Đang theo dõi → Câu hỏi đang theo dõi. Mở Nhóm rồi trở lại.",
+      "history": "Mẫu Đang theo dõi gồm 5 bài biên tập của 1 tác giả, cả 5 có mục Thông tin ảnh. Câu hỏi có hướng dẫn và gợi ý cộng đồng. Nhóm có ô tìm theo nhóm hoặc thành viên.",
+      "request": "Giữ nguồn theo dõi đúng yêu cầu, không tự trộn bài lạ. Một tài khoản không đại diện cho mức đa dạng toàn mạng.",
+      "board": "B10",
+      "accept": "Dùng tài khoản theo dõi 0, 1 và nhiều người. Trạng thái trống có lối ra và không ngụy trang bài đề xuất thành bài đang theo dõi."
+    },
+    {
+      "id": "Q11",
+      "level": "GIỮ",
+      "module": "Cộng đồng và điều hướng",
+      "title": "Đọc bình luận rồi trở lại ảnh và nguồn",
+      "repro": "Đang theo dõi → Thảo luận bài Vịnh Hạ Long → Trở lại ảnh → Esc.",
+      "history": "Thấy đúng ảnh. Nút gửi bình luận trống bị khóa. Đóng ảnh vẫn ở Đang theo dõi và tiêu điểm về liên kết Thảo luận.",
+      "request": "Dùng làm mẫu cho các lớp tương tự. Chưa gửi bình luận.",
+      "board": "B07",
+      "accept": "Dùng tài khoản thử gửi một bình luận hợp lệ trong staging rồi trở về ảnh. Kiểm một lần ghi, đúng bài và đúng nguồn. Tin trống không được gửi."
+    },
+    {
+      "id": "Q12",
+      "level": "GIỮ",
+      "module": "Cộng đồng và điều hướng",
+      "title": "Nút lưu được kích hoạt khi bài vào vùng nhìn",
+      "repro": "Theo dõi 5 bài. So trước và sau khi dùng Page Down.",
+      "history": "Nút Lưu của bài thứ ba chuyển từ Đang tải sang Lưu bài viết. Hai bài xa hơn còn chờ. Không xem nút ngoài khung là lỗi tải vĩnh viễn.",
+      "request": "Thử lại trên mạng chậm và khi vào bằng Tab. Cần thông báo rõ nếu trạng thái chờ kéo dài khi bài đã hiển thị.",
+      "board": "B10",
+      "accept": "Đưa bài thứ ba vào vùng nhìn bằng cuộn và Tab khi mạng chậm. Lỗi tải có thể thử lại, trạng thái của bài khác không bị gán nhầm."
+    },
+    {
+      "id": "Q13",
+      "level": "GIỮ",
+      "module": "Cộng đồng và điều hướng",
+      "title": "Tạo nhanh hoạt động bằng bàn phím và màn hẹp",
+      "repro": "Desktop mở Tạo → Tab → Esc. Mở lại trên khung 320 × 700.",
+      "history": "Có Viết bài, Khoảnh khắc, Tạo chuyến đi, Viết cẩm nang. Desktop mỗi mục 214 × 50 px. Tab từ mục đầu sang Khoảnh khắc, Esc trả về Tạo. Menu nhỏ không che cả trang.",
+      "request": "Giữ bốn lựa chọn và khả năng đóng. Không tải ảnh hoặc đăng khoảnh khắc.",
+      "board": "B07",
+      "accept": "Bật menu bằng chuột, bàn phím và chạm. Kiểm đủ 4 đích, Tab, Shift+Tab, Esc và chạm ngoài ở 320 px. Không có thao tác chạy hai lần."
+    },
+    {
+      "id": "Q14",
+      "level": "P2",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Ảnh minh họa lấn át trải nghiệm thật",
+      "repro": "Khám phá → Tất cả ở lần đầu, sau đó Xem thêm gợi ý. Đếm nhãn Minh họa.",
+      "history": "8/12 thẻ đầu có nhãn. Sau tải thêm là 13/24. Một số thẻ dùng tranh thuyền, núi hoặc cốc cà phê gần giống nhau. Landmark 81 hiện ô tối có chữ ở lần quan sát.",
+      "request": "Ưu tiên ảnh đúng thực thể đã kiểm quyền. Khi thiếu ảnh, dùng hàng chữ hữu ích. Giữ nhãn minh họa. Không coi mọi thẻ còn lại đều là ảnh thật.",
+      "board": "B10",
+      "accept": "Dùng các ảnh có quyền, ảnh thiếu nguồn, ảnh lỗi và ảnh bị thu hồi. Không lấy nhầm ảnh của địa danh khác hoặc bỏ nhãn minh họa để làm đẹp chỉ số."
+    },
+    {
+      "id": "Q15",
+      "level": "GIỮ",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Tải thêm có thể mở rộng mà không lặp đích",
+      "repro": "Cuộn tới cuối lưới và bấm trực tiếp Xem thêm gợi ý. Chờ qua Đang tải.",
+      "history": "12 → 24 thẻ, 24 đường dẫn đích khác nhau. Lần thao tác trước khi cuộn xuống chưa thấy tăng. Không kết luận có lỗi phân trang từ lần đó.",
+      "request": "Kiểm ở vị trí cuộn sâu, thử tải chậm và nhấn lặp. Đếm cả nội dung tương tự dù đường dẫn khác.",
+      "board": "B08",
+      "accept": "Thử nhấn tải thêm hai lần trước khi phản hồi rồi trả kết quả đảo thứ tự. Đủ đích hợp lệ, không trùng ID và không mất neo."
+    },
+    {
+      "id": "Q16",
+      "level": "GIỮ",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Làm mới thực sự thay tập gợi ý",
+      "repro": "Cuối lượt thử, lấy hai tập 12 liên kết trước và sau Làm mới gợi ý trên desktop.",
+      "history": "0/12 liên kết đích trùng lô ngay trước. 8/12 thẻ sau vẫn mang nhãn Minh họa. Đây là một cặp mẫu riêng.",
+      "request": "Giữ khả năng đổi nội dung chủ động. Theo dõi thêm độ trùng chủ đề, ảnh, nơi và tác giả qua nhiều phiên.",
+      "board": "B08",
+      "accept": "Thử kho chỉ còn ít nội dung mới. Không hứa mọi lần đều khác hoàn toàn, không đưa lại nội dung đã ẩn hoặc mất quyền để đủ số lượng."
+    },
+    {
+      "id": "Q17",
+      "level": "GIỮ",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Quay lại Khám phá giữ được nội dung",
+      "repro": "Mở Cà phê Tùng rồi bấm Quay lại Khám phá. Thử tiếp từ thẻ kayak sau khi tải thêm.",
+      "history": "Lượt đầu giữ 12/12 đích. Lượt hai vẫn có 24 thẻ và tiêu điểm ở liên kết. Bài kayak còn nhìn thấy.",
+      "request": "Giữ dữ liệu, bộ lọc và tiêu điểm. Dùng làm đối chứng với luồng Cộng đồng.",
+      "board": "B01",
+      "accept": "Mở một thẻ từ lô thứ hai, đổi ảnh, quay lại. Danh sách, bộ lọc, tiêu điểm và vị trí nhìn được của thẻ nguồn phải còn sau tải muộn."
+    },
+    {
+      "id": "Q18",
+      "level": "P3",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Giữ được thẻ nhưng vị trí đọc thay đổi",
+      "repro": "Đo mép trên tiêu đề Chèo kayak ở Hạ Long trước khi mở và sau khi quay lại ổn định.",
+      "history": "Khoảng 648 → 357 px so với khung nhìn. Thẻ vẫn thấy được. Một phần dịch chuyển có thể do cách thao tác tự cuộn để lấy tiêu điểm.",
+      "request": "Đo lại bằng thao tác chuột và phím riêng, neo theo thẻ sau khi ảnh có kích thước. Không bù cứng số px.",
+      "board": "B01",
+      "accept": "Ghi vị trí trước thao tác, sau khi tự cuộn để lấy focus và sau ảnh tải. Chỉ so trường hợp cùng khung, đặt ngưỡng trước khi đo."
+    },
+    {
+      "id": "Q19",
+      "level": "P1",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Một ý tưởng mở ra hai đích thêm chuyến",
+      "repro": "Tất cả → Cả nhà đi VinWonders Phú Quốc. Mở lần lượt nút trắng và nút màu cam cùng ghi Thêm vào chuyến đi.",
+      "history": "Bên trái là Bãi Sao, bên phải là VinWonders với lời nhắc chưa có địa chỉ hoặc ghim. Tiêu đề phần bên phải chỉ là Phú Quốc cho gia đình. Hai hộp xem trước cho kết quả khác nhau.",
+      "request": "Đặt tên trải nghiệm đang mở ở đầu. Cho một hành động chính ghi rõ đối tượng. Đưa Bãi Sao xuống nhóm địa điểm liên quan. Giữ cảnh báo thiếu ghim.",
+      "board": "B02",
+      "accept": "Kiểm cả hai hành động bằng hai chuyến thử tách biệt. So nội dung thấy trước khi bấm với dữ liệu đọc lại. Ý tưởng thiếu ghim không được nhận vị trí Bãi Sao."
+    },
+    {
+      "id": "Q20",
+      "level": "P2",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Phạm vi ẩn gợi ý lệch tên đang đọc",
+      "repro": "Mở Vì sao thấy gợi ý này ở ba thẻ. Chỉ đọc tùy chọn, không ẩn.",
+      "history": "Uống cà phê ở Đà Lạt đưa ra ẩn Hồ Xuân Hương. VinWonders đưa ra Bãi Sao. Thuyền rồng sông Hương đưa ra Chùa Thiên Mụ. Có riêng lựa chọn ẩn đúng ý tưởng.",
+      "request": "Tách ẩn ý tưởng, ẩn điểm, giảm chủ đề. Giải thích quan hệ và phạm vi trước khi áp dụng. Chưa xác minh máy chủ thực sự ẩn gì.",
+      "board": "B02",
+      "accept": "Ẩn riêng ý tưởng bằng tài khoản thử, tải lại rồi hoàn tác. Sau đó thử ẩn địa điểm. Ghi chính xác đối tượng nào biến mất và kiểm tài khoản thứ hai không bị ảnh hưởng."
+    },
+    {
+      "id": "Q21",
+      "level": "P3",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Số 02 vỡ thành hai dòng trên desktop",
+      "repro": "Mở bài VinWonders, xem dải mục trong Ăn & chơi ở 1536 × 699.",
+      "history": "Mục Đi chân trần dọc dải cát Bãi Sao có chữ số 0 và 2 xếp dọc. Mục 01 và 03 cùng hàng hiển thị bình thường.",
+      "request": "Giữ nhóm số không xuống dòng, cho tên mục tự ngắt, thử tiếng Việt dài.",
+      "board": "B02",
+      "accept": "Kiểm các số 01, 02, 09, 10 với tiêu đề dài. Hai chữ số của một chỉ mục phải nằm trên cùng một dòng, không che tiêu đề."
+    },
+    {
+      "id": "Q22",
+      "level": "GIỮ",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Tìm không dấu và tìm theo ý định có ích",
+      "repro": "Gõ da lat, ca phe da lat, cà phê Đà Lạt, ca phe tung da lat.",
+      "history": "Lần lượt thấy 12 điểm có ghim, hai lần cùng 4 quán, rồi đúng quán và một ghi chú liên quan. Có chỉ dẫn mục chưa có ghim.",
+      "request": "Giữ kết quả ngang nhau có và không dấu. Đừng gộp ghi chú chưa có ghim vào vị trí quán đã xác minh.",
+      "board": "B06",
+      "accept": "So bộ ID có dấu, không dấu, chữ hoa và khoảng trắng thừa trên cùng kho. Quán có ghim và ghi chú chưa có ghim cần hiện đúng bản chất."
+    },
+    {
+      "id": "Q23",
+      "level": "P1",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Thêm giới hạn giá làm mất toàn bộ quán",
+      "repro": "Tìm cà phê đà lạt dưới 50k. Bỏ riêng điều kiện dưới 50k.",
+      "history": "Giao diện chuyển sang chỉ xét ngân sách VND cả chuyến của cẩm nang. Không còn quán nào. Gỡ chip trả lại cả 4 quán. Không có bằng chứng quán nào bảo đảm dưới mức đó.",
+      "request": "Nhận diện loại đối tượng trước khi gán đơn vị giá. Cho chọn mỗi người hoặc cả chuyến. Với khoảng giá, phân biệt chắc chắn phù hợp, tùy món, chưa rõ và vượt mức.",
+      "board": "B06",
+      "accept": "Thêm mẫu giá đúng 50.000 vào bộ thử dưới 50k. Kiểm phân biệt dưới và tối đa, giá theo khoảng, thiếu giá và gỡ từng điều kiện độc lập."
+    },
+    {
+      "id": "Q24",
+      "level": "P2",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Thiếu một chữ có thể mất toàn bộ kết quả",
+      "repro": "So ca phe tung da lat với ca phe tun da lat ở 390 px.",
+      "history": "Bỏ chữ g cuối tên làm danh sách địa điểm không còn kết quả. Có đường tìm thêm bài hoặc bản đồ nhưng không thấy đề xuất sửa tên quán.",
+      "request": "Gợi ý Có phải Cà phê Tùng khi có ứng viên gần và cùng thành phố. Không tự chuyển sang quán khác.",
+      "board": "B06",
+      "accept": "Thử tên thiếu chữ và hai tên gần nhau ở hai thành phố. Cho chọn lại mà không âm thầm đổi nơi hoặc xóa thành phố."
+    },
+    {
+      "id": "Q25",
+      "level": "GIỮ",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Bốn câu gợi ý mở được nội dung phù hợp",
+      "repro": "Thử Cà phê ven hồ Đà Lạt, Đà Nẵng 2 ngày, Bún bò Huế và Mưa ở Hội An.",
+      "history": "Lần lượt thấy Thanh Thủy và Thủy Tạ, lịch 2 ngày 4 điểm, 3 quán bún bò, 3 điểm trong nhà kèm lịch mẫu và nhắc kiểm tra thời tiết.",
+      "request": "Đưa cả bốn vào bộ hồi quy. Đánh giá thêm các biến thể chưa có trong gợi ý để tránh tối ưu cho câu mẫu.",
+      "board": "B06",
+      "accept": "Thêm bộ câu diễn đạt khác chưa dùng để chỉnh thuật toán. Không biến gợi ý tránh mưa thành dự báo thời tiết thật khi không có nguồn."
+    },
+    {
+      "id": "Q26",
+      "level": "P2",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Lịch mang tên một ngày thực tế chỉ phủ buổi sáng",
+      "repro": "Tìm da lat → Một ngày quanh hồ → Dùng lịch này.",
+      "history": "07:00 ghé hồ 75 phút, 08:45 ăn sáng 45 phút, 10:00 ghé Thủy Tạ 45 phút. Kết thúc dự kiến 10:45. Ba mốc chuyển đúng sang trang tạo chuyến.",
+      "request": "Đổi tên thành Một buổi sáng quanh hồ, hiện khoảng 07:00–10:45 và đường thêm buổi chiều. Không tự lấp thời gian nghỉ.",
+      "board": "B09",
+      "accept": "Cộng giờ đến và thời lượng từng điểm, so với tóm tắt khung giờ. Chuyển sang tạo chuyến phải giữ đủ 3 điểm và thời lượng hoặc giải thích sai lệch."
+    },
+    {
+      "id": "Q27",
+      "level": "GIỮ",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Lịch mẫu được vô hiệu hóa đúng lúc",
+      "repro": "Từ mẫu Đà Lạt, đổi nơi sang Hà Nội và chọn ngày. Sau đó điền lại Đà Lạt.",
+      "history": "Mẫu sai nơi bị bỏ chọn, khóa và giải thích. Khi quay lại đúng nơi, ba mốc được phục hồi.",
+      "request": "Tái sử dụng kiểm tra thực thể này cho cả luồng Từ Đã lưu.",
+      "board": "B09",
+      "accept": "Đổi nơi, bỏ ngày, chọn lại rồi thử gửi dữ liệu cũ đến lớp nghiệp vụ bằng kiểm thử nội bộ. Không ghi mẫu sai nơi hoặc thiếu điều kiện."
+    },
+    {
+      "id": "Q28",
+      "level": "P1",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Tab Cẩm nang trống, tìm đúng tên cũng không thấy",
+      "repro": "Không nhập từ khóa, ngân sách Không giới hạn → Cẩm nang → Tìm thêm. Mở bài từ Cộng đồng rồi tìm theo tên và Hạ Long.",
+      "history": "Ban đầu chỉ có nút tìm thêm. Sau bấm báo chưa có cẩm nang. Bài Một ngày ngó vịnh từ hai phía mở được từ Cộng đồng, hiển thị công khai, 1 ngày, 3 điểm. Cả hai truy vấn không ra. Chưa biết bài có đủ điều kiện phân phối hay không.",
+      "request": "Hiện trạng thái rõ ngay lần đầu. Tách tìm trực tiếp khỏi gợi ý khi chính sách cho phép. Đối chiếu quyền, điều kiện biên tập và chỉ mục bằng dữ liệu thử.",
+      "board": "B08",
+      "accept": "Tạo 3 bản cẩm nang thử và đối chiếu theo từng ID qua đủ điều kiện, tìm kiếm, cập nhật, thu hồi. Bản đủ điều kiện tìm được theo tên sau khi đồng bộ."
+    },
+    {
+      "id": "Q29",
+      "level": "P2",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Bài viết yêu cầu người đọc tìm thêm nhiều lần mà chưa có kết quả",
+      "repro": "768 px. Khám phá → Bài viết, truy vấn trống → Tìm thêm bài viết hai lần.",
+      "history": "Hai lượt đều trở lại thông báo chưa có kết quả trong các bài đã tải. Nút vẫn còn. Không kết luận toàn kho rỗng hay con trỏ phân trang sai.",
+      "request": "Giới hạn số lô tải tự động và báo rõ đã hết, chưa đủ điều kiện hay lỗi. Cho mở nguồn có nội dung phù hợp mà vẫn giữ quyền.",
+      "board": "B08",
+      "accept": "Dựng lô đầu rỗng, lô sau đủ điều kiện, ca hết nguồn và ca lỗi. Chỉ thử lại hữu hạn, con trỏ phải tiến và giữ bộ lọc."
+    },
+    {
+      "id": "Q30",
+      "level": "P2",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Bộ lọc đặt nút xem kết quả trước ô Điểm đến",
+      "repro": "390 px. Mở bộ lọc khi đang tìm cà phê Đà Lạt có mức giá.",
+      "history": "Trong ảnh quan sát, nút Xem kết quả nằm phía trên trường Điểm đến. Truy vấn có chip Đà Lạt trong khi trường vẫn ghi Mọi điểm đến.",
+      "request": "Đặt hành động sau các trường hoặc ghim ở chân. Thể hiện rõ giao giữa từ khóa và bộ lọc, kiểm tra thứ tự Tab theo thứ tự nhìn.",
+      "board": "B07",
+      "accept": "Áp dụng khu vực và sở thích, đóng mở lại bảng lọc, bỏ đúng một điều kiện. Tóm tắt và truy vấn phải khớp với danh sách hiển thị."
+    },
+    {
+      "id": "Q31",
+      "level": "GIỮ",
+      "module": "Khám phá và tìm kiếm",
+      "title": "Xem cẩm nang có thông tin để ra quyết định",
+      "repro": "Cộng đồng desktop → Một ngày ngó vịnh từ hai phía.",
+      "history": "Có lưu ý kiểm tra tuyến tàu, cách xử lý khi trễ, ba mốc 09:00, 11:00 và 15:45. Có đường tạo chuyến riêng và lưu.",
+      "request": "Giữ lưu ý thực tế bên cạnh lịch và dẫn đến đúng cẩm nang. Chưa bấm tạo chuyến riêng.",
+      "board": "B08",
+      "accept": "Tạo chuyến thử từ cẩm nang. Kiểm lại ngày, thứ tự, giờ, nguồn còn quyền và việc sửa chuyến riêng không thay đổi cẩm nang nguồn."
+    },
+    {
+      "id": "Q32",
+      "level": "GIỮ",
+      "module": "Bản đồ, chi tiết và so sánh",
+      "title": "So sánh theo loại địa điểm thay đổi đúng ngữ cảnh",
+      "repro": "Tìm da lat → So sánh. Đổi cặp mặc định thành Cà phê Tùng và Thủy Tạ.",
+      "history": "Ô Phí vào cửa tối đa chuyển thành Mức chi mỗi người. Hai quán cách 831 m theo đường thẳng trên giao diện, có thao tác tính thời gian đi bộ riêng.",
+      "request": "Giữ phân biệt khoảng cách và thời gian di chuyển. Chưa đánh giá độ chính xác địa lý ngoài thực tế.",
+      "board": "B06",
+      "accept": "Đổi hai loại điểm trong khi đang nhập mức chi. Không so phí vào cửa với giá món nếu chưa làm rõ ý nghĩa. Không đưa khoảng cách thẳng vào thời gian đi bộ."
+    },
+    {
+      "id": "Q33",
+      "level": "P2",
+      "module": "Bản đồ, chi tiết và so sánh",
+      "title": "Cặp so sánh ban đầu thiếu mục tiêu chung",
+      "repro": "Mở so sánh lần đầu trong tập 12 điểm của Đà Lạt.",
+      "history": "Một bên là Hồ Xuân Hương, bên kia là khách sạn Dalat Palace. Các mục giờ và phí của cả hai đều chưa xác nhận.",
+      "request": "Cho chọn điểm thứ nhất rồi đề nghị điểm cùng mục đích hoặc so hai điểm vừa xem. Không tự cấm người dùng chọn khác loại.",
+      "board": "B06",
+      "accept": "So ba cách chọn cặp đầu theo số thao tác để so được hai quán, tỷ lệ đủ thông tin và khả năng tự chọn khác loại khi muốn."
+    },
+    {
+      "id": "Q34",
+      "level": "GIỮ",
+      "module": "Bản đồ, chi tiết và so sánh",
+      "title": "Có thể quyết định giữa hai quán theo giờ và mức chi",
+      "repro": "Chọn Cà phê Tùng và Thủy Tạ. Nhập 22:30 và 50000. Đổi sang 08:00.",
+      "history": "Ở 22:30, Tùng ngoài giờ và tùy món, Thủy Tạ trong giờ nhưng vượt mức. 08:00 đảo trạng thái giờ, khớp 07–22 và 10–23 niêm yết.",
+      "request": "Giữ hiển thị khoảng giá, nguồn và sự bất định. Chưa xác minh ngoài đời hoặc ngày lễ.",
+      "board": "B06",
+      "accept": "Thử trước giờ mở, trong giờ, sau đóng và ngày thiếu dữ liệu. Mốc đúng giờ biên phải theo quy tắc đã ghi rõ của dự án."
+    },
+    {
+      "id": "Q35",
+      "level": "P1",
+      "module": "Bản đồ, chi tiết và so sánh",
+      "title": "Esc ở ô giờ rời hẳn Khám phá",
+      "repro": "Từ Cộng đồng → Khám phá → da lat → So sánh. Chọn hai quán, đặt tiêu điểm ở giờ và nhấn Esc. Lặp với 08:00.",
+      "history": "Ba lần về Cộng đồng, gồm lần chỉ nhập giờ trên cặp đã nhớ. Esc ngay lúc mở ở tiêu đề và bấm dấu đóng sau khi nhập giờ đều ở lại Khám phá, trả tiêu điểm về So sánh.",
+      "request": "Chỉ lớp đang tương tác được xử lý Esc. Kiểm tra thứ tự nhận phím của ô giờ, hộp thoại và lịch sử. Thử cả khi bộ chọn giờ hệ thống mở. Không kết luận nguyên nhân từ UI.",
+      "board": "B07",
+      "accept": "Sau mỗi lần Esc ghi URL, tiêu điểm, số dialog và số điều hướng. Một phím không được vừa đóng bộ chọn giờ vừa đưa người dùng ra khỏi nguồn."
+    },
+    {
+      "id": "Q36",
+      "level": "P2",
+      "module": "Bản đồ, chi tiết và so sánh",
+      "title": "Cùng một số tiền có ba quy tắc nhập",
+      "repro": "Nhập 50k vào So sánh. Đối chiếu 55k ở Số tiền và 50k ở ô Đến trong bài viết.",
+      "history": "So sánh yêu cầu 1–12 chữ số, mất nhãn so với mức chi. Bài viết báo số nguyên. Sổ chi đổi 55k thành 55.000. Trong từng màn, số nguyên chuẩn vẫn dùng được.",
+      "request": "Dùng cùng bộ đọc tiền VND, định dạng và ví dụ. Giữ giới hạn riêng từng nghiệp vụ. Xác nhận số đã hiểu trước khi ghi.",
+      "board": "B06",
+      "accept": "Dùng cùng bộ số hợp lệ, số âm, chuỗi không rõ và số vượt mức trên ba màn. Kiểm giá trị chuẩn, ví dụ hướng dẫn và thông báo riêng từng nghiệp vụ."
+    },
+    {
+      "id": "Q37",
+      "level": "GIỮ",
+      "module": "Bản đồ, chi tiết và so sánh",
+      "title": "Thông tin quán có nguồn và mức giá tham khảo",
+      "repro": "Mở Cà phê Tùng → Trước khi đi. Chuyển Đánh giá rồi Hỏi đáp.",
+      "history": "Có giờ 07–22, giá 15–60 nghìn mỗi người, nguồn dalat.vn với mốc 30/12. Có trạng thái trống và ba câu hỏi gợi ý.",
+      "request": "Giữ nguồn theo trường. Chưa xác minh ngày cập nhật thực, giá hay giờ mở tại quán.",
+      "board": "B02",
+      "accept": "Thử khi nguồn còn hạn, nguồn cũ và không có nguồn. Vẫn thấy dữ liệu có thể tin cậy mà không bịa giờ hoặc giá bị thiếu."
+    },
+    {
+      "id": "Q38",
+      "level": "P3",
+      "module": "Bản đồ, chi tiết và so sánh",
+      "title": "Gợi ý hỏi lại thông tin đang hiện ngay trên trang",
+      "repro": "Đọc thẻ quán rồi vào Hỏi đáp của Cà phê Tùng.",
+      "history": "Giao diện gợi ý hỏi quán có mở lúc 8 giờ và giá một ly, trong khi phía trên đã có giờ và khoảng giá. Điều này có thể hữu ích nếu dữ liệu cũ nhưng lý do chưa rõ.",
+      "request": "Ưu tiên phần còn thiếu như ổ cắm, chỗ đọc sách, ngoại lệ lễ hoặc xác minh giờ gần đây.",
+      "board": "B02",
+      "accept": "Khi đã có giờ mở và giá, gợi ý hỏi thông tin thiếu. Khi giờ đã cũ, cho hỏi xác minh có ngữ cảnh, không tự gửi câu hỏi."
+    },
+    {
+      "id": "Q39",
+      "level": "GIỮ",
+      "module": "Bản đồ, chi tiết và so sánh",
+      "title": "Ghim, thẻ và danh sách đồng bộ khi đổi điểm",
+      "repro": "Tìm da lat → mở bản đồ ở Cà phê Tùng → bấm cụm 2 → Điểm tiếp theo.",
+      "history": "Đúng Tùng ở 6/12. Cụm mở ra nền đường phố. Điểm kế là Chợ Đà Lạt 7/12, đúng thẻ và ghim.",
+      "request": "Kiểm lại với kết quả ít, nhiều và sau thay đổi bộ lọc. Đã thử bằng Edge, chưa thử GPS.",
+      "board": "B03",
+      "accept": "Sau lọc, phóng to, chuyển điểm và quay lại, thẻ đang chọn và ghim phải cùng định danh. Nút thêm phải lấy đúng điểm đang hiển thị."
+    },
+    {
+      "id": "Q40",
+      "level": "P2",
+      "module": "Bản đồ, chi tiết và so sánh",
+      "title": "Tổng quan bản đồ có thể gây cảm giác chưa tải",
+      "repro": "Mở ghim từ desktop rồi bấm cụm để đi sâu.",
+      "history": "Đầu tiên có nền đơn sắc. Sau đó là sơ đồ vòng 500 m, có ghim và nhãn nhưng không thấy mạng đường. Khi bấm cụm mới thấy bản đồ đường phố kèm tỷ lệ 200 m.",
+      "request": "Gắn nhãn Tổng quan khoảng cách và nút Xem đường phố. Phân biệt đang tải, tổng quan và lỗi nền bằng thông báo ngắn.",
+      "board": "B03",
+      "accept": "Chặn tải nền trong môi trường thử. Phân biệt sơ đồ tổng quan, đang tải và lỗi. Người dùng vẫn chọn được điểm từ danh sách."
+    },
+    {
+      "id": "Q41",
+      "level": "P1",
+      "module": "Bản đồ, chi tiết và so sánh",
+      "title": "Nút tìm theo vùng che gần hết cụm 12 điểm",
+      "repro": "390 × 844, da lat → ghim Tùng trong bản đồ đường phố → Mở rộng danh sách. Thu khung còn 320 × 700, giữ trạng thái. Lấy mẫu 9 × 9 bên trong khung cụm.",
+      "history": "Cụm tại x≈129, y≈140, rộng 47, cao 44. Nút tìm ở x≈12, y≈139, rộng 161, cao 44. Trong 81 điểm, 76 trúng nút tìm và 5 trúng cụm. Tâm trúng nút khác.",
+      "request": "Tách vùng điều khiển khỏi vùng đặt ghim. Tính lại vị trí khi đổi kích thước và chiều cao danh sách. Kiểm tra cả mở mới trực tiếp ở 320, chưa đo trường hợp đó.",
+      "board": "B03",
+      "accept": "Tái hiện đúng thứ tự đổi kích thước đã ghi, sau đó mở thẳng ở 320. Tâm cụm nhận đúng lệnh, không còn điểm thuộc ghim trúng Tìm trong vùng này."
+    },
+    {
+      "id": "Q42",
+      "level": "P1",
+      "module": "Bản đồ, chi tiết và so sánh",
+      "title": "Nút thêm bị chồng bởi nút bản đồ tổng quan",
+      "repro": "Cùng trạng thái danh sách mở rộng, đo nút dấu cộng trong thẻ quán ở 320 và 390.",
+      "history": "16/81 điểm mẫu trên nút thêm trúng Bản đồ tổng quan ở cả hai chiều rộng. Tại 390 khi mở rộng bản đồ trở lại, không còn điểm mẫu trúng nút khác trên dấu cộng.",
+      "request": "Tách thanh chọn địa điểm khỏi các nút zoom và định tâm. Đo các góc và tâm của vùng chạm thực.",
+      "board": "B03",
+      "accept": "Đo khung nút thêm ở 320 và 390 sau khi cuộn. Nhấn vùng từng bị chồng phải mở thao tác thêm cho quán hiện tại, không đổi chế độ bản đồ."
+    },
+    {
+      "id": "Q43",
+      "level": "P2",
+      "module": "Bản đồ, chi tiết và so sánh",
+      "title": "Đầu trang che nút chuyển ghim và phóng to",
+      "repro": "Khi danh sách mở rộng, từ 320 × 700 trở về 390 × 844, giữ vị trí cuộn.",
+      "history": "Nút trước, sau và phóng to có mép trên khoảng y=33 và cao 44. Tại tâm cả ba, trình duyệt trả về lớp HEADER.",
+      "request": "Trừ chiều cao đầu trang đang cố định khi tính khoảng trống. Thử cuộn, xoay và mở rộng liên tiếp.",
+      "board": "B03",
+      "accept": "Kiểm khi đầu trang cố định hiện và thu lại. Tâm nút trước, sau và phóng to phải nhận đúng lệnh, không rơi vào đầu trang."
+    },
+    {
+      "id": "Q44",
+      "level": "GIỮ",
+      "module": "Bản đồ, chi tiết và so sánh",
+      "title": "Bản đồ lớn hơn gỡ được chồng lấn chính",
+      "repro": "390 px. Bấm Mở rộng bản đồ từ trạng thái danh sách mở.",
+      "history": "Cụm 4 điểm mới nhận đủ 81/81 mẫu so với 75/81 ở cụm 12 trước đó. Đây là hai bố cục khác nhau.",
+      "request": "Giữ đường chuyển trạng thái. Không lấy kết quả bản đồ lớn để đóng lỗi bản đồ thu gọn.",
+      "board": "B03",
+      "accept": "Luân phiên mở rộng bản đồ và danh sách nhiều lần. Duy trì điểm đã chọn, mức zoom phù hợp, không nhân bản nút hoặc mất tiêu điểm."
+    },
+    {
+      "id": "Q45",
+      "level": "GIỮ",
+      "module": "Lập kế hoạch và Đã lưu",
+      "title": "Chọn ngày cụ thể qua giao năm",
+      "repro": "Ở 31/12/2026, mở lịch từ bài, bỏ Chưa chốt ngày → Cuối tuần này, rồi Cuối tuần tới.",
+      "history": "Lần lượt điền 02–03/01/2027 và 09–10/01/2027. Lựa chọn đầu nhắc trùng chuyến thử có sẵn và có liên kết đến chuyến.",
+      "request": "Giữ ngày dân sự và cảnh báo. Thử thêm múi giờ khác, lịch chưa chốt và kỳ nghỉ dài.",
+      "board": "B09",
+      "accept": "Dùng đồng hồ cố định theo múi giờ chuyến. Chạy lại quanh nửa đêm và giao năm trên máy có múi giờ khác. Ngày và cảnh báo trùng phải nhất quán."
+    },
+    {
+      "id": "Q46",
+      "level": "GIỮ",
+      "module": "Lập kế hoạch và Đã lưu",
+      "title": "Tự xếp và tôn trọng lựa chọn thủ công",
+      "repro": "Bài hai điểm, tăng 1 → 2 ngày rồi đưa hồ về ngày 1 bằng tay và chọn hai cuối tuần.",
+      "history": "Lúc tăng số ngày, hồ tự sang ngày 2. Sau khi chỉnh tay, cả hai vẫn ở ngày 1 khi đổi cuối tuần.",
+      "request": "Giữ lịch tay và giải thích khi tự chia ngày. Không tự lấp ngày nghỉ.",
+      "board": "B09",
+      "accept": "Sau khi đổi thủ công, đổi khoảng ngày rồi tải lại từ phiên đã ghi thử. Điểm không tự chia lại nếu người dùng chưa yêu cầu."
+    },
+    {
+      "id": "Q47",
+      "level": "GIỮ",
+      "module": "Lập kế hoạch và Đã lưu",
+      "title": "Rút ngắn lịch không làm mất điểm ngoài khoảng",
+      "repro": "Chuyển hồ về ngày 2, bấm Trong ngày rồi trở lại hai ngày.",
+      "history": "Báo lịch ngắn hơn, điểm ngoài lịch ghi Chọn lại. Mở hai ngày phục hồi ngày 2. Chưa thử lưu.",
+      "request": "Giữ cảnh báo và kiểm tra chặn ghi điểm chưa có ngày hợp lệ ở máy chủ thử.",
+      "board": "B09",
+      "accept": "Thu ngắn sau khi đã xếp ngày 2, thử lưu trên máy chủ thử. Không nhận dữ liệu có ngày ngoài lịch. Kéo dài lại không tạo hai lần ghé."
+    },
+    {
+      "id": "Q48",
+      "level": "P2",
+      "module": "Lập kế hoạch và Đã lưu",
+      "title": "Màn lên lịch desktop tách nhãn và giá trị quá xa",
+      "repro": "1536 × 699, mở Lên lịch từ bài viết lần đầu.",
+      "history": "Nhãn số ngày ở mép trái, số 1 sát mép phải cách hơn 1.000 px. Nút Tạo chuyến ở cuối chỉ ló phần mép trên. Khoảng trống giữa tên điểm và Chuyển lớn.",
+      "request": "Giới hạn bề rộng vùng điền, đặt số ngay cạnh nhãn. Xem trước lịch bên cạnh nếu còn chỗ. Kiểm ở chiều cao 650–750 px.",
+      "board": "B09",
+      "accept": "Đo khoảng cách nhãn với giá trị ở desktop thấp, thử bàn phím và zoom. Nút chính dễ tìm, không đè trường cuối hay khiến người dùng hiểu nhầm số ngày."
+    },
+    {
+      "id": "Q49",
+      "level": "GIỮ",
+      "module": "Lập kế hoạch và Đã lưu",
+      "title": "Không tự suy đoán tiền mỗi người hay cả nhóm",
+      "repro": "Tạo chuyến → nhập 4 người, 1,5 triệu, Đà Lạt → chọn lần lượt hai phạm vi.",
+      "history": "Mỗi người cho tổng 6 triệu. Cả nhóm cho 1,5 triệu. Có lời nhắc chưa tính giá hoạt động và chưa lưu ngân sách. Điền điểm đến mới đưa địa danh vào mẫu.",
+      "request": "Giữ bước làm rõ tiền, phân biệt dự tính và đã ghi. Không mặc định thay số tiền khi đổi phạm vi.",
+      "board": "B12",
+      "accept": "Kiểm 4 × 1.500.000 = 6.000.000 và cả nhóm = 1.500.000. Đổi lựa chọn liên tiếp không nhân lặp. Chỉ ghi ngân sách khi đúng ý định."
+    },
+    {
+      "id": "Q50",
+      "level": "P2",
+      "module": "Lập kế hoạch và Đã lưu",
+      "title": "Lời hứa lập kế hoạch bằng một câu rộng hơn khả năng đã thấy",
+      "repro": "Nhập “Cuối tuần này 2 người đi Đà Lạt 2 ngày 1 đêm, 1,5 triệu mỗi người”. Đối chứng “3 người, 2 triệu mỗi người, Hội An”.",
+      "history": "Câu dài nhận yêu cầu nhập số người và tiền mặc dù cả hai có mặt. Câu ngắn cho 6 triệu. Chưa cô lập được thành phần gây lỗi.",
+      "request": "Hiển thị từng trường hiểu được, đánh dấu phần chưa chắc và giữ nguyên câu. Hoặc đổi tiêu đề cho khớp phạm vi số người, tiền và nơi.",
+      "board": "B12",
+      "accept": "Thử câu gốc và biến thể đảo thứ tự, có và không số đêm. Nếu chưa tách được, nêu chính xác trường cần làm rõ thay vì đòi nhập lại cả câu."
+    },
+    {
+      "id": "Q51",
+      "level": "P2",
+      "module": "Lập kế hoạch và Đã lưu",
+      "title": "Có thể nhìn thấy Hội An và Đà Lạt cùng lúc trong cùng biểu mẫu",
+      "repro": "Điền Đà Lạt từ câu đầu. Mở lại nhập câu Hội An trước khi bấm Điền điểm đến.",
+      "history": "Đề xuất Hội An và tổng 6 triệu nằm trên ảnh và điểm đến Đà Lạt. Bấm Điền điểm đến thì điểm và tên tự tạo đều đổi đúng Hội An.",
+      "request": "Khi khác nhau, đổi nút thành Đổi từ Đà Lạt sang Hội An. Không ghi đè tên tự đặt.",
+      "board": "B09",
+      "accept": "So trường điểm đến đang dùng với gợi ý mới trước và sau xác nhận. Tên tự đặt cần được giữ, tên tự sinh cập nhật đúng nơi."
+    },
+    {
+      "id": "Q52",
+      "level": "P1",
+      "module": "Lập kế hoạch và Đã lưu",
+      "title": "Cho xếp điểm khác thành phố vào lịch một ngày mà không nhắc",
+      "repro": "Từ mẫu có Hội An → Từ Đã lưu → Hồ Xuân Hương → Trong ngày → Xếp thử theo ngày.",
+      "history": "Tiêu đề và điểm đến vẫn là Hội An. Ngày 1 chứa hồ ghi Đà Lạt. Nút Tạo chuyến đi khả dụng, chưa thấy cảnh báo trước khi gửi. Chưa kết luận máy chủ sẽ chấp nhận.",
+      "request": "Khi có dữ liệu vùng đáng tin, nhắc khác thành phố, cho sửa nơi, giữ làm ý tưởng hoặc xác nhận đã có kế hoạch di chuyển. Không chặn cứng mọi chuyến liên vùng.",
+      "board": "B09",
+      "accept": "Thử ca Hội An một ngày, ca hai thành phố có chặng hợp lệ và ca chưa biết nơi. Cả ba phải tránh tự suy đoán thời gian hoặc cấm sai."
+    },
+    {
+      "id": "Q53",
+      "level": "GIỮ",
+      "module": "Lập kế hoạch và Đã lưu",
+      "title": "Tìm lại điểm bằng tên và thành phố",
+      "repro": "Đã lưu → lần lượt nhập ho xuan huong, Hồ Xuân Hương, da lat.",
+      "history": "Cả ba đều đưa ra hồ đang lưu. Có bộ sưu tập, ngăn ý tưởng và lời giải thích tách trải nghiệm khỏi điểm đến.",
+      "request": "Giữ tìm không dấu. Cần bộ dữ liệu lớn hơn để đánh giá thứ tự.",
+      "board": "B09",
+      "accept": "Tạo nhiều bộ sưu tập có tên tương tự. Tìm bằng địa danh không dấu, lọc rồi mở lại đúng mục sau khi tải mới."
+    },
+    {
+      "id": "Q54",
+      "level": "P2",
+      "module": "Lập kế hoạch và Đã lưu",
+      "title": "Lựa chọn vẫn có hiệu lực dù danh sách hiện không có kết quả",
+      "repro": "Chọn hồ rồi tìm Hội An trong chế độ Chọn điểm dừng.",
+      "history": "Không có mục phù hợp nhưng thanh dưới vẫn ghi Đã chọn 1/20 và cho đi tiếp. Giữ lựa chọn là hữu ích, tên mục đã khuất.",
+      "request": "Cho bấm số đã chọn để xem tên, thêm ghi chú 1 mục đang ẩn bởi bộ lọc. Gỡ bộ lọc không làm mất chọn.",
+      "board": "B09",
+      "accept": "Chọn điểm rồi lọc không có kết quả, kiểm tra tên và số đã chọn, bỏ một điểm khuất rồi đi tiếp. Danh sách xác nhận phải khớp tuyệt đối."
+    },
+    {
+      "id": "Q55",
+      "level": "P2",
+      "module": "Lập kế hoạch và Đã lưu",
+      "title": "Phải chọn lại chuyến vừa đối chiếu",
+      "repro": "Trong Đã lưu, đối chiếu chuyến Đà Lạt 02–03/01, chọn hồ rồi bấm Thêm vào chuyến đi.",
+      "history": "Bước tiếp theo mặc định Chuyến đi mới. Dòng hướng dẫn có nói sẽ chọn chuyến sau nên đây là ma sát, chưa phải lỗi ghi sai.",
+      "request": "Đưa chuyến vừa đối chiếu lên đầu với nút Tiếp tục với chuyến này, không tự ghi. Giữ lối tạo chuyến mới.",
+      "board": "B09",
+      "accept": "Thử chuyến đối chiếu còn quyền và mất quyền ngay trước bước tiếp. Không tự thêm, không chọn nhầm và không dùng lại quyền cũ."
+    },
+    {
+      "id": "Q56",
+      "level": "GIỮ",
+      "module": "Lập kế hoạch và Đã lưu",
+      "title": "Chặn trùng có lối cho người cố ý đi lại",
+      "repro": "Chọn chuyến Đà Lạt vừa đối chiếu, đánh dấu rồi bỏ Thêm lần ghé khác.",
+      "history": "Thấy hồ đã có ngày 02/01 lúc 08:00. Chỉ khi đánh dấu mới mở thêm lần ghé với Ý tưởng, Ngày 1, Ngày 2. Quay về Đã lưu còn 1/20.",
+      "request": "Giữ cơ chế phân biệt thêm trùng ngoài ý muốn và quay lại có chủ ý. Cần kiểm chứng ghi lặp bằng dữ liệu thử.",
+      "board": "B09",
+      "accept": "Thử gửi trùng cùng ý định và thêm lần ghé mới có chủ đích. Trường hợp đầu giữ một lần, trường hợp sau tạo đúng một lần bổ sung."
+    },
+    {
+      "id": "Q57",
+      "level": "GIỮ",
+      "module": "Lập kế hoạch và Đã lưu",
+      "title": "Lịch tháng điều hướng đúng ngày trống",
+      "repro": "Chuyến đi → Lịch chuyến đi → chọn ngày 3/1.",
+      "history": "Trang có 1 chuyến sắp đi, 2 chưa chốt, 2 đã qua. Lịch mở tháng 1/2027, đánh dấu 2 và 3. Chọn 3/1 cho biết ngày này chưa có hoạt động. Có Bỏ lọc.",
+      "request": "Giữ liên kết theo ngày và cách phân biệt chuyến có ngày với hoạt động trong ngày đó.",
+      "board": "B09",
+      "accept": "Chọn ngày đầu và ngày trống của cùng chuyến, Bỏ lọc rồi chọn chuyến chưa chốt. Không rò điều kiện ngày hoặc gắn nhầm lịch cũ."
+    },
+    {
+      "id": "Q58",
+      "level": "P2",
+      "module": "Hôm nay và lịch trình",
+      "title": "Chuyến đã qua chiếm vị trí chính khi còn hai ngày nữa khởi hành",
+      "repro": "Hôm nay trên tài khoản có chuyến ghim 26–27/12 và chuyến sắp đi 02–03/01.",
+      "history": "Thẻ lớn dẫn tới kỷ niệm, lịch cũ hiển thị bên dưới. Chuyến sắp đi chỉ là hàng nhỏ. Giao diện có chỉ báo ghim, không kết luận chọn sai chuyến.",
+      "request": "Tôn trọng ghim, nhưng đưa một việc có ích của chuyến sắp tới lên trên lịch cũ. Cho chuyển hoặc bỏ qua. Không tự gỡ ghim.",
+      "board": "B11",
+      "accept": "So ca chuyến được ghim đã qua và chuyến đang đi. Phải tìm được hành động sắp tới mà không tự thay lựa chọn ghim, kể cả sau khi bỏ qua gợi ý."
+    },
+    {
+      "id": "Q59",
+      "level": "GIỮ",
+      "module": "Hôm nay và lịch trình",
+      "title": "Đổi ngày và tải lại không tự quay về ngày đầu",
+      "repro": "Chọn 27/12 thay 26/12 rồi bấm Tải lại lịch.",
+      "history": "Ngày 27 vẫn được chọn, ngày trống có thông báo. Mốc tải lịch tách khỏi đồng hồ hiện tại.",
+      "request": "Duy trì qua tải chậm và đổi chuyến. Chưa thử hiện tượng cập nhật đồng thời nhiều thiết bị.",
+      "board": "B01",
+      "accept": "Tải lại, đổi ngày liên tục rồi trả phản hồi cũ muộn. Đúng ngày cuối cùng và mỗi điều khiển chỉ xuất hiện một lần."
+    },
+    {
+      "id": "Q60",
+      "level": "P3",
+      "module": "Hôm nay và lịch trình",
+      "title": "Dùng chữ Xem trước cho ngày trong quá khứ",
+      "repro": "Ngày kiểm 31/12, chọn 27/12 ở chuyến đã qua.",
+      "history": "Tiêu đề chuyển thành “Xem trước ngày 27/12” phía dưới nhãn Đã qua.",
+      "request": "Dùng “Lịch ngày 27/12” hoặc “Xem lại 27/12” theo quan hệ thời gian.",
+      "board": "B11",
+      "accept": "Chạy đồng hồ giả cho ngày đã qua, hôm nay và sắp tới. Tiêu đề và ngày chọn phải đồng nghĩa với trạng thái chuyến."
+    },
+    {
+      "id": "Q61",
+      "level": "GIỮ",
+      "module": "Hôm nay và lịch trình",
+      "title": "Đi thẳng tới đúng ngày sắp khởi hành",
+      "repro": "Bấm thẻ Sắp đi ở Hôm nay.",
+      "history": "Mở ngày 02/01 với hồ 08:00 và cà phê 09:15. Tab ngày 2 cho biết 0 hoạt động.",
+      "request": "Giữ đường vào không cần chọn lại chuyến hoặc ngày.",
+      "board": "B01",
+      "accept": "Thử hai chuyến cùng tên khác ngày. Đường vào Hôm nay phải mở đúng chuyến và đúng ngày, kể cả sau Back hoặc tải lại."
+    },
+    {
+      "id": "Q62",
+      "level": "P3",
+      "module": "Hôm nay và lịch trình",
+      "title": "Nhãn thay đổi giờ đọc như nhật ký kỹ thuật",
+      "repro": "Xem hoạt động đầu lúc 08:00 trên mobile.",
+      "history": "Thẻ hiện “Trước đó Chưa xếp giờ”. Tên đọc của nút còn có “Giờ cũ Chưa xếp giờ. Giờ mới 08:00.”",
+      "request": "Đổi thành “Vừa xếp lúc 08:00”. Chỉ hiển thị cũ → mới nếu cả hai giá trị là thời gian.",
+      "board": "B04",
+      "accept": "Đối chiếu chữ nhìn và tên đọc với ba trường hợp mới xếp giờ, đổi từ giờ có sẵn và bỏ giờ. Không lặp thông tin hay đưa giá trị rỗng vào câu."
+    },
+    {
+      "id": "Q63",
+      "level": "GIỮ",
+      "module": "Hôm nay và lịch trình",
+      "title": "Ngày trống cho lựa chọn nghỉ",
+      "repro": "Chọn ngày 2, bấm Gợi ý khác hai lần.",
+      "history": "100 Roofs Cafe → Bánh căn Nhà Chung → Bánh căn Tăng Bạt Hổ. Có Tìm địa điểm, Đánh dấu ngày nghỉ, Đừng nhắc ngày này và quay lại ngày trước.",
+      "request": "Giữ chủ động vừa đủ. Chưa đánh dấu nghỉ hay thay nhắc thật.",
+      "board": "B11",
+      "accept": "Trong staging chọn nghỉ, tắt nhắc, tải lại và thử qua ngày. Trạng thái còn đúng phạm vi người dùng đã chọn, vẫn cho thay đổi thủ công."
+    },
+    {
+      "id": "Q64",
+      "level": "P2",
+      "module": "Hôm nay và lịch trình",
+      "title": "Nhãn đọc và chữ trên nút không khớp",
+      "repro": "Đối chiếu dòng nút trên hình với tên trong cây truy cập ở ngày 2.",
+      "history": "Chữ nhìn thấy “Gợi ý khác”, tên nút là “Điểm tiếp theo”. Mở công cụ có chữ “Điều chỉnh ngày” trong khi nút đọc “Công cụ ngày”.",
+      "request": "Cho tên truy cập chứa nhãn nhìn thấy. Kiểm thêm bằng lệnh giọng nói và trình đọc màn hình thật.",
+      "board": "B07",
+      "accept": "So nhãn hiển thị và accessible name của từng hành động ngày. Truy cập bằng bàn phím. Ghi riêng phần chưa thử với công nghệ hỗ trợ thật."
+    },
+    {
+      "id": "Q65",
+      "level": "P1",
+      "module": "Hôm nay và lịch trình",
+      "title": "Đổi ghim, tên hoạt động và cảnh báo vẫn dùng quán cũ",
+      "repro": "Chi tiết Cà phê Tùng 09:15 → Địa điểm → Chọn trên bản đồ → tìm Thủy Tạ Đà Lạt → Nhà hàng Thủy Tạ → Dùng vị trí này.",
+      "history": "Địa điểm mang tên và ghim Thủy Tạ. Ô Hoạt động vẫn là Cà phê Tùng và Lưu thay đổi sáng. Đặt 08:00, cảnh báo cũng dùng tên cũ. Nháp chưa lưu.",
+      "request": "Nếu tên do hệ thống điền và trùng quán cũ, gợi ý đồng bộ. Nếu tên do người dùng đặt, giữ nguyên và cho so lại. Phân biệt sửa tọa độ và thay quán.",
+      "board": "B04",
+      "accept": "Đổi Tùng thành Thủy Tạ rồi kiểm trước và sau khi lưu thử. Ghim, tên, cảnh báo và nội dung phiên thành viên phải đồng nhất. Lặp với tên tự đặt và thao tác hủy."
+    },
+    {
+      "id": "Q66",
+      "level": "P2",
+      "module": "Hôm nay và lịch trình",
+      "title": "Đổi quán yêu cầu hiểu thao tác di chuyển ghim",
+      "repro": "Từ chi tiết quán đi qua Địa điểm và Chọn trên bản đồ.",
+      "history": "Tiêu đề là Di chuyển ghim, phải tìm tọa độ bằng tên rồi chọn kết quả. Kết quả đầu đúng tên Thủy Tạ, kết quả sau là Thuy Tran. Lẫn tiếng Việt và tiếng Anh trong địa chỉ.",
+      "request": "Tách Đổi địa điểm và Chỉnh vị trí ghim. Ưu tiên nơi có sẵn trong danh mục, cho đối chiếu giờ, quãng đường và chi phí trước khi đổi.",
+      "board": "B04",
+      "accept": "Đổi quán bằng tên và chỉnh ghim cùng quán là hai ca riêng. Kết quả tìm gần tên phải cho xác minh đúng đối tượng trước khi nhận vị trí."
+    },
+    {
+      "id": "Q67",
+      "level": "GIỮ",
+      "module": "Hôm nay và lịch trình",
+      "title": "Xung đột có giải thích cụ thể",
+      "repro": "Đặt thử điểm thứ hai cùng 08:00 với điểm thứ nhất.",
+      "history": "Báo trùng 60 phút, gợi ý 09:00 nếu không di chuyển và 09:15 nếu giả sử đi 15 phút. Nút đổi thành Vẫn lưu lịch trùng.",
+      "request": "Giữ cảnh báo và quyền quyết định. Thử tiếp với giờ khóa, vé và khung giờ mở trong môi trường thử.",
+      "board": "B04",
+      "accept": "Thử chồng 60 phút, hai lịch chạm mép, thiếu thời lượng và lịch có vé khóa. Xác minh phương án được chọn không sửa mốc bắt buộc."
+    },
+    {
+      "id": "Q68",
+      "level": "P2",
+      "module": "Hôm nay và lịch trình",
+      "title": "Đóng mất thay đổi mà không nhắc",
+      "repro": "Đổi ghim và giờ rồi đóng. Mở lại. Ở ngày trống nhập tên hoạt động, đóng rồi mở lại lần nữa.",
+      "history": "Lần đầu trở về Tùng 09:15. Lần sau tên hoạt động vừa gõ trống. Không thấy bước khôi phục hoặc xác nhận. Lịch gốc được bảo toàn.",
+      "request": "Bảo vệ khi đã gõ hoặc đổi ghim. Cho khôi phục nháp trong phiên hoặc hỏi khi sắp bỏ nhiều thay đổi. Đóng bảng chưa sửa vẫn tức thì.",
+      "board": "B12",
+      "accept": "Nhập một thay đổi dài rồi bấm đóng, Esc, bấm ngoài và Back. Mỗi đường thoát phải có cơ hội phục hồi phù hợp. Bỏ chủ đích không phục hồi lại sau mở mới."
+    },
+    {
+      "id": "Q69",
+      "level": "P3",
+      "module": "Hôm nay và lịch trình",
+      "title": "Gợi ý giờ là danh sách cố định trong lần thử",
+      "repro": "Thêm hoạt động trên ngày trống, gõ Ăn sáng lúc 8h ở Bánh căn Nhà Chung, mở Gợi ý giờ.",
+      "history": "Thấy Chưa chốt giờ, 08:00, 12:00, 15:00, 18:00, 20:00. Giờ vẫn chưa chốt. Ô Hoạt động không hứa tự phân tích câu.",
+      "request": "Nếu là lựa chọn tắt, đặt tên Giờ thường dùng. Nếu có nhận diện giờ, đề nghị 08:00 kèm lựa chọn xác nhận, không tự ghi.",
+      "board": "B11",
+      "accept": "Thử câu có giờ rõ và không rõ. Nếu có gợi ý giờ phải cho biết là gợi ý, không ghi tự động. Nếu chỉ có phím tắt, nhãn phải đúng chức năng."
+    },
+    {
+      "id": "Q70",
+      "level": "GIỮ",
+      "module": "Hôm nay và lịch trình",
+      "title": "Hai chiến lược báo trễ thực sự khác nhau",
+      "repro": "Ngày 1 → Điều chỉnh ngày → Báo trễ. Trễ từ điểm 08:00 thêm 45 phút. Dự trù đi 5 phút.",
+      "history": "Điểm đầu 08:45–09:45. Tận dụng giờ trống cho điểm sau 09:50, không dư. Dời cả phần sau cho 10:00, dư 10 phút. Khớp tính tay.",
+      "request": "Giữ bản xem trước, cho biết ai bị ảnh hưởng. Kiểm thử lại với thời lượng khác và chuyến nhiều người.",
+      "board": "B04",
+      "accept": "Trễ 45 phút, dự trù 5 phút. Tận dụng giờ trống cho 09:50–10:50 và dư 0. Dời cả phần sau cho 10:00–11:00 và dư 10. Đo cả preview lẫn kết quả ghi thử."
+    },
+    {
+      "id": "Q71",
+      "level": "GIỮ",
+      "module": "Hôm nay và lịch trình",
+      "title": "Hủy dời giờ giữ nguyên cả hai điểm",
+      "repro": "Đặt dự trù 15 phút, kiểm lại bản xem trước rồi bấm Giữ lịch cũ.",
+      "history": "Hai lựa chọn cùng dự kiến xong 11:00. Bản trước áp dụng ghi 2 hoạt động thay đổi. Hủy xong lịch vẫn là 08:00 và 09:15.",
+      "request": "Duy trì khả năng thoát mà không ghi. Chưa thử gửi thông báo và cập nhật lịch chung.",
+      "board": "B04",
+      "accept": "Trễ 45 phút, dự trù 15 phút. Cả hai phương án kết thúc 11:00. Hủy giữ 08:00 và 09:15 ở cả hai phiên. Không tạo sự kiện thay đổi lịch."
+    },
+    {
+      "id": "Q72",
+      "level": "P2",
+      "module": "Hôm nay và lịch trình",
+      "title": "Số phút ngoài phạm vi nhận thông báo giống ô trống",
+      "repro": "Trong Tính lại khi trễ, thử 0 và 1000 khi đã nhập phút di chuyển.",
+      "history": "Cả hai chặn nút xác nhận, nhưng cùng yêu cầu nhập số phút trễ và dự trù dù đã có giá trị. Ô dự trù hẹp, gợi ý chữ bị cắt.",
+      "request": "Báo chính xác trường nào sai và khoảng hợp lệ từ quy tắc thật. Dùng nhãn ví dụ ngắn, không suy đoán giới hạn số.",
+      "board": "B04",
+      "accept": "Kiểm trống, 0, 1000, số âm, số lẻ và hai biên thật trong mã. Giá trị không hợp lệ phải có lý do sát trường, không thực hiện lệnh ghi."
+    },
+    {
+      "id": "Q73",
+      "level": "P2",
+      "module": "Hôm nay và lịch trình",
+      "title": "Thời gian di chuyển đã có ở Tối ưu nhưng phải nhập lại khi báo trễ",
+      "repro": "Cùng cặp điểm, xem Báo trễ rồi Tối ưu.",
+      "history": "Báo trễ cần tự nhập phút cho mỗi chặng. Tối ưu hiển thị xấp xỉ 3 phút bằng ô tô. Chưa biết phương tiện và hiệu lực hai phép tính có giống nhau không.",
+      "request": "Khi cùng phương tiện, cặp điểm, thời điểm và độ mới cho phép, đề xuất giá trị có nguồn. Luôn cho sửa. Không mặc định lấy 3 phút cho mọi chặng.",
+      "board": "B04",
+      "accept": "Thay phương tiện, thay cặp điểm và làm nguồn tuyến hết hạn. Không tự tái dùng thời gian cũ cho chuyến khác. Cho phép thay ước lượng có giải thích."
+    },
+    {
+      "id": "Q74",
+      "level": "P2",
+      "module": "Hôm nay và lịch trình",
+      "title": "Giờ niêm yết không đi theo đến lịch",
+      "repro": "Đối chiếu trang Cà phê Tùng, So sánh, Báo trễ và Tối ưu của lịch gốc.",
+      "history": "Hai nơi đầu có 07–22 và nguồn. Hai nơi sau báo chưa rõ hoặc chưa kiểm tra giờ. Có thể do ngày cụ thể, thông tin cũ hoặc khác liên kết địa điểm.",
+      "request": "Phân biệt giờ tham khảo, giờ được xác nhận cho ngày đi và thông tin chưa có. Mở đúng nguồn trong một bước. Không tự suy ra mở cửa dịp lễ.",
+      "board": "B04",
+      "accept": "Thử cùng ID có giờ chung, giờ lễ, nguồn cũ và không ghim. Cả trang chi tiết lẫn lịch phải nói rõ mức xác nhận và thời điểm áp dụng."
+    },
+    {
+      "id": "Q75",
+      "level": "GIỮ",
+      "module": "Hôm nay và lịch trình",
+      "title": "Tối ưu biết khi nào nên giữ nguyên",
+      "repro": "Chọn Tối ưu tuyến ở ngày chỉ có hai điểm.",
+      "history": "Đề nghị giữ lịch vì đảo điểm sẽ đổi cả đầu và cuối. Tách thời lượng tham quan, di chuyển, 60 phút tạm tính và phần chưa rõ.",
+      "request": "Giữ cách giải thích. Chưa đo chất lượng tối ưu trên tuyến dài, nhiều phương tiện hoặc khi đổi thứ tự.",
+      "board": "B04",
+      "accept": "Thử tuyến 2 điểm, nhiều điểm, lặp nơi, giờ khóa và nhiều phương tiện. So với giữ nguyên. Không tự đảo đầu cuối hoặc đề xuất phương án kém hơn mà không có lợi ích khác."
+    },
+    {
+      "id": "Q76",
+      "level": "GIỮ",
+      "module": "Chi phí, nhóm và trợ giúp",
+      "title": "Trạng thái riêng và chung theo đúng ngăn đang xem",
+      "repro": "Chi phí → Chỉ mình tôi → Ghi nhanh. Đóng rồi thử từ Chi phí chung.",
+      "history": "Bên riêng bật sẵn Chỉ mình tôi và nút ghi có chữ Riêng. Bên chung không đánh dấu. Chưa ghi hay kiểm tra quyền của người khác.",
+      "request": "Giữ phạm vi rõ ở bước cuối. Kiểm tra thực thi phía máy chủ bằng hai tài khoản thử riêng.",
+      "board": "B05",
+      "accept": "Ghi khoản riêng và chung trên dữ liệu thử. Đọc lại bằng chủ và thành viên. Khoản riêng vắng khỏi danh sách và tổng chung, kể cả sau đồng bộ."
+    },
+    {
+      "id": "Q77",
+      "level": "GIỮ",
+      "module": "Chi phí, nhóm và trợ giúp",
+      "title": "Hỗ trợ cách nhập tiền phổ biến",
+      "repro": "Nhập 55k cà phê riêng mình và 1,2 triệu khách sạn riêng mình. Thử 55k trực tiếp vào Số tiền.",
+      "history": "Kết quả 55.000, 1.200.000 và 55.000 đồng. Nhận phần mô tả. Đây là số tiền xem trước.",
+      "request": "Dùng chung bộ phân tích đơn vị ở các màn tương tự. Kiểm giới hạn tiền tệ và làm tròn.",
+      "board": "B05",
+      "accept": "Đưa qua UI, bộ đọc, API và lưu thử. 55k phải ra 55.000 VND, 1,2 triệu ra 1.200.000 VND. Không nhân lại sau khi nhập tiếp hoặc tải lại."
+    },
+    {
+      "id": "Q78",
+      "level": "P2",
+      "module": "Chi phí, nhóm và trợ giúp",
+      "title": "Khách sạn mặc định là Ăn uống",
+      "repro": "Mở mới Ghi nhanh ở ngăn riêng, nhập 1,2 triệu khách sạn riêng mình. Lặp sau câu cà phê.",
+      "history": "Cả hai lần phần mô tả ghi khách sạn, số tiền đúng nhưng Ăn uống vẫn được chọn. Chưa chứng minh có bộ tự phân loại.",
+      "request": "Gợi ý Lưu trú hoặc yêu cầu chọn loại khi chưa chắc. Không thay hạng mục đã được người dùng tự chọn. Thử vé, taxi, khách sạn, cà phê.",
+      "board": "B05",
+      "accept": "Thử khách sạn, taxi và cà phê từ mẫu trống rồi sửa thủ công. Không ép loại mặc định sai. Sau thay câu, không âm thầm ghi đè loại do người dùng chọn."
+    },
+    {
+      "id": "Q79",
+      "level": "P2",
+      "module": "Chi phí, nhóm và trợ giúp",
+      "title": "Đang ở sổ riêng vẫn phải viết riêng mình",
+      "repro": "Nhập 55k cà phê trong Ghi nhanh chi riêng với công tắc Chỉ mình tôi đang bật. Nhập thêm 2 ly cà phê 80k riêng mình.",
+      "history": "Cả hai không qua và nhận cùng lời nhắc. Trường hợp đầu trùng yêu cầu riêng tư, trường hợp sau có thể mơ hồ giữa đơn giá và tổng.",
+      "request": "Lấy phạm vi đang bật làm mặc định an toàn. Nếu có nhiều số, cho hỏi 80.000 là tổng hay mỗi ly. Không tự nhân hoặc chuyển sang sổ chung.",
+      "board": "B05",
+      "accept": "Tách thanh toán cho hai ly khỏi đơn giá từng ly. 55k cà phê trong sổ riêng không yêu cầu lặp phạm vi khi ý đã rõ. Không tự chia sẻ ra nhóm."
+    },
+    {
+      "id": "Q80",
+      "level": "P1",
+      "module": "Chi phí, nhóm và trợ giúp",
+      "title": "Câu mới sai nhưng số tiền cũ vẫn ở lại",
+      "repro": "Nhập 1,2 triệu khách sạn riêng mình, thay bằng -50k cà phê riêng mình, rồi xóa câu theo hướng dẫn nhập tay.",
+      "history": "Khi câu sai, nút bị khóa nhưng số cũ 1.200.000 còn hiện. Sau khi xóa câu, số cũ vẫn còn và nút Lưu khoản chi không còn trạng thái khóa. Không bấm lưu.",
+      "request": "Theo dõi trường nào do câu tự điền. Khi xóa câu, xóa giá trị phụ thuộc chưa sửa hoặc hỏi giữ lại. Phải xem rõ số tiền, loại và phạm vi trước khi ghi.",
+      "board": "B05",
+      "accept": "Ghi dãy thao tác cũ → câu sai → xóa → nhập tay. So giá trị hiển thị và lệnh ghi ở từng bước. Không cho gửi 1.200.000 do kết quả cũ nếu chưa xác nhận lại."
+    },
+    {
+      "id": "Q81",
+      "level": "P2",
+      "module": "Chi phí, nhóm và trợ giúp",
+      "title": "Ô tiền báo lỗi nhưng nút lưu giống trạng thái hợp lệ",
+      "repro": "Trong ô Số tiền thủ công thử 12,5 và -50000 khi VND đang chọn.",
+      "history": "Báo số nguyên 1–1.000.000.000. Nút Lưu vẫn có vẻ khả dụng, không được ghi nhận disabled trong cây truy cập. Chưa thử submit.",
+      "request": "Nhất quán trạng thái lỗi, liên kết lời giải thích với ô. Nếu cho bấm để báo lỗi, focus vào ô và tuyệt đối không ghi sai.",
+      "board": "B05",
+      "accept": "Kiểm số âm, 0, 12,5 VND, mức tối đa và vượt biên tại UI và logic máy chủ. Khi sai, không có bản ghi mới, không đổi tổng, có hướng sửa."
+    },
+    {
+      "id": "Q82",
+      "level": "GIỮ",
+      "module": "Chi phí, nhóm và trợ giúp",
+      "title": "Quyền nhóm có lời giải thích riêng",
+      "repro": "Thành viên → Quyền từng vai trò, sau đó mở bảng Chia sẻ chuyến đi.",
+      "history": "Có phân biệt chỉ xem, quyền quản lý quỹ và tham gia chat. Bảng chia sẻ nói rõ người nhận cần có quyền và cho thấy khi bị thu hồi.",
+      "request": "Giữ giải thích trước khi gửi. Chưa mời, gửi hoặc xác thực quyền thực tế giữa hai tài khoản.",
+      "board": "B11",
+      "accept": "Dựng trưởng nhóm, chỉ xem, được sửa, được quản lý quỹ và đã bị thu hồi bằng cơ chế thử của dự án. Kiểm kết quả được phép theo từng vai trò trên UI và API."
+    },
+    {
+      "id": "Q83",
+      "level": "GIỮ",
+      "module": "Chi phí, nhóm và trợ giúp",
+      "title": "Kỷ niệm và Dấu chân có lối ra khi trống",
+      "repro": "Chuyến sắp đi → Kỷ niệm → Album và Dấu chân.",
+      "history": "Album gợi ý đăng ảnh hoặc đánh dấu Đã ghé. Dấu chân hướng dẫn vào Hôm nay và cho mở lịch.",
+      "request": "Với chuyến chưa bắt đầu, giải thích khi nào có kỷ niệm. Không khuyến khích đánh dấu đã ghé trước thực tế.",
+      "board": "B11",
+      "accept": "So chuyến chưa đi, ngày đã ghé và chuyến kết thúc. Dấu chân chỉ xuất hiện theo hành động đã xác nhận, ảnh hiển thị theo đúng quyền."
+    },
+    {
+      "id": "Q84",
+      "level": "P2",
+      "module": "Chi phí, nhóm và trợ giúp",
+      "title": "Trợ giúp biết tên màn nhưng chưa đúng vai trò",
+      "repro": "Trong Kỷ niệm của trưởng chuyến → Cần giúp → Sao mình không sửa được.",
+      "history": "Tiêu đề đúng Kỷ niệm. Lời giải thích bảo nhờ chủ chuyến kiểm tra vai trò và nói về quyền xem sổ chi phí. Có tùy chọn Chỉ khi tôi hỏi.",
+      "request": "Ưu tiên theo vai trò, tình trạng chuyến, thao tác vừa thất bại. Trưởng chuyến cần biết vì sao chưa có dấu chân và việc có thể làm.",
+      "board": "B11",
+      "accept": "Trợ giúp của trưởng chuyến tại Kỷ niệm không hướng dẫn xin phép chính mình. Kiểm cùng thao tác ở vai trò chỉ xem và khi bật Chỉ khi tôi hỏi."
+    },
+    {
+      "id": "Q85",
+      "level": "GIỮ",
+      "module": "Đăng bài, hồ sơ và thông báo",
+      "title": "Điều kiện xem trước và đối tượng được thể hiện rõ",
+      "repro": "Đang theo dõi → Viết bài. Chọn Hỏi đáp và nhập nội dung thử.",
+      "history": "Ban đầu Xem trước, Lưu nháp và Đăng bài bị khóa khi trống. Nhìn thấy Người theo dõi ở trình soạn và bản xem trước. Không khẳng định đây là mặc định của mọi tài khoản.",
+      "request": "Giữ đối tượng cạnh bước cuối. Kiểm lại khi đổi nhóm và khôi phục nháp.",
+      "board": "B12",
+      "accept": "So trước, sau xem trước và mở nháp lại với hai phạm vi khác nhau. Nút đăng không gửi bài trống, nội dung cuối và quyền phải trùng với bước xác nhận."
+    },
+    {
+      "id": "Q86",
+      "level": "P3",
+      "module": "Đăng bài, hồ sơ và thông báo",
+      "title": "Điền đủ bốn ô vẫn bị nhắc điền đủ",
+      "repro": "Bật Chia sẻ khoảng chi phí. Nhập 80k, 50k, 2 người, 1 ngày.",
+      "history": "Hai ô tiền báo cần số nguyên, đồng thời hiện lời nhắc điền đủ bốn ô. Cả bốn đã có nội dung. Nút Đăng bài bị khóa.",
+      "request": "Khi đã điền đủ, thay lời nhắc chung bằng lý do chưa hợp lệ và cách sửa.",
+      "board": "B06",
+      "accept": "Điền đủ bốn ô nhưng sai định dạng tiền. Chỉ rõ ô nào cần sửa, không báo thiếu chung chung. Sửa từng ô không làm mất các ô còn lại."
+    },
+    {
+      "id": "Q87",
+      "level": "GIỮ",
+      "module": "Đăng bài, hồ sơ và thông báo",
+      "title": "Khoảng giá đảo có cách sửa ngay tại chỗ",
+      "repro": "Đổi số thành 80000 → 50000 rồi chỉnh 40000 → 80000.",
+      "history": "Phát hiện cận đảo, có Đổi chỗ hai số và khóa đăng. Sau chỉnh đúng thấy 40.000–80.000 VND, cả chuyến, 2 người, 1 ngày.",
+      "request": "Giữ loại chi phí, số người, số ngày và nhãn ước tính ở bản đọc lẫn bản sửa.",
+      "board": "B06",
+      "accept": "Thử 80.000 → 50.000 rồi Đổi chỗ hai số, thử cận bằng nhau. So tiền tệ, số ngày, số người và phạm vi ở preview và bài thử nội bộ."
+    },
+    {
+      "id": "Q88",
+      "level": "GIỮ",
+      "module": "Đăng bài, hồ sơ và thông báo",
+      "title": "Nháp bài viết qua được thử tải lại thật",
+      "repro": "Xem trước → Chỉnh sửa → Đóng → Lưu nháp → tải lại tab → Viết tiếp bản nháp.",
+      "history": "Giữ câu hỏi, Hỏi đáp, Người theo dõi, 40.000, 80.000, 2 người và 1 ngày. Sau đó bỏ đúng nháp thử, nút Viết bài trở lại.",
+      "request": "Giữ quy tắc lưu trên thiết bị và cho người dùng biết thời hạn. Chưa đăng bài thật.",
+      "board": "B12",
+      "accept": "Khôi phục bản nháp sau tải lại, đổi tab rồi đăng xuất trên tài khoản thử. Kiểm bảy giá trị gốc và không để nháp lộ sang tài khoản khác. Xóa nháp thử có chủ đích."
+    },
+    {
+      "id": "Q89",
+      "level": "P2",
+      "module": "Đăng bài, hồ sơ và thông báo",
+      "title": "Hai loại nháp có thời hạn và phạm vi rất khác",
+      "repro": "So thông báo lúc rời bài thường với màn Viết cẩm nang.",
+      "history": "Bài thường ghi tối đa 7 ngày trên thiết bị hoặc đến khi đăng xuất. Cẩm nang ghi tối đa 24 giờ trong tab. Chưa thử chờ hết hạn.",
+      "request": "Hiển thị trạng thái đã lưu, lưu ở đâu và cách mở lại. Ưu tiên phục hồi bài dài có kiểm soát. Không ngầm đưa nháp riêng lên máy chủ.",
+      "board": "B12",
+      "accept": "Giả lập thời gian ngay trước và sau hạn từng loại nháp. Đối chiếu nơi lưu và lời hứa trên giao diện. Nếu thay cơ chế, bảo vệ nháp cũ đang còn hạn."
+    },
+    {
+      "id": "Q90",
+      "level": "P2",
+      "module": "Đăng bài, hồ sơ và thông báo",
+      "title": "Mũi tên từ cẩm nang không trở về nguồn mở",
+      "repro": "Hồ sơ → Cẩm nang → Viết cẩm nang → mũi tên trái.",
+      "history": "Tên truy cập là Về Cộng đồng và thực tế về Cộng đồng. Người dùng phải tự tìm lại mục Cẩm nang trong Hồ sơ.",
+      "request": "Ghi nhớ nguồn, tab con và vị trí. Chỉ dùng Cộng đồng khi không có nguồn hợp lệ.",
+      "board": "B01",
+      "accept": "Mở trình soạn từ Hồ sơ, Cộng đồng và liên kết trực tiếp. Trở về đúng nguồn, tab con và điểm neo. Với nguồn không hợp lệ, chọn đích nội bộ an toàn."
+    },
+    {
+      "id": "Q91",
+      "level": "GIỮ",
+      "module": "Đăng bài, hồ sơ và thông báo",
+      "title": "Cẩm nang công khai không đồng nghĩa được đề xuất",
+      "repro": "Mở trình soạn trắng, mở phần giới thiệu và kiểm tra lựa chọn.",
+      "history": "Hai mức xem là Thành viên TripMate và Công khai. Có bộ điều kiện gồm đích và tóm tắt, lịch theo ngày, ít nhất 3 điểm khác nhau, kinh nghiệm. Có giải thích vẫn được xuất bản khi đủ phần bắt buộc.",
+      "request": "Dùng cùng lý do cụ thể cho tác giả và trạng thái phân phối. Chưa xuất bản hoặc kiểm duyệt.",
+      "board": "B08",
+      "accept": "Thử 2 điểm, 3 lần ghé chỉ 2 điểm khác nhau và 3 điểm khác nhau. Tách quyền xuất bản khỏi quyền phân phối, giải thích đúng lý do đạt hoặc thiếu."
+    },
+    {
+      "id": "Q92",
+      "level": "GIỮ",
+      "module": "Đăng bài, hồ sơ và thông báo",
+      "title": "Xem như khách lọc được ảnh riêng cho người theo dõi ở tầng hiển thị",
+      "repro": "Hồ sơ → Quản lý hồ sơ → Xem như khách → đóng → Ảnh.",
+      "history": "Chế độ khách thấy 1 liên kết ảnh công khai. Chủ hồ sơ thấy 4 liên kết, trong đó 3 mang nhãn Người theo dõi. Không đưa nội dung riêng vào báo cáo.",
+      "request": "Giữ chế độ xem thử. Đây không phải tài khoản khách độc lập và chưa chứng minh quyền phía máy chủ.",
+      "board": "B11",
+      "accept": "So chủ hồ sơ, chế độ Xem như khách và phiên khách riêng. Chỉ dùng dữ liệu tổng hợp. Số và nội dung ảnh công khai phải khớp, ảnh hạn chế không được chuyển sang phiên khách."
+    },
+    {
+      "id": "Q93",
+      "level": "P3",
+      "module": "Đăng bài, hồ sơ và thông báo",
+      "title": "Quyền riêng tư nằm sau nhiều lớp trên mobile",
+      "repro": "390 px. Hồ sơ → Quản lý hồ sơ → Cài đặt → Quyền riêng tư và dữ liệu.",
+      "history": "Có đường quản lý sở thích, hoạt động trên thiết bị, bài ẩn, tài khoản chặn và dữ liệu. Menu quản lý không ghi chữ trực tiếp trên bề mặt chính.",
+      "request": "Từ phần giải thích gợi ý nên có đường trực tiếp tới tùy chọn liên quan. Không thử thay đổi cài đặt hay yêu cầu dữ liệu thật.",
+      "board": "B11",
+      "accept": "Từ một gợi ý tìm được điều khiển liên quan, đọc rõ tác động trước khi đổi. Dùng người dùng thử khi bật tắt và xác minh trạng thái sau mở lại."
+    },
+    {
+      "id": "Q94",
+      "level": "GIỮ",
+      "module": "Đăng bài, hồ sơ và thông báo",
+      "title": "Đóng thông báo trả đúng màn và tiêu điểm",
+      "repro": "768 × 1024. Từ Quyền riêng tư → Thông báo → Tất cả → Đóng thông báo.",
+      "history": "Từ Chưa đọc chuyển sang Tất cả, có thông báo trống. Đóng về đúng Quyền riêng tư, tiêu điểm trên liên kết Thông báo.",
+      "request": "Duy trì cơ chế này cho dialog So sánh và các trang đi từ nhiều nguồn.",
+      "board": "B07",
+      "accept": "Mở chuông từ nhiều nguồn, đổi bộ lọc, đóng và Back. Kiểm trang, cuộn, tiêu điểm và không tạo vòng lặp, kể cả khi mở đường dẫn trực tiếp."
+    },
+    {
+      "id": "Q95",
+      "level": "GIỮ",
+      "module": "Đăng bài, hồ sơ và thông báo",
+      "title": "Thử soạn tin chưa có người nhận",
+      "repro": "Tablet → Tin nhắn → Tin nhắn mới → Esc.",
+      "history": "Có tìm hội thoại và tin chờ. Ô Tên người nhận nhận tiêu điểm, Esc về danh sách. Không mở hội thoại riêng hay gửi tin.",
+      "request": "Chưa kiểm tra chuyển phát, thông báo hoặc đồng bộ chat.",
+      "board": "B07",
+      "accept": "Soạn tin không có người nhận, đóng rồi mở lại. Không gửi tin hoặc tạo cuộc hội thoại thật. Nếu có môi trường nhắn tin nội bộ, thử gửi lặp và kiểm đúng người nhận giả lập."
+    },
+    {
+      "id": "Q96",
+      "level": "GIỮ",
+      "module": "Đăng bài, hồ sơ và thông báo",
+      "title": "Thanh điều hướng co theo khung hẹp",
+      "repro": "Đo vùng điều hướng tại 320, 390 và 768 CSS px trên Edge.",
+      "history": "Bốn liên kết dưới lần lượt rộng khoảng 54, 69 và 119 px, đều cao 44 px. Ở 320, nút Tạo là 48 × 48. Hàng trên giữ Hôm nay và các biểu tượng nhanh.",
+      "request": "Giữ vùng bấm. Thử tiếp bàn phím ảo, phần khuyết màn hình, vùng vuốt và cỡ chữ trợ năng trên máy thật.",
+      "board": "B03",
+      "accept": "Kiểm vùng chạm thực, tên truy cập, icon đang chọn, safe area và bàn phím ảo ở cả hai hướng. Không coi kích thước khung bấm danh nghĩa là bằng chứng không bị che."
+    }
+  ],
+  "tables": [
+    {
+      "id": "B01",
+      "title": "Quay về đúng bài",
+      "scope": "Mã gốc Q02, Q03, Q17. Kiểm liên quan Q18, Q59, Q61, Q90.",
+      "A": "Lưu riêng số cuộn sẽ trượt khi ảnh đổi chiều cao.",
+      "B": "Lưu ID bài, chỉ số và độ lệch trong danh sách ổn định của phiên. Phục hồi sau khi đủ nội dung.",
+      "C": "Đóng băng cả bảng tin dài hạn dễ giữ nội dung cũ và khó làm mới.",
+      "test": "Cùng 24 bài, thử cả nút Về bài viết và Back sau khi ảnh tải chậm. Đúng ID, đúng tiêu điểm, không nhảy lần hai. Bài bị gỡ có lối ra an toàn.",
+      "extra": "Theo dõi ID nguồn, độ lệch neo theo CSS px sau khi ảnh ổn định, tiêu điểm và số lần nhảy. Thử bài đầu, giữa, cuối, ảnh về trễ, lịch sử Back và Forward, refresh chủ động và mất quyền. Không bù cứng khoảng cuộn của một máy."
+    },
+    {
+      "id": "B02",
+      "title": "Đúng đối tượng khi thêm hoặc ẩn",
+      "scope": "Mã gốc Q19, Q20. Kiểm liên quan Q05, Q07, Q08, Q21, Q37, Q38.",
+      "A": "Đổi màu hai nút vẫn buộc người xem đoán.",
+      "B": "Tạo trang riêng cho mọi ghi chú có thể nhân đôi bản ghi khi chưa có địa chỉ.",
+      "C": "Đặt ý tưởng đang xem làm đối tượng chính. Hiển thị đích, loại và tình trạng ghim. Tách thao tác địa điểm liên quan.",
+      "test": "Mở ba thẻ đã thử. Đối chiếu tiêu đề, nội dung, đối tượng xem trước, ID sẽ ghi và phạm vi ẩn. Không lấy tọa độ của điểm cha khi thiếu ghim.",
+      "extra": "So ID được người dùng chọn với tiêu đề, thông tin xem trước, payload ghi, kết quả đọc lại và đối tượng bị ẩn. Tách ghim xác minh với ghi chú. Đếm lần phải quay lại để sửa sai."
+    },
+    {
+      "id": "B03",
+      "title": "Ghim bản đồ không bị che",
+      "scope": "Mã gốc Q41, Q42, Q43. Kiểm liên quan Q39, Q40, Q44, Q96.",
+      "A": "Dành vùng riêng cho cụm ghim, dải công cụ và thẻ dưới. Tính lại sau đổi khung, cuộn, mở danh sách.",
+      "B": "Tăng lớp nổi của ghim có thể khiến nút tìm không dùng được.",
+      "C": "Chỉ giảm kích thước nút làm vùng chạm nhỏ hơn và vẫn có thể chồng.",
+      "test": "Kiểm 320, 360, 390, 768 px cả khi vào trực tiếp và đổi cỡ. Lấy mẫu khung mục tiêu, tâm và phần hình thực. Không điểm nào rơi vào thao tác khác.",
+      "extra": "Đo vùng chạm trên từng khung sau khi ổn định, sau resize và khi cuộn. Báo riêng điểm trúng nút khác, điểm ngoài hình bo góc và điểm bị lớp che. Thử cả bàn phím và cảm ứng khi có."
+    },
+    {
+      "id": "B04",
+      "title": "Đổi quán không đổi sai ý định",
+      "scope": "Mã gốc Q65, Q66, Q74. Kiểm liên quan Q62, Q67, Q70, Q71, Q72, Q73, Q75.",
+      "A": "Tự đổi mọi tên có thể xóa tên thủ công như Gặp bạn.",
+      "B": "Phân biệt tên tự tạo và tên tự nhập. Xem trước tên, giờ, ghim, thông tin cần kiểm tra và giữ tên riêng khi cần.",
+      "C": "Chỉ thay tọa độ phù hợp với sửa ghim nhưng thiếu với đổi quán.",
+      "test": "Tùng → Thủy Tạ, giữ 09:15. Cảnh báo nếu đối chiếu đúng nơi có giờ tham khảo 10:00. Thử tên thủ công, vị trí tự ghim và hủy.",
+      "extra": "So trước và sau ở UI, dữ liệu, phiên nhóm thứ hai và lịch tính lại. Dùng thời lượng, giờ khóa và nguồn giờ mở làm biến độc lập. Xác nhận thao tác sửa ghim tại cùng quán không bị biến thành thay quán."
+    },
+    {
+      "id": "B05",
+      "title": "Tiền cũ trong câu nhập mới",
+      "scope": "Mã gốc Q78, Q79, Q80, Q81. Kiểm liên quan Q76, Q77.",
+      "A": "Xóa mọi trường có thể xóa cả phần người dùng tự sửa.",
+      "B": "Giữ nguyên mọi trường dễ lưu nhầm số cũ.",
+      "C": "Đánh dấu trường tự điền. Nếu câu mất hiệu lực, bỏ kết quả phụ thuộc hoặc hỏi rõ Giữ 1.200.000 ₫. Không đổi sổ.",
+      "test": "Câu hợp lệ → sai → xóa → nhập tay → đổi loại. Kiểm cả số, phạm vi, danh mục và khả năng gửi. Chạy lại với số âm, tiền lẻ và số lượng.",
+      "extra": "Đối chiếu giá trị hiển thị, giá trị chuẩn hóa, sổ, loại, bản ghi và số lần ghi. Tách lỗi đọc câu khỏi lỗi nhập tay. Thử mất phản hồi sau khi máy chủ đã ghi, thử lại và hai người khác quyền."
+    },
+    {
+      "id": "B06",
+      "title": "Ngân sách đúng loại đối tượng",
+      "scope": "Mã gốc Q23, Q24, Q36. Kiểm liên quan Q22, Q25, Q32, Q33, Q34, Q86, Q87.",
+      "A": "Đoán tất cả là tiền chuyến bỏ mất quán.",
+      "B": "Định tuyến theo quán, món, chuyến. Có chip đổi đơn vị. Tách giá chắc chắn, có thể phù hợp và chưa rõ.",
+      "C": "Dùng mô hình ngôn ngữ cho mọi lần gõ làm tăng chi phí và khó đảm bảo tiền.",
+      "test": "Thử 50k, 50.000, 50000 và dưới 50k. Quán 15–60k không được gắn chắc chắn dưới 50k. Không loại khách sạn hoặc lịch đúng ngân sách khi đổi phạm vi.",
+      "extra": "Lập tập câu tiếng Việt có đáp án do người kiểm chuẩn bị, gồm có dấu, không dấu, lỗi gõ, từ viết tắt, đơn vị mơ hồ. Đo tỷ lệ đúng đối tượng, đúng phạm vi giá, số ca sai chắc chắn và khả năng phục hồi khi trống."
+    },
+    {
+      "id": "B07",
+      "title": "Esc trong hộp so sánh",
+      "scope": "Mã gốc Q35, Q94. Kiểm liên quan Q11, Q13, Q30, Q64, Q95.",
+      "A": "Một nơi quản lý thứ tự các lớp, xử lý một lần và trả tiêu điểm về nút mở. Ưu tiên thao tác gốc của ô giờ.",
+      "B": "Chặn Esc toàn trang ảnh hưởng hộp khác và người dùng bàn phím.",
+      "C": "Sửa riêng một ô nhanh nhưng dễ lặp ở hộp kế tiếp.",
+      "test": "Thử tiêu đề, ô giờ, ô tiền và bộ chọn giờ của hệ điều hành. Đóng một lớp mỗi lần, URL và truy vấn giữ nguyên. Nút đóng và bàn phím cho kết quả tương ứng.",
+      "extra": "Ghi đúng thứ tự nhận phím, lớp nào đóng, điều hướng trước và sau, tiêu điểm cuối. Thử Esc, Tab, Shift+Tab, nút đóng, Back theo hợp đồng từng màn. Không làm hỏng bộ chọn giờ của trình duyệt."
+    },
+    {
+      "id": "B08",
+      "title": "Kho bài và cẩm nang",
+      "scope": "Mã gốc Q28, Q29, Q31. Kiểm liên quan Q15, Q16, Q91.",
+      "A": "Hạ điều kiện hiển thị làm tăng rủi ro sai quyền hoặc nội dung kém.",
+      "B": "Thêm lượt tải không giới hạn làm người đọc chờ mà chưa rõ nguồn.",
+      "C": "Đếm từng bước đủ quyền → đủ nội dung → vào chỉ mục → khớp → hiển thị. Phân biệt rỗng, lỗi và còn nguồn. Dẫn sang nội dung hợp lệ.",
+      "test": "Tạo bộ thử có một bài đủ điều kiện, một thiếu và một bị rút. Chỉ bài đủ điều kiện được phân phối. Giải thích được vì sao tìm theo tiêu đề khác gợi ý.",
+      "extra": "Đếm từng bước từ nội dung nguồn đến kết quả hợp lệ. So ID, phiên bản chỉ mục, độ trễ cập nhật, số lượt đọc và lô rỗng. Thử kho ít dữ liệu, kho lệch, thu hồi quyền và nhiều trang đầu không có bài đủ điều kiện."
+    },
+    {
+      "id": "B09",
+      "title": "Thành phố và chuyến nhận",
+      "scope": "Mã gốc Q52, Q55, Q56. Kiểm liên quan Q26, Q27, Q45, Q46, Q47, Q48, Q51, Q53, Q54, Q57.",
+      "A": "Chặn mọi hành trình liên tỉnh sẽ cản kế hoạch hợp lệ.",
+      "B": "Mang theo chuyến đối chiếu như một lựa chọn. Phát hiện lệch nơi có căn cứ, cho đổi, giữ ý tưởng hoặc tiếp tục có chủ ý.",
+      "C": "Tự đổi tên chuyến có thể phá kế hoạch đã nhập.",
+      "test": "Hội An một ngày + hồ ở Đà Lạt có nhắc. Chuyến có phương án chuyển vùng tiếp tục được. Lặp điểm có lựa chọn thêm lần ghé khác.",
+      "extra": "Đo lỗi chọn nhầm chuyến, đổi sai thành phố, trùng điểm, mất ngày và số bước lặp. Dùng ngày qua giao năm, chuyến một ngày, chuyến đa vùng có chủ ý, đổi chế độ nhiều lần rồi tải lại."
+    },
+    {
+      "id": "B10",
+      "title": "Chất lượng bảng tin và ảnh",
+      "scope": "Mã gốc Q01, Q04, Q10, Q14. Kiểm liên quan Q06, Q09, Q12.",
+      "A": "Chỉ làm khác màu nền không thêm thông tin.",
+      "B": "Tự sinh thêm tài khoản hay thời gian đăng làm giảm độ tin cậy.",
+      "C": "Phân biệt tuyển tập và người đi thật. Đưa giấy phép vào Thông tin ảnh, ưu tiên ảnh thật đúng nơi, quản lý trùng lặp theo nội dung.",
+      "test": "So hai lô cùng bộ nguồn về độ lặp ảnh, nơi, tác giả và tỷ lệ mở đúng chi tiết. Kiểm quyền sử dụng và khả năng đọc nguồn.",
+      "extra": "So bộ nguồn như nhau về ảnh đúng nơi, lặp tác giả, lặp nội dung, truy cập được nguồn ảnh, thứ tự và lỗi hiển thị. Không suy ra giữ chân bằng độ mới của liên kết. Đo thêm kích thước ảnh truyền và ổn định bố cục."
+    },
+    {
+      "id": "B11",
+      "title": "Trợ giúp đúng thời điểm",
+      "scope": "Mã gốc Q58, Q63, Q84. Kiểm liên quan Q60, Q69, Q82, Q83, Q92, Q93.",
+      "A": "Hiển thị một hành động phù hợp với vai trò, giai đoạn chuyến và việc chưa xong. Cho tắt.",
+      "B": "Mở trò chuyện cho mọi lỗi làm tăng số bước.",
+      "C": "Luôn đẩy chuyến sắp đi lên đầu có thể trái với ý định ghim chuyến cũ.",
+      "test": "Tách chủ chuyến và chỉ xem. Chuyến có ngày nghỉ không bị gợi ý liên tục. Chủ chuyến ở Kỷ niệm không nhận hướng dẫn xin quyền từ chính mình.",
+      "extra": "Dựng ma trận vai trò × giai đoạn chuyến × trạng thái nhắc. Đếm gợi ý làm được ngay, gợi ý yêu cầu sai quyền và lời nhắc thừa sau khi đã từ chối. Phân biệt mô phỏng hồ sơ với phiên khách thực."
+    },
+    {
+      "id": "B12",
+      "title": "Bảo vệ công sức nhập liệu",
+      "scope": "Mã gốc Q49, Q50, Q68, Q88. Kiểm liên quan Q85, Q89.",
+      "A": "Hỏi xác nhận mọi lần đóng tạo nhiều lần bấm không cần thiết.",
+      "B": "Khôi phục theo từng bản nháp đã thay đổi, tách giá trị suy ra khỏi dữ liệu đã xác nhận. Nêu nơi lưu và thời hạn.",
+      "C": "Tự đồng bộ mọi câu gõ lên máy chủ làm phát sinh dữ liệu riêng tư và chi phí.",
+      "test": "Đóng khi chưa sửa không bị chặn. Đổi ghim hoặc nhập dài có lối khôi phục. Khôi phục đúng tài khoản, không lộ nháp khi đổi phiên.",
+      "extra": "Đo số trường khôi phục đúng sau đóng, tải lại, chuyển tab và hết hạn. Phân biệt thao tác tự lưu, xác nhận và bỏ nháp. Không để dữ liệu đã xóa hoặc thuộc tài khoản khác xuất hiện lại."
+    }
+  ],
+  "p1": [
+    {
+      "group": "01",
+      "title": "Đúng nơi được thêm",
+      "ids": [
+        "Q19"
+      ],
+      "board": "B02",
+      "caseGoal": "Hai nút cùng ghi Thêm vào chuyến đi dẫn đến hai đích. Tách rõ hành động cho ý tưởng đang đọc và điểm liên quan."
+    },
+    {
+      "group": "02",
+      "title": "Đúng tên khi đổi ghim",
+      "ids": [
+        "Q65"
+      ],
+      "board": "B04",
+      "caseGoal": "Tên quán cũ xuất hiện cạnh địa chỉ mới. Cho đổi đồng bộ tên tự điền, giữ tên riêng do người dùng đặt."
+    },
+    {
+      "group": "03",
+      "title": "Đúng số tiền",
+      "ids": [
+        "Q80"
+      ],
+      "board": "B05",
+      "caseGoal": "Câu nhập mới đã sai nhưng xóa đi lại để lộ số cũ với nút lưu khả dụng. Giải quyết trước khi mở rộng nhập nhanh."
+    },
+    {
+      "group": "04",
+      "title": "Chạm trúng hành động",
+      "ids": [
+        "Q41",
+        "Q42"
+      ],
+      "board": "B03",
+      "caseGoal": "Ở khung hẹp, lớp điều khiển chiếm vùng chạm của ghim và dấu cộng. Cần sửa cả cách xếp lớp và vị trí."
+    },
+    {
+      "group": "05",
+      "title": "Giữ mạch đọc",
+      "ids": [
+        "Q02",
+        "Q03"
+      ],
+      "board": "B01",
+      "caseGoal": "Hai đường quay về làm bài vừa đọc rơi gần cuối danh sách. Giữ thứ tự cho đến khi người đọc chủ động làm mới."
+    },
+    {
+      "group": "06",
+      "title": "Đóng đúng lớp",
+      "ids": [
+        "Q35"
+      ],
+      "board": "B07",
+      "caseGoal": "Tập trung ở ô giờ rồi nhấn Esc có thể thoát khỏi Khám phá. Nút đóng hoạt động đúng."
+    },
+    {
+      "group": "07",
+      "title": "Hiểu đúng ngân sách",
+      "ids": [
+        "Q23"
+      ],
+      "board": "B06",
+      "caseGoal": "Mức giá quán bị hiểu thành tổng tiền cẩm nang. Tách đơn vị chi và làm rõ phạm vi trước khi lọc."
+    },
+    {
+      "group": "08",
+      "title": "Giữ đúng thành phố",
+      "ids": [
+        "Q52"
+      ],
+      "board": "B09",
+      "caseGoal": "Khi đổi chế độ tạo chuyến, cảnh báo mềm nếu lịch một ngày và địa điểm thuộc hai thành phố khác nhau."
+    },
+    {
+      "group": "09",
+      "title": "Tìm lại nội dung",
+      "ids": [
+        "Q28"
+      ],
+      "board": "B08",
+      "caseGoal": "Làm rõ vì sao không tìm thấy cẩm nang và luôn có đường sang nguồn hợp lệ. Kiểm tra điều kiện phân phối trước khi đổi thuật toán."
+    }
+  ],
+  "journeys": [
+    {
+      "id": "E1",
+      "steps": "Cộng đồng → bài Tam Cốc → Lên lịch → về nguồn → tạo từ bài Đà Lạt → mở lại",
+      "accept": "Đúng bài, điểm, thứ tự, tiêu điểm và phạm vi. Mất quyền nguồn không làm lộ nội dung cũ."
+    },
+    {
+      "id": "E2",
+      "steps": "Khám phá → cà phê Đà Lạt dưới 50k → hai quán → đổi giờ → Esc → bản đồ → cụm 12 điểm → thêm vào chuyến thử",
+      "accept": "Không nhầm ngân sách. Esc không thoát nguồn. Ghim và ID nhận đúng. Nút không chồng khi đổi kích thước."
+    },
+    {
+      "id": "E3",
+      "steps": "VinWonders → xem ý tưởng → lưu riêng → thêm vào chuyến → ẩn có giới hạn → xem lại",
+      "accept": "Không vô tình ghi Bãi Sao hoặc địa chỉ giả. Hành động riêng không ảnh hưởng tài khoản khác."
+    },
+    {
+      "id": "E4",
+      "steps": "Đã lưu → hồ đã có trong chuyến → thăm lại có chủ đích → tối ưu lịch → đổi quán → báo trễ → hủy rồi xác nhận trên bản thử riêng",
+      "accept": "Không ghi trùng, giữ giờ khóa, đổi đúng tên và ghim. Cả nhóm nhìn cùng phiên bản đã xác nhận."
+    },
+    {
+      "id": "E5",
+      "steps": "Ghi nhanh → câu cũ đúng → câu mới lỗi → xóa → sửa tay → gửi lại sau gián đoạn → đối chiếu hai sổ",
+      "accept": "Đúng một hiệu lực cho một ý định. Không lẫn tiền, loại, phạm vi, số dư hoặc dữ liệu giữa người dùng."
+    },
+    {
+      "id": "E6",
+      "steps": "Viết bài Hỏi đáp → khoảng giá đảo → sửa → xem trước → lưu nháp → tải lại → đăng thử nội bộ → đổi quyền → xem từ phiên khác",
+      "accept": "Bảy trường gốc giữ đúng. Công khai, người theo dõi và khách có kết quả đúng quyền. Không lộ nháp."
+    },
+    {
+      "id": "E7",
+      "steps": "Tạo cẩm nang từ hồ sơ → kiểm tiêu chí → xuất bản nội bộ → kiểm phân phối → tìm theo tên → thu hồi → quay lại đúng nguồn",
+      "accept": "Có lời giải thích ở từng bước. Không nới chính sách. Bài đủ điều kiện tìm được. Bài mất quyền bị gỡ khỏi kết quả và cache phù hợp."
+    }
+  ],
+  "differences": []
+}

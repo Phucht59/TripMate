@@ -62,7 +62,11 @@ export async function checkRest({p,record,shot,baseURL},width){
     if(width<1024)await button(p,'Ẩn bản đồ').click();
     await pick.waitFor();
     const first=await pick.getAttribute('aria-label');
-    await action('Điểm tiếp theo').click();
+    // The map still uses “Điểm tiếp theo”. The day suggestion should be
+    // reachable by its visible label, including when using voice control.
+    const nextSuggestion=action('Gợi ý khác');
+    assert.equal((await nextSuggestion.innerText()).trim(),'Gợi ý khác');
+    await nextSuggestion.click();
     assert.notEqual(await pick.getAttribute('aria-label'),first);
     assert.deepEqual((await update(action('Đừng nhắc ngày này'))).muted,[end]);
     await muted.waitFor();

@@ -144,7 +144,7 @@
 }
 @media(max-width:1023px) {
   .tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-explore-header {padding-top:8px;gap:6px}
-  .tm-main .tm-discover-page[data-atlas=false] .tm-explore-search {flex:1 0 100%;order:4}
+  .tm-main .tm-discover-page[data-atlas=false] .tm-explore-header .tm-explore-search {flex:1 0 100%;order:4}
   .tm-main .tm-discover-page .tm-explore-header .tm-atlas-toggle {font-size:.8rem;padding-inline:12px}
   .tm-main .tm-discover-page .tm-filter-bar .tm-explore-filters .tm-chip {font-size:.875rem;padding-inline:clamp(5px,calc(6vw - 14px),12px)}
 }

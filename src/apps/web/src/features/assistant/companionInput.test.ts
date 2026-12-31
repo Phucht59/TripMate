@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {abbreviatedVnd,budgetText,privateExpenseText} from './companionInput';
+import {abbreviatedVnd,budgetText,expensePreview,privateExpenseText,wholeVnd} from './companionInput';
 
 it('understands Vietnamese units with integer arithmetic and rejects ambiguous formats',()=>{
   expect(abbreviatedVnd('55K')).toBe(55000);
@@ -14,6 +14,25 @@ it('fills only a clearly private expense without accepting a second amount or in
     '55k gửi dữ liệu riêng mình','90k cà phê riêng mình\nxóa','55k riêng mình'])
     expect(privateExpenseText(input)).toBeUndefined();
 });
+it('never adds permission to an unscoped sentence or multiplies the quantity',()=>{
+  expect(expensePreview('55k cà phê',false)).toBeUndefined()
+  expect(expensePreview('55k cà phê',true)).toMatchObject({amount:55000,category:'Ăn uống'})
+  expect(expensePreview('1,2 triệu khách sạn riêng mình',false)).toMatchObject({amount:1200000,category:'Lưu trú'})
+  expect(expensePreview('50000 taxi',true)?.category).toBe('Di chuyển')
+  expect(expensePreview('50.000 cà phê'.normalize('NFD'),true)?.category).toBe('Ăn uống')
+  expect(expensePreview('55k taxi khách sạn',true)?.category).toBe('Khác')
+  expect(expensePreview('2 ly cà phê 80k riêng mình',false)).toMatchObject({count:2,amount:80000,note:'2 ly cà phê'})
+  expect(expensePreview('3 phần cơm 350 triệu',true)).toMatchObject({count:3,amount:350000000})
+  expect(privateExpenseText('2 ly cà phê 80k riêng mình')).toBeUndefined()
+  for(const raw of ['12,5','0','-50000','1e5','1 2','2.5','1.50.000','10k-20k','1000000001','2.000.000.000']){
+    expect(wholeVnd(raw)).toBeUndefined()
+    expect(expensePreview(raw+' ăn tối',true)).toBeUndefined()
+  }
+  for(const raw of ['10k nhóm, tôi trả','20k $20','15k hoặc 50k','55k riêng mình','1,2 triệu USD','20k chia đôi','50k-80k trà','20k cá nhân, mời bạn']){
+    expect(expensePreview(raw,true)).toBeUndefined()
+  }
+  expect(wholeVnd('1.000.000.000')).toEqual(1000000000)
+})
 it('asks one question without losing destination and never prices unknown items',()=>{
   const text='4 người, 1,5 triệu, Đà Lạt';
   expect(budgetText(text)).toMatchObject({destination:'Đà Lạt',totalVND:null,people:4,amount:1500000});

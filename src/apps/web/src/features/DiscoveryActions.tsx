@@ -20,6 +20,7 @@ export function DiscoveryActions({item,choices,close,changed}:{item:Suggestion;c
   const owner=post?.canDelete;
   const topic=discoveryTopics.find(t=>t===item.topic);
   const profile=choices.value;
+  const idea=item.kind==='place'?item.value.match?.idea??item.value.match?.subject:undefined;
   const dismissed=profile?.dismissed??[];
   const hide=useMutation(()=>setFeedVisibility({id:item.id,operationId:intent}));
   const block=useMutation(()=>api('/v1/profiles/'+handle+'/block',{method:'PUT',body:{enabled:true}}));
@@ -36,6 +37,7 @@ export function DiscoveryActions({item,choices,close,changed}:{item:Suggestion;c
   </Modal>;
   return <Modal sheet title={t('Vì sao thấy gợi ý này?')} close={close} busy={hide.pending || choices.busy}>
     <div className="tm-stack tm-disc-actions">
+      {idea && <strong>{idea}</strong>}
       <p>{discoveryReason(item.reason,t)}</p>
       {profile && <small>{t(!profile.personalized?'Đang xem gợi ý chung. Các mục bạn ẩn vẫn được loại bỏ.':
         profile.adaptive?'Tự học đang bật. Lượt xem ảnh hưởng trong 6 giờ, chủ đề đã lưu trong 30 ngày.':
@@ -57,7 +59,9 @@ export function DiscoveryActions({item,choices,close,changed}:{item:Suggestion;c
       {profile && item.kind==='place' && item.value.match && dismissed.length<80 && <button type="button" className="tm-button" disabled={choices.busy} onClick={async()=>{
         if(await choices.save.run({...profile,dismissed:[...dismissed,'place:'+item.value.id]}))
           changed(()=>choices.save.run({...profile,dismissed,version:profile.version+1}));
-      }}>Ẩn {item.value.name} và mọi gợi ý biên tập tại đây</button>}
+      }}>{t('Ẩn địa điểm này')} · {item.value.name}
+          <small>{t('Gồm mọi ý tưởng liên quan trong Khám phá')}</small>
+        </button>}
       {profile && post && !owner && <button type="button" className="tm-button" disabled={hide.pending} onClick={async()=>{
         const result=await hide.run(undefined);
         if(result)changed(result==='refresh'?undefined:()=>setFeedVisibility({id:item.id,operationId:operationKey(),previous:result}));

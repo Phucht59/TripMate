@@ -634,6 +634,29 @@
   }
 }
 
+/* A missing image uses the story itself. Keep both actions in normal
+   flow even at large text sizes or when a venue list opens. */
+.tm-main .tm-discover-page .tm-discovery-content .tm-moments[data-edition=true]:not([data-lookup]) .tm-moment[data-brief]>div {
+  display:flex;flex-direction:column;align-items:stretch;
+  border-top:1px solid var(--tm-line);padding-block-start:10px;
+  & > a:first-of-type {padding:0}
+  & > a:first-of-type > strong {display:block;overflow:visible;margin:6px 3px 0}
+  & > a:first-of-type > small {max-width:none;line-height:1.4}
+  & .tm-brief-topic {color:var(--tm-teal);font-weight:600;gap:6px;margin:3px}
+  & .tm-brief-topic svg {color:inherit}
+  & > .tm-venue-choices {margin-top:4px}
+  & > .tm-moment-actions {
+    display:flex;align-items:center;flex-wrap:wrap;gap:2px;
+    & > button {position:static;inset:auto;width:44px;height:44px;background:none;color:var(--tm-ink-secondary)}
+    & > button[aria-pressed=true] {color:var(--tm-accent-ink)}
+    & > .tm-message {flex-basis:100%}
+  }
+  & > button.tm-location-link {max-width:100%;margin:0;justify-content:start}
+}
+.tm-main .tm-discovery-content .tm-moments[data-edition=true]:not([data-lookup]) .tm-moment[data-note=true]:not([data-brief]):has(.tm-disc-options) a>small:last-child {
+  min-height:44px;margin-bottom:0
+}
+
 /* Map controls share a row. The results pane scrolls from its start
    instead of stretching the spaces between short groups to fill it. */
 .tm-main .tm-screen.tm-discover-page[data-atlas=true] {

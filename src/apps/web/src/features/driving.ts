@@ -1,3 +1,4 @@
+import {roadLifetime} from './delayRoads';
 import { onlineMaps } from '@/lib/mapServices';
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
@@ -7,7 +8,7 @@ export const modes=['auto','motorcycle','pedestrian'] as const;
 export type Mode=typeof modes[number];
 export const modeName={auto:'Ô tô',motorcycle:'Xe máy',pedestrian:'Đi bộ'};
 export type Visit={title?:string;place?:CatalogPlace;day:string;stopId?:string;arrival?:{from:string;mode:Mode}};
-export type Road={source?:'OSRM'|'Valhalla';points:Point[];meters:number;seconds:number;offsets:Point};
+export type Road={receivedAt?:number;source?:'OSRM'|'Valhalla';points:Point[];meters:number;seconds:number;offsets:Point};
 type FileData=Omit<Road,'points'> & {delta:number[];from:Point;to:Point};
 type Segment={from:Visit;to:Visit;road?:Road;mode?:Mode};
 const cache=new Map<string,Promise<Road>>();
@@ -42,7 +43,7 @@ async function offline(a?:CatalogPlace,b?:CatalogPlace){
     cache.set(key,fetch('/assets/routes/'+file+'.json',{signal:AbortSignal.timeout(12000)})
       .then(async res=>{
         if(!res.ok)throw Error('No route');
-        return {...decodeRoad(await res.json(),from,to),source:'OSRM' as const};
+        return {...decodeRoad(await res.json(),from,to),source:'OSRM' as const,receivedAt:Date.now()};
       }).catch(error=>{cache.delete(key);throw error;}));
   }
   return cache.get(key);
@@ -82,14 +83,22 @@ export async function loadRoad(leg:Segment,active:()=>boolean):Promise<Road|unde
   const body=JSON.stringify({locations,costing:mode,format:'osrm',shape_format:'geojson',units:'kilometers'});
   if(!online.has(body)){
     const request=async()=>{
-      return {...parseRoute(await routingRequest(body,active)),source:'Valhalla' as const};
+      return {...parseRoute(await routingRequest(body,active)),source:'Valhalla' as const,receivedAt:Date.now()};
     };
     if(online.size>=64)online.delete(online.keys().next().value!);
     const task=request().catch(error=>{online.delete(body);throw error;});
     online.set(body,task);
     return task;
   }
-  try{return await online.get(body);}
+  const cached=online.get(body);
+  try{
+    const road=await cached;
+    if(road?.receivedAt!==undefined && Date.now()-road.receivedAt>=roadLifetime && active()){
+      if(online.get(body)===cached)online.delete(body);
+      return loadRoad(leg,active);
+    }
+    return road;
+  }
   catch(error){
     if(active() && error instanceof Error && error.message==='Obsolete request')return loadRoad(leg,active);
     throw error;

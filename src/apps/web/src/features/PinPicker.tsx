@@ -67,8 +67,8 @@ export function PinPicker({initial,anchor,title,close,accept,stale,pending,noteE
   return <Modal title={t(title?'Di chuyển ghim':'Chọn trên bản đồ')} className="tm-picker" close={close}
     footer={<>
       <button type="button" className="tm-button" onClick={close}>{t('Hủy')}</button>
-      <button type="button" className="tm-button tm-primary" disabled={stale || pending || !hasCoordinates(rounded)}
-        onClick={()=>{if(pin && hasCoordinates(rounded))accept({...pin,point:rounded});}}>{t('Dùng vị trí này')}</button>
+      <button type="button" className="tm-button tm-primary" disabled={stale || pending || busy || !!query.trim() || !hasCoordinates(rounded)}
+        onClick={()=>{if(pin && !busy && !query.trim() && hasCoordinates(rounded))accept({...pin,point:rounded});}}>{t('Dùng vị trí này')}</button>
     </>}>
     {stale ? <small role="alert">{t('Ngày hoặc hoạt động đã thay đổi. Hãy mở lại bản đồ từ lịch mới.')}</small> :
       pending && <Message loading={!noteError} error={noteError} retry={retryNote}/>}
@@ -131,6 +131,6 @@ export function PinPicker({initial,anchor,title,close,accept,stale,pending,noteE
       <strong>{pin?.label || title || t('Chạm để đặt ghim, kéo để chỉnh vị trí.')}</strong>
       <span>{rounded?.join(', ')}</span>
     </div>
-    {title && <small>{t('Vị trí mới sẽ thay cho địa điểm cũ khi bạn lưu hoạt động.')}</small>}
+    {(title || query.trim()) && <small>{t(query.trim()?'Chọn một kết quả hoặc xóa từ khóa để dùng ghim hiện tại.':'Tìm theo tên để đổi địa điểm. Kéo ghim để chỉnh tọa độ và giữ tên.')}</small>}
   </Modal>;
 }

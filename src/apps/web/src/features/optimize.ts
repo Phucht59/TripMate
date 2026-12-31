@@ -1,3 +1,4 @@
+import type {LegQuote} from './delayRoads';
 import { routeIssue, type VisitPlan } from '@tripmate/api-contract';
 import { clock, feasibleOrder, timeline } from './visitTiming';
 import { hasOfflineRoute, loadRoad, routingRequest, segments, type Mode, type Visit } from './driving';
@@ -106,15 +107,19 @@ export const routeGuard=(import.meta.env.MODE==='device-review' || import.meta.e
 async function evaluate(rows:TimedVisit[],count:number,active:()=>boolean,locked:ReadonlySet<string>,manual:ReadonlyMap<number,number>,prior:TimedVisit[]){
   const day=rows.slice(0,count);
   const roads:number[]=[];
+  const measured:(LegQuote|null|undefined)[]=[];
   for(let i=1;i<rows.length;i++){
     if(!active())throw Error('Cancelled');
     const [leg]=segments([rows[i-1],rows[i]]);
-    if(!leg){roads.push(0);continue;}
+    if(!leg){roads.push(0);measured.push(null);continue;}
     const estimate=manual.get(i);
-    if(estimate!==undefined){roads.push(estimate*60);continue}
+    if(estimate!==undefined){roads.push(estimate*60);measured.push(undefined);continue}
     const road=await loadRoad(leg,active).catch(()=>undefined);
     if(!road)throw new MissingRoad(i);
     roads.push(road.seconds);
+    measured.push(road.source && road.receivedAt!==undefined ? {
+      minutes:Math.ceil(road.seconds/60),source:road.source,mode:leg.mode??'auto',at:road.receivedAt,
+    }:undefined);
   }
   const schedule=timeline(day,roads,locked);
   const stops=day.map((row,i)=>({...row,time:schedule.items[i]?clock(schedule.items[i].start):row.time}));
@@ -122,7 +127,7 @@ async function evaluate(rows:TimedVisit[],count:number,active:()=>boolean,locked
   const wait=schedule.items.reduce((total,item)=>total+item.wait,0);
   const travelMinutes=roads.map(s=>Math.ceil(s/60));
   const issue=routeGuard && schedule.failed<0?routeIssue(rows[0].timezone??'Asia/Ho_Chi_Minh',stops,travelMinutes,rows[count],prior):undefined;
-  return {stops,legs:roads,drive,wait,travelMinutes,issue,...schedule};
+  return {stops,legs:roads,drive,wait,travelMinutes,issue,...schedule,measured};
 }
 
 // Keep the matrix within 12 stops. Overlap the movable slots across
@@ -164,5 +169,5 @@ export async function optimizeDay(day:TimedVisit[],next:TimedVisit|undefined,act
     matrixFailed=true;
   }
   const adjusted=!chosen.issue && chosen.failed<0 && chosen.stops.some((s,i)=>s.stopId!==day[i].stopId || s.time!==day[i].time);
-  return {...chosen,matrixFailed,before:original.drive,after:chosen.drive,improved:adjusted};
+  return {...chosen,originalLegs:original.measured,matrixFailed,before:original.drive,after:chosen.drive,improved:adjusted};
 }

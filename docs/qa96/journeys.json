@@ -1,0 +1,72 @@
+[
+  {
+    "id": "E1",
+    "cases": "Q02 Q03 Q07 Q08",
+    "suites": "reading,storyplan,merge,return",
+    "result": "1536 và 390. Rời bước thêm Tam Cốc, quay về đúng bài. Chuyến hai điểm giữ Tùng rồi hồ. Mở lại và đối chiếu ID, thứ tự, phạm vi và tiêu điểm.",
+    "exception": "Làm rơi phản hồi ghi rồi thử lại. Gỡ quyền nguồn và đi tới lần nữa. Không lộ bài cũ. Thử bài 1, 12, 24 có ảnh trả muộn và gỡ bài ở giữa.",
+    "evidence": "E1C/story.json, MER2/merge.json, FD3/reading.json, RET3/returns.json, Backup1/storyplan/story.json, Backup1/storyplan/backup.json, Last-links/merge/merge.json",
+    "status": "PASS",
+    "command": "$env:QA96_MODULES='reading,storyplan,merge,return'; pwsh -NoProfile -File scripts/qa96/run.ps1 -Case integration -Run CheckE1"
+  },
+  {
+    "id": "E2",
+    "cases": "Q23 Q35 Q41 Q42",
+    "suites": "discovery,budget,layers,map",
+    "result": "4 khung. Tìm cà phê dưới 50k, so sánh hai quán, đổi giờ và Esc. Chọn đúng Tùng lúc 10:30 ngày thứ hai. Phiên bạn đọc đúng hoạt động, phiên bản 2.",
+    "exception": "Hủy trước ghi. 390 và 1536 thử lại sau mất phản hồi. Desktop hiển thị cụm 8 theo tỷ lệ thực, thu nhỏ để kiểm cụm 12. Kiểm đổi ghim, xoay và các nút nằm sát nhau.",
+    "evidence": "E2C/discovery.json, M2/hit-map.json, ESC2/compare-layers.json, BS2/budget.json, Final-catalog/discovery/discovery.json, Final-catalog/discovery/before-cluster-390.png",
+    "status": "PASS",
+    "command": "$env:QA96_MODULES='discovery,budget,layers,map'; pwsh -NoProfile -File scripts/qa96/run.ps1 -Case integration -Run CheckE2"
+  },
+  {
+    "id": "E3",
+    "cases": "Q19 Q20",
+    "suites": "private-idea,places",
+    "result": "390 và 1536. Lưu VinWonders riêng rồi đi từ Đã lưu tới lịch dùng chung. Đối chiếu tên, không có ghim Bãi Sao, tọa độ tự tạo hoặc nội dung ghi chú cá nhân.",
+    "exception": "Ngắt thao tác lưu và thử lại. Hủy bước chia sẻ trước khi xác nhận. Ẩn riêng ý tưởng rồi phục hồi. Đối chiếu tài khoản khác.",
+    "evidence": "E3A/private-idea.json, D1/hide.json, D1/two-targets.json, Final-catalog/private-idea/private-idea.json",
+    "status": "PASS",
+    "command": "$env:QA96_MODULES='private-idea,places'; pwsh -NoProfile -File scripts/qa96/run.ps1 -Case integration -Run CheckE3"
+  },
+  {
+    "id": "E4",
+    "cases": "Q54 Q55 Q56 Q65 Q70",
+    "suites": "saved,planner,travel",
+    "result": "1536, 390, 320 và 768. Chọn hồ trong Đã lưu, chủ ý thăm lại. Giữ 08:00 khi tối ưu. Đổi sang Thủy Tạ và báo trễ. Hai bên đều đọc phiên bản 4 với các mốc 08:00 và 10:00.",
+    "exception": "Ba lần gửi tạo đúng một lần ghé. Hủy trước khi xác nhận. Đổi quyền từ sửa sang chỉ xem thì bỏ gợi ý, lịch cũ giữ phiên bản 1.",
+    "evidence": "E4A/saved.json, E4B/saved.json, P1v1/replace.json, TR2/travel.json, Final-plans/saved/saved.json, Last-links/compare-long/long-list.json",
+    "status": "PASS",
+    "command": "$env:QA96_MODULES='saved,planner,travel'; pwsh -NoProfile -File scripts/qa96/run.ps1 -Case integration -Run CheckE4"
+  },
+  {
+    "id": "E5",
+    "cases": "Q78 Q79 Q80",
+    "suites": "finance,currency,drafts",
+    "result": "8 tổ hợp kiểm câu 1,2 triệu, câu lỗi và xóa. Sửa tay 65.000, thêm giao dịch 1.200.000 ở ý định khác. Sau hai khoản, sổ riêng tăng 1.265.000. Thêm 55.000 rồi thử độc lập biên trên 1.000.000.000, tổng tăng 1.001.320.000. Sổ chung không đổi khi ghi riêng. Ghi chung thêm 99.000 thì chỉ sổ chung tăng tương ứng. Đọc lại bằng giao diện và kho thử.",
+    "exception": "Đóng, mở, mất phản hồi, chạm hai lần và gửi cùng mã song song. Không tạo giao dịch ở câu sai. Kiểm nháp giữa tài khoản, sổ và phiên.",
+    "evidence": "F1/finance-matrix.json, F3/payments.json, DR3/drafts.json, CU1/currency.json, Final-account/finance/payments.json",
+    "status": "PASS",
+    "command": "$env:QA96_MODULES='finance,currency,drafts'; pwsh -NoProfile -File scripts/qa96/run.ps1 -Case integration -Run CheckE5"
+  },
+  {
+    "id": "E6",
+    "cases": "Q85 Q86 Q87 Q88",
+    "suites": "post,tabs",
+    "result": "4 khung. Hỏi đáp, đảo 80k và 50k, chỉnh lại 40–80 nghìn. Xem trước, thoát, lưu nháp, tải lại giữ đủ 7 trường. Đăng công khai trong emulator rồi giới hạn người theo dõi.",
+    "exception": "Nhập âm, thập phân và quá lớn bị chặn. Sửa lại sau xem trước. Bỏ nháp và đăng xuất. 4/4 vai trò đọc khi công khai, chỉ 2/4 sau đổi quyền. Phiên ngoài tải lại không thấy bài.",
+    "evidence": "E6B/post.json, TAB2/tabs.json, Final-feed/post/post.json",
+    "status": "PASS",
+    "command": "$env:QA96_MODULES='post,tabs'; pwsh -NoProfile -File scripts/qa96/run.ps1 -Case integration -Run CheckE6"
+  },
+  {
+    "id": "E7",
+    "cases": "Q28 Q29 Q31 Q90 Q91",
+    "suites": "publication,guides,pagination",
+    "result": "4 khung. Từ hồ sơ, đi từ 2/3 lên 3/3 điểm. Xuất bản và đồng bộ chỉ mục cục bộ. Tìm đúng tên, sao chép sang chuyến của người khác. Sau thu hồi về đúng mục cẩm nang, kết quả và quyền đọc đều mất.",
+    "exception": "Hủy lần thu hồi đầu. Thử lại sau mất phản hồi. Giữ lịch đã sao chép đúng phạm vi. Kiểm bản chậm đồng bộ, rút quyền, thiếu chuẩn và thay phiên bản.",
+    "evidence": "E7B/publication.json, G3/distribution.json, GP1/pages.json, Final-guides/publication/publication.json, Last-links/guides/distribution.json",
+    "status": "PASS",
+    "command": "$env:QA96_MODULES='publication,guides,pagination'; pwsh -NoProfile -File scripts/qa96/run.ps1 -Case integration -Run CheckE7"
+  }
+]

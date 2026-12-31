@@ -45,7 +45,7 @@ export function EstimateForm({value,change}:{value?:CostDraft;change:(draft?:Cos
           const update=(text:string)=>change({...value,[name]:text});
           return <label key={name}>{label}
             {name==='min'||name==='max'?
-              <MoneyInput {...props} amount={value[name]} currency={value.currency} onChange={update}/>:
+              <MoneyInput {...props} allowUnits amount={value[name]} currency={value.currency} onChange={update}/>:
               <input {...props} type="text" inputMode="numeric" value={value[name]} onChange={event=>update(event.target.value)}/>}
             {error && <small id={id} role="status">{t(error)}</small>}
           </label>;
@@ -54,7 +54,7 @@ export function EstimateForm({value,change}:{value?:CostDraft;change:(draft?:Cos
       {reversed && <button type="button" className="tm-inline-action" onClick={()=>change({...value,min:value.max,max:value.min})}>
         {t('Đổi chỗ hai số')}
       </button>}
-      {estimate?<PostEstimate value={estimate}/>:!reversed && <small>{t('Điền đủ bốn ô để xem trước khoảng chi phí.')}</small>}
+      {estimate?<PostEstimate value={estimate}/>:!reversed && (['min','max','people','days'] as const).some(k=>!value[k]) && <small>{t('Điền đủ bốn ô để xem trước khoảng chi phí.')}</small>}
     </>}
   </div>;
 }

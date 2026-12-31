@@ -7,7 +7,7 @@ import { listReader } from './list-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Query } from 'firebase-admin/firestore';
 import { bearer, entityId, pageSize, pageQuery } from '@tripmate/api-contract';
-import { matchesSearch,tripIntent,guideMeetsIntent } from '@tripmate/api-contract/search';
+import { matchesSearch,tripIntent,guideMeetsIntent,searchText } from '@tripmate/api-contract/search';
 import { assessGuide, guideCover, created, guideCard, guideCopy, guideCopyStatus, copyPreview, guideStops, selectGuideStops, publishedGuide, guideDetail, guideShelf, shelfRepresentation, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import {ensurePlaces,knownPlaces} from './world.ts';
@@ -140,6 +140,10 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
         const tagged = ids.map(id => catalog.get(id));
         if (destination && data.destination !== destination &&
             !tagged.some(place => place?.region === destination || place?.destination === destination)) return false;
+        // A guide title can itself name several cities or mention rain.
+        // Match a complete title before inferring a trip, never before the
+        // explicit filters, and still screen the current revision below.
+        if(term && intent?.max===undefined && searchText(term)===searchText(data.title))return true;
         if(intent && (intent.days!==undefined || intent.max!==undefined || intent.near || intent.rain || intent.locations.length>1)){
           return guideMeetsIntent(intent,{destination:data.destination,itinerary:data.itinerary??[],title:data.title,summary:data.summary,tips:data.tips,costRange:data.costRange});
         }

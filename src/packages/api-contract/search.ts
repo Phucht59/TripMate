@@ -49,12 +49,16 @@ export function tripIntent(input:string,areas:Iterable<string>=[]){
     parts.push({kind,label:label??words.slice(from,end).join(' '),remove:words.filter((_,i)=>i<from || i>=end).join(' ')});
     free.fill(false,from,end);
   }
-  let days:number|undefined,nights:number|undefined,max:number|undefined,perPerson=false;
+  let days:number|undefined,nights:number|undefined,max:number|undefined;
+  let explicit:'person'|'trip'|undefined;
+  const normalized=travelText(input);
+  const foreign=/(?:^|\s)(?:usd|eur|aud|sgd|gbp|jpy|cny|krw|thb|cad|dollar|do la)\b|[$€£¥₩฿]/.test(searchText(input));
+  const venue=/\b(?:cafe|an sang|am thuc|nha hang|mon an|an trua|an toi|quan an|khach san|homestay)\b/.test(normalized);
   const names=new Map([...areas].map(name=>[travelText(name).replaceAll(' ',''),name]));
   const locations=new Set<string>();
   for(let i=0;i<words.length;i++){
     if(!free[i])continue;
-    for(let n=Math.min(6,words.length-i);n>0;n--){
+    for(let n=Math.min(8,words.length-i);n>0;n--){
       const phrase=travelText(words.slice(i,i+n).join(' '));
       const area=names.get(phrase.replaceAll(' ',''));
       if(area && phrase && !/^[.,]/.test(words[i])){
@@ -65,11 +69,23 @@ export function tripIntent(input:string,areas:Iterable<string>=[]){
         days=Number(span[1]);nights=span[2]?Number(span[2]):undefined;
         take('duration',i,n);break;
       }
-      const money=searchText(words.slice(i,i+n).join(' ')).match(/^(?:duoi|toi da|khong qua)\s+(\d+(?:[.,]\d{1,2})?)\s*(trieu|tr|k|nghin|vnd|₫)(?:\s+(mot nguoi|moi nguoi|1 nguoi|ca chuyen))?[,?]?$/);
-      if(money){
-        max=Math.round(Number(money[1].replace(',','.'))*(money[2].startsWith('tr')?1e6:['k','nghin'].includes(money[2])?1000:1));
-        if(searchText(words[i])==='duoi')max--;
-        perPerson=!!money[3]?.endsWith('nguoi');take('cost',i,n);break;
+      const money=searchText(words.slice(i,i+n).join(' ')).match(/^(?:(duoi|toi da|khong qua)\s+)?(\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d{1,2})?)\s*(trieu|tr|k|nghin|ngan|vnd|d|₫)?(?:\s+(mot nguoi|moi nguoi|1 nguoi|ca chuyen))?[,?]?$/);
+      // Bare numbers in venue names (e.g. "100 Roofs") aren't prices.
+      // Never round a fractional dong or guess between decimal and grouping.
+      if(!foreign && money && max===undefined && (money[1] || (venue && (money[3] || money[2].replaceAll('.','').length>=4)))){
+        const [,bound,amount,unit,scope]=money;
+        const power=unit?.startsWith('tr')?6:['k','nghin','ngan'].includes(unit)?3:0;
+        const grouped=/\.\d{3}$/.test(amount);
+        if(grouped && power || !power && !grouped && /[.,]/.test(amount))continue;
+        const [whole,fraction='']=grouped?[amount.replaceAll('.','')]:amount.split(/[.,]/);
+        const total=Number(whole+fraction.padEnd(power,'0'));
+        if(!Number.isSafeInteger(total) || total<=0 || total>999_999_999_999)continue;
+        max=total-(bound==='duoi'?1:0);
+        explicit=scope?scope==='ca chuyen'?'trip':'person':undefined;
+        take('cost',i,n);break;
+      }
+      if(n===2 && phrase==='ngay mua' && /^mưa[?,.]?$/iu.test(words[i+1])){
+        take('weather',i,n);break;
       }
       if(/^(?:di dau )?(?:khi )?(?:troi )?mua(?: o)?$/.test(phrase) && (n>1 || /^mưa[?,.]?$/iu.test(words[i]))){
         take('weather',i,n);break;
@@ -78,9 +94,17 @@ export function tripIntent(input:string,areas:Iterable<string>=[]){
     }
   }
   const subjectWords=words.filter((_,index)=>free[index]);
-  const subject=travelSubject(subjectWords.join(' '));
+  const plain=travelSubject(subjectWords.join(' '));
+  // Drop a stranded linking word only when both sides of the phrase
+  // have been recognized. Leave proper names and the raw query intact.
+  const subject=locations.size && (days!==undefined || parts.some(p=>p.kind==='weather')) &&
+    /^(?:ở|tại|o|tai)$/iu.test(subjectWords.join(' ')) ? '' :
+    plain.replace(/\b(cafe|an sang|nha hang|khach san|homestay) ben ho\b/g,'$1 ven ho');
   if(subject && parts.length)parts.push({kind:'subject',label:subjectWords.join(' '),remove:words.filter((_,i)=>!free[i]).join(' ')});
-  return {parts,subject,locations:[...locations],days,nights,max,perPerson,
+  const byVenue=venue && !days && !/\b(?:lich trinh|cam nang|ca chuyen|tong chi)\b/.test(normalized);
+  const perPerson=max!==undefined && (explicit?explicit==='person':byVenue);
+  const venueLimit=perPerson && venue && days===undefined ? max : undefined;
+  return {parts,subject,locations:[...locations],days,nights,max,perPerson,venueLimit,
     rain:parts.some(p=>p.kind==='weather'),near:parts.some(p=>p.kind==='near')};
 }
 

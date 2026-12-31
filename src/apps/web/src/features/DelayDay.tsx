@@ -1,4 +1,7 @@
-import {useRef,useState} from 'react';
+import {ListedVisit} from './CafeFacts';
+import {useEffect,useRef,useState} from 'react';
+import {modeName} from './driving';
+import {usableQuote,type RouteQuote} from './delayRoads';
 import {delayIntent,delayedDay,adjustDelay,delayAdjustment} from '@tripmate/api-contract/journey';
 import {Link,useOutletContext} from 'react-router-dom';
 import {companionEnabled} from '@/lib/companion';
@@ -33,9 +36,9 @@ const problems={
 };
 const options={shorten:'Rút ngắn',swap:'Đổi chỗ với điểm sau',skip:'Đưa về Ý tưởng',later:'Chuyển sang ngày sau'};
 type DelayWrite=Extract<TripMutation,{action:'delay-day'}>;
-type Props={tripTitle?:string;rows:Stop[];endDate:string|null;zone:string;revision:number;initial?:string;minutesHint?:number;close:()=>void;
+type Props={quote?:RouteQuote;tripTitle?:string;rows:Stop[];endDate:string|null;zone:string;revision:number;initial?:string;minutesHint?:number;close:()=>void;
   save:(value:DelayWrite,task?:IntentTask)=>Promise<boolean>;busy:boolean;error?:Error;refreshing:boolean};
-export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHint,close,save,busy,error,refreshing}:Props){
+export function DelayDay({quote,tripTitle,rows,endDate,revision,zone,initial,minutesHint,close,save,busy,error,refreshing}:Props){
   const t=useTranslate();
   const qa=useIntent('delay');
   const context=useOutletContext<{planUpdating?:boolean;retryPlan?:()=>void}|null>();
@@ -47,7 +50,14 @@ export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHi
     return row.time && (typeof at!=='number'||at+(row.visit?.minutes??60)*60000>base.now);
   })?.id??rows[0]?.id);
   const [minutes,setMinutes]=useState(String(minutesHint??45));
-  const [travel,setTravel]=useState('');
+  const [manualTravel,setTravel]=useState('');
+  const [selectedQuote,acceptQuote]=useState<RouteQuote>();
+  const [expired,expire]=useState<RouteQuote>();
+  useEffect(()=>{
+    if(!quote)return;
+    const timer=window.setTimeout(()=>expire(quote),Math.max(0,quote.expires-Date.now()));
+    return ()=>clearTimeout(timer);
+  },[quote]);
   const [strategy,pick]=useState<'absorb'|'shift'>('absorb');
   const attempt=useRef<{key:string;id:string}|null>(null);
   const [kind,choose]=useState('');
@@ -56,8 +66,18 @@ export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHi
   const adjustment=kind?delayAdjustment.safeParse({kind,id:target,...(kind==='shorten' && {minutes:Number(duration)})}).data:undefined;
   const adjusted=adjustDelay(base.rows,first,adjustment,base.zone,base.now,base.endDate);
   const projected=adjusted.rows??base.rows;
-  const legs=transferMinutes(projected,travel);
-  const input=adjusted.rows && (!kind||adjustment)?delayIntent.safeParse({first,minutes:Number(minutes),travel:legs,strategy,adjustment}).data:undefined;
+  const ids=projected.map(row=>row.id);
+  const offer=!stale && !kind && quote && quote!==expired && usableQuote(quote,ids,base.now)?quote:undefined;
+  const using=offer && selectedQuote===offer;
+  const quoted=using?offer.legs.map(leg=>leg?.minutes??0):undefined;
+  const travel=quoted?.length===1?String(quoted[0]):manualTravel;
+  const legs=quoted??transferMinutes(projected,manualTravel);
+  const delayError=!minutes.trim()?(en?'Enter the delay in minutes.':'Nhập số phút trễ.'):
+    !/^\d+$/.test(minutes)||Number(minutes)<1||Number(minutes)>720?(en?'Use a whole number from 1 to 720.':'Nhập số nguyên từ 1 đến 720 phút.'):'';
+  const travelError=!using && projected.length>1 && (travel.trim() || legs.some(Number.isNaN)) ?
+    !travel.trim()?(en?'Enter travel time between stops.':'Nhập thời gian giữa các điểm.'):
+    !/^\d+$/.test(travel)||Number(travel)>1440?(en?'Use a whole number from 0 to 1,440.':'Nhập số nguyên từ 0 đến 1.440 phút.'):'':'';
+  const input=!delayError && !travelError && adjusted.rows && (!kind||adjustment)?delayIntent.safeParse({first,minutes:Number(minutes),travel:legs,strategy,adjustment}).data:undefined;
   const outcome=(mode:typeof strategy)=>input && delayedDay(projected,base.zone,{...input,strategy:mode,first:adjusted.first??first},base.now);
   const output=outcome(strategy);
   function finalTime(mode:typeof strategy){
@@ -105,6 +125,7 @@ export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHi
     <form className="tm-form tm-delay-day" onChange={qa.change} onBlurCapture={qa.blur} onSubmit={async event=>{
       event.preventDefault();
       if(blocked || !changes || !input)return;
+      if(using && !usableQuote(offer,ids)){expire(offer);return;}
       const expected=projected.map(({id},i)=>({id,time:changes.times[i]}));
       const key=JSON.stringify([base.revision,input,expected]);
       if(attempt.current?.key!==key)attempt.current={key,id:operationKey()};
@@ -119,13 +140,26 @@ export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHi
         </select>
       </label>
       <label>{t('Trễ bao nhiêu phút?')}
-        <input name="lateMinutes" type="number" required min={1} max={720} disabled={busy} value={minutes} onChange={event=>setMinutes(event.target.value)}/>
+        <input name="lateMinutes" aria-invalid={!!delayError} aria-describedby={delayError?'delay-minutes-error':undefined} type="number" required min={1} max={720} disabled={busy} value={minutes} onChange={event=>setMinutes(event.target.value)}/>
       </label>
-      {projected.length>1 && <label>{t('Dự trù mỗi chặng khác điểm (phút)')}
-        <input name="delayTravel" type="number" min={0} max={1440} placeholder={t('Nhập ước tính')} disabled={busy}
-          value={travel} onChange={event=>setTravel(event.target.value)}/>
+      {delayError && <small id="delay-minutes-error" role="status">{delayError}</small>}
+      {projected.length>1 && !(quoted && quoted.length>1) && <label>{t('Dự trù mỗi chặng khác điểm (phút)')}
+        <input name="delayTravel" aria-invalid={!!travelError} aria-describedby={travelError?'delay-travel-error':undefined} type="number" min={0} max={1440} placeholder={t('Nhập ước tính')} disabled={busy}
+          value={travel} onChange={event=>{acceptQuote(undefined);setTravel(event.target.value)}}/>
       </label>}
-      <small>{companionEnabled?
+      {offer && <div className="tm-transfer-quote">
+        {offer.legs.map((leg,i)=>leg && <small key={ids[i]}>
+          <bdi>{projected[i].title}</bdi> → <bdi>{projected[i+1].title}</bdi>
+          <span>{t(modeName[leg.mode])} · {leg.source} · ≈ {leg.minutes} {en?'min':'phút'}</span>
+        </small>)}
+        <button className="tm-inline-action" type="button" disabled={busy} onClick={()=>{
+          if(!using && !usableQuote(offer,ids)){expire(offer);return;}
+          acceptQuote(using?undefined:offer);
+        }}>{using?(en?'Enter my estimate':'Tự nhập thời gian'):(en?'Use route estimates':'Dùng ước tính từ Tối ưu')}</button>
+      </div>}
+      {selectedQuote && !using && <small role="status">{en?'Route changed or expired. Enter a new estimate.':'Tuyến đã đổi hoặc hết hạn. Nhập lại thời gian di chuyển.'}</small>}
+      {travelError && !selectedQuote && <small id="delay-travel-error" role="status">{travelError}</small>}
+      <small>{using?(en?'Rounded up to whole minutes, without live traffic.':'Làm tròn lên từng phút, chưa tính giao thông thực tế.'):companionEnabled?
         (en?'Use your travel estimate. Stops at the same place take 0 min between them.':
           'Dùng thời gian bạn dự trù. Hai hoạt động cùng địa điểm tính 0 phút di chuyển.'):
         t('Dùng số phút bạn nhập, không phải thời gian đo trên đường. Cùng vị trí tính 0 phút.')}</small>
@@ -139,7 +173,7 @@ export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHi
       <details className="tm-delay-options" open={!!kind || undefined}>
         <summary>{t('Điều chỉnh một điểm tùy chọn')}</summary>
         <label>{t('Cách điều chỉnh')}
-          <select name="delayKind" disabled={busy||stale} value={kind} onChange={event=>choose(event.target.value)}>
+          <select name="delayKind" disabled={busy||stale} value={kind} onChange={event=>{acceptQuote(undefined);choose(event.target.value)}}>
             <option value="">{t('Giữ nguyên các điểm')}</option>
             {Object.entries(options).map(([key,label])=><option key={key} value={key}>{t(label)}</option>)}
           </select>
@@ -161,11 +195,11 @@ export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHi
       </p>:stale?<div role="alert">
         <p>{t('Lịch đã thay đổi. Giữ số phút đã nhập và xem lại trước khi lưu.')}</p>
         {differences.length>0 && <ul>{differences}</ul>}
-        <button className="tm-button" type="button" disabled={refreshing} onClick={()=>review({rows,revision,zone,endDate,now:Date.now()})}>{t('Tính lại theo lịch mới')}</button>
+        <button className="tm-button" type="button" disabled={refreshing} onClick={()=>{acceptQuote(undefined);review({rows,revision,zone,endDate,now:Date.now()})}}>{t('Tính lại theo lịch mới')}</button>
       </div>:<>
         {kind && !adjustment?<p role="status">{t('Chọn điểm và kiểm tra thời lượng.')}</p>:
           adjusted.error?<p role="alert">{t(problems[adjusted.error])}</p>:
-          !input && <p role="status">{t('Nhập số phút trễ và dự trù di chuyển để xem trước.')}</p>}
+          !input && !delayError && !travelError && <p role="status">{t('Nhập số phút trễ và dự trù di chuyển để xem trước.')}</p>}
         {output && 'issue' in output && (details?.kind==='locked'?
           <p role="alert">
             <b><bdi>{details.to.title}</bdi> · {en?'Fixed time':'Giờ cố định'} {details.to.time}</b><br/>
@@ -179,7 +213,7 @@ export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHi
           <button type="button" className="tm-chip" onClick={()=>chooseChange(precise)}>
             {en?'Preview a shorter visit of ':'Xem thử nếu rút còn '}{precise.minutes}{en?' min':' phút'}
           </button>}
-        {!precise && !kind && !busy && !refreshing && output && 'issue' in output && ['hours','locked','travel','overnight'].includes(output.issue) &&
+        {!using && !precise && !kind && !busy && !refreshing && output && 'issue' in output && ['hours','locked','travel','overnight'].includes(output.issue) &&
           <DelayOptions key={JSON.stringify([base.revision,first,minutes,travel,strategy])}
             rows={base.rows} first={first} zone={base.zone} now={base.now} endDate={base.endDate} minutes={minutes} travel={travel}
             strategy={strategy} pick={chooseChange}/>}
@@ -190,7 +224,9 @@ export function DelayDay({tripTitle,rows,endDate,revision,zone,initial,minutesHi
           {details.travel}{en?' min to get there · ':' phút di chuyển · '}
           {details.buffer?(en?details.buffer+' min to spare':'Còn '+details.buffer+' phút dự phòng'):
             (en?'No buffer left':'Không còn thời gian dự phòng')}
-          {!details.next.visit?.windows && <small><br/>{en?'Opening hours unconfirmed.':'Chưa xác nhận giờ mở cửa.'}
+          <ListedVisit id={details.next.placeId} time={details.arrival} date={details.next.date}
+            zone={base.zone} minutes={details.next.visit?.minutes??60}/>
+          {!details.next.visit?.windows && <small><br/>{en?'Hours on this date are unconfirmed.':'Chưa xác nhận giờ của ngày này.'}
             {details.next.placeId && <> <Link to={'/places/'+encodeURIComponent(details.next.placeId)} target="_blank" rel="noopener noreferrer">
               {en?'Check place in a new tab':'Kiểm tra địa điểm ở thẻ mới'}
             </Link></>}

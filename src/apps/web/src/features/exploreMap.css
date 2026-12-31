@@ -1,0 +1,25 @@
+/* The map, schedule, picker and photo viewer share the canvas, but only
+   Explore has this combination of pager, region search and a place card. */
+.tm-main .tm-screen.tm-discover-page[data-atlas=true]>.tm-atlas {
+  scroll-margin-block:calc(56px + env(safe-area-inset-top)) calc(80px + env(safe-area-inset-bottom));
+  & .tm-place-callout {bottom:34px}
+  & .tm-pin-pager {top:10px;left:10px}
+  & .tm-pin-pager button {border-radius:10px}
+  & .tm-zoom {display:flex;top:10px;right:10px;flex-direction:row;width:auto}
+  & .tm-zoom button {height:44px;width:44px;border-block:none}
+  & .tm-zoom button+button {border-inline-start:1px solid var(--tm-fine-line)}
+  & .tm-search-area {top:10px;left:50%;transform:translateX(-50%)}
+  & .tm-map-interval {inset-inline:148px}
+  & .tm-map-status {
+    position:absolute;left:0;bottom:0;max-width:calc(100% - 128px);display:flex;align-items:center;gap:8px;
+    background:var(--tm-surface-base);color:var(--tm-ink-secondary);font-size:.74rem;line-height:1.2;
+    min-height:27px;padding-inline:9px;border-start-end-radius:10px;
+    & button {color:var(--tm-teal);font-weight:600;min-height:28px;padding-inline:4px}
+  }
+  @container(max-width:475px){
+    & .tm-search-area {top:62px;left:10px;transform:none;max-width:96px;min-height:44px;line-height:1.15;padding:4px 8px;border-radius:16px}
+    & .tm-map-interval {display:none}
+    & .tm-map-status {gap:2px;max-width:calc(100% - 112px);font-size:12px}
+  }
+}
+.tm-main .tm-screen.tm-discover-page[data-atlas=true][data-compact-map=true]>.tm-atlas {min-height:235px}

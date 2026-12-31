@@ -50,9 +50,9 @@ export function NoteActions({note,place,destination,quickClose}:{quickClose?:()=
     {!quickClose && picker}
     {!quickClose && <div className="tm-actions tm-note-actions">
       {selection.length===1 && <button type="button" className="tm-inline-action tm-add-suggestion"
-        aria-label={t('Thêm vào chuyến đi')+' · '+selection[0].name}
+        aria-label={t('Thêm ý tưởng')+' · '+selection[0].name}
         onClick={()=>add({name:selection[0].name,destination,idea:true,editorial:sources[0]})}>
-        <CalendarPlus size={17}/>{t('Thêm vào chuyến đi')}
+        <CalendarPlus size={17}/>{t('Thêm ý tưởng')}
       </button>}
       {selection.length===2 && <Link to="/trips/new" className="tm-inline-action" state={{manualStart,tripOrigin:'place'}}
         onClick={()=>{

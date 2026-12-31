@@ -23,6 +23,23 @@ export function cafeListing(id:string,now=Date.now()){
 }
 export function cafeCurrent(now=Date.now()){return now>=checkedAt && now<expiresAt}
 
+// A regular listing is advisory, never a constraint for a dated plan. Only
+// compare times in the venue's timezone, and never inherit hours across IDs.
+export function ListedVisit({id,time,minutes,date,zone}:{id?:string|null;time?:string|null;minutes:number;date?:string|null;zone:string}){
+  const en=useLanguage(s=>s.language==='en');
+  const listing=id && cafeListing(id);
+  if(!listing)return null;
+  const applies=cafeCurrent() && zone==='Asia/Ho_Chi_Minh' && (!date || cafeCurrent(Date.parse(date+'T12:00:00+07:00')));
+  const at=(clock:string)=>Number(clock.slice(0,2))*60+Number(clock.slice(3,5));
+  const outside=applies && time && (at(time)<at(listing.from)||at(time)+minutes>at(listing.to));
+  return <small className="tm-visit-advice" role="status">
+    {applies?<><strong>{listing.from}–{listing.to}</strong> · {outside?(en?'Outside regular hours':'Ngoài giờ niêm yết'):(en?'Regular hours':'Giờ tham khảo')}</>
+      :(en?'Confirm opening times for this visit':'Cần kiểm tra lại giờ cho ngày ghé')}
+    {' · '}<a href={listing.url} target="_blank" rel="noopener noreferrer">{new URL(listing.url).hostname} ↗</a>
+    <span>{en?'Checked 30 Dec 2026. Holiday hours may vary.':'Đối chiếu 30/12/2026. Ngày lễ có thể khác.'}</span>
+  </small>;
+}
+
 export function CafeFacts({id,arrival='',limit=''}:{id:string;arrival?:string;limit?:string}){
   const en=useLanguage(s=>s.language==='en');
   const row=cafeListing(id);
@@ -39,7 +56,7 @@ export function CafeFacts({id,arrival='',limit=''}:{id:string;arrival?:string;li
       {row.menu && <a target="_blank" rel="noopener noreferrer" href={row.menu}>{en?'Butterfly pea milk coffee':'Cà phê sữa hoa đậu biếc'} · 88.000 ₫ ↗</a>}
       {row.warning && <small>{en?'Check service before visiting':'Nên hỏi lại trước khi ghé'}</small>}
     </>:<small>{en?'Check current hours and prices':'Cần cập nhật giờ và giá'}</small>}
-    <small><a target="_blank" rel="noopener noreferrer" href={row.url}>{new URL(row.url).hostname} ↗</a> · 30/12/2026</small>
+    <small><a target="_blank" rel="noopener noreferrer" href={row.url}>{new URL(row.url).hostname} ↗</a> · 30/12/2026{current && (en?' · Holiday hours may vary.':' · Ngày lễ có thể khác.')}</small>
   </div>;
 }
 
