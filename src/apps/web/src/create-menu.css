@@ -76,9 +76,8 @@
     transition-duration: var(--tm-motion-fast);
     transition-timing-function: var(--tm-ease-exit);
   }
-  @starting-style {
-    .tm-shell > #tm-create-actions { opacity:0;transform:translateY(var(--origin-shift,0px)) scale(.82,.76); }
-  }
+  /* Keep all four targets visible at their final bounds from the first
+     interactive frame. Only their labels move during entry. */
   .tm-shell > #tm-create-actions a {
     transition:background-color var(--tm-motion-fast),scale var(--tm-motion-fast) var(--tm-ease-standard);
   }
@@ -92,7 +91,7 @@
     .tm-shell > #tm-create-actions a:nth-child(2) strong {animation-delay:30ms}
     .tm-shell > #tm-create-actions a:nth-child(3) strong {animation-delay:15ms}
   }
-  @keyframes tm-menu-label {from {opacity:.32;translate:0 3px}}
+  @keyframes tm-menu-label {from {opacity:.9;translate:0 2px}}
   .tm-shell :is(.tm-mobile-bottom,.tm-topbar) [data-create-trigger] svg {
     transition:transform var(--tm-motion-sheet) var(--tm-glass-bend), background-color var(--tm-motion-fast) ease;
   }

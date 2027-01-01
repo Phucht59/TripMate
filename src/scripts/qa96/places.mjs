@@ -36,7 +36,7 @@ export async function views(lab){
    if(width===767)await p.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{document.documentElement.style.fontSize='125%'}))
    for(const row of routes){
     await p.goto(url(row))
-    await p.locator('.tm-note-detail h3').getByText(row[2],{exact:true}).waitFor()
+    await p.locator('.tm-note-detail :is(h1,h3)').getByText(row[2],{exact:true}).waitFor()
     const summary=p.locator('.tm-related-place summary')
     assert((await summary.textContent()).includes(row[3]))
     assert.equal(await btn(p,'Thêm '+row[3]).isVisible(),false)

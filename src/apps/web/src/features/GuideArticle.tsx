@@ -99,6 +99,9 @@ export function GuideArticle({ guide, catalog, author, children, initialDay, hig
       </nav>}
       {guide.itinerary.map((day, index) => author && selected!==index ? null : <section className="tm-guide-day" tabIndex={-1} key={index}>
         <h3>{dayHeading(day)}</h3>
+        {day.parallelTimes?.length ? <small className="tm-parallel-times">
+          {t('Hoạt động song song')} · {day.parallelTimes.join(' · ')}
+        </small> : null}
         <ol className="tm-itinerary">
           {!(day.stops ?? day.placeIds).length && <li>{t("Ngày tự do")}</li>}
           {(day.stops ?? day.placeIds.map(placeId => ({

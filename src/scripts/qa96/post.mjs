@@ -51,6 +51,8 @@ export async function question(lab,p,row){
  await low.fill('80.000')
  assert(await btn(d,'Xem trước').isEnabled())
  await high.fill('1,2 triệu')
+ assert.equal(await high.inputValue(),'1,2 triệu')
+ await high.blur()
  assert.equal(await high.inputValue(),'1.200.000')
  await low.fill('40000')
  await high.fill('80000')

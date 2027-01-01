@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { entityId, operationId, tripSpan } from './schemas.ts';
+import { entityId, localClockCandidates, operationId, tripSpan } from './schemas.ts';
 import { currencyCode, fitsCurrency } from './currency.ts';
 
 const date=z.iso.date().refine(day=>day>='1900-01-01' && day<'9999-01-01');
@@ -26,10 +26,34 @@ const comparison=z.object({
   value.entries.every(item=>item.amount===undefined||fitsCurrency(item.amount,value.currency)) &&
   new Set(value.entries.map(item=>item.option)).size===value.entries.length);
 
+// A date poll has no departure time. Its earliest selectable date, in the
+// trip's own zone, is the first day for which members need a decision.
+export function voteWindow(start:string,zone:string,now:number){
+  let candidates=localClockCandidates(zone,start,'00:00');
+  if(candidates==='gap'){
+    // Some zones skip midnight. Find the first local minute on that date,
+    // without advancing the decision deadline into the next calendar day.
+    let lo=1,hi=1440;
+    while(lo<hi){
+      const minute=Math.floor((lo+hi)/2);
+      const time=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
+      const options=localClockCandidates(zone,start,time);
+      if(Array.isArray(options)){candidates=options;hi=minute;}
+      else lo=minute+1;
+    }
+  }
+  const boundary=Array.isArray(candidates)?Math.min(...candidates):NaN;
+  const available=Number.isFinite(boundary)?Math.max(0,Math.ceil((boundary-now)/3600000)-1):0;
+  return {
+    hours:Math.min(720,available),
+    accepts:(deadline:number|null)=>deadline!==null && deadline>now && deadline<boundary,
+  };
+}
+
 export const setup=z.object({
   kind:z.enum(['destination','activity']), options:z.array(option).min(2).max(12),
   comparison:comparison.optional(),
-  multiple:z.boolean(), suggestions:z.boolean(), deadline:z.number().int().positive(),
+  multiple:z.boolean(), suggestions:z.boolean(), deadline:z.number().int().positive().nullable(),
   start:date,end:date,days:z.number().int().min(1).max(14),
 }).strict().refine(row=>tripSpan(row.start,row.end)>=row.days && tripSpan(row.start,row.end)<=90 &&
   new Set(row.options.map(value=>value.normalize().toLocaleLowerCase('vi'))).size===row.options.length &&

@@ -340,3 +340,8 @@ dialog.tm-dialog.tm-road-dialog {
   .tm-main :is(.tm-ledger-tools > button,.tm-invite-launch,.tm-road-shortcut) {transition:transform .15s var(--tm-ease-standard)}
   .tm-main :is(.tm-ledger-tools > button,.tm-invite-launch,.tm-road-shortcut):active {transform:scale(.988)}
 }
+
+.tm-prep-reservation {padding:0;margin:0;border:0;min-inline-size:0}
+.tm-prep-reservation:not([hidden]) {display:contents}
+.tm-prep-reservation[hidden] {display:none}
+.tm-team-assignment #tm-backup-hint[role=alert] {font-weight:650;color:var(--tm-danger)}

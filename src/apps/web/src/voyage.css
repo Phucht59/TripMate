@@ -59,6 +59,9 @@
 .tm-date-quick button {font-size:.8rem;font-weight:550;color:var(--tm-accent-ink);border:0;border-radius:1.5rem;padding:.55rem .75rem;min-height:2.45rem;background:var(--tint);cursor:pointer}
 .tm-date-quick button[aria-pressed=true] {color:var(--tm-on-accent);background:var(--tm-accent)}
 .tm-date-quick small {font-size:.8rem;color:var(--tm-ink-secondary);margin-left:auto}
+.tm-date-quick small:has(.tm-date-shift) {display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px;line-height:1.45}
+.tm-date-shift {color:var(--tm-teal);font-weight:550}
+.tm-date-shift time {white-space:nowrap;font-weight:650;font-variant-numeric:tabular-nums}
 .tm-date-clash {
   display:flex;align-items:center;gap:var(--tm-space-md);background:var(--tint);border-radius:1rem;padding:.7rem .9rem;
   color:var(--tm-accent-ink);line-height:var(--tm-leading-meta);overflow-wrap:anywhere;

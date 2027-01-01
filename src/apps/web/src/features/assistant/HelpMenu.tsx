@@ -160,7 +160,7 @@ function HelpPanel({id, trigger, close, screen, en, label}: {
       ? en?'Viewers can see the itinerary, but cannot open albums or footprints.':'Bạn đang ở chế độ Chỉ xem. Bạn có thể xem lịch trình, nhưng không mở được album hoặc dấu chân.'
       : trip.stage==='upcoming' || trip.stage==='undated'
         ? en?'Your trip hasn’t started. During the trip, confirm visits in Today to put them on your private map.':'Chuyến đi chưa bắt đầu. Khi đang đi, xác nhận Đã ghé trong Hôm nay để lưu dấu chân riêng của bạn.'
-        : trip.stage==='past'
+        : trip.stage==='past' || trip.stage==='closed'
           ? en?'Your map only contains visits you confirmed. Editing the itinerary won’t add a visit.':'Bản đồ chỉ hiện những lần bạn xác nhận đã ghé. Sửa lịch trình không tạo thêm dấu chân.'
           : en?'Confirm a stop in Today after visiting it. Only you can edit your private memories.':'Sau khi đến nơi, chọn Đã ghé trong Hôm nay. Chỉ bạn sửa được kỷ niệm riêng của mình.'
     : reader && screen==='expenses'
@@ -168,9 +168,10 @@ function HelpPanel({id, trigger, close, screen, en, label}: {
     : trip.role==='OWNER'
       ? en?'You own this trip. Check that the trip is open and reload any recent changes.':'Bạn là trưởng chuyến. Kiểm tra chuyến còn mở và tải lại các thay đổi mới nhất.'
       : en?'Check the account that accepted the invitation and your role in the trip.':'Kiểm tra tài khoản đã nhận lời mời và vai trò của bạn trong chuyến.';
-  const access = topic(en ? 'Why can’t I edit?' : 'Sao mình không sửa được?',guidance,
+  const access = topic(en ? 'Why can’t I edit?' : 'Sao mình không sửa được?',
+    memories && trip.role==='OWNER' ? (en?'You own this trip. ':'Bạn là trưởng chuyến. ')+guidance : guidance,
     memories && trip.role
-      ? !reader && (trip.stage==='past'||trip.stage==='active')
+      ? !reader && (trip.stage==='past'||trip.stage==='active'||trip.stage==='closed')
         ? jump('footprints',en?'Find my map':'Đến nút Bản đồ dấu chân')
         : jump('itinerary',en?'Find my itinerary':'Đến lịch trình')
       : jump('trips',en ? 'Find my trips' : 'Tìm lối về Chuyến đi'));
@@ -248,7 +249,7 @@ function HelpPanel({id, trigger, close, screen, en, label}: {
     {topic(en?'Describe an issue':'Soạn mô tả sự cố',
       en?'Live support is unavailable. TripMate won’t send this note.'
         :'Chưa có hỗ trợ trực tiếp. TripMate không gửi nội dung này.',
-      <SupportNote screen={screen} en={en}/>)}
+      <SupportNote key={screen} screen={screen} en={en}/>)}
     {failure && <p role="status">{en?'That control is unavailable. Check your connection and access.':'Mục này chưa sẵn sàng. Kiểm tra kết nối và quyền truy cập.'}</p>}
     <AskOnly en={en}/>
   </aside>;
@@ -294,7 +295,7 @@ function SupportNote({screen,en}: {screen:HelpScreen; en:boolean}) {
     }
   }
   return <>
-    <textarea ref={input} rows={3} maxLength={500} autoComplete="off" spellCheck={false}
+    <textarea ref={input} rows={5} maxLength={500} autoComplete="off" spellCheck={false}
       aria-label={en?'Support note':'Mô tả cần hỗ trợ'} defaultValue={supportNote(screen,en)}
       onChange={event=>{setEmpty(!event.currentTarget.value.trim()); setCopied(undefined);}}/>
     <button type="button" className="tm-help-action" onClick={copy} disabled={empty}

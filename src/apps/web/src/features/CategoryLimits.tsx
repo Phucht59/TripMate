@@ -4,6 +4,7 @@ import {Modal,Message} from '@/components/tripmate/Controls';
 import {TripMateError,useMutation} from '@/lib/api';
 import {useLanguage,useTranslate} from '@/lib/language';
 import {money,parseMinor} from './expenseMoney';
+import {wholeVnd} from './assistant/companionInput';
 
 type Category=typeof expenseCategories[number];
 type Scope='shared'|'private';
@@ -20,6 +21,7 @@ export function CategoryLimits({plan,visibility,canEdit,record,refresh,syncing}:
   const [draft,setDraft]=useState<Draft>();
   const [amount,setAmount]=useState('');
   const [code,setCode]=useState('');
+  const [unitChanged,markUnitChange]=useState(false);
   const [threshold,setThreshold]=useState('80');
   const [removing,setRemoving]=useState(false);
   const limitFor=(category:Category)=>plan.limits.find(item=>item.category===category)?.limit;
@@ -27,6 +29,7 @@ export function CategoryLimits({plan,visibility,canEdit,record,refresh,syncing}:
     const limit=limitFor(category);
     setDraft({limit,category,version:plan.version});
     setRemoving(false);
+    markUnitChange(false);
     setCode(limit?.currency??'VND');
     setThreshold(String(limit?.warnAt??80));
     setAmount(limit?new Intl.NumberFormat(lang,{maximumFractionDigits:currencyDigits(limit.currency)})
@@ -38,7 +41,8 @@ export function CategoryLimits({plan,visibility,canEdit,record,refresh,syncing}:
   const stale=plan.version!==draft?.version || (save.error instanceof TripMateError && [403,404,409].includes(save.error.status));
   const close=()=>{setDraft(undefined);if(stale)refresh();};
   const currency=currencyCode.safeParse(code).success?code:'';
-  const minorAmount=currency?parseMinor(amount,currencyDigits(currency),lang):0;
+  const minorAmount=currency==='VND' ? wholeVnd(amount)??parseMinor(amount,0,lang)
+    : currency?parseMinor(amount,currencyDigits(currency),lang):0;
   const warnAt=/^\d+$/.test(threshold)?Number(threshold):0;
   const valid=!!minorAmount && warnAt>=1 && warnAt<=100;
   const scope=shared?t('Hạn mức nhóm'):t('Hạn mức riêng');
@@ -82,7 +86,14 @@ export function CategoryLimits({plan,visibility,canEdit,record,refresh,syncing}:
         {removing?<p>{t('Gỡ hạn mức này? Các khoản chi đã ghi vẫn được giữ lại.')}</p>:<>
           <label>{t('Hạn mức')}<input name="amount" inputMode="decimal" required value={amount} onChange={e=>setAmount(e.target.value)} data-initial-focus/></label>
           {currency && amount && !minorAmount && <small role="alert">{t('Số tiền không hợp lệ.')}</small>}
-          <label>{t('Loại tiền')}<input name="currency" maxLength={3} required value={code} onChange={e=>setCode(e.target.value.toUpperCase())}/></label>
+          <label>{t('Loại tiền')}<input name="currency" maxLength={3} required value={code} onChange={e=>{
+            const next=e.target.value.toUpperCase();
+            if(next===code)return;
+            if(amount)markUnitChange(true);
+            setAmount('');
+            setCode(next);
+          }}/></label>
+          {unitChanged && !amount && currency && <small role="status">{t('Đã đổi loại tiền. Nhập lại số tiền theo')} <bdi>{currency}</bdi>.</small>}
           {!currency && <small role="alert">{t('Kiểm tra mã tiền tệ, ví dụ VND hoặc USD.')}</small>}
           <label>{t('Ngưỡng nhắc (%)')}<input name="threshold" type="number" min={1} max={100} required value={threshold} onChange={e=>setThreshold(e.target.value)}/></label>
           {valid && <p>{money(minorAmount,currency,true)} · {t('Nhắc ở mức')} {warnAt}%</p>}

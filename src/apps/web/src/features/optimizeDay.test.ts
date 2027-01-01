@@ -28,8 +28,27 @@ const waypoints=():TimedVisit[]=>['a','b','c','d'].map((id,i)=>({
   place:{id,name:id,destination:'Đà Lạt',region:'',category:'',photo:'',coordinates:[i,108]},
   ...(i?{arrival:{from:'abcd'[i-1],mode:modes[i]}}:{timeLocked:true as const})
 }))
-const run=(rows:TimedVisit[])=>optimizeDay(rows,undefined,()=>true)
+const run=(rows:TimedVisit[],now='2027-01-01T08:00:00+07:00')=>optimizeDay(rows,undefined,()=>true,undefined,undefined,[],Date.parse(now))
 describe('Day route, bounded by the original visits',()=>{
+  it('keeps a visit at its exact start and respects completion even ahead of schedule',async()=>{
+    const day=waypoints()
+    const before=await run(day,'2027-01-02T09:59:59+07:00')
+    expect(before.improved).toBe(true)
+    const at=await run(day,'2027-01-02T10:00:00+07:00')
+    expect(at.stops.map(v=>v.stopId)).toEqual(['a','b','c','d'])
+    day[2].visited=true
+    expect((await run(day)).improved).toBe(false)
+  })
+  it('cannot compact a future visit into a free interval that has already passed',async()=>{
+    const day=waypoints()
+    day[1].timeLocked=true
+    day[2].time='16:00'
+    day[2].visit={minutes:60,windows:[{open:'11:15',close:'12:30'}]}
+    day[3].time='18:00'
+    const result=await run(day,'2027-01-02T14:59:00+07:00')
+    expect(result.improved).toBe(false)
+    expect(result.stops.map(v=>v.time)).toEqual(day.map(v=>v.time))
+  })
   it('checks the faster mixed-mode alternative against directions, retaining estimates for the original legs',async()=>{
     expect(routeGuard).toBe(true)
     trial.modes.length=0

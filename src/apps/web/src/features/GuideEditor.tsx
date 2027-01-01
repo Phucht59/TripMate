@@ -1,7 +1,7 @@
 import {usePlaceDirectory} from '@/lib/world';
 import {returnFromCreate} from '@/components/tripmate/composeMotion';
 import {discoveryEnabled} from './Distribution';
-import { assessGuide, guideCover } from '@tripmate/api-contract/social';
+import { assessGuide, guideCover, guideTiming } from '@tripmate/api-contract/social';
 import {announceGuideWithdrawal} from '@/lib/guideAccess';
 import { useLanguage,useTranslate } from '@/lib/language';
 import { GuideArticle } from './GuideArticle';
@@ -20,12 +20,18 @@ type Day = GuideDraft['days'][number];
 
 function DayEditor({ day, number, destination, places, change, remove }: {
   day: Day; number: number; destination: string; places: CatalogPlace[];
-  change: (stops: DraftStop[]) => void; remove?: () => void;
+  change: (stops: DraftStop[], parallelTimes?:string[]) => void; remove?: () => void;
 }) {
   const t = useTranslate();
   const [active, setActive] = useState(day.stops.at(-1)?.key);
   const [pasteError, setPasteError] = useState('');
   const stops = day.stops;
+  const timing=guideTiming(stops,day.parallelTimes);
+  function byTime(){
+    const timed=stops.filter(s=>s.time).sort((a,b)=>a.time.localeCompare(b.time));
+    let index=0;
+    change(stops.map(s=>s.time?timed[index++]:s));
+  }
   const [over,mark]=useState<number>();
   const moving=useRef<{pointer:number;key:string}|undefined>(undefined);
   const en=useLanguage(s=>s.language==='en');
@@ -113,8 +119,17 @@ function DayEditor({ day, number, destination, places, change, remove }: {
         </div>}
       </div>;
     })}
-    {stops.some((stop,i)=>stop.time && stops.slice(0,i).some(prev=>prev.time>stop.time)) &&
-      <small className="tm-muted" role="status">{t('Có giờ ghé sớm hơn điểm đứng trước. Hãy kiểm tra lại thứ tự.')}</small>}
+    {timing.reversed ? <div className="tm-guide-time-review">
+      <small role="status">{en?'Times go backwards. Start another day for an overnight stop.':'Giờ ghé bị lùi. Nếu đi qua đêm, hãy thêm ngày mới.'}</small>
+      <button type="button" className="tm-inline-action" onClick={byTime}>{t('Xếp lại theo giờ')}</button>
+    </div> : timing.duplicates.map(time=><div key={time} className="tm-guide-time-review">
+      <small>{stops.filter(s=>s.time===time).map(s=>s.title).join(' · ')}</small>
+      <label className="tm-check-row">
+        <input type="checkbox" checked={day.parallelTimes?.includes(time)??false}
+          onChange={e=>change(stops,e.target.checked?[...day.parallelTimes??[],time]:day.parallelTimes?.filter(t=>t!==time))}/>
+        {t('Hoạt động song song')} · {time}
+      </label>
+    </div>)}
     {pasteError && <small role="alert">{t(pasteError)}</small>}
     {stops.length < 12 ? <button className="tm-inline-action" type="button" onClick={()=>{
       const stop=blankStop();
@@ -151,12 +166,21 @@ export function GuideEditorPage() {
   const [preview, setPreview] = useState(false);
   const catalog = new Map(places.data?.items.map(place => [place.id, place]));
   const {days} = draft;
+  const invalidDay=days.findIndex(day=>!guideTiming(day.stops,day.parallelTimes).valid);
   const payload = guidePayload(draft);
   const {criteria, distinct} = assessGuide(payload,catalog);
   const needsCatalog = payload.itinerary.some(day=>day.placeIds.some(id=>!catalog.has(id)));
-  const eligible = !needsCatalog && criteria.every(item=>item.met);
+  const eligible = invalidDay<0 && !needsCatalog && criteria.every(item=>item.met);
   const patch = (fields: Partial<GuideDraft>) => !uncertain && setGuide({ ...draft, ...fields });
+  const checking=uncertain && invalidDay>=0;
   const save = useMutation(async () => {
+    if(checking){
+      const receipt=await api<{id:string}|null>('/v1/guides/status',{method:'POST',body:payload});
+      // Keep the operation ID when unlocking. A concurrent old request
+      // cannot create a second guide if it commits after this check.
+      if(receipt===null && useWorkspace.getState().guideDraft===draft)setGuide(draft);
+      return receipt;
+    }
     // Record the exact intent before any network work, including an interrupted reload.
     setGuide(draft, true);
     try {
@@ -178,7 +202,7 @@ export function GuideEditorPage() {
   // Enter in a text field is not consent to publish. Only an activation
   // of the publish or retry control may start the write.
   async function publish(event: React.MouseEvent<HTMLButtonElement>) {
-    if (incomplete >= 0 || save.pending || tooLarge || !event.currentTarget.form?.reportValidity()) return;
+    if (save.pending || (!checking && (incomplete >= 0 || invalidDay>=0 || tooLarge || !event.currentTarget.form?.reportValidity()))) return;
     const result=await save.run(undefined);
     if (result && useWorkspace.getState().guideDraft === draft) {
       if(draft.guideId)announceGuideWithdrawal();
@@ -198,7 +222,13 @@ export function GuideEditorPage() {
         {en?'View published guide':'Xem bản đã đăng'}</Link></p>}
       <small className="tm-muted">{!stored || saved ? t("Nháp được giữ trong tab này tối đa 24 giờ.") : t("Không thể lưu nháp trong tab. Tải lại sẽ mất nội dung.")}</small>
       {uncertain && <div className="tm-form" role="status">
-        {save.pending ? t("Đang xuất bản…") : <>
+        {checking ? <>
+          <p>{en?'Check the last publication before changing the times.':'Kiểm tra lần đăng trước để sửa giờ mà không đăng trùng.'}</p>
+          <button ref={retry} type="button" className="tm-button tm-primary" disabled={save.pending} onClick={publish}>
+            {save.pending?t('Đang tải…'):en?'Check previous publication':'Kiểm tra lần đăng trước'}
+          </button>
+          <Message error={save.error}/>
+        </> : save.pending ? t("Đang xuất bản…") : <>
           <p>{t("Chưa xác nhận được kết quả. Thử lại với nội dung cũ để tránh đăng trùng.")}</p>
           <button ref={retry} type="button" onClick={publish} className="tm-button tm-primary">{t("Thử xuất bản lại")}</button>
         </>}
@@ -209,7 +239,7 @@ export function GuideEditorPage() {
         <DestinationMatches query={draft.destination} pick={destination=>patch({destination})}/>
         {places.error && <p role="status">{t("Chưa tải được gợi ý. Bạn vẫn có thể nhập địa chỉ.")} <button type="button" className="tm-text-button" onClick={places.refresh}>{t("Thử lại")}</button></p>}
         {days.map((day,index)=><DayEditor key={day.key} day={day} number={index+1} destination={draft.destination} places={places.data?.items ?? []}
-          change={stops=>patch({days:days.map(d=>d.key===day.key?{...day,stops}:d)})}
+          change={(stops,parallelTimes)=>patch({days:days.map(d=>d.key===day.key?{...day,stops,parallelTimes}:d)})}
           remove={days.length>1?()=>setConfirm(day.key):undefined} />)}
         {days.length<14 && <button type="button" className="tm-inline-action" onClick={() => patch({days:[...days, blankDay()]})}><Plus size={18}/>{t("Thêm ngày")}</button>}
         <details className="tm-guide-more">
@@ -245,13 +275,18 @@ export function GuideEditorPage() {
             <small>{en?'Content meets the criteria. Recommendations are off for this audience or setting.':
               'Nội dung đã đủ tiêu chí. Phạm vi xem hoặc tùy chọn hiện tại chưa cho phép đề xuất.'}</small>}
           {needsCatalog ? <small>{t("Chưa kiểm tra được tất cả các điểm đã gắn.")}</small> :
-            !eligible && <small>{t("Bạn vẫn có thể xuất bản khi điền đủ các ô bắt buộc. Người xem do bạn chọn ở trên.")}</small>}
+            !eligible && invalidDay<0 && <small>{t("Bạn vẫn có thể xuất bản khi điền đủ các ô bắt buộc. Người xem do bạn chọn ở trên.")}</small>}
         </section>
         {stored && incomplete>=0 && <small>{t("Điền điểm dừng còn trống ở ngày")} {incomplete+1} {t("trước khi xuất bản.")}</small>}
         {tooLarge && <p role="alert">{t("Cẩm nang quá dài. Hãy rút gọn nội dung hoặc chia thành hai phần.")}</p>}
         {!uncertain && <Message error={save.error} />}
         <button type="button" className="tm-text-button" disabled={incomplete>=0 || !draft.title.trim() || !draft.destination.trim()} onClick={()=>setPreview(true)}>{t("Xem trước")}</button>
-        {!uncertain && <button type="button" onClick={publish} className="tm-button tm-primary" disabled={tooLarge || save.pending || incomplete>=0 || !draft.title.trim() || !draft.destination.trim()}>{save.pending?t("Đang xuất bản…"):t("Xuất bản cẩm nang")}</button>}
+        {invalidDay>=0 && <button type="button" className="tm-inline-action" onClick={e=>{
+          const target=e.currentTarget.form?.querySelectorAll('.tm-guide-stops')[invalidDay]?.querySelector<HTMLElement>('.tm-guide-time-review :is(button,input)');
+          target?.focus();
+          target?.scrollIntoView({block:'center'});
+        }}>{en?'Review times on day ':'Kiểm tra giờ ngày '}{invalidDay+1}</button>}
+        {!uncertain && <button type="button" onClick={publish} className="tm-button tm-primary" disabled={invalidDay>=0 || tooLarge || save.pending || incomplete>=0 || !draft.title.trim() || !draft.destination.trim()}>{save.pending?t("Đang xuất bản…"):t("Xuất bản cẩm nang")}</button>}
       </fieldset>
     </form>
     <aside className="tm-guide-side" aria-label={en?'Reader preview':'Bản người đọc sẽ thấy'}>

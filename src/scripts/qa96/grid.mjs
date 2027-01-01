@@ -91,15 +91,27 @@ function gate(){
  const ready=new Promise(r=>arrived=r)
  return {held,ready,release,arrived}
 }
-async function stable(p){
+async function stable(p,images){
+ if(images)images.step='animations'
  await settle(p)
+ if(images)images.step='decode'
  await p.evaluate(async()=>{
   await document.fonts.ready
-  await Promise.all(Array.from(document.querySelectorAll('.tm-moment img')).filter(el=>{
-   const box=el.getBoundingClientRect()
-   return box.bottom>0&&box.top<innerHeight
-  }).map(im=>im.decode().catch(()=>null)))
+  // getBoundingClientRect includes pixels clipped out by the mobile dock.
+  // Native lazy images there have no request to decode until scrolled in.
+  const images=[...document.querySelectorAll('.tm-moment img')]
+  if(!images.length)return
+  const visible=await new Promise(resolve=>{
+   const found=[],pending=new Set(images)
+   const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries)if(pending.delete(entry.target)&&entry.intersectionRect.width*entry.intersectionRect.height>0)found.push(entry.target)
+    if(!pending.size){observer.disconnect();resolve(found)}
+   })
+   images.forEach(im=>observer.observe(im))
+  })
+  await Promise.all(visible.map(im=>im.decode()))
  })
+ if(images)images.step='layout'
  await settle(p)
 }
 const first='place-ha-long'
@@ -149,11 +161,13 @@ async function pages(p,images){
  return {count:before.length,expanded:after.length,requests:count.length,drift,after}
 }
 async function hop(p,lab,width,method,images){
+ images.step='before'
  const before=await rows(p)
  const item=p.locator('[data-result="'+first+'"]')
  const a=item.locator('a').first()
  const top=()=>a.locator('strong').first().evaluate(e=>e.getBoundingClientRect().top)
  const coord=await top()
+ images.step='scroll'
  await item.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}))
  await settle(p)
  const positioned=await top()
@@ -164,12 +178,15 @@ async function hop(p,lab,width,method,images){
   assert(await a.evaluate(e=>e===document.activeElement),'focus from previous result')
  }
  const focused=await top()
+ images.step='activate'
  if(method==='keyboard')await p.keyboard.press('Enter')
  else{
   const rect=await a.locator('strong').first().boundingBox()
   await p.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2)
  }
+ images.step='detail'
  await p.waitForURL(u=>u.pathname==='/places/ha-long')
+ images.step='gallery'
  const gallery=p.locator('main figure').first()
  await btn(gallery,/Vách đá nhìn từ thuyền kayak/).click()
  assert.equal(await btn(gallery,/Vách đá nhìn từ thuyền kayak/).getAttribute('aria-pressed'),'true')
@@ -177,18 +194,24 @@ async function hop(p,lab,width,method,images){
  const assets='**/assets/catalog/ha-long*.webp'
  let returned
  try{
+  images.step='back'
   await btn(p,'Quay lại Khám phá').click()
   await p.waitForURL('**/explore')
   await item.waitFor()
   await settle(p)
   returned=await top()
  }finally{g.release()}
- await stable(p)
+ images.step='released'
+ await stable(p,images)
+ images.step='unroute'
  await p.unroute(assets,wait)
+ images.step='check'
+ assert(await a.locator('img').evaluate(im=>im.complete&&im.naturalWidth>0),'returned cover decoded')
  const loaded=await top()
  const focusedAgain=await a.evaluate(e=>e===document.activeElement)
  const result={width,method,coord,positioned,focused,returned,loaded,focusedAgain,late:late.length,
   count:before.length,query:await p.getByRole('searchbox').inputValue(),active:await btn(p,'Tất cả').getAttribute('aria-pressed')}
+ images.step='screenshot'
  await lab.shot(p,'return-'+width+'-'+method)
  assert.deepEqual(idList(await rows(p)),idList(before))
  return result
@@ -206,6 +229,20 @@ export async function review(lab,widths=[390,1536,320,768]){
    }
    return r.fallback()
   }}
+  // A held catalog image must never block this test's own decoder.
+  // Treat a stalled gate as a failure with the last observed phase.
+  let timedOut
+  const watchdog=setTimeout(async()=>{
+   timedOut=images.step??'pages'
+   console.error('grid delayed asset stalled',width,timedOut,new URL(p.url()).pathname,late)
+   g.release()
+   const pending=await p.evaluate(()=>[document.fonts.status,document.visibilityState,Array.from(document.querySelectorAll('.tm-moment img')).filter(el=>{
+    const box=el.getBoundingClientRect()
+    return box.bottom>0&&box.top<innerHeight
+   }).map(im=>[im.loading,im.complete,im.naturalWidth,im.getBoundingClientRect().y,new URL(im.currentSrc||im.src,location.href).pathname])]).catch(()=>null)
+   await lab.save('grid-timeout',{timedOut,width,pending})
+   void p.close().catch(()=>{})
+  },20000)
   try{
    await start(p)
    const {after,...batch}=await pages(p,images)
@@ -221,7 +258,7 @@ export async function review(lab,widths=[390,1536,320,768]){
     assert(Math.abs(h.focused-h.loaded)<=4,'return drift '+(h.loaded-h.focused))
     if(method==='mouse')assert(h.late>0)
    }
-  }finally{g.release();await p.context().close()}
+  }finally{clearTimeout(watchdog);g.release();await p.context().close();assert.equal(timedOut,undefined)}
  }
  return checks
 }

@@ -66,6 +66,10 @@ export async function search(lab){
    const price=dialog.locator('input[type=text]')
    for(const [input,expected] of [['50k','50.000'],['50000','50.000'],['50.000','50.000'],['12,5',null],['-40',null],['1000000000000',null],['1,2 triệu','1.200.000'],['50k','50.000']]){
     await price.fill(input)
+    if(expected&&/\p{L}/u.test(input)){
+     assert.equal(await price.inputValue(),input,'Keep the unit until editing ends')
+     await price.blur()
+    }
     const value=await price.inputValue(),invalid=await price.getAttribute('aria-invalid')
     record.limits.push({input,value,invalid})
     assert.equal(invalid,String(expected===null))

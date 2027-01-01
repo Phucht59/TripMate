@@ -129,13 +129,9 @@
     & .tm-post-identity strong{letter-spacing:-.014em;font-weight:650}
     & .tm-post-identity .tm-post-meta {gap:4px 8px;line-height:1.35}
     & .tm-post-identity .tm-editorial-note {
-      display:inline-flex;align-items:center;gap:8px;font-weight:560;
+      display:inline-flex;align-items:center;gap:0 6px;font-weight:560;
       color:var(--tm-teal);letter-spacing:-.005em;
     }
-    & .tm-editorial-note::before {
-      content:"";height:3px;width:3px;background:var(--tm-ink-secondary);border-radius:50%;
-    }
-    & .tm-post-identity .tm-post-when {gap:6px}
     & .tm-post-actions {gap:4px;min-height:45px}
     & .tm-post-actions .tm-icon-button svg{width:23px;height:23px;stroke-width:1.72}
     & .tm-post-actions .tm-post-plan {
@@ -194,6 +190,7 @@
   }
   & > .tm-digest-title {
     padding:4px var(--feed-pad,0px);border:0;color:var(--tm-ink-primary);
+    & time {display:block;margin-block-start:3px;font-size:.8125rem;font-weight:480;letter-spacing:normal;color:var(--tm-ink-secondary)}
     & strong {font-weight:650;line-height:1.35;font-size:1.0625rem;letter-spacing:-.018em}
     & button {font-weight:590;font-size:.9rem}
     @media(width >= 1024px) {padding-inline:0}

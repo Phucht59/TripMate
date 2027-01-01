@@ -12,6 +12,10 @@ async function verify(field,view,kind){
  assert.equal(await field.getAttribute('placeholder'),'50.000 / 50k')
  for(const [raw,expected] of values){
   await field.fill(raw)
+  if(expected&&/\p{L}/u.test(raw)){
+   assert.equal(await field.inputValue(),raw,'Editable unit while typing')
+   await field.blur()
+  }
   const value=await field.inputValue()
   const invalid=(await field.getAttribute('aria-invalid'))==='true'
   assert.equal(invalid,!expected,kind+' '+raw)

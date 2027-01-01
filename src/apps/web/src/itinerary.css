@@ -115,7 +115,7 @@
   display:grid;grid-template-columns:minmax(0,1fr) var(--tool-width);align-items:start;min-width:0
 }
 .tm-itinerary-primary>strong {grid-area:1/1;line-height:1.35;align-self:center}
-.tm-main .tm-itinerary-page .tm-plan-timeline .tm-add-day-stop {
+.tm-shell > .tm-add-day-stop, .tm-main .tm-itinerary-page .tm-plan-timeline .tm-add-day-stop {
   min-height:44px;padding:8px 15px;display:flex;align-items:center;justify-content:center;gap:5px;
   color:var(--tm-on-accent);background:var(--tm-accent);border-radius:26px;box-shadow:none;
   font-size:.925rem;font-weight:610;line-height:1.35;border:none;min-width:44px;
@@ -320,25 +320,26 @@
 
 /* The local action occupies the global create slot on phones. Share the
    dock's minimum 44px per tab and keep both in the same safe-area row. */
-.tm-main .tm-itinerary-page .tm-add-day-stop .tm-add-short {display:none}
+.tm-shell .tm-add-day-stop .tm-add-short {display:none}
 @media(max-width:1023px) {
-  .tm-shell:has(.tm-itinerary-page .tm-add-day-stop) {
+  .tm-shell:has(> .tm-add-day-stop) {
     --plan-side:clamp(10px,3.3vw,20px);
     --plan-left:max(var(--plan-side),env(safe-area-inset-left,0px));
     --plan-right:max(var(--plan-side),env(safe-area-inset-right,0px));
     --plan-space:calc(100vw - var(--plan-left) - var(--plan-right));
     --plan-add:min(166px,calc(var(--plan-space) - 196px))
   }
-  .tm-shell:has(.tm-itinerary-page .tm-add-day-stop) .tm-mobile-bottom.tm-glass.tm-glass--floating-dock[data-planner] {
+  .tm-shell:has(> .tm-add-day-stop) .tm-mobile-bottom.tm-glass.tm-glass--floating-dock[data-planner] {
     padding-inline-end:calc(var(--plan-add) + 8px)
   }
-  .tm-main .tm-itinerary-page .tm-plan-timeline .tm-add-day-stop {
+  body:has(dialog[open]) .tm-shell > .tm-add-day-stop {visibility:hidden}
+  .tm-shell > .tm-add-day-stop {
     position:fixed;z-index:7;bottom:calc(10px + env(safe-area-inset-bottom,0px));
     right:calc(var(--plan-right) + max(0px,(var(--plan-space) - 550px)/2));
     box-shadow:0 2px 10px #091f221c;padding:4px;min-height:54px;grid-area:auto;
     container:plan-add / inline-size;white-space:nowrap;
   }
-  .tm-main .tm-itinerary-page .tm-plan-timeline :is(.tm-itinerary-primary,.tm-first-actions) .tm-add-day-stop {
+  .tm-shell > .tm-add-day-stop {
     width:var(--plan-add);max-width:none
   }
   .tm-itinerary-page :is(a,button,input,summary,textarea) {scroll-margin-block-end:var(--tm-dock-clearance)}
@@ -350,11 +351,11 @@
   .tm-main .tm-itinerary-page .tm-atlas .tm-place-callout .tm-pin-label small {display:none}
 }
 @container plan-add (max-width:9.1rem) {
-  .tm-main .tm-itinerary-page .tm-add-day-stop span:not(.tm-add-short) {display:none}
-  .tm-main .tm-itinerary-page .tm-add-day-stop .tm-add-short {display:inline}
+  .tm-shell .tm-add-day-stop span:not(.tm-add-short) {display:none}
+  .tm-shell .tm-add-day-stop .tm-add-short {display:inline}
 }
 @container plan-add (max-width:4.7rem) {
-  .tm-main .tm-itinerary-page .tm-add-day-stop svg {display:none}
+  .tm-shell .tm-add-day-stop svg {display:none}
 }
 @media(max-width:600px){
   .tm-main .tm-itinerary-page.tm-plan-layout .tm-plan-toolbar {gap:2px}
@@ -420,7 +421,7 @@
     background:var(--tm-glass-edge),light-dark(#fff,#364143);
     box-shadow:inset 0 1px 1px light-dark(#ffffffd9,#ffffff26),0 1px 5px #0b1e221a;
   }
-  .tm-main .tm-itinerary-page .tm-plan-timeline .tm-add-day-stop {
+  .tm-shell > .tm-add-day-stop, .tm-main .tm-itinerary-page .tm-plan-timeline .tm-add-day-stop {
     background:linear-gradient(168deg,#ffffff19,transparent 48%),var(--tm-accent);
     box-shadow:inset 0 1px 1px #ffffff63,inset 0 -1px 1px #28170426,0 3px 9px #48221a1a;
   }

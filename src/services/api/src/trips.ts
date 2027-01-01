@@ -25,7 +25,7 @@ import { pageReader } from './page-reader.ts';
 import { listReader, optionalDoc } from './list-reader.ts';
 import { teamIdeas, groupRounds, resolveTripAccess, scheduleWindow, scheduledSummary, tripCardSummary, tripPermissions, notifySchedule, activeTripGrants } from './trip-access.ts';
 import { allowClockChoice, initializeTrip, validateWallTimes, offsetDate, writePlan, type PlanStop, type PriorOrder } from './trip-write.ts';
-import {localClockIssue} from '@tripmate/api-contract';
+import {crossesVisitBoundary,localClockIssue,visitStarted} from '@tripmate/api-contract';
 
 type Mutation = z.infer<typeof mutation>;
 const dayKey=(s:PlanStop)=>s.date ?? String(s.dayIndex);
@@ -375,6 +375,23 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
     };
     const scopedReads = process.env.TRIPMATE_SCOPED_PLAN_READS !== 'off';
     const eager = scopedReads ? undefined : await loadPersonal();
+    const checkOptimization=async (before:PlanStop[],after:PlanStop[],firstId:string,previewAt?:number)=>{
+      const key=dayKey(before.find(s=>s.id===firstId)!);
+      const day=scheduled(before.filter(s=>dayKey(s)===key));
+      const proposed=scheduled(after.filter(s=>dayKey(s)===key));
+      const byId=new Map(proposed.map((s,i)=>[s.id,{s,i}]));
+      const {actorState}=eager??await loadPersonal();
+      const completed=new Set(actorState.visited);
+      if(actorState.arrival)completed.add(actorState.arrival.stopId);
+      const now=visitClock(), zone=summary.timezone;
+      for(const [i,stop] of day.entries()){
+        const target=byId.get(stop.id);
+        if(!target || (previewAt!==undefined && visitStarted(stop,zone,now)!==visitStarted(stop,zone,previewAt)))
+          throw new ApiError(409,'conflict');
+        if(target.i===i && target.s.time===stop.time)continue;
+        if(completed.has(stop.id) || crossesVisitBoundary(stop,target.s,zone,now))throw new ApiError(409,'conflict');
+      }
+    };
     if (input.action === 'reminder') {
       const { actor, actorState } = eager ?? await loadPersonal();
       const items = actorState.reminders ?? [];
@@ -489,7 +506,9 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
       if(role!=='OWNER' && role!=='EDITOR')throw new ApiError(403,'role-denied');
       const prior=plan.priorOrder as PriorOrder|undefined;
       if(!prior || prior.actor!==writeKey(uid,tripId))throw new ApiError(409,'conflict');
-      activities=restoreOrder(activities,prior,summary.revision+1,role);
+      const restored=restoreOrder(activities,prior,summary.revision+1,role);
+      if(prior.optimized)await checkOptimization(activities,restored,prior.first);
+      activities=restored;
       await notify(prior.first);
     }
     if ((input.action==='copy-day' || input.action==='arrange-day') && process.env.TRIPMATE_DAY_TOOLS==='off')
@@ -521,10 +540,16 @@ async function commitMutation(store: Firestore, uid: string, tripId: string, inp
       const {stops,changed}=reorderDay(activities,input.stopIds,summary.revision+1,role,
         input.action==='reorder-day'?input.times:undefined,input.action==='arrange-day',
         input.action==='reorder-day'?input.travelMinutes:undefined,summary.timezone);
+      if(input.action==='reorder-day'){
+        validateWallTimes(summary.timezone,stops,activities);
+        await checkOptimization(activities,stops,input.stopIds[0],input.previewAt);
+        if(!input.travelMinutes && activities.find(stop=>stop.id===input.stopIds[0])?.date)
+          throw new ApiError(422,'invalid-route');
+      }
       // One notification for the batch. Each affected stop retains its prior time.
       if(changed)await notify(changed);
       if(process.env.TRIPMATE_ORDER_UNDO!=='off')priorOrder={
-        actor:writeKey(uid,tripId),first:input.stopIds[0],
+        actor:writeKey(uid,tripId),first:input.stopIds[0],...(input.action==='reorder-day' && {optimized:true as const}),
         slots:activities.map(({id,time,arrival})=>({id,time,...(arrival && {arrival})})),
       };
       activities=stops;
@@ -1027,7 +1052,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       const row = (await tx.get(store.doc(`beta2Trips/${tripId}/private/${uid}`))).data();
       return privateTrip.parse({arrival:row?.arrival, ...(row?.skipped && {skipped:row.skipped}), reminders: row?.reminders ?? [], stopNotes: row?.stopNotes ?? {}, visited: row?.visited ?? [] });
     }, { readOnly: true });
-    return c.json(personal, 200);
+    return c.json({...personal,observedAt:(visitClock??Date.now)()}, 200);
   });
   registerProposalPhoto({app,member,db});
   app.openapi(createRoute({

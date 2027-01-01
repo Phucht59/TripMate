@@ -1,6 +1,20 @@
 import {expect,it} from 'vitest';
 import {abbreviatedVnd,budgetText,expensePreview,privateExpenseText,wholeVnd} from './companionInput';
 
+it('keeps VND totals identical in manual and private sentence entry',()=>{
+  for(const [input,amount] of [
+    ['1tr2',1200000],['1.200.000đ',1200000],['1,200,000',1200000],['55 000',55000],
+    ['80k',80000],['50,5k',50500],['1 000 000 000 ₫',1000000000],
+  ] as const){
+    expect(wholeVnd(input),input).toBe(amount);
+    expect(expensePreview(input+' cà phê',true),input).toMatchObject({amount,note:'cà phê'});
+  }
+  for(const raw of ['1tr2k','2tr5 40k','2tr-1','1,200.000','1.200,000','1,200,02','1,2đ','1tr2000','1.00.000đ','1,000,000,001','2tr3 USD','50k 10k']){
+    expect(wholeVnd(raw),raw).toBeUndefined();
+    expect(expensePreview(raw+' cà phê',true),raw).toBeUndefined();
+  }
+});
+
 it('understands Vietnamese units with integer arithmetic and rejects ambiguous formats',()=>{
   expect(abbreviatedVnd('55K')).toBe(55000);
   expect(abbreviatedVnd('55,05 nghìn')).toBe(55050);

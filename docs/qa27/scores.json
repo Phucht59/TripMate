@@ -1,0 +1,302 @@
+{
+  "C01": {
+    "score": 4,
+    "reason": "Nguồn đang xem có gạch dưới. Tạo mở đúng bốn đích. Tài khoản mới vẫn thấy nút chọn điểm nổi hơn lối đi tìm nơi đầu tiên khi danh sách còn trống.",
+    "evidence": "R3-nav/navigation.json|R20-cards/slow-after-390.png|R30-join/new-empty-390.png"
+  },
+  "C02": {
+    "score": 4,
+    "reason": "Nhãn thời gian hết gãy từ, nguồn ảnh gọn hơn. Ở màn rộng, ảnh cẩm nang bên phải còn hút mắt hơn nhật ký chữ.",
+    "evidence": "R35-touch/editorial.json|R14-anchors/credit.json|R35-touch/edition24-1536.png"
+  },
+  "C03": {
+    "score": 4,
+    "reason": "Ý tưởng VinWonders đã tách khỏi ảnh Bãi Sao, lịch gợi ý ghi rõ giờ. Nhãn tuyển chọn lặp nhiều và các mốc gần nhau vẫn cho cảm giác cùng một nguồn.",
+    "evidence": "R35-touch/edition24.json|R10-ideas/ideas.json|R22-collection/idea-390.png"
+  },
+  "C04": {
+    "score": 5,
+    "reason": "Giữ đúng bài, thứ tự và tiêu điểm. Cả bốn lượt từ cẩm nang về đều chạm trúng liên kết cũ, lệch dọc tối đa 0,19 px.",
+    "evidence": "R20-cards/reader.json|R24-distribution/guide-back.json|R18-stableB/stability.json"
+  },
+  "C05": {
+    "score": 4,
+    "reason": "Có kết quả cho tên không dấu, cà phê và món kèm mức chi. Ba quán bún chưa có giá nên người tìm vẫn cần hỏi thêm.",
+    "evidence": "R8-discover/venue.json|R18-stableB/boundary.json|R22-collection/coverage.json"
+  },
+  "C06": {
+    "score": 3,
+    "reason": "Gõ đúng tên tìm được bản đủ điều kiện sau đồng bộ. Bản công khai chỉ chia sẻ trong cộng đồng vẫn không xuất hiện qua đường này.",
+    "evidence": "R6-units/distribution.json|R8-discover/progress.json"
+  },
+  "C07": {
+    "score": 4,
+    "reason": "Đúng đơn vị mỗi phần và phân biệt dưới với tối đa. Có nguồn giờ quán và nhãn chưa rõ giá. Thiếu giá thật để so ba quán bún.",
+    "evidence": "R8-discover/venue-390-4.png|R18-stableB/boundary.json|R19-safety/plan-edges.json"
+  },
+  "C08": {
+    "score": 4,
+    "reason": "Hai địa chỉ cùng tên đã hiện trọn cả dọc lẫn ngang. Còn tín hiệu tâm nút bản đồ giao thanh trên khi đang cuộn. Tọa độ thử được dựng sẵn.",
+    "evidence": "R31-p1/E36.json|R35-touch/pin-flow.json|R35-touch/motion.json"
+  },
+  "C09": {
+    "score": 5,
+    "reason": "Chọn hai điểm giữ đúng mã. Đổi từ mẫu Hội An sang hồ đổi đúng tên và thành phố. Lịch tải lại có hai giờ đúng. Ý tưởng không mượn ghim của nơi khác.",
+    "evidence": "R19-safety/saved-flow.json|R21-writer/story.json|R9-ideas/two-targets.json"
+  },
+  "C10": {
+    "score": 4,
+    "reason": "Đổi ngày giữ điểm ngoài khoảng, nhắc trùng và phân biệt chuyến đóng. Còn hai quy tắc qua đêm giữa tạo lịch nhiều điểm và sửa từng hoạt động.",
+    "evidence": "R19-safety/plan-edges.json|R19-safety/saved-flow.json|R12-group/lifecycle.json"
+  },
+  "C11": {
+    "score": 5,
+    "reason": "Ở 14 giờ 59, đề xuất giữ mốc đã qua và không đẩy hoạt động tối về sáng. Máy chủ từ chối lệnh cũ, vẫn cho sửa tương lai và hoàn tác.",
+    "evidence": "R31-p1/E41.json|R3-link/route-races.json"
+  },
+  "C12": {
+    "score": 4,
+    "reason": "Hẹn 19 giờ và cần 35 phút thì gợi ý rời đi lúc 18 giờ 25. Bỏ qua riêng và hoàn tác được. Khi ghim cũ, ảnh kỷ niệm vẫn lớn hơn việc gần nhất.",
+    "evidence": "R25-account/live.json|R25-account/evening.json|R28-native/pinned-390.png"
+  },
+  "C13": {
+    "score": 4,
+    "reason": "Gõ tắt 80k ra 80.000, chặn giá trị sai, có đối chiếu chia tiền. Cần đọc kỹ đơn vị khi chuyển giữa số tiền, hạn mức và tỷ lệ.",
+    "evidence": "R6-units/denominations.json|R31-p1/split.json|R19-safety/ledger-edges.json"
+  },
+  "C14": {
+    "score": 5,
+    "reason": "Sau xung đột, dòng, tổng, xem trước và tệp khớp 78.000 đồng. Gửi lại khoản 2.000 đồng vẫn chỉ ghi một lần, tất cả khớp 80.000 đồng.",
+    "evidence": "R31-p1/E29.json|R31-p1/E55.json|R19-safety/ledger-edges.json"
+  },
+  "C15": {
+    "score": 4,
+    "reason": "Vòng một ngày có mặc định đúng, trùng người thay bị chặn. Chủ chuyến vẫn phải đặt hạn rồi mở vòng, thành viên vào sau phải chờ vòng mới.",
+    "evidence": "R12-group/team.json|R12-group/round.json|R25-account/roles.json"
+  },
+  "C16": {
+    "score": 4,
+    "reason": "Đổi loại rồi quay lại còn mã và ngày. Hành lý đi theo Hôm nay, hàng chờ có kiểm tra trùng. Bản cục bộ vẫn cần phân biệt với tình trạng chung.",
+    "evidence": "R28-native/preparation.json|R12-group/packing.json|R4-ledgers/road-races.json"
+  },
+  "C17": {
+    "score": 4,
+    "reason": "Nháp riêng giữ hai dòng, emoji và bốn ô chi phí khi mở tab mới. Giờ lùi bị chặn. Bài và cẩm nang có thời hạn cùng phạm vi lưu khác nhau.",
+    "evidence": "R21-writer/writer.json|R10-ideas/guide-order.json|R11-group/drafts.json"
+  },
+  "C18": {
+    "score": 4,
+    "reason": "Chủ thấy ba ảnh, xem như khách và khách thật trong phiên thử thấy một. Liên kết chính sách mở đúng. Cần phân biệt bài riêng và quyền của tài khoản.",
+    "evidence": "R8-discover/profile.json|R21-writer/writer.json|R12-group/settings.json"
+  },
+  "C19": {
+    "score": 4,
+    "reason": "Bàn phím trở lại đúng nút, vùng chạm hiện rõ đã tách khỏi thanh dưới. Vài chức năng ở mép màn phải cuộn thêm mới dùng được.",
+    "evidence": "R3-nav/navigation.json|R35-touch/touch.json|R35-touch/dock-motion.json|R24-distribution/guide-back.json"
+  },
+  "C20": {
+    "score": 3,
+    "reason": "Tiêu đề và ngôn ngữ theo nhau qua hai tab. Tự trợ giúp có mẫu sao chép, thiếu nơi tiếp nhận trực tiếp nên người dùng vẫn phải tự tìm kênh gửi.",
+    "evidence": "R12-group/settings.json|R8-discover/venue.json"
+  },
+  "D01": {
+    "score": 3,
+    "reason": "Sau khi sửa, ảnh Hồ Xuân Hương đã hiện trên thẻ. Cẩm nang lớn bên phải vẫn cạnh tranh với bài chữ và nhãn tuyển chọn còn lặp ở từng bài. Ảnh kiểm sau cuộn chưa cho biết cảm nhận lúc vừa mở trang.",
+    "evidence": "R20-cards/slow-after-1536.png|R35-touch/edition24-1536.png|R37-browse/edition24-1536-cover-2s.png|R37-browse/edition24-390-cover-2s.png"
+  },
+  "D02": {
+    "score": 4,
+    "reason": "Ảnh có chiều sâu, tên Vịnh Hạ Long và dải đổi ảnh dễ nhận. Bốn nút tròn cùng Check-in vẫn chiếm nhiều chỗ trên ảnh.",
+    "evidence": "R26-frames/detail-390.png|R26-frames/engines.json"
+  },
+  "D03": {
+    "score": 4,
+    "reason": "Tim, bình luận và gửi ở cạnh nhau, lưu đứng riêng. Lên lịch có màu riêng nhưng nút lịch dưới ảnh mất nhãn chữ ở 320 px.",
+    "evidence": "R20-cards/slow-after-390.png|R35-touch/edition24-320.png"
+  },
+  "D04": {
+    "score": 4,
+    "reason": "Các bài cùng đợt được gom mốc thời gian, còn rõ nhãn tuyển chọn. Tên TripMate và hình đại diện chữ T lặp nên khó nhớ từng người kể.",
+    "evidence": "R35-touch/edition24.json|R35-touch/edition24-390.png"
+  },
+  "D05": {
+    "score": 4,
+    "reason": "Người đọc thấy đúng tên VinWonders, lời phân biệt với Bãi Sao và tình trạng chưa có ghim. Liên kết địa điểm liên quan vẫn đứng trên tiêu đề chính.",
+    "evidence": "R22-collection/idea-390.png|R9-ideas/two-targets.json"
+  },
+  "D06": {
+    "score": 5,
+    "reason": "Tên quán và hồ dẫn tới cùng một thao tác lên lịch. Đọc lại đúng mã, ghi chú riêng giữ riêng, quay lại đúng bài.",
+    "evidence": "R21-writer/story.json|R20-cards/slow-places.json|R18-stableB/stability.json"
+  },
+  "D07": {
+    "score": 4,
+    "reason": "Ngay dưới ảnh đã có thêm chuyến, lưu và bản đồ. Check-in còn thu hút ngang thao tác lên kế hoạch ngay khi người dùng mới tìm hiểu.",
+    "evidence": "R26-frames/detail-390.png|R30-join/newcomer.json"
+  },
+  "D08": {
+    "score": 4,
+    "reason": "Chỉ mình tôi xuất hiện cạnh tác giả và cạnh nút đăng, vẫn đúng ở tab mới. Cần đọc lại phạm vi nếu chuyển từ bài riêng sang tin.",
+    "evidence": "R21-writer/preview-private-320.png|R21-writer/writer.json|R8-discover/post.json"
+  },
+  "D09": {
+    "score": 3,
+    "reason": "Mở được bộ chọn ảnh có ghi người xem và thời hạn 24 giờ. Khoảnh khắc và Tạo tin là hai tên cho cùng luồng. Chưa đo thời gian đăng ảnh thật.",
+    "evidence": "R3-nav/navigation.json|R21-writer/writer.json"
+  },
+  "D10": {
+    "score": 4,
+    "reason": "Khối nguồn thu từ 268 xuống 139 px ở 320, giữ hai liên kết và giấy phép. Nhiều đường về ảnh, bưu thiếp và lịch cùng hiện cạnh bình luận.",
+    "evidence": "R14-anchors/credit.json|R14-anchors/credit-390.png|R20-cards/reader.json"
+  },
+  "D11": {
+    "score": 4,
+    "reason": "Thân bài 16 px cách dòng 24 px, nền liền và cột giữa dễ đọc. Tiêu đề cẩm nang bên phải còn đậm hơn lời kể.",
+    "evidence": "R20-cards/slow-after-1536.png|R35-touch/editorial.json"
+  },
+  "D12": {
+    "score": 4,
+    "reason": "Ba nguồn có nhãn rõ, gạch dưới nguồn đang mở. Biểu tượng bộ lọc đứng cạnh máy ảnh chưa cho biết đang lọc gì.",
+    "evidence": "R20-cards/slow-after-390.png|R18-stableB/groups.json"
+  },
+  "D13": {
+    "score": 5,
+    "reason": "Ở 320 px, cả chữ thường và phóng 200% đều giữ nguyên từ Đăng. Cụm ngày xuống dòng theo từ, không tràn ngang.",
+    "evidence": "R35-touch/labels.json|R35-touch/editorial.json|R35-touch/editorial-320-200.png|R35-touch/edition24-320.png"
+  },
+  "D14": {
+    "score": 4,
+    "reason": "Hai điểm đã gói trong một hàng, hàng tương tác không dịch khi tên về. Trên điện thoại, đường lên lịch và nhóm phản hồi vẫn ở hai hàng riêng.",
+    "evidence": "R20-cards/slow-after-390.png|R20-cards/slow-places.json"
+  },
+  "D15": {
+    "score": 3,
+    "reason": "Lời mời viết và người xem ở đầu, nhưng bốn lối đính kèm và ba hàng tuỳ chọn đều hiện trước khi gõ. Lúc lấy mẫu con trỏ chưa ở ô viết.",
+    "evidence": "R21-writer/write-390.png|R21-writer/writer.json"
+  },
+  "D16": {
+    "score": 5,
+    "reason": "Bốn lựa chọn theo cùng thứ tự qua bốn kích thước. Tab, Shift+Tab và Esc giữ điểm gọi, kể cả thử ngắt hiệu ứng.",
+    "evidence": "R3-nav/navigation.json|R19-safety/motion.json"
+  },
+  "D17": {
+    "score": 5,
+    "reason": "Câu bình luận còn sau đóng và mở lại. Bài riêng lưu được cả emoji, số tiền và người xem qua tải lại cùng tab mới.",
+    "evidence": "R20-cards/reader.json|R21-writer/writer.json|R11-group/drafts.json"
+  },
+  "D18": {
+    "score": 5,
+    "reason": "Cẩm nang đã trả đúng liên kết và tâm chạm ở bốn khung. Từ Khám phá, sáu đường quay lại thẻ sâu đều giữ mạch đọc.",
+    "evidence": "R24-distribution/guide-back.json|R18-stableB/stability.json|R22-collection/position.json"
+  },
+  "D19": {
+    "score": 4,
+    "reason": "Tìm thêm bài báo tiến độ qua trang 3, 6, 8 rồi dừng. Có thể thoát hộp tin nhắn đúng chỗ, nhưng tìm bài sâu vẫn cần nhiều lượt.",
+    "evidence": "R8-discover/progress.json|R8-discover/messages.json|R18-stableB/inbox-modal.json"
+  },
+  "D20": {
+    "score": 3,
+    "reason": "Tuyển tập có nhãn rõ, bớt lặp giờ. Mẫu cùng một nguồn chưa cho thấy đối thoại gần đây giữa nhiều người đi khác nhau.",
+    "evidence": "R35-touch/edition24.json|R23-chapters/social.json"
+  },
+  "D21": {
+    "score": 5,
+    "reason": "Phố cổ Hội An nhận ra qua đèn lồng, nơi chốn và một câu ngắn. Nút lưu hiện trên ảnh ở cả khung 390 và 1536.",
+    "evidence": "R24-distribution/dozen.json|R22-collection/opening-390.png|R22-collection/opening-1536.png"
+  },
+  "D22": {
+    "score": 4,
+    "reason": "Tăng từ hai lên bốn ảnh đúng điểm trong tám vị trí đầu. Xen kẽ được các gợi ý chữ, xuống sâu vẫn có đoạn thiên về chữ.",
+    "evidence": "R22-collection/grid.json|R24-distribution/dozen.json|R22-collection/opening-1536.png"
+  },
+  "D23": {
+    "score": 3,
+    "reason": "Hai cột 172 px đã tách ảnh và ý tưởng rõ hơn. Mục cà phê vẫn cao 331 px, lặp chưa có ghim riêng. 320 px chuyển một cột.",
+    "evidence": "R24-distribution/dozen.json|R22-collection/opening-390.png|R22-collection/opening-320.png"
+  },
+  "D24": {
+    "score": 3,
+    "reason": "Màu cam cho biết đã lưu trên ảnh. Nút ở cuối mục chữ có hình gần giống dấu lưu trên ảnh, khó đoán sẽ lưu ý tưởng hay địa điểm.",
+    "evidence": "R22-collection/opening-390.png|R22-collection/coverage.json|R19-safety/saved-flow.json"
+  },
+  "D25": {
+    "score": 4,
+    "reason": "Tên, thành phố và Chưa phân loại đã tách khỏi bộ lọc. Khi trống, Chọn điểm dừng vẫn nổi hơn đường khám phá nơi đầu tiên.",
+    "evidence": "R19-safety/saved-match-390.png|R30-join/new-empty-390.png"
+  },
+  "D26": {
+    "score": 5,
+    "reason": "Qua 12, 24, 36 mục không xáo trộn. Ba lần làm mới trên mỗi khung không lặp mục trong 36 mục gốc. Quay lại không mất vị trí.",
+    "evidence": "R24-distribution/dozen.json|R22-collection/position.json"
+  },
+  "D27": {
+    "score": 4,
+    "reason": "Giữ ba quán khi thêm dưới 50k, đổi phạm vi thành mỗi phần. Cả ba thiếu giá nên chưa chọn được nơi chắc chắn trong mức chi.",
+    "evidence": "R7-discover/venue-390-4.png|R8-discover/venue-390-4.png|R18-stableB/boundary.json"
+  },
+  "D28": {
+    "score": 3,
+    "reason": "Bản đủ điều kiện xuất hiện khi lập chỉ mục xong. Tìm chính xác vẫn phụ thuộc đồng ý phân phối, quyền công khai của liên kết chưa đủ.",
+    "evidence": "R6-units/distribution.json|R20-cards/publication.json"
+  },
+  "D29": {
+    "score": 5,
+    "reason": "Tìm không dấu ra đúng mã. Khi không có kết quả vẫn còn tên, nút bỏ riêng và số đếm. Thêm hồ đúng thứ tự, bỏ quán không mất hồ.",
+    "evidence": "R19-safety/saved-flow.json|R19-safety/saved-empty-320.png"
+  },
+  "D30": {
+    "score": 4,
+    "reason": "Đối chiếu không tự chọn chuyến để ghi. Hai điểm dẫn đến Xem lịch nháp rõ ràng. Với một điểm, tên Thêm vào chuyến đi còn gợi ý sẽ ghi ngay.",
+    "evidence": "R3-nav/saved.json|R3-nav/suggested-390.png|R19-safety/saved-flow.json"
+  },
+  "D31": {
+    "score": 5,
+    "reason": "Cả bốn màu chữ trên nền tối đặc phân biệt rõ ở 320 px. Phạm vi chấm chỉ gồm bốn cặp màu của mẫu gốc.",
+    "evidence": "R35-touch/editorial.json|R35-touch/labels.json|R35-touch/editorial-320-100.png"
+  },
+  "D32": {
+    "score": 4,
+    "reason": "Các lối chính cao 44 px. Lưu và bản đồ Hạ Long 48 px, nút Tạo lớn hơn. Nhãn Hôm nay vẫn đứng giữa nhiều biểu tượng.",
+    "evidence": "R35-touch/dock-motion.json|R26-frames/engines.json"
+  },
+  "D33": {
+    "score": 4,
+    "reason": "Thanh dưới đã có ranh giới cắt, các tâm còn hiện trong mẫu cuộn không trùng. Khi sát mép vẫn phải cuộn thêm để thấy trọn một số hành động.",
+    "evidence": "R35-touch/touch.json|R35-touch/dock-motion.json|R35-touch/editorial.json"
+  },
+  "D34": {
+    "score": 5,
+    "reason": "Hai kết quả khác thành phố hiện đủ khi xoay ngang và ở 320 px. Cả 140 lần dò trên 28 hàng đều trúng đích trong mẫu.",
+    "evidence": "R35-touch/pin-flow.json|R31-p1/E36.json|R31-p1/pin-current-844x390.png|R31-p1/pin-current-320x700.png"
+  },
+  "D35": {
+    "score": 3,
+    "reason": "Chữ có chân phân biệt tên nơi với nút. Ảnh cũ và nút xem kỷ niệm màu cam còn nổi hơn lịch sắp đi dù lịch đã lên trước.",
+    "evidence": "R26-frames/detail-390.png|R28-native/pinned-390.png|R21-writer/write-390.png"
+  },
+  "D36": {
+    "score": 4,
+    "reason": "Có lựa chọn giữa tận dụng giờ trống và dời lịch, dùng lại ước tính, xem lại và hoàn tác. Khi tuyến hết hạn vẫn cần nhập lại.",
+    "evidence": "R25-account/evening.json|R1-planner/travel.json|R19-safety/plan-edges.json"
+  },
+  "D37": {
+    "score": 4,
+    "reason": "Đóng chuyến hiển thị Đã đóng. Ngày sắp đi nằm trên ghim cũ. Vẫn phải phân biệt hai ngày và hai lối mở lịch trên cùng màn.",
+    "evidence": "R12-group/lifecycle.json|R28-native/today.json|R28-native/pinned-390.png"
+  },
+  "D38": {
+    "score": 4,
+    "reason": "Hàng thao tác không dịch khi tên về chậm, xem trước báo cáo nhận tiêu điểm. Còn khoảng ngắt khi mở chi tiết và ảnh.",
+    "evidence": "R20-cards/slow-places.json|R31-p1/E29.json|R17-interactions/motion.json|R35-touch/motion.json"
+  },
+  "D39": {
+    "score": 5,
+    "reason": "Dòng ngoài, tổng, xem trước và tệp khớp sau xung đột và phát lại khoản ngoại tuyến. Chủ đích gửi lại không tạo thêm dòng.",
+    "evidence": "R31-p1/E29.json|R31-p1/E55.json|R19-safety/ledger-edges.json"
+  },
+  "D40": {
+    "score": 5,
+    "reason": "Giữ lịch hai điểm khi không có lợi, khóa phần đã qua, từ chối đề xuất hết hiệu lực và cho hoàn tác lịch tương lai.",
+    "evidence": "R31-p1/E41.json|R3-link/route-races.json|R19-safety/plan-edges.json"
+  }
+}

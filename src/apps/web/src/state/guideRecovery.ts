@@ -14,7 +14,8 @@ const record = z.object({
     distribute:z.boolean().optional(),
     title:z.string().max(120), destination:z.string().max(100), summary:z.string().max(1200), tips:z.string().max(1200),
     travelMonth:z.string().regex(/^(?:[0-9]{4}-(?:0[1-9]|1[0-2]))?$/), visibility:z.enum(['members','public']),
-    days:z.array(z.object({key:z.uuid(), label:z.string().max(80).optional(), stops:z.array(stop).min(1).max(12)})).min(1).max(14),
+    days:z.array(z.object({key:z.uuid(), label:z.string().max(80).optional(), stops:z.array(stop).min(1).max(12),
+      parallelTimes:z.array(z.iso.time({precision:-1})).max(6).optional()})).min(1).max(14),
     operationId:z.string().regex(/^[a-f0-9]{20}$/),
   }).refine(d=>!!d.guideId===!!d.expectedVersion),
 });

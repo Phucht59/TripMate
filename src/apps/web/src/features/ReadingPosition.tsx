@@ -32,11 +32,26 @@ export function ReadingPosition({ scope, feedKey, ready, depth, atEnd }: { scope
     // Capture the actual action before Router removes its ancestors. The
     // first post may have been read for a long time without a single scroll.
     let departure:ReturnType<typeof departingPost>;
-    const capture=(event:MouseEvent)=>{
-      departure=event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-        ? undefined : departingPost(event.target);
+    // A pointer press moves focus to the global nav before its click.
+    // Preserve only the action the reader is actually leaving. Resolve
+    // geometry again on click so a drag or a scroll cannot revive an old row.
+    const navLink=(target:EventTarget|null)=>target instanceof Element?target.closest('nav a.tm-nav-link[href]'):null;
+    let fromNav:{link:Element;action:Element}|undefined;
+    const pressing=(event:PointerEvent)=>{
+      const link=navLink(event.target);
+      const action=document.activeElement;
+      fromNav=link && action?.matches('.tm-feed [data-feed-id] a[href]') ? {link,action}:undefined;
     };
-    if(scope==='feedViews')document.addEventListener('click',capture,true);
+    const capture=(event:MouseEvent)=>{
+      const source=event.detail && fromNav && navLink(event.target)===fromNav.link ? fromNav.action : event.target;
+      fromNav=undefined;
+      departure=event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+        ? undefined : departingPost(source);
+    };
+    if(scope==='feedViews'){
+      document.addEventListener('pointerdown',pressing,true);
+      document.addEventListener('click',capture,true);
+    }
     // Scroll events run before paint. Avoid laying out a partially unmounted
     // feed to rediscover that the reader is still at the top. If the page
     // leaves before the first frame, fall back to the actual scroll position.
@@ -54,6 +69,7 @@ export function ReadingPosition({ scope, feedKey, ready, depth, atEnd }: { scope
     window.addEventListener('scroll', measure, { passive: true });
     return () => {
       document.removeEventListener('click',capture,true);
+      document.removeEventListener('pointerdown',pressing,true);
       window.removeEventListener('resize', rememberOrigin);
       window.removeEventListener('scroll', measure);
       cancelAnimationFrame(first);

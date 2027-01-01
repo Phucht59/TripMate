@@ -1,0 +1,3768 @@
+{
+  "provenance": {
+    "TripMate-Codex-Master-Prompt-2027-01-01.md": "3d874814eff9036c7dab4cba1d00443609eb50d1078117ea217d1bd5644dd4d4",
+    "TripMate-UI-UX-So-sanh-2027-01-01.html": "1b22d5b65bbf6c46926f2bd5f7ce05d06ab6c465b2030daf6415762c65fd93d6",
+    "TripMate-Kiem-thu-truoc-public-2027-01-01.html": "6433419ba365d015f8a770ee330acb7fe16469c34e7dbc638ab3af4b24aac094"
+  },
+  "boards": {
+    "B01": {
+      "title": "Tối ưu tuyến và dời lịch",
+      "column": "data",
+      "codes": [
+        "E33",
+        "E38",
+        "E39",
+        "E40",
+        "E41",
+        "Q62",
+        "Q67",
+        "Q69",
+        "Q70",
+        "Q71",
+        "Q72",
+        "Q73",
+        "Q74",
+        "Q75",
+        "D36",
+        "D40",
+        "C10",
+        "C11"
+      ],
+      "candidates": [
+        "- **A** · Khóa phần đã đi trong thuật toán hiện tại và kiểm lại khi ghi.",
+        "- **B** · Chỉ tối ưu đoạn tương lai khả thi theo khoảng thời gian, giữ các mốc cố định làm biên.",
+        "- **C** · So một số tuyến hợp lệ với tuyến gốc, dùng phương án giữ nguyên khi lợi ích không đáng kể hoặc dữ liệu giờ quá yếu."
+      ],
+      "criteria": "**Cách phân thắng bại.** Số vi phạm ràng buộc phải bằng 0. Đo phút thực tiết kiệm, số lần đổi giờ, chi phí tính và khả năng giải thích. Khi trễ 45 phút, phân biệt tận dụng giờ trống với dời toàn lịch. Không tự dùng lại thời gian chặng khi tuyến hoặc phương tiện đã đổi. Thử trễ 0, 1, 720 và 999 phút, qua nửa đêm, chưa có giờ mở cửa và ghé lại có chủ ý."
+    },
+    "B02": {
+      "title": "Sổ chi tiêu, báo cáo và Mang theo",
+      "column": "data",
+      "codes": [
+        "E27",
+        "E28",
+        "E29",
+        "E30",
+        "E31",
+        "E53",
+        "E54",
+        "E55",
+        "Q76",
+        "D39",
+        "C14",
+        "C16"
+      ],
+      "candidates": [
+        "- **A** · Ghi xong thì vô hiệu hóa có chọn lọc và đọc lại những dữ liệu phụ thuộc, đồng thời kiểm phiên bản khi quay lại tab.",
+        "- **B** · Dùng bản dữ liệu có phiên bản, cập nhật nguyên tử các giá trị cùng nguồn và báo thay đổi giữa các tab.",
+        "- **C** · Đồng bộ theo phiên bản từ máy chủ với cơ chế bắt kịp nếu bỏ lỡ sự kiện, chỉ dùng kênh thời gian thực khi số đo biện minh được."
+      ],
+      "criteria": "**Cách phân thắng bại.** Mọi ứng viên phải bảo đảm xử lý ghi lặp an toàn, tách tài khoản và phạm vi, có đường phục hồi khi mất sự kiện. Đo khoảng lệch giữa các màn, số truy vấn, độ trễ hội tụ, dung lượng hàng đợi, lỗi ghi trùng và nội dung CSV. Chạy E29 và E55 riêng rồi nối tiếp. Không dùng tải lại cả trang hoặc thăm dò dày làm mẹo vượt test."
+    },
+    "B03": {
+      "title": "Bản đồ, danh sách kết quả và đổi địa điểm",
+      "column": "ui",
+      "codes": [
+        "E10",
+        "E11",
+        "E34",
+        "E35",
+        "E36",
+        "E88",
+        "Q39",
+        "Q40",
+        "Q41",
+        "Q42",
+        "Q43",
+        "Q44",
+        "Q65",
+        "Q66",
+        "Q68",
+        "D34",
+        "C08"
+      ],
+      "candidates": [
+        "- **A** · Sửa ràng buộc chiều cao, vùng cuộn và khoảng trống trên dưới trong hộp hiện có.",
+        "- **B** · Cho danh sách chiếm ưu tiên khi nhập và thu bản đồ theo chiều cao thực còn lại.",
+        "- **C** · Chuyển rõ giữa Danh sách và Bản đồ ở màn thấp, chia sẻ truy vấn, điểm đang chọn và vị trí trước đó."
+      ],
+      "criteria": "**Cách phân thắng bại.** So số hàng nhìn trọn, chạm nhầm, số bước, giữ từ khóa và khả năng trở lại. Thử cả lúc chuyển động và lúc đã ổn định. Kiểm ghim Tùng, cụm 12, phóng to, tìm theo vùng, thêm rồi hủy, bản đồ lớn, tên tự sinh và tên sửa tay. Giữ cả hai cách đổi điểm đang đúng."
+    },
+    "B04": {
+      "title": "Điều hướng, vùng chạm, chữ và chuyển động",
+      "column": "ui",
+      "codes": [
+        "E04",
+        "E37",
+        "E78",
+        "E90",
+        "Q09",
+        "Q13",
+        "Q21",
+        "Q48",
+        "Q64",
+        "Q96",
+        "D12",
+        "D13",
+        "D31",
+        "D32",
+        "D33",
+        "D35",
+        "C01",
+        "C02",
+        "C19",
+        "N03",
+        "N04",
+        "N12"
+      ],
+      "candidates": [
+        "- **A** · Dành vùng nhìn thật cho thanh điều hướng và hành động cố định, cuộn phần nội dung bên trong đúng lớp.",
+        "- **B** · Giữ thanh nổi, giới hạn vùng bấm của nội dung phía sau và đưa cả nhóm hành động vào vùng nhìn khi điều hướng.",
+        "- **C** · Thu thanh theo hướng cuộn hoặc bàn phím, dùng vị trí ổn định khi nhập liệu và khi giảm chuyển động."
+      ],
+      "criteria": "**Cách phân thắng bại.** So mức che khuất, diện tích còn lại, số lần phải cuộn để bấm và khả năng nhận biết vị trí. Kiểm chuột, chạm, Tab, Shift+Tab, Esc và phóng chữ. Thử cả đầu trang, giữa, cuối, sau ảnh tải muộn. Không chỉ tăng z-index hoặc padding cuối trang. Gộp quy tắc khoảng cách, cỡ chữ, icon, trạng thái chọn và tiêu điểm. Ưu tiên mobile dùng biểu tượng có tên truy cập. So thanh bên desktop hiện tại với điều hướng trên cùng nếu giúp tập trung nội dung, không dời toàn bộ khi chưa kiểm chứng."
+    },
+    "B05": {
+      "title": "Đã lưu, chọn điểm và tạo chuyến",
+      "column": "data",
+      "codes": [
+        "E12",
+        "E13",
+        "E14",
+        "E15",
+        "E16",
+        "E17",
+        "E63",
+        "E64",
+        "Q07",
+        "Q08",
+        "Q27",
+        "Q45",
+        "Q46",
+        "Q47",
+        "Q49",
+        "Q50",
+        "Q51",
+        "Q52",
+        "Q53",
+        "Q54",
+        "Q55",
+        "Q56",
+        "D06",
+        "D25",
+        "D29",
+        "D30",
+        "C09",
+        "N11"
+      ],
+      "candidates": [
+        "- **A** · Truyền rõ điểm nguồn, chuyến đích và tóm tắt trước khi ghi trong luồng hiện có.",
+        "- **B** · Dùng một bản nháp hành trình chung cho bài viết, Đã lưu và Khám phá, kiểm lại khi thay nguồn.",
+        "- **C** · Tách bước gom ý tưởng khỏi bước đặt lịch có kiểm tra ngày, địa bàn, người đi và ngân sách."
+      ],
+      "criteria": "**Cách phân thắng bại.** Giữ ID điểm khi tìm không dấu hoặc xóa bộ lọc. Thử một và nhiều điểm, điểm đã có, điểm khác thành phố trong ngày, lịch 23:50, thu ngắn lịch và qua năm. Không mất điểm ngoài khoảng. Khi đổi ngày, báo rõ ngày cuối tự đổi. Hiển thị lại phần tách được từ câu nhập và hỏi tại chỗ nếu chưa rõ “mỗi người” hoặc “cả nhóm”. Không biến chuyến dùng để đối chiếu thành đích ghi khi chưa xác nhận."
+    },
+    "B06": {
+      "title": "Nhập tiền, đơn vị và giới hạn",
+      "column": "data",
+      "codes": [
+        "E20",
+        "E21",
+        "E22",
+        "E23",
+        "E24",
+        "E25",
+        "E26",
+        "Q36",
+        "Q77",
+        "Q78",
+        "Q79",
+        "Q80",
+        "Q81",
+        "C13"
+      ],
+      "candidates": [
+        "- **A** · Chuẩn hóa đầu vào từng ô bằng một bộ quy tắc dùng chung và ví dụ tại chỗ.",
+        "- **B** · Dùng bộ phân tích số theo ngôn ngữ với kết quả thể hiện giá trị, tiền tệ, phạm vi, độ chắc chắn và lý do từ chối.",
+        "- **C** · Tách nhập câu tự nhiên khỏi số tiền chuẩn, hiển thị bản xem trước để xác nhận trường hợp mơ hồ."
+      ],
+      "criteria": "**Cách phân thắng bại.** Dùng biểu diễn chính xác theo đơn vị tiền tệ và cùng bộ ca đối chiếu client/server. Thử 1tr2, 1.200.000đ, 1,200,000, 55 000, 50,5k, 80k, 12.50 USD, VND lẻ, số âm, biên và hai số trên một câu. Nếu chưa hiểu chắc thì giải thích và chặn ghi. Giữ số sửa tay, xóa giá trị tự suy ra từ câu cũ không còn hợp lệ. Đổi VND sang USD phải yêu cầu xác nhận giá trị mới hoặc nhập lại, không tự giả định tỷ giá."
+    },
+    "B07": {
+      "title": "Tìm theo ý định, giá và nguồn cẩm nang",
+      "column": "data",
+      "codes": [
+        "E05",
+        "E06",
+        "E07",
+        "E08",
+        "E09",
+        "E60",
+        "E61",
+        "E80",
+        "E81",
+        "E82",
+        "E84",
+        "E85",
+        "Q22",
+        "Q23",
+        "Q24",
+        "Q25",
+        "Q28",
+        "Q29",
+        "Q30",
+        "Q31",
+        "Q32",
+        "Q33",
+        "Q34",
+        "Q35",
+        "Q37",
+        "Q38",
+        "Q91",
+        "D19",
+        "D27",
+        "D28",
+        "C05",
+        "C06",
+        "C07"
+      ],
+      "candidates": [
+        "- **A** · Chuẩn hóa dấu, đơn vị và từ đồng nghĩa theo ngữ cảnh, giữ loại đối tượng và điều kiện lọc đã chọn.",
+        "- **B** · Tách ý định thành địa điểm, loại trải nghiệm, trần giá, đơn vị tính, thời gian, ngôn ngữ, sau đó truy vấn theo loại.",
+        "- **C** · Kết hợp khớp tên chính xác, tìm gần đúng có kiểm soát và kết quả thay thế có giải thích. Tách quyền được tìm thấy khỏi điều kiện được đề xuất."
+      ],
+      "criteria": "**Cách phân thắng bại.** Chạy “Bún bò Huế”, “bún bò Huế dưới 50k”, “coffee in da lat under 50k”, “ca phe da la”, câu không dấu, tên riêng và tiêu đề cẩm nang công khai. Tách dưới 100k với tối đa 100k. Chỉ xếp quán đúng giá vào kết quả chắc chắn, phân riêng chưa có giá. Giá theo phần ở quán, phí vào cửa ở điểm có vé, ngân sách cả chuyến ở lịch. Kiểm tên Hạ Long theo quyền xem và chính sách phân phối. Khi hết kết quả, có tiến độ thật hoặc lối ra. Đo độ đúng nhóm, top kết quả, tỷ lệ rỗng sai, độ trễ và chi phí mỗi truy vấn."
+    },
+    "B08": {
+      "title": "Khám phá và chi tiết địa điểm",
+      "column": "ui",
+      "codes": [
+        "E56",
+        "E57",
+        "E58",
+        "E59",
+        "E62",
+        "E83",
+        "Q14",
+        "Q15",
+        "Q16",
+        "Q17",
+        "Q18",
+        "Q19",
+        "Q20",
+        "Q26",
+        "D02",
+        "D05",
+        "D07",
+        "D21",
+        "D22",
+        "D23",
+        "D24",
+        "D26",
+        "N07",
+        "N08",
+        "N09"
+      ],
+      "candidates": [
+        "- **A** · Giữ ảnh chủ đạo và lưới hiện có, rút gọn mô tả, đưa trạng thái phụ vào chi tiết.",
+        "- **B** · Xen ảnh địa điểm đã xác minh với các gợi ý ngắn, giảm cụm toàn chữ và lặp tác giả, loại hình, khu vực.",
+        "- **C** · Tổ chức theo nhu cầu như một buổi trống, trời mưa hay đi nhóm, cho lưu nhanh và gợi ý gần nơi đã lưu."
+      ],
+      "criteria": "**Cách phân thắng bại.** So ảnh đúng nơi, tỷ lệ nhận ra điểm, khả năng tìm lại, độ đa dạng, dung lượng ảnh và số hành động đến lịch. Đối chiếu 2/8 mục có ảnh với biến thể 4–5/8 khi có nguồn phù hợp. Không dùng ảnh sai nơi để đạt chỉ tiêu. Kiểm VinWonders khác Bãi Sao qua ảnh, tiêu đề, lưu, ẩn, check-in và dữ liệu ghi. Giữ thứ tự 12→24→36, về thẻ 27 sau tải thêm, phân biệt làm mới thứ tự với ý mới. Kiểm tên “một buổi”, giờ mở cửa và khoảng trống dài. Ưu tiên lọc hợp lệ và chấm điểm nhẹ, cache đúng phạm vi. Đề xuất nặng hơn phải thắng về chất lượng và chi phí."
+    },
+    "B09": {
+      "title": "Bảng tin, thảo luận và mạch quay lại",
+      "column": "ui",
+      "codes": [
+        "E01",
+        "E02",
+        "E03",
+        "E75",
+        "E76",
+        "E77",
+        "E79",
+        "E87",
+        "E91",
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q06",
+        "Q10",
+        "Q11",
+        "Q12",
+        "Q90",
+        "D01",
+        "D03",
+        "D04",
+        "D10",
+        "D11",
+        "D14",
+        "D18",
+        "D20",
+        "D38",
+        "C03",
+        "C04",
+        "N01",
+        "N02"
+      ],
+      "candidates": [
+        "- **A** · Rút ngắn hàng thông tin tác giả, gom nhãn tuyển tập và ưu tiên tuyến gắn với bài.",
+        "- **B** · Dùng mẫu theo loại nội dung gồm ảnh, nhật ký, câu hỏi, cẩm nang. Hiện một hành động chính theo từng loại.",
+        "- **C** · Đưa tóm tắt tuyến kèm số điểm ngay dưới câu chuyện, mở chi tiết theo nhu cầu, bảo toàn neo đọc theo ID."
+      ],
+      "criteria": "**Cách phân thắng bại.** So khả năng nhận ra địa điểm và bước tiếp theo, vị trí cuộn, tiêu điểm, độ dịch khi tải muộn và số bước trở về. Phục hồi đúng bài, không chỉ đúng số pixel. Kiểm bài 1, 3, 6, 7, 9 và 24 liên kết. Xử lý riêng ảnh thiếu, thông tin giấy phép dài và bưu thiếp lật. Tuyệt đối không giả mạo tác giả, thời gian hay lượt tương tác để tạo cảm giác đông người."
+    },
+    "B10": {
+      "title": "Đăng bài, cẩm nang, khoảnh khắc và nháp",
+      "column": "ui",
+      "codes": [
+        "E65",
+        "E66",
+        "E67",
+        "E68",
+        "E69",
+        "Q85",
+        "Q86",
+        "Q87",
+        "Q88",
+        "Q89",
+        "D08",
+        "D09",
+        "D15",
+        "D16",
+        "D17",
+        "C17",
+        "N05",
+        "N06"
+      ],
+      "candidates": [
+        "- **A** · Giữ menu bốn lựa chọn, ưu tiên ô viết và đối tượng xem, gom cấu hình nâng cao.",
+        "- **B** · Trình soạn ngắn có thể mở rộng khi thêm điểm, lịch hoặc khoảng chi.",
+        "- **C** · Dùng các bố cục theo loại nội dung với cùng cơ chế lưu nháp, phục hồi và xác nhận công bố."
+      ],
+      "criteria": "**Cách phân thắng bại.** So thao tác tới ký tự đầu, xác định đúng người xem, tỷ lệ phục hồi nháp và khả năng tìm tùy chọn nâng cao. Giữ bảng nhỏ cạnh nút Tạo, không làm mờ toàn màn cho lựa chọn nhỏ. Thử emoji, tải lại, đóng tab, hết hạn, đổi tài khoản, rời lúc chưa lưu. Cẩm nang có 19:00 → 08:00 → 08:00 cùng ngày phải được phát hiện. Phân biệt qua đêm có chủ ý. Cho lưu nháp chưa hoàn chỉnh, không công bố lịch vô lý mà thiếu xử lý rõ. Đo cả bước xuất bản trong môi trường thử."
+    },
+    "B11": {
+      "title": "Hôm nay, ghim và vòng đời chuyến",
+      "column": "data",
+      "codes": [
+        "E49",
+        "E50",
+        "E51",
+        "E52",
+        "E89",
+        "Q57",
+        "Q58",
+        "Q59",
+        "Q60",
+        "Q61",
+        "Q63",
+        "D37",
+        "C12",
+        "N10"
+      ],
+      "candidates": [
+        "- **A** · Ưu tiên trạng thái đóng đã xác nhận trước trạng thái suy ra từ ngày ở mọi màn.",
+        "- **B** · Thống nhất quy tắc trạng thái, đếm và đổi trạng thái giữa danh sách, chi tiết và Hôm nay.",
+        "- **C** · Kết hợp trạng thái thống nhất với khu vực “Việc tiếp theo” riêng, tách khỏi chuyến đã ghim và kỷ niệm."
+      ],
+      "criteria": "**Cách phân thắng bại.** Thử trước, trong, sau chuyến, chưa chốt, đã đóng, mở lại, ghim cũ, giao ngày và hai chuyến cùng lúc. Không tự bỏ ghim. Kiểm chọn đúng ngày và giữ qua tải lại. Dự báo giả định phải ghi rõ, 19:00 trừ 35 phút là 18:25, báo trễ và bỏ qua cá nhân không sửa cả nhóm. Không tự thay đổi kế hoạch thay khách."
+    },
+    "B12": {
+      "title": "Nhóm, bình chọn, hành lý và việc chung",
+      "column": "data",
+      "codes": [
+        "E18",
+        "E19",
+        "E42",
+        "E43",
+        "E44",
+        "E45",
+        "E46",
+        "E47",
+        "E48",
+        "Q82",
+        "Q83",
+        "C15"
+      ],
+      "candidates": [
+        "- **A** · Sửa mặc định và thông báo ngay tại trường, giữ dữ liệu khi đổi loại.",
+        "- **B** · Tạo quy tắc kiểm tra theo trạng thái và vai trò, kiểm lại ở thao tác ghi.",
+        "- **C** · Cho phép lưu nháp an toàn, tính trước tác động và chỉ mở gửi khi dữ liệu đủ hợp lệ."
+      ],
+      "criteria": "**Cách phân thắng bại.** Giữ mã vé khi chuyển mục hoặc cảnh báo trước khi bỏ. Kiểm nhắc −1, 0, 365, 366. Không cho một người vừa chính vừa thay nếu quy tắc sản phẩm cấm. Một ngày phải mặc định một ngày, hạn bình chọn trước lúc cần quyết định hoặc nêu rõ không còn hạn khả thi. Kiểm quyền chủ, thành viên, người bị thu hồi, người ngoài, hành lý, việc riêng và ngày giao nhau. Không làm lộ mã đặt chỗ riêng trong dữ liệu dùng chung."
+    },
+    "B13": {
+      "title": "Hồ sơ, trợ giúp, riêng tư và bản địa hóa",
+      "column": "ui",
+      "codes": [
+        "E70",
+        "E71",
+        "E72",
+        "E73",
+        "E74",
+        "E86",
+        "Q84",
+        "Q92",
+        "Q93",
+        "Q94",
+        "Q95",
+        "C18",
+        "C20"
+      ],
+      "candidates": [
+        "- **A** · Làm rõ nhãn Bài riêng, quyền tài khoản, đường về, ngôn ngữ và tình trạng hỗ trợ.",
+        "- **B** · Hợp nhất thành phần dùng chung theo ngữ cảnh, chuyển ngôn ngữ đồng nhất và phục hồi tiêu điểm.",
+        "- **C** · Kết nối luồng hỗ trợ và báo cáo hiện có với trạng thái có thể kiểm tra. Nếu chưa có nơi nhận thật, cung cấp mô tả đã loại thông tin riêng và hành động sao chép rõ ràng."
+      ],
+      "criteria": "**Cách phân thắng bại.** Đối chiếu hiển thị xem như khách với phiên sạch và tài khoản đúng vai trò. Kiểm trang riêng, ảnh, liên kết, thông báo, tin nhắn, tiêu đề tab, trợ giúp và báo cáo đúng đối tượng. Không ghi “đã gửi” khi chưa có xác nhận nơi nhận. Không tạo một kênh liên hệ giả. Thử hai ngôn ngữ, hai tab và tải lại."
+    },
+    "B14": {
+      "title": "Kiểm chứng liên tầng và chi phí vận hành",
+      "column": "data",
+      "codes": [
+        "E32",
+        "Q80",
+        "D38",
+        "C14",
+        "C19"
+      ],
+      "candidates": [
+        "- **A** · Giữ kiến trúc hiện tại, thêm kiểm tra hợp đồng và đo luồng chậm nhất.",
+        "- **B** · Tách phần đọc tốn chi phí hoặc nguồn trạng thái chỉ khi truy vết chứng minh đang lặp dữ liệu.",
+        "- **C** · So xử lý theo lô, cache có phiên bản hoặc tính trước theo nhu cầu với bản đọc trực tiếp và khả năng quay lui."
+      ],
+      "criteria": "**Cách phân thắng bại.** Áp dụng chéo cho B01–B13. Đo truy vấn lặp, hàng đọc, payload, ảnh, độ trễ p50/p95, số lần ghi, chi phí dự tính cho mỗi hành trình thành công, lỗi phục hồi, quyền và tiêu điểm sau chuyển lớp. Giữ giải pháp nhỏ nếu hiệu quả tương đương. Không bổ sung hạ tầng chỉ để có thêm công nghệ. E32 yêu cầu vào xem trước CSV có tiêu điểm hợp lý, không rơi về BODY."
+    }
+  },
+  "rows": {
+    "C01": {
+      "at": 379,
+      "board": "B04",
+      "name": "Định hướng khi đã đăng nhập",
+      "old": "4/5",
+      "observation": "Đi thẳng vào Cộng đồng, Tạo và lối sang Khám phá rõ. Nhiều lối vào Hôm nay cần phân biệt.",
+      "refs": "E01 E49 E65"
+    },
+    "C02": {
+      "at": 380,
+      "board": "B04",
+      "name": "Thẩm mỹ và phân cấp chữ",
+      "old": "4/5",
+      "observation": "Nền tối, ảnh lớn và chữ nhấn có cá tính. Ở 320, nhãn thời gian vỡ chữ và phần nguồn ảnh khó đọc.",
+      "refs": "E76 E77 E78"
+    },
+    "C03": {
+      "at": 381,
+      "board": "B09",
+      "name": "Độ tin cậy của nội dung",
+      "old": "3/5",
+      "observation": "Có nguồn và nhãn biên tập. Cùng thời điểm đăng, ảnh Bãi Sao trong ý tưởng VinWonders và lịch “một buổi” làm giảm độ tin.",
+      "refs": "E01 E59 E83"
+    },
+    "C04": {
+      "at": 382,
+      "board": "B09",
+      "name": "Đọc và trở về",
+      "old": "5/5",
+      "observation": "Nút trở về, Back và thảo luận giữ đúng bài. Các vòng bổ sung kiểm cả định danh và tiêu điểm.",
+      "refs": "E02 E03 E79 E91"
+    },
+    "C05": {
+      "at": 383,
+      "board": "B07",
+      "name": "Tìm kiếm theo ý định",
+      "old": "3/5",
+      "observation": "Giá cà phê chính xác ở ranh giới. Tìm đồ ăn kèm ngân sách làm mất quán.",
+      "refs": "E06 E07 E81"
+    },
+    "C06": {
+      "at": 384,
+      "board": "B07",
+      "name": "Khám phá và tìm lại cẩm nang",
+      "old": "3/5",
+      "observation": "Có mẫu tốt nhưng một cẩm nang công khai cả ba điểm chưa thể tìm theo tên. Bài viết yêu cầu tìm thêm nhiều lần.",
+      "refs": "E05 E60 E85"
+    },
+    "C07": {
+      "at": 385,
+      "board": "B07",
+      "name": "So sánh và nguồn giá",
+      "old": "3/5",
+      "observation": "Đúng nhóm cà phê, sai khái niệm vé ở quán bún. Thời gian và mức giá vẫn dễ thao tác.",
+      "refs": "E09 E82"
+    },
+    "C08": {
+      "at": 386,
+      "board": "B03",
+      "name": "Bản đồ và đổi điểm",
+      "old": "2/5",
+      "observation": "Các cụm chính hoạt động. Hộp đổi điểm có thể không hiển thị bất kỳ kết quả nào khi xoay ngang.",
+      "refs": "E10 E34 E36"
+    },
+    "C09": {
+      "at": 387,
+      "board": "B05",
+      "name": "Từ cảm hứng đến lịch riêng",
+      "old": "5/5",
+      "observation": "Lưu thật, kiểm sau tải lại, xếp và ghi đúng. Lỗi đổi nơi được chặn từ hai đường vào.",
+      "refs": "E12 E15 E58 E63"
+    },
+    "C10": {
+      "at": 388,
+      "board": "B01",
+      "name": "Sửa và bảo vệ lịch",
+      "old": "4/5",
+      "observation": "Giữ được điểm ngoài lịch, cảnh báo trùng, đổi tên đúng. Dữ liệu cũ sau đóng chuyến chưa rõ ràng.",
+      "refs": "E14 E33 E35 E89"
+    },
+    "C11": {
+      "at": 389,
+      "board": "B01",
+      "name": "Độ đúng của tự động tối ưu",
+      "old": "1/5",
+      "observation": "Có thể ghi một hoạt động tương lai vào quá khứ và hoán đổi phần lịch đã trôi qua.",
+      "refs": "E41"
+    },
+    "C12": {
+      "at": 390,
+      "board": "B11",
+      "name": "Đồng hành trong ngày",
+      "old": "4/5",
+      "observation": "Có hỗ trợ ước tính giờ, giả định mưa, bỏ qua cá nhân. Một số bước vẫn cần nhập lại.",
+      "refs": "E39 E40 E50 E51 E52"
+    },
+    "C13": {
+      "at": 391,
+      "board": "B06",
+      "name": "Nhập và xác nhận tiền",
+      "old": "4/5",
+      "observation": "Khóa tiền cũ, chống ghi đè và đúng phân loại. Cách hiểu tiền giữa các ô khác nhau.",
+      "refs": "E21 E23 E24 E26 E28"
+    },
+    "C14": {
+      "at": 392,
+      "board": "B02, B14",
+      "name": "Nhất quán sổ và báo cáo",
+      "old": "1/5",
+      "observation": "Số liệu trên giao diện không còn khớp sau xung đột và đồng bộ từ bản mang theo. Tải lại phục hồi.",
+      "refs": "E29 E30 E55"
+    },
+    "C15": {
+      "at": 393,
+      "board": "B12",
+      "name": "Tổ chức nhóm",
+      "old": "3/5",
+      "observation": "Phân vai có giải thích, giao việc được. Tạo vòng một ngày và người thay còn vướng.",
+      "refs": "E18 E46 E47 E48"
+    },
+    "C16": {
+      "at": 394,
+      "board": "B02",
+      "name": "Chuẩn bị và lưu trên thiết bị",
+      "old": "4/5",
+      "observation": "Hành lý sang Hôm nay, hàng chờ được cộng một lần. Chuyển loại làm trống mã đã gõ.",
+      "refs": "E42 E43 E45 E53 E54"
+    },
+    "C17": {
+      "at": 395,
+      "board": "B10",
+      "name": "Đăng và khôi phục nháp",
+      "old": "4/5",
+      "observation": "Nháp giữ cả emoji và quyền. Hỗ trợ đổi hai số. Cảnh báo giờ bất hợp lý chưa đủ nổi bật.",
+      "refs": "E66 E67 E68 E69"
+    },
+    "C18": {
+      "at": 396,
+      "board": "B13",
+      "name": "Kiểm soát riêng tư nhìn thấy",
+      "old": "4/5",
+      "observation": "Có xem như khách, nhãn người xem và trang dữ liệu. Đường vào cài đặt khó phân biệt với bài riêng.",
+      "refs": "E18 E70 E71"
+    },
+    "C19": {
+      "at": 397,
+      "board": "B04, B14",
+      "name": "Bàn phím và màn hẹp",
+      "old": "3/5",
+      "observation": "Focus khá tốt khi thoát, có trường hợp mất tiêu điểm và nhiều lần thanh nổi che điều khiển khác.",
+      "refs": "E32 E65 E87 E90"
+    },
+    "C20": {
+      "at": 398,
+      "board": "B13",
+      "name": "Hỗ trợ và bản địa hóa",
+      "old": "2/5",
+      "observation": "Tiếng Anh có phần chưa đồng bộ, tìm bằng câu tự nhiên thất bại và cửa trợ giúp thiếu nơi tiếp nhận.",
+      "refs": "E61 E72 E73"
+    },
+    "E29": {
+      "at": 406,
+      "board": "B02",
+      "old": "P1",
+      "name": "Sổ và báo cáo mâu thuẫn sau xử lý xung đột",
+      "topic": "Chi phí",
+      "observation": "B chọn Bản vừa lưu 78.000 → Cập nhật bản nháp → ô đã hiện 78.000 → Đóng. Bên ngoài vẫn 77.000 ở tổng và dòng. Lọc Ăn uống và Tất cả, Hạng mục đều báo chưa có khoản phù hợp, Ngày ghi sổ vẫn 77.000, mất nút xem trước CSV. Từ lúc chọn bản mới tới lần kiểm +347 giây vẫn cũ. Tải lại B hiện 78.000 ở cả ba, CSV và cảnh báo hạn mức xuất hiện lại.",
+      "expected": "Khi có xung đột hoặc đóng trình sửa, lấy lại phiên bản mới và làm mới dòng, tổng, báo cáo, ngưỡng và CSV cùng nhau. Nếu chưa tải xong, đánh dấu dữ liệu cũ, không cho xuất sai. Chưa chứng minh lỗi lưu máy chủ."
+    },
+    "E36": {
+      "at": 413,
+      "board": "B03",
+      "old": "P1",
+      "name": "Không nhìn thấy kết quả chọn quán ở màn thấp",
+      "topic": "Bản đồ",
+      "observation": "Chi tiết hoạt động → Đổi địa điểm → Chọn trên bản đồ → Thủy Tạ Đà Lạt. Có 2 kết quả. 844 × 390 vùng kết quả cao 0 px dù nội dung cao 82 px, cả khi xoay lẫn mở mới, cuộn vẫn 0. Tại 320 × 700 chỉ 29 px cho hàng 89 px, tâm hàng đầu trúng bản đồ. 375 × 667 được 38 px. Tại 360 × 800, 390 × 844 và 768 × 1024 có 113, 137 và 82 px, tâm hàng đầu nhận đúng.",
+      "expected": "Ưu tiên danh sách khi tìm, thu bản đồ, bảo đảm đọc được ít nhất một hàng và cuộn tới mọi kết quả. Kiểm bàn phím ảo, tâm chạm, xoay khi đã nhập. Tạm xoay dọc hoặc dùng bàn phím."
+    },
+    "E41": {
+      "at": 420,
+      "board": "B01",
+      "old": "P1",
+      "name": "Tối ưu đưa hoạt động buổi tối vào quá khứ và ghi được",
+      "topic": "Lịch trình",
+      "observation": "Khoảng 14:59 ngày 01/01 giờ Việt Nam, chuyến đang đi có 08:00 Thủy Tạ, 10:30 hồ, 19:00 cà phê, 21:00 hồ. Tối ưu cho tiết kiệm 3 phút, từ 8 xuống 5. Hoán đổi 10:30 và 19:00. Áp dụng ghi thành công. Tab B tải lại vẫn thấy mục Cà phê chiều lúc 10:30. Đã hoàn tác và xác nhận cả hai tab. Hai điểm ban đầu thì giữ tuyến đúng.",
+      "expected": "Khóa phần lịch đã qua theo giờ chuyến cả ở đề xuất và thao tác ghi. Chỉ tối ưu phần còn lại. Phải kiểm lại ở thời điểm bấm, phiên đã cũ, qua mốc giờ và múi giờ khác. Tạm ẩn tối ưu cho ngày đang đi nếu chưa sửa."
+    },
+    "E55": {
+      "at": 427,
+      "board": "B02",
+      "old": "P1",
+      "name": "Báo cáo cho mở CSV trong lúc tổng chưa cập nhật",
+      "topic": "Mang theo",
+      "observation": "Tab B báo đã ghi vào chi phí riêng 2.000 và hết khoản chờ. Tab A mở báo cáo vẫn hiện 78.000, nút xem CSV khả dụng, chưa có khoản mới. Tải lại A mới thấy 80.000 và đúng hai dòng.",
+      "expected": "Cùng nhóm nhất quán sổ chi. Trước xuất, kiểm tra phiên bản và hiển thị thời điểm làm mới. Không suy ra tệp tải xuống chắc chắn sai."
+    },
+    "E05": {
+      "at": 436,
+      "board": "B07",
+      "old": "P2",
+      "name": "Kho cẩm nang giải thích tốt hơn nhưng vẫn trống",
+      "topic": "Khám phá",
+      "observation": "Từ Community thấy Một ngày ngó vịnh từ hai phía. Vào Khám phá, Cẩm nang không giới hạn và tìm nguyên tên đều trống. Lần này trang giải thích tiêu chí đề xuất, đồng bộ và có đường sang Cộng đồng.",
+      "expected": "Đối chiếu điều kiện phân phối bằng những bài mẫu biết rõ quyền. Nếu bài được phép, tìm đúng tên phải ra. Đừng ngầm nới quyền đề xuất."
+    },
+    "E08": {
+      "at": 443,
+      "board": "B07",
+      "old": "P2",
+      "name": "Gõ thiếu chữ có kết quả nhưng mất danh sách quán",
+      "topic": "Khám phá",
+      "observation": "ca phe da la cho một ý tưởng Uống cà phê ở Đà Lạt có tên Tùng, Là Việt. Không cho lại danh sách bốn quán trong lần thử.",
+      "expected": "Gợi ý sửa có thể bỏ qua, đừng thay ý định âm thầm."
+    },
+    "E23": {
+      "at": 450,
+      "board": "B06",
+      "old": "P2",
+      "name": "Khác quy tắc giữa các ô nhập",
+      "topic": "Chi phí",
+      "observation": "1tr2 phòng, 1.200.000đ khách sạn đều bị khóa. Nhập tay 1.200.000đ, 1,200,000 bị khóa. 55 000, 50,5k thành 55.000 và 50.500. Hạn mức 80k bị khóa, 80000 được.",
+      "expected": "Dùng chung bộ đọc số tiền và trình bày số sau chuẩn hóa. Hỏi lại nếu mơ hồ."
+    },
+    "E26": {
+      "at": 457,
+      "board": "B06",
+      "old": "P2",
+      "name": "Đổi đơn vị giữ số lớn, thiếu nhắc xác nhận",
+      "topic": "Chi phí",
+      "observation": "77.000 VND → đổi sang USD, hiện 77000 USD và nút lưu khả dụng. ZZZ bị khóa. USD 12.50 cho bấm, chuyển về VND giữ 12.50 và chặn. Không lưu ngoại tệ.",
+      "expected": "Khi đổi đơn vị sau nhập số, yêu cầu xác nhận số với đơn vị mới hoặc nhập lại. Không tự quy đổi. Chưa có bằng chứng ghi sai lên máy chủ."
+    },
+    "E32": {
+      "at": 464,
+      "board": "B14",
+      "old": "P2",
+      "name": "Chuyển sang xem trước CSV mất tiêu điểm",
+      "topic": "Chi phí",
+      "observation": "Báo cáo → Xem trước tệp CSV. Hộp còn mở nhưng focus nằm trên BODY, Tab tiếp theo vào thẳng Tải bản tóm tắt CSV. Esc trở lại Xem báo cáo chi phí.",
+      "expected": "Đặt tiêu điểm ở tiêu đề mới và thông báo phạm vi bằng trình đọc màn hình. Mới kiểm bản xem trước, chưa tải file."
+    },
+    "E37": {
+      "at": 471,
+      "board": "B04",
+      "old": "P2",
+      "name": "Thanh nổi che điểm bấm của hồ",
+      "topic": "Lịch trình",
+      "observation": "320 × 700 tại hai lần kiểm có tâm nút Xem bản đồ của hồ trúng Thêm hoạt động. Sau kiểm chủ động cuộn khoảng 29 px, nút hồ x≈243 y≈645 kích thước 44 × 44 nằm dưới Thêm x≈191 y≈636 kích thước 103 × 54. Cuộn 175 px trước đó cho phép bấm đúng.",
+      "expected": "Giới hạn vùng nổi, có khoảng cuộn bù cho phần tử được focus. Không quy lỗi này cho ghim Khám phá."
+    },
+    "E40": {
+      "at": 478,
+      "board": "B01",
+      "old": "P2",
+      "name": "Phải nhập lại thời gian chặng",
+      "topic": "Lịch trình",
+      "observation": "Tối ưu hai điểm cho ước tính ô tô 3 phút. Báo trễ yêu cầu dự trù thủ công. Không có gợi ý dùng số sẵn có ở ca thử.",
+      "expected": "Gợi ý thời gian nếu cùng cặp và phương tiện, nêu thời điểm đo và cho sửa."
+    },
+    "E43": {
+      "at": 485,
+      "board": "B12",
+      "old": "P2",
+      "name": "Chuyển loại mục làm mất mã vé đang nhập",
+      "topic": "Nhóm",
+      "observation": "Thêm mục riêng, nhập mã giả QA-DEMO ở Đặt chỗ. Đổi qua Hành lý rồi trở lại Đặt chỗ, tên còn, mã trống. Không thấy cảnh báo trước khi đổi.",
+      "expected": "Giữ tạm trong phiên biểu mẫu hoặc hỏi trước khi xóa. Chỉ ghi trường đúng loại."
+    },
+    "E46": {
+      "at": 492,
+      "board": "B12",
+      "old": "P2",
+      "name": "Chọn trùng người thay được tới bước lưu",
+      "topic": "Nhóm",
+      "observation": "Giao việc trên chuyến chỉ có chủ. Chọn cùng người cho chính và thay, hạn 0. Lưu sáng, sau bấm chỉ nói kiểm tra lại thông tin. Bỏ người thay thì lưu được và đánh dấu xong thành công.",
+      "expected": "Loại lựa chọn trùng, nếu chỉ một người thì giải thích. Khi có lỗi, đặt tiêu điểm vào đúng ô và giữ dữ liệu."
+    },
+    "E47": {
+      "at": 499,
+      "board": "B12",
+      "old": "P2",
+      "name": "Mặc định bình chọn ngày tự mâu thuẫn",
+      "topic": "Nhóm",
+      "observation": "Tạo vòng mới trên chuyến 1 ngày. Khoảng 01/01–01/01 nhưng đi 2 ngày. Hai phương án Đà Lạt và Hội An, lưu nháp bị báo kiểm tra lựa chọn, ngày, khoảng chi và trùng. Chỉ đổi 2 thành 1 thì lưu thành công.",
+      "expected": "Giới hạn số ngày theo khoảng, tự gợi ý sửa, nêu trường lỗi. Không mở bình chọn cho người khác."
+    },
+    "E48": {
+      "at": 506,
+      "board": "B12",
+      "old": "P2",
+      "name": "Hạn trả lời nằm sau ngày cần chọn",
+      "topic": "Nhóm",
+      "observation": "Nháp bình chọn dành cho 01/01/2027 lưu được với hạn mặc định 15:26:24 GMT+7 ngày 02/01/2027. Hạn tính từ lúc soạn.",
+      "expected": "Khi mở vòng xác minh lại giờ, cảnh báo hạn vượt ngày đi, không ngầm rút ngắn. Chưa xác nhận hệ thống cho mở vòng này."
+    },
+    "E59": {
+      "at": 513,
+      "board": "B08",
+      "old": "P2",
+      "name": "Ảnh lớn vẫn dẫn mắt sang Bãi Sao",
+      "topic": "Khám phá",
+      "observation": "1366 × 768 mở ý tưởng VinWonders. Ảnh và tiêu đề lớn bên trái là Bãi Sao kèm Check-in. Bên phải ghi đúng VinWonders và giải thích hai nơi khác nhau.",
+      "expected": "Đặt tên ý tưởng trong vùng đầu tiên, dán nhãn địa điểm gần đó ngay trên ảnh và nói rõ Check-in ở đâu. Không dùng ảnh biển để đại diện công viên."
+    },
+    "E60": {
+      "at": 520,
+      "board": "B07",
+      "old": "P2",
+      "name": "Tìm thêm bài chưa cho thấy tiến độ",
+      "topic": "Khám phá",
+      "observation": "Bài viết không từ khóa, bấm Tìm thêm bài viết hai lần. Đã hiện đang tìm bài cũ rồi quay về chưa có kết quả trong các bài đã tải, vẫn có nút tìm thêm và lối sang Cộng đồng. Điểm đến trong bộ lọc nay ở trước nút Xem kết quả.",
+      "expected": "Giới hạn tìm, báo đã duyệt bao nhiêu, nêu kết quả và cách đổi điều kiện. Không kết luận dữ liệu nguồn rỗng."
+    },
+    "E61": {
+      "at": 527,
+      "board": "B07",
+      "old": "P2",
+      "name": "Tiếng Anh đổi giao diện nhưng cùng câu hỏi mất quán",
+      "topic": "Khám phá",
+      "observation": "Với English, coffee in da lat under 50k bị tách thành Đà Lạt, 50k, coffee in under. Không hiện quán. Giữ nguyên UI tiếng Anh, nhập cà phê đà lạt dưới 50k thấy 4 cafés và nhãn giá đã dịch.",
+      "expected": "Tách từ chỉ quan hệ và toán tử theo ngôn ngữ trước khi chọn loại, kiểm song ngữ, không phân tích chỉ bằng ký hiệu k."
+    },
+    "E69": {
+      "at": 534,
+      "board": "B10",
+      "old": "P2",
+      "name": "Có thể tiếp tục dù giờ lùi và trùng",
+      "topic": "Soạn thảo",
+      "observation": "Nhập 19:00, 08:00, 08:00 cùng ngày. Hiện cảnh báo điểm sau sớm hơn điểm trước, nhưng Xem trước và Xuất bản khả dụng, chưa bấm xuất bản.",
+      "expected": "Cho nút xếp lại theo giờ và phân biệt hai hoạt động song song. Yêu cầu xem lại trước khi đưa vào luồng gợi ý."
+    },
+    "E73": {
+      "at": 541,
+      "board": "B13",
+      "old": "P2",
+      "name": "Hỗ trợ chung chưa cho nơi gửi rõ ràng",
+      "topic": "Hồ sơ",
+      "observation": "Cần giúp? tại Cài đặt chỉ có mô tả sự cố và tùy chọn gợi ý. Hiện Chưa có hỗ trợ trực tiếp, không gửi nội dung này. Văn bản mẫu không chứa màn hay bước lỗi. Có Sao chép mô tả.",
+      "expected": "Cho kênh tiếp nhận có người xử lý, đề xuất bước tự khắc phục, cho xem trước mô tả đã loại dữ liệu riêng. Không tự gửi."
+    },
+    "E81": {
+      "at": 548,
+      "board": "B07",
+      "old": "P2",
+      "name": "Tìm món ăn theo giá vẫn bị chuyển sang cẩm nang",
+      "topic": "Khám phá",
+      "observation": "Bún bò Huế ra 3 quán. Thêm dưới 50k tự chọn Cả chuyến và chỉ xét cẩm nang bằng VND. Chọn Mỗi người rồi chuyển riêng sang Địa điểm vẫn giải thích bằng cẩm nang, không còn quán. Gỡ riêng chip giá trở lại 3 quán.",
+      "expected": "Giữ loại món ăn, trả kết quả thiếu giá thành nhóm riêng. Không khẳng định ba quán dưới 50k. Thử đồ ăn, khách sạn, vé và cà phê với đúng đơn vị."
+    },
+    "E82": {
+      "at": 555,
+      "board": "B07",
+      "old": "P2",
+      "name": "So sánh hai quán bún lại hỏi phí vào cửa",
+      "topic": "Khám phá",
+      "observation": "Từ gợi ý Bún bò Huế và nhập tay lần nữa, So sánh O Chi với Quán Cẩm hiện Phí vào cửa tối đa và Phí vào cửa từng quán. 50k hiện 50.000, giá chưa rõ.",
+      "expected": "Ánh xạ theo loại hình, dùng giá món hoặc chi mỗi người và nguồn, không thay bằng vé vào cửa khi chưa có giá."
+    },
+    "E87": {
+      "at": 562,
+      "board": "B09",
+      "old": "P2",
+      "name": "Nút về cẩm nang giữ vùng nhìn nhưng mất tiêu điểm",
+      "topic": "Cộng đồng",
+      "observation": "Mở cẩm nang, đi tới báo cáo, Back, bấm Cộng đồng. Thẻ có trong vùng nhìn y≈244 nhưng phần tử nhận bàn phím là BODY cả sau khi ổn định.",
+      "expected": "Trả focus cho liên kết đã mở, lệch cuộn nhẹ vẫn chấp nhận nếu nút nằm trọn trong vùng thao tác."
+    },
+    "E89": {
+      "at": 569,
+      "board": "B11",
+      "old": "P2",
+      "name": "Đóng chuyến vẫn đứng ở nhóm Đang đi",
+      "topic": "Lịch trình",
+      "observation": "Chọn Đóng chuyến đi cho QA, tải lại. Menu ghi Mở lại chuyến đi, nhưng tiêu đề vẫn Đang đi. Danh sách tiếp tục ghi Đang đi 1 với chuyến QA, trong khi gợi ý Hôm nay chuyển sang chuyến ngày mai.",
+      "expected": "Tách trạng thái theo ngày khỏi trạng thái đã đóng. Đánh dấu rõ đã đóng chỉ đọc, loại khỏi các đích ghi và đồng bộ nhãn ở danh sách, chi tiết, Hôm nay."
+    },
+    "E90": {
+      "at": 576,
+      "board": "B04",
+      "old": "P2",
+      "name": "Thanh dưới che tâm nút ở nhiều màn",
+      "topic": "Giao diện",
+      "observation": "17/88 lần quét có ít nhất một tâm bị một điều khiển khác che. Ví dụ 360, 375, 412 px thấy Thêm ý tưởng dưới Chuyến đi. 320 px thấy Lưu địa điểm của Thủy Tạ dưới Tạo. Có thể cuộn để tránh trong ca đo lại ở lịch.",
+      "expected": "Tính cả chiều cao thanh nổi khi cuộn vào vùng nhìn, bảo đảm tiêu điểm không bị che và có khoảng cuộn cuối danh sách. Đếm lần lấy mẫu, không phải 17 lỗi độc lập hay xác suất khách bấm sai."
+    },
+    "E01": {
+      "at": 585,
+      "board": "B09",
+      "old": "P3",
+      "name": "24 bài biên tập cùng một phút",
+      "topic": "Cộng đồng",
+      "observation": "Mở trang gốc, phiên Edge đã đăng nhập chuyển sang Cộng đồng. 24/24 bài đầu mang mốc 19:58 ngày 30/12. Nay có nhãn Tuyển tập TripMate và TripMate tuyển chọn.",
+      "expected": "Giữ nhãn biên tập. Đặt ngày ở cấp tuyển tập nếu là lịch phát hành chung. Khách dễ tưởng nội dung mô phỏng người thật."
+    },
+    "E16": {
+      "at": 592,
+      "board": "B05",
+      "old": "P3",
+      "name": "Tự dời ngày kết thúc khi đẩy ngày đi tới",
+      "topic": "Lập lịch",
+      "observation": "Đã chọn 01/01, thay ngày đi thành 02/01 thì kết thúc cũng cập nhật 02/01, không thấy lời nhắc riêng trong thao tác thử.",
+      "expected": "Báo nhẹ khi tự đổi ngày còn lại, nhất là hành trình dài."
+    },
+    "E30": {
+      "at": 599,
+      "board": "B02",
+      "old": "P3",
+      "name": "Tổng và dòng khác nhau tạm thời",
+      "topic": "Chi phí",
+      "observation": "Ngay sau khi A sửa 77.000 → 78.000, có một lần đọc dòng 78.000 và tổng 77.000. Lần kế tiếp cả hai đã đồng nhất.",
+      "expected": "Đánh dấu đang cập nhật và công bố tổng với phiên bản dòng tương ứng."
+    },
+    "E44": {
+      "at": 606,
+      "board": "B12",
+      "old": "P3",
+      "name": "Ô số ngày nhắc sai vẫn sáng nút lưu",
+      "topic": "Nhóm",
+      "observation": "Hành lý, nhắc -1. Ô có min 0 max 365, bấm Lưu riêng giữ ở ô chưa lưu. Sửa về 0 ghi được.",
+      "expected": "Đưa nhắc 0–365 ngay tại ô, đồng bộ trạng thái nút, tránh chờ gửi."
+    },
+    "E57": {
+      "at": 613,
+      "board": "B08",
+      "old": "P3",
+      "name": "Đúng thẻ, còn lệch vị trí đọc",
+      "topic": "Khám phá",
+      "observation": "Ở 320, mở VinWonders thứ 27 sau tải thêm. Về Khám phá đủ 36/36 đúng thứ tự, focus đúng, tâm bấm được. Mép thẻ từ y=188 tới 275,2 px, lệch khoảng 87 px.",
+      "expected": "Giữ điểm neo tương đối qua ảnh tải chậm, miễn không làm ẩn nút."
+    },
+    "E72": {
+      "at": 620,
+      "board": "B13",
+      "old": "P3",
+      "name": "Đổi ngôn ngữ chưa xuyên suốt",
+      "topic": "Hồ sơ",
+      "observation": "320 px, Hệ thống → Sáng → English. Cài đặt thông báo hiện tiếng Anh, tài liệu en nhưng tiêu đề tab Cài đặt thông báo · TripMate vẫn tiếng Việt sau tải lại. Tab B giữ tiếng Việt đến khi reload. Đã trả Hệ thống và Tiếng Việt, tải lại xác nhận.",
+      "expected": "Đồng bộ ngôn ngữ theo phiên và đổi tiêu đề tab theo ngôn ngữ hiện tại."
+    },
+    "E77": {
+      "at": 627,
+      "board": "B09",
+      "old": "P3",
+      "name": "Thông tin ảnh gọn khi đóng, rối khi mở",
+      "topic": "Cộng đồng",
+      "observation": "Mở Thông tin ảnh tại 320, tên tệp và đường dẫn Wikimedia mã hóa rất dài cạnh thông tin giấy phép, chiếm nhiều dòng trong mạch đọc.",
+      "expected": "Giữ tác giả và giấy phép đầy đủ nhưng dùng liên kết có tên, không in đường dẫn dài ra giao diện."
+    },
+    "E78": {
+      "at": 634,
+      "board": "B04",
+      "old": "P3",
+      "name": "Từ Đăng bị tách chữ",
+      "topic": "Cộng đồng",
+      "observation": "Ở 320 × 700 trong bài Hồ Hoàn Kiếm và Tam Cốc, chữ Đăng rơi chữ g xuống dòng. Mốc thời gian 35 px chiều cao so với 18 px desktop.",
+      "expected": "Không cho tách chữ ở nhãn ngắn, rút gọn thời gian, xuống dòng theo cụm và thử tên dài."
+    },
+    "E83": {
+      "at": 641,
+      "board": "B08",
+      "old": "P3",
+      "name": "Một buổi kéo từ sáng đến chiều",
+      "topic": "Khám phá",
+      "observation": "Mưa ở Hội An → Một buổi trong nhà ở phố cổ. Giờ thực 09:00–16:30, hai lần ghé 90 phút, nghỉ 10:30–15:00.",
+      "expected": "Dùng tên Hai bảo tàng trong ngày, hiện khoảng nghỉ và đề xuất lấp thời gian nếu người dùng muốn."
+    },
+    "E84": {
+      "at": 648,
+      "board": "B07",
+      "old": "P3",
+      "name": "Xóa tìm kiếm chưa hiện lại các câu mẫu",
+      "topic": "Khám phá",
+      "observation": "Sau mẫu đầu, xóa từ khóa, ô trống đang focus, chưa hiện Thử tìm. Tab ra rồi bấm lại ô thì thấy bốn nút.",
+      "expected": "Hiện lại khi chuỗi đã xóa và còn focus. Phân biệt khi người dùng chủ động ẩn."
+    },
+    "E49": {
+      "at": 657,
+      "board": "B11",
+      "old": "Một phần",
+      "name": "Ghim cũ giải thích thứ tự, có lối sang lịch hiện tại",
+      "topic": "Hôm nay",
+      "observation": "Chuyến đi liệt kê Đang đi 1, Sắp đi 1, Chưa chốt ngày 2, Đã qua 2. Hôm nay mở chuyến 26–27/12 Đã ghim. Có thẻ chuyến đang đi ở trên, bấm sang lịch đúng. Đổi ghim sang QA để kiểm rồi khôi phục ghim cũ, tải lại xác nhận.",
+      "expected": "Không coi thứ tự này là sai xếp hạng. Nên cho ai muốn xem tạm chuyến đang đi mà không thay ghim. Chưa thử tài khoản chưa ghim."
+    },
+    "E62": {
+      "at": 664,
+      "board": "B08",
+      "old": "Một phần",
+      "name": "Mẫu một ngày Hội An có hoạt động chiều",
+      "topic": "Lập lịch",
+      "observation": "Mở Một vòng phố Hội thấy 08:00–16:45 gồm bảo tàng, bánh mì, hội quán. Khoảng nghỉ 10:45 đến 15:30 dài 4 giờ 45 phút. Có nguồn và lời nhắc kiểm giờ.",
+      "expected": "Nói rõ khoảng trống, thêm gợi ý tùy chọn. Không dùng mẫu này để kết luận mọi lịch Đà Lạt một ngày đã tốt."
+    },
+    "E68": {
+      "at": 671,
+      "board": "B10",
+      "old": "Một phần",
+      "name": "Nháp cẩm nang giữ trong tab, phân biệt đề xuất",
+      "topic": "Soạn thảo",
+      "observation": "Cẩm nang mới nêu nháp trong tab tối đa 24h, mặc định thành viên, có công khai. Hai Tùng và một hồ đếm 2/3. Tải lại giữ giờ và tên, xóa nháp thử có hộp xác nhận mặc định Giữ lại rồi về Cộng đồng.",
+      "expected": "Chưa kiểm hết hạn hay nút mũi tên Q90. Hướng dẫn mất nháp khi đóng tab phải ở nơi nhìn thấy."
+    },
+    "E75": {
+      "at": 678,
+      "board": "B09",
+      "old": "Một phần",
+      "name": "Nhóm có tìm kiếm và đường về danh sách",
+      "topic": "Cộng đồng",
+      "observation": "Đang theo dõi và Nhóm đều mở được. Tìm chuỗi không tồn tại trong Nhóm có thông báo chưa thấy trong nhóm đã tải và nút xóa tìm kiếm. Xóa quay lại được.",
+      "expected": "Chưa chứng minh thứ tự xếp bài theo quan hệ hoặc thành viên nhóm."
+    },
+    "E88": {
+      "at": 685,
+      "board": "B03",
+      "old": "Một phần",
+      "name": "Điều khiển sai vị trí trong lúc chuyển",
+      "topic": "Bản đồ",
+      "observation": "Mở từ đầu ở 320, da lat, ghim Tùng, đường phố, mở rộng danh sách. Một lần đọc sớm thấy tâm Phóng to ở y≈32 trúng Thông báo và cụm hồ trúng Thêm. Sau ổn định tại cùng scrollY=177, cụm 12 nhận 81/81 và nút đúng. Mở bản đồ lớn các tâm đúng. Đóng lại lấy ba mẫu tiếp theo đều đúng.",
+      "expected": "Cần quay chậm khi thiết bị yếu. Không tính như lỗi chồng lấn cố định. Đồng bộ thời điểm cho phép bấm với vị trí nhìn thấy."
+    },
+    "E02": {
+      "at": 694,
+      "board": "B09",
+      "old": "Đạt",
+      "name": "Nút Về bài viết giữ đúng Tam Cốc",
+      "topic": "Cộng đồng",
+      "observation": "390 × 844, bài Tam Cốc thứ 7, mở Lên lịch, màn chọn 1/1 ghi Ninh Bình. Trở về đúng bài thứ 7, khớp 24/24 liên kết và thứ tự, đầu bài ở y≈97, tiêu điểm tại nút, tâm bấm được.",
+      "expected": "Kiểm thêm bài đầu khi ảnh đang tải. Vị trí Tam Cốc trong mẫu lần này khác lần trước."
+    },
+    "E03": {
+      "at": 701,
+      "board": "B09",
+      "old": "Đạt",
+      "name": "Đi tới, lùi, đi tới, lùi",
+      "topic": "Cộng đồng",
+      "observation": "1536 × 699, bài đầu Tùng và hồ, lên lịch 2/2 rồi Back → Forward → Back. Hai lần 24/24 đúng thứ tự, tiêu điểm ở liên kết gốc. Ghi rõ chỉ sao chép địa điểm.",
+      "expected": "Đầu bài từ y≈220 về y≈18, phần đầu có thể sau thanh cố định. Vẫn giữ được bài. Chưa kiểm nếu quyền xem bị rút."
+    },
+    "E04": {
+      "at": 708,
+      "board": "B04",
+      "old": "Đạt",
+      "name": "Thoát Tạo bằng bàn phím",
+      "topic": "Cộng đồng",
+      "observation": "390 px, nút Tạo mở rộng, Esc trả đúng nút. Nhãn truy cập vẫn có trên điều hướng chỉ dùng biểu tượng.",
+      "expected": "Kiểm các nhánh tạo riêng."
+    },
+    "E06": {
+      "at": 715,
+      "board": "B07",
+      "old": "Đạt",
+      "name": "Giá quán đã có đúng đơn vị",
+      "topic": "Khám phá",
+      "observation": "Tất cả → cà phê đà lạt dưới 50k → 4 quán, mặc định mỗi người. Tùng và Thanh Thủy tùy món, 100 Roofs và Thủy Tạ vượt mức. Gỡ chip chỉ mất ràng buộc giá.",
+      "expected": "Giữ nhãn rõ nếu đưa kết quả vượt giá, cho phép chỉ hiện trong mức."
+    },
+    "E07": {
+      "at": 722,
+      "board": "B07",
+      "old": "Đạt",
+      "name": "Phân biệt nhỏ hơn và nhỏ hơn hoặc bằng",
+      "topic": "Khám phá",
+      "observation": "Cùng nhóm quán, dưới 100k xếp hai quán bắt đầu đúng 100k là vượt mức. Tối đa 100k chuyển cả hai thành tùy món. Tùng 15–60k nằm trong mức.",
+      "expected": "Dùng cùng quy tắc tại chi tiết, tìm và so sánh."
+    },
+    "E09": {
+      "at": 729,
+      "board": "B07",
+      "old": "Đạt",
+      "name": "Esc không còn đưa ra khỏi Khám phá",
+      "topic": "Khám phá",
+      "observation": "390, da lat → So sánh, mặc định 100 Roofs và Tùng. 50k, 08:00 → Esc ở ô giờ. Trang vẫn /explore, 0 hộp, focus So sánh. Mở lại còn 50.000 và giờ. Đặt focus rồi Esc lần hai cùng kết quả.",
+      "expected": "Thử riêng bộ chọn giờ hệ điều hành trên máy thật."
+    },
+    "E10": {
+      "at": 736,
+      "board": "B03",
+      "old": "Đạt",
+      "name": "Hai vùng chồng cũ không tái hiện trong kịch bản chính",
+      "topic": "Bản đồ",
+      "observation": "da lat → Tùng → Xem đường phố → Mở rộng danh sách, 390 × 844 → 320 × 700 → 844 × 390. Lấy mẫu 9 × 9. Cụm 12 nhận 81/81 ở cả ba khung. Nút thêm lần lượt nhận 68, 69, 69 điểm, các điểm còn lại trúng vùng nền, 0 trúng nút tổng quan. Tâm các nút chuyển và zoom đúng trong mẫu.",
+      "expected": "Đây là phép đo phần tử ở từng tọa độ, không phải 81 cú chạm vật lý. Cần kiểm lại mở trực tiếp và sau cuộn."
+    },
+    "E11": {
+      "at": 743,
+      "board": "B03",
+      "old": "Đạt",
+      "name": "Chuyển điểm, thêm rồi thoát",
+      "topic": "Bản đồ",
+      "observation": "Tại 320, từ Tùng 6/12 đến Chợ Đà Lạt 7/12, quay lại, mở thêm hiện đúng Tùng. Esc trả focus nút thêm.",
+      "expected": "Không tự chọn chuyến nhận."
+    },
+    "E12": {
+      "at": 750,
+      "board": "B05",
+      "old": "Đạt",
+      "name": "Ghi thực và tìm lại không dấu",
+      "topic": "Đã lưu",
+      "observation": "Tại 320, xác nhận Tùng chưa lưu → lưu → Đã lưu → tải lại. 2 điểm gồm hồ có sẵn và Tùng mới. ca phe tung trả 1 điểm.",
+      "expected": "Tên liên kết bổ sung thành phố sau tải xong. Test nên dựa vào nội dung sau khi ổn định."
+    },
+    "E13": {
+      "at": 757,
+      "board": "B05",
+      "old": "Đạt",
+      "name": "Lọc không làm mất dấu lựa chọn",
+      "topic": "Đã lưu",
+      "observation": "Chọn Tùng → xyz999 → không có mục phù hợp, vẫn thấy tên đã chọn, nút bỏ riêng, 1/20 và xóa tìm kiếm. Xóa bộ lọc, chọn hồ, nút đổi thành Xem lịch nháp.",
+      "expected": "Tiếp tục giữ các thẻ đã chọn độc lập với kết quả lọc."
+    },
+    "E14": {
+      "at": 764,
+      "board": "B05",
+      "old": "Đạt",
+      "name": "Thu ngắn lịch vẫn giữ điểm",
+      "topic": "Lập lịch",
+      "observation": "Xem lịch nháp với hai điểm từ Đã lưu → ba ngày → chuyển hồ tới Ngày 3 → Trong ngày. Hồ ngoài lịch được giữ, hiện Chọn lại, báo cụ thể, khóa Tạo đến khi đưa hồ về Ngày 1.",
+      "expected": "Bảo vệ cả bản đọc lại nếu mạng đứt giữa thao tác."
+    },
+    "E15": {
+      "at": 771,
+      "board": "B05",
+      "old": "Đạt",
+      "name": "Bắt được Hội An và Đà Lạt cùng ngày",
+      "topic": "Lập lịch",
+      "observation": "Sửa điểm đến thành Hội An trong lịch có hai điểm Đà Lạt, chọn Trong ngày. Hiện hai điểm lệch, lựa chọn đổi thành Đà Lạt hoặc xác nhận đã tính chặng. Nút Tạo khóa, đổi về Đà Lạt mới mở.",
+      "expected": "Đường vào từ Đã lưu, chưa kết luận mọi nguồn khởi tạo."
+    },
+    "E17": {
+      "at": 778,
+      "board": "B05",
+      "old": "Đạt",
+      "name": "Chặn lịch 23:50 và đối chiếu sau lưu",
+      "topic": "Lập lịch",
+      "observation": "Ngày 1/1/2027, mỗi điểm 60 phút, chặng 15 phút. Bắt đầu 23:50 khóa Tạo. Đổi 09:15 cho giờ 09:15–10:15, 10:30–11:30. Ghi chuyến QA rồi tải lại đúng tên và 2 mốc.",
+      "expected": "Giữ cùng quy tắc giữa thiết lập ban đầu và sửa."
+    },
+    "E18": {
+      "at": 785,
+      "board": "B12",
+      "old": "Đạt",
+      "name": "Phân vai và phạm vi chia sẻ",
+      "topic": "Nhóm",
+      "observation": "Chuyến kiểm tra chỉ 1 thành viên. Mở quyền từng vai trò, quyền quản lý quỹ và chat tách riêng. Ba nhánh chia sẻ gồm gửi, mời và xuất bản. Có xem trước trường hợp không có quyền.",
+      "expected": "Chỉ chứng minh phần trình bày của chủ chuyến, chưa kiểm chéo tài khoản."
+    },
+    "E19": {
+      "at": 792,
+      "board": "B12",
+      "old": "Đạt",
+      "name": "Kỷ niệm và Dấu chân trống có chỉ dẫn",
+      "topic": "Nhóm",
+      "observation": "Album gợi ý đăng ảnh hoặc đánh dấu đã ghé. Dấu chân hướng dẫn qua Hôm nay. Cả hai có Xem lịch trình.",
+      "expected": "Giữ người dùng ở đúng chuyến."
+    },
+    "E20": {
+      "at": 799,
+      "board": "B06",
+      "old": "Đạt",
+      "name": "Nhận đúng sổ riêng",
+      "topic": "Chi phí",
+      "observation": "Chọn Chỉ mình tôi → Ghi nhanh. Checkbox riêng có sẵn, nút ghi ghi rõ Riêng, 55k cà phê không cần thêm cụm riêng mình. Sổ chung trống sau lưu khoản riêng và cả sau tải lại.",
+      "expected": "Đây là phân tách trên UI của chủ chuyến. Kiểm quyền bằng người khác trong môi trường thử."
+    },
+    "E21": {
+      "at": 806,
+      "board": "B06",
+      "old": "Đạt",
+      "name": "Không ghi nhầm tiền từ câu cũ",
+      "topic": "Chi phí",
+      "observation": "1,2 triệu khách sạn riêng mình → 1.200.000, Lưu trú. Thay bằng -50k cà phê riêng mình rồi xóa câu → cả hai bước xóa số cũ và khóa Lưu. 500k khách sạn nhận Lưu trú.",
+      "expected": "Thêm hồi quy ký hiệu âm có khoảng trắng."
+    },
+    "E22": {
+      "at": 813,
+      "board": "B06",
+      "old": "Đạt",
+      "name": "Chặn khi có nhiều cách hiểu",
+      "topic": "Chi phí",
+      "observation": "2 người 120k ăn trưa, 50k + 20k ăn sáng, 120k ăn tối chia 3, 50k cà phê chung nhóm trong sổ riêng đều khóa. 1,5 triệu vé máy bay nhận 1.500.000 Di chuyển.",
+      "expected": "Nêu rõ lý do không thể tách số người, số tiền và phạm vi."
+    },
+    "E24": {
+      "at": 820,
+      "board": "B06",
+      "old": "Đạt",
+      "name": "Kiểm cả hai biên",
+      "topic": "Chi phí",
+      "observation": "Ô VND chấp nhận 1 và 1.000.000.000. Chặn 0, -50k, 1.2, 5e4, 1.000.000.001, chuỗi 21 số 9 và bỏ trống. Hiện quy tắc nhập số nguyên với lỗi ngoài miền.",
+      "expected": "Áp dụng lại trên API trong môi trường kiểm thử."
+    },
+    "E25": {
+      "at": 827,
+      "board": "B06",
+      "old": "Đạt",
+      "name": "Phân biệt tự điền với sửa tay",
+      "topic": "Chi phí",
+      "observation": "55k cà phê → sửa số thành 77k. Hiện Dùng số nhập tay. Xóa câu vẫn giữ đúng 77.000 do đã sửa tay.",
+      "expected": "Giữ thông báo đến lúc lưu."
+    },
+    "E27": {
+      "at": 834,
+      "board": "B02",
+      "old": "Đạt",
+      "name": "Ghi thật, sửa và tải lại khoản riêng",
+      "topic": "Chi phí",
+      "observation": "Ghi 77.000 VND chỉ mình tôi, nhãn QA0101, hạng mục Ăn uống. Tại A sửa 78.000. Tải lại vào Chi phí chung, mở lại sổ riêng thấy dòng và tổng 78.000, sổ chung trống.",
+      "expected": "Nhắc nhẹ khi mở lại chuyển phạm vi mặc định."
+    },
+    "E28": {
+      "at": 841,
+      "board": "B02",
+      "old": "Đạt",
+      "name": "Chặn ghi đè khi hai tab cùng sửa",
+      "topic": "Chi phí",
+      "observation": "Mở bản 77.000 ở A và B. Để B sửa 79.000 nhưng chưa ghi. A lưu 78.000. B bấm lưu, màn đối chiếu hiện 78.000 vừa lưu và 79.000 bản của bạn. Cập nhật bản nháp khóa đến khi chọn một bên.",
+      "expected": "Giữ kiểm soát phiên bản khi lưu."
+    },
+    "E31": {
+      "at": 848,
+      "board": "B02",
+      "old": "Đạt",
+      "name": "Cảnh báo hạn mức thực",
+      "topic": "Chi phí",
+      "observation": "Đặt Ăn uống 80.000, ngưỡng 0 và 101 bị khóa, 80 hợp lệ. Đã chi 78.000, cảnh báo chạm ngưỡng 80%. Lọc Lưu trú trống có Xem mọi danh mục.",
+      "expected": "Kiểm tiếp hoàn tiền và hủy giao dịch ở staging."
+    },
+    "E33": {
+      "at": 855,
+      "board": "B01",
+      "old": "Đạt",
+      "name": "Báo giờ, trùng lịch và qua đêm",
+      "topic": "Lịch trình",
+      "observation": "Đổi giờ Tùng sang 06:15 có cảnh báo ngoài 07–22h và nguồn. 10:15 bị chặn trùng hồ, có lựa chọn ngoại lệ. 23:45 cho lưu kèm nhắc sang ngày sau 00:45, khác bước tạo lịch.",
+      "expected": "Nêu rõ quy tắc hoạt động qua ngày ở cả hai đường vào."
+    },
+    "E34": {
+      "at": 862,
+      "board": "B03",
+      "old": "Đạt",
+      "name": "Đổi quán đồng bộ tên tự sinh và giờ",
+      "topic": "Lịch trình",
+      "observation": "Chuyến mới 09:15 Tùng → Đổi địa điểm → tìm Thủy Tạ Đà Lạt → Nhà hàng Thủy Tạ → Dùng vị trí này. Tên và dự kiến 08:00 đều là quán mới, có giữ tên cũ. Ghim tự đặt ghi chưa xác minh giờ. Lưu và tải lại, tab B cũng đúng 08:00.",
+      "expected": "Kiểm thêm quyền biên tập viên trên tài khoản khác."
+    },
+    "E35": {
+      "at": 869,
+      "board": "B03",
+      "old": "Đạt",
+      "name": "Không làm mất tên tự đặt hay nháp",
+      "topic": "Lịch trình",
+      "observation": "Thay quán cho mục QA · Cà phê chiều vẫn giữ tên, có nút Dùng tên địa điểm. Esc có hỏi bỏ thay đổi. Bỏ xong lịch cũ giữ nguyên. Ở lượt khác Tiếp tục sửa trả focus về giờ.",
+      "expected": "Giữ đường thoát cho cả Esc, nút đóng, Back."
+    },
+    "E38": {
+      "at": 876,
+      "board": "B01",
+      "old": "Đạt",
+      "name": "Chặn trùng rồi cho ghé lại có chủ ý",
+      "topic": "Lịch trình",
+      "observation": "Thêm hoạt động chỉ khoảng trắng bị khóa. 19:00 nhập tên riêng rồi chọn Tùng từ Đã lưu, tên vẫn đúng. Thêm hồ lúc 21:00 thấy liên kết lần ghé sáng, phải chọn Thêm lần ghé khác. Lưu đủ bốn mốc.",
+      "expected": "Dùng cùng logic cho lỗi thêm lặp khi gửi lại."
+    },
+    "E39": {
+      "at": 883,
+      "board": "B01",
+      "old": "Đạt",
+      "name": "Dời giờ đúng chiến lược và hoàn tác được",
+      "topic": "Lịch trình",
+      "observation": "Trễ 0 và 999 báo miền 1–720. Hai mốc đã kết thúc bị chặn. Sau thêm hai mốc 19h và 21h, chọn đúng 19h. Trễ 45 phút, đi 15 phút. Tận dụng trống ra 19:45 và 21:00, dời cả ra 19:45 và 21:45. 240 phút cảnh báo lấn sang hôm sau. Áp dụng phương án đầu, hai tab cùng đổi rồi cùng hoàn tác về 19h.",
+      "expected": "Kiểm thêm ca qua múi giờ và lúc hoạt động đang diễn ra."
+    },
+    "E42": {
+      "at": 890,
+      "board": "B12",
+      "old": "Đạt",
+      "name": "Gợi ý theo thời tiết giả định giữ lựa chọn",
+      "topic": "Nhóm",
+      "observation": "Hành lý 1 ngày nói chưa có dự báo. Bỏ giấy tờ rồi chọn Mưa thêm áo mưa, đi bộ dài và Lạnh có giày, đèn pin, áo ấm. Giấy tờ vẫn không chọn.",
+      "expected": "Đừng gắn khuyến nghị giả định với dự báo thật."
+    },
+    "E45": {
+      "at": 897,
+      "board": "B12",
+      "old": "Đạt",
+      "name": "Hành lý liên thông lịch và Hôm nay",
+      "topic": "Hôm nay",
+      "observation": "Lưu QA · Dây sạc nhắc 0 ngày, trạng thái 0/1 hạn 01/01/2027. Hôm nay hiện Cần xem 1. Đánh dấu ở lịch thành 1/1, mở lại Hôm nay không còn nhắc.",
+      "expected": "Đã thấy trong phiên có mạng, chưa kiểm thông báo nền."
+    },
+    "E50": {
+      "at": 904,
+      "board": "B11",
+      "old": "Đạt",
+      "name": "Ước tính khởi hành phản ứng đúng",
+      "topic": "Hôm nay",
+      "observation": "19:00 trừ 35 phút ra 18:25, nhập 00 ra 19:00. -5 và 999 báo 0–720. 300 phút lúc 15:27 báo đã qua 14:00, đi ngay có thể trễ 87 phút.",
+      "expected": "Không xin định vị, chưa kiểm dẫn đường ngoài ứng dụng."
+    },
+    "E51": {
+      "at": 911,
+      "board": "B11",
+      "old": "Đạt",
+      "name": "Đề xuất khi mưa có tính giả định",
+      "topic": "Hôm nay",
+      "observation": "Hiện 100 Roofs Cafe gần điểm hẹn và giải thích chưa có dự báo. Có đường tới Ý tưởng và Bình chọn.",
+      "expected": "Xác minh giờ và tuyến đường trước khi gắn lời hứa."
+    },
+    "E52": {
+      "at": 918,
+      "board": "B11",
+      "old": "Đạt",
+      "name": "Bỏ qua chỉ đổi lịch cá nhân trong giao diện",
+      "topic": "Hôm nay",
+      "observation": "Tại Hôm nay bỏ qua cà phê 19:00 chuyển sang 21:00, hiển thị 1 đã bỏ, tab lịch vẫn đủ 4 mục. Tải lại còn nút hoàn tác, bấm trở lại 19:00.",
+      "expected": "Đã kiểm hai tab cùng người, chưa xác minh người đồng hành khác."
+    },
+    "E53": {
+      "at": 925,
+      "board": "B02",
+      "old": "Đạt",
+      "name": "Bản mang theo giới hạn đúng điểm",
+      "topic": "Mang theo",
+      "observation": "Chọn riêng 19:00 từ bốn mốc. Trang Mang theo báo có mạng, thời hạn 15:27 01/01 → 15:27 02/01. Tải lại chỉ có 19:00. Nêu rõ giới hạn dữ liệu và quyền bị thu hồi.",
+      "expected": "Chưa cắt mạng, chưa đợi 24h. Không chứng minh chạy offline bằng một lần tải online."
+    },
+    "E54": {
+      "at": 932,
+      "board": "B02",
+      "old": "Đạt",
+      "name": "Khoản chờ riêng tồn tại qua tải lại",
+      "topic": "Mang theo",
+      "observation": "Ô tiền chặn -1 và 2k, nhận 2.000. Lưu trên máy báo chưa ghi sổ, chờ 1 sau tải lại. Gửi một lần, nút tự khóa khi xử lý, chờ 0 sau tải lại. Sổ mới có 78.000 + 2.000 = 80.000.",
+      "expected": "Sau đối chiếu đã xóa đúng bản tải QA khi hàng chờ 0. Chưa thử đứt mạng giữa gửi và nhận."
+    },
+    "E56": {
+      "at": 939,
+      "board": "B08",
+      "old": "Đạt",
+      "name": "Tải thêm không lặp liên kết",
+      "topic": "Khám phá",
+      "observation": "Tất cả chuyển 12 → 24 → 36, mỗi bước giữ nguyên tiền tố, số đường dẫn khác nhau bằng số thẻ. Làm mới trả 12/12 đã gặp trong tập 36 nhưng 0/12 ở vị trí cũ tương ứng.",
+      "expected": "Chứng minh đổi thứ tự, chưa chứng minh có thêm nội dung mới. Gợi ý cần đo số điểm chưa từng thấy sau nhiều phiên."
+    },
+    "E58": {
+      "at": 946,
+      "board": "B08",
+      "old": "Đạt",
+      "name": "VinWonders đã được tách khỏi Bãi Sao khi ghi",
+      "topic": "Khám phá",
+      "observation": "Desktop và 320. Hành động Thêm ý tưởng ghi đúng VinWonders, có nhắc chưa có ghim và khác khu vực Đà Lạt. Chọn QA, lưu. Mở lại trong Ý tưởng chưa xếp lịch, tên đúng, Chưa chọn ngày. Ẩn ý tưởng này và Ẩn địa điểm này · Bãi Sao là hai mục riêng. 02 hiển thị một dòng.",
+      "expected": "Không bấm ẩn thật. Đã đọc lại tên, chưa kiểm tọa độ lưu bên dưới."
+    },
+    "E63": {
+      "at": 953,
+      "board": "B05",
+      "old": "Đạt",
+      "name": "Chuyển nguồn thật không còn giữ thành phố cũ",
+      "topic": "Lập lịch",
+      "observation": "Hội An → Dùng lịch này → Từ Đã lưu → chọn Hồ Xuân Hương → Trong ngày → Xếp thử theo ngày. Tên và điểm đến đều chuyển Đà Lạt. Back mở lại mẫu Hội An, Forward phục hồi ngày và lựa chọn hồ.",
+      "expected": "Ghép với bài thử sửa tên thành phố bằng tay để chặn hồi quy từ hai đường vào."
+    },
+    "E64": {
+      "at": 960,
+      "board": "B05",
+      "old": "Đạt",
+      "name": "Bỏ lưu trả đúng dữ liệu gốc",
+      "topic": "Đã lưu",
+      "observation": "Bỏ lưu qua menu đúng Cà phê Tùng, tải lại mục Đã lưu còn 1, Hồ Xuân Hương. Không bỏ lưu điểm có trước.",
+      "expected": "Đối chiếu bền vững sau phiên đăng nhập khác khi có môi trường thử."
+    },
+    "E65": {
+      "at": 967,
+      "board": "B10",
+      "old": "Đạt",
+      "name": "Bốn đường tạo có thứ tự bàn phím rõ",
+      "topic": "Soạn thảo",
+      "observation": "320 × 700 và desktop. Mở menu, focus Viết bài → Tab Khoảnh khắc → Tạo chuyến đi → Viết cẩm nang → Esc trả nút Tạo. 320 có nền bảng tin vẫn đọc được.",
+      "expected": "Giữ bố cục gọn không chiếm toàn màn."
+    },
+    "E66": {
+      "at": 974,
+      "board": "B10",
+      "old": "Đạt",
+      "name": "Quyền xem và khoảng tiền sửa được trước đăng",
+      "topic": "Soạn thảo",
+      "observation": "Chọn Chỉ mình tôi, điền 500000 → 250000, 2 người 1 ngày. Cảnh báo đúng ô Đến, khóa Đăng. Đổi chỗ hai số cho 250.000–500.000 VND, đúng cả chuyến. Không còn nhắc thiếu bốn ô.",
+      "expected": "Giữ bản xem trước tách biệt sổ chi phí thật."
+    },
+    "E67": {
+      "at": 981,
+      "board": "B10",
+      "old": "Đạt",
+      "name": "Nháp bài riêng qua tải lại",
+      "topic": "Soạn thảo",
+      "observation": "Lưu nháp, tải lại, Viết tiếp bản nháp. Chuỗi hai dòng có emoji khớp chính xác, quyền riêng và cả 4 giá trị giữ nguyên. Đã bỏ bản nháp thử. Khoảnh khắc chỉ cho chọn ảnh, nêu tất cả thành viên và 24h, chưa tải ảnh, chưa đăng.",
+      "expected": "Nêu rõ điểm khác nhau về phạm vi trong khoảnh khắc so với bài vừa viết."
+    },
+    "E70": {
+      "at": 988,
+      "board": "B13",
+      "old": "Đạt",
+      "name": "Xem như khách loại nội dung giới hạn trong giao diện",
+      "topic": "Hồ sơ",
+      "observation": "Chủ thấy liên kết ảnh Người theo dõi. Xem như khách thấy nhãn Công khai và không thấy nhãn Người theo dõi, nút sửa, kho riêng ở các tab kiểm. Quản lý hồ sơ → Riêng tư hiện bài chỉ mình tôi. Cài đặt → Quyền riêng tư và dữ liệu mới là kiểm soát tài khoản.",
+      "expected": "Đặt tên Bài chỉ mình tôi thay Riêng tư để tránh nhầm. Chế độ mô phỏng chưa thay thế tài khoản thứ hai."
+    },
+    "E71": {
+      "at": 995,
+      "board": "B13",
+      "old": "Đạt",
+      "name": "Các lối dữ liệu và xóa tài khoản mở được",
+      "topic": "Hồ sơ",
+      "observation": "Trang quyền riêng có quản lý bài ẩn, chặn, xuất dữ liệu, yêu cầu OTP và tra cứu. Chính sách tới đúng tiêu đề tiếng Việt ở y≈20. Hướng dẫn xóa có lối khi không đăng nhập được.",
+      "expected": "Chỉ kiểm đọc và đường dẫn, chưa gửi mã, xuất tệp hoặc kết luận tuân thủ pháp luật."
+    },
+    "E74": {
+      "at": 1002,
+      "board": "B13",
+      "old": "Đạt",
+      "name": "Đóng thông báo và nhắn mới trả đúng tiêu điểm",
+      "topic": "Hồ sơ",
+      "observation": "Thông báo từ Cài đặt có phân loại và trạng thái trống. Đóng về Cài đặt, focus Thông báo. Tin nhắn mới nhận chuỗi giả rồi Esc trả đúng nút. Hộp chờ báo không có tin.",
+      "expected": "Chưa mở hội thoại với người thật, chưa kiểm nhận và đọc chéo thiết bị."
+    },
+    "E76": {
+      "at": 1009,
+      "board": "B09",
+      "old": "Đạt",
+      "name": "Mặt sau ảnh hoạt động tốt trong mẫu",
+      "topic": "Cộng đồng",
+      "observation": "Bưu thiếp Hồ Hoàn Kiếm, ở 320 và 1366 không thấy vùng cuộn phụ sau khi lật. Thêm vào lịch cao 44 px, chữ 13,28 px ở 320 và 14,16 px ở desktop. Lưu được bật khi bài đã vào vùng nhìn.",
+      "expected": "Giữ kích thước vùng bấm. Kiểm thêm chữ phóng to."
+    },
+    "E79": {
+      "at": 1016,
+      "board": "B09",
+      "old": "Đạt",
+      "name": "Thoát bình luận vẫn còn bản đang viết",
+      "topic": "Cộng đồng",
+      "observation": "Thảo luận bài ảnh, focus vào bình luận. Dấu cách bị khóa gửi. Gõ câu QA 25 ký tự, Esc trả về Thảo luận. Mở lại đúng 25 ký tự. Đã xóa câu, không gửi.",
+      "expected": "Không lưu nháp nhầm sang bài khác."
+    },
+    "E80": {
+      "at": 1023,
+      "board": "B07",
+      "old": "Đạt",
+      "name": "Bốn mẫu tìm kiếm đều dẫn tới nội dung",
+      "topic": "Khám phá",
+      "observation": "Cà phê ven hồ Đà Lạt trả Thanh Thủy và Thủy Tạ. Đà Nẵng 2 ngày có 2 điểm mỗi ngày. Bún bò Huế có ba quán. Mưa ở Hội An trả hai bảo tàng và nhắc kiểm thời tiết.",
+      "expected": "Kiểm chất lượng thực tế, giờ và tuyến trước khi tự gắn vào lịch."
+    },
+    "E85": {
+      "at": 1030,
+      "board": "B07",
+      "old": "Đạt",
+      "name": "Bài Hạ Long mở trực tiếp và có nội dung",
+      "topic": "Khám phá",
+      "observation": "Từ thẻ Cộng đồng ở 320, mở Một ngày ngó vịnh từ hai phía. Bản 1 Công khai, 1 ngày, 3 điểm, 09:00, 11:00, 15:45. Có nhắc phụ thuộc tuyến tàu. Quay lại tìm Hạ Long bằng Cẩm nang không có kết quả.",
+      "expected": "Đường trực tiếp có giá trị, đối chiếu E05. Không đồng nhất công khai với quyền đề xuất."
+    },
+    "E86": {
+      "at": 1037,
+      "board": "B13",
+      "old": "Đạt",
+      "name": "Báo cáo nạp đúng đối tượng",
+      "topic": "Hồ sơ",
+      "observation": "Từ bài Hạ Long bấm Báo cáo cẩm nang, tới biểu mẫu có sẵn loại và mã khớp liên kết nguồn. Ở 320 tâm ô Lý do và Gửi báo cáo nhận đúng. Chưa gửi báo cáo.",
+      "expected": "Trên staging kiểm nhận phiếu, phản hồi và giới hạn lặp."
+    },
+    "E91": {
+      "at": 1044,
+      "board": "B09",
+      "old": "Đạt",
+      "name": "Năm hành trình lặp giữ bài và bàn phím",
+      "topic": "Cộng đồng",
+      "observation": "Bài từ vị trí 1, 3, 6, 7, 9 theo khung 320, 390, 844, 768, 1366. Mỗi lượt về đúng 24/24, đúng liên kết và tâm. Mở tìm cà phê dưới 50k từ Cộng đồng rồi So sánh, đặt 08:00 và Esc, cả 5 vẫn ở Khám phá và focus So sánh.",
+      "expected": "Các lần đo độc lập với vòng thử thủ công đầu và cuối, không suy rộng ra toàn bộ người dùng."
+    },
+    "Q01": {
+      "at": 1059,
+      "board": "B09",
+      "name": "Một tuyển tập trông như cả cộng đồng vừa đăng cùng lúc",
+      "old": "Còn vấn đề",
+      "prior": "P2",
+      "steps": "Cộng đồng → Dành cho bạn. Đếm theo từng bài trong một lượt tải.",
+      "observation": "Gắn nhãn tuyển chọn tốt hơn, 24 bài vẫn cùng phút.",
+      "refs": "E01"
+    },
+    "Q18": {
+      "at": 1060,
+      "board": "B08",
+      "name": "Giữ được thẻ nhưng vị trí đọc thay đổi",
+      "old": "Còn vấn đề",
+      "prior": "P3",
+      "steps": "Đo mép trên tiêu đề Chèo kayak ở Hạ Long trước khi mở và sau khi quay lại ổn định.",
+      "observation": "Có độ lệch ở bài khác, thẻ vẫn trong tầm nhìn.",
+      "refs": "E57"
+    },
+    "Q28": {
+      "at": 1061,
+      "board": "B07",
+      "name": "Tab Cẩm nang trống, tìm đúng tên cũng không thấy",
+      "old": "Còn vấn đề",
+      "prior": "P1",
+      "steps": "Không nhập từ khóa, ngân sách Không giới hạn → Cẩm nang → Tìm thêm. Mở bài từ Cộng đồng rồi tìm theo tên và Hạ Long.",
+      "observation": "Kho không từ khóa, đúng tên và Hạ Long vẫn trống. Có giải thích và lối ra, chưa xác minh điều kiện được đề xuất.",
+      "refs": "E05 E85"
+    },
+    "Q29": {
+      "at": 1062,
+      "board": "B07",
+      "name": "Bài viết yêu cầu người đọc tìm thêm nhiều lần mà chưa có kết quả",
+      "old": "Còn vấn đề",
+      "prior": "P2",
+      "steps": "768 px. Khám phá → Bài viết, truy vấn trống → Tìm thêm bài viết hai lần.",
+      "observation": "Tìm thêm hai lần còn trạng thái trống ở khung nhỏ.",
+      "refs": "E60"
+    },
+    "Q32": {
+      "at": 1063,
+      "board": "B07",
+      "name": "So sánh theo loại địa điểm thay đổi đúng ngữ cảnh",
+      "old": "Còn vấn đề",
+      "prior": "GIỮ",
+      "steps": "Tìm da lat → So sánh. Đổi cặp mặc định thành Cà phê Tùng và Thủy Tạ.",
+      "observation": "Bối cảnh quán cà phê đúng, chuyển sang hai quán bún lại dùng phí vào cửa.",
+      "refs": "E09 E82"
+    },
+    "Q36": {
+      "at": 1064,
+      "board": "B06",
+      "name": "Cùng một số tiền có ba quy tắc nhập",
+      "old": "Còn vấn đề",
+      "prior": "P2",
+      "steps": "Nhập 50k vào So sánh. Đối chiếu 55k ở Số tiền và 50k ở ô Đến trong bài viết.",
+      "observation": "Một số ô hiểu k, ô hạn mức và Mang theo không hiểu.",
+      "refs": "E23 E54"
+    },
+    "Q73": {
+      "at": 1065,
+      "board": "B01",
+      "name": "Thời gian di chuyển đã có ở Tối ưu nhưng phải nhập lại khi báo trễ",
+      "old": "Còn vấn đề",
+      "prior": "P2",
+      "steps": "Cùng cặp điểm, xem Báo trễ rồi Tối ưu.",
+      "observation": "Vẫn phải nhập thời gian thủ công trong báo trễ.",
+      "refs": "E40"
+    },
+    "Q93": {
+      "at": 1066,
+      "board": "B13",
+      "name": "Quyền riêng tư nằm sau nhiều lớp trên mobile",
+      "old": "Còn vấn đề",
+      "prior": "P3",
+      "steps": "390 px. Hồ sơ → Quản lý hồ sơ → Cài đặt → Quyền riêng tư và dữ liệu.",
+      "observation": "Còn nhiều lớp, nhãn Riêng tư và quyền tài khoản dễ nhầm.",
+      "refs": "E70"
+    },
+    "Q14": {
+      "at": 1072,
+      "board": "B08",
+      "name": "Ảnh minh họa lấn át trải nghiệm thật",
+      "old": "Chưa thử lại",
+      "prior": "P2",
+      "steps": "Khám phá → Tất cả ở lần đầu, sau đó Xem thêm gợi ý. Đếm nhãn Minh họa.",
+      "observation": "Chưa kiểm kê ảnh minh họa theo cùng quy tắc mẫu cũ.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q27": {
+      "at": 1073,
+      "board": "B05",
+      "name": "Lịch mẫu được vô hiệu hóa đúng lúc",
+      "old": "Chưa thử lại",
+      "prior": "GIỮ",
+      "steps": "Từ mẫu Đà Lạt, đổi nơi sang Hà Nội và chọn ngày. Sau đó điền lại Đà Lạt.",
+      "observation": "Chưa thử đổi điểm đến mẫu Đà Lạt sang Hà Nội.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q38": {
+      "at": 1074,
+      "board": "B07",
+      "name": "Gợi ý hỏi lại thông tin đang hiện ngay trên trang",
+      "old": "Chưa thử lại",
+      "prior": "P3",
+      "steps": "Đọc thẻ quán rồi vào Hỏi đáp của Cà phê Tùng.",
+      "observation": "Chưa đối chiếu câu gợi ý trong Hỏi đáp của Tùng.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q45": {
+      "at": 1075,
+      "board": "B05",
+      "name": "Chọn ngày cụ thể qua giao năm",
+      "old": "Chưa thử lại",
+      "prior": "GIỮ",
+      "steps": "Ở 31/12/2026, mở lịch từ bài, bỏ Chưa chốt ngày → Cuối tuần này, rồi Cuối tuần tới.",
+      "observation": "Đã qua thời điểm giao năm. Không chỉnh thời gian hệ thống để giả lập.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q48": {
+      "at": 1076,
+      "board": "B04",
+      "name": "Màn lên lịch desktop tách nhãn và giá trị quá xa",
+      "old": "Chưa thử lại",
+      "prior": "P2",
+      "steps": "1536 × 699, mở Lên lịch từ bài viết lần đầu.",
+      "observation": "Chưa đo khoảng cách nhãn với giá trị trên màn desktop như cũ.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q49": {
+      "at": 1077,
+      "board": "B05",
+      "name": "Không tự suy đoán tiền mỗi người hay cả nhóm",
+      "old": "Chưa thử lại",
+      "prior": "GIỮ",
+      "steps": "Tạo chuyến → nhập 4 người, 1,5 triệu, Đà Lạt → chọn lần lượt hai phạm vi.",
+      "observation": "Chưa nhập lại câu ngân sách bốn người ở trình tạo chuyến.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q50": {
+      "at": 1078,
+      "board": "B05",
+      "name": "Lời hứa lập kế hoạch bằng một câu rộng hơn khả năng đã thấy",
+      "old": "Chưa thử lại",
+      "prior": "P2",
+      "steps": "Nhập “Cuối tuần này 2 người đi Đà Lạt 2 ngày 1 đêm, 1,5 triệu mỗi người”. Đối chứng “3 người, 2 triệu mỗi người, Hội An”.",
+      "observation": "Chưa kiểm bộ tách câu phức nhiều ràng buộc.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q55": {
+      "at": 1079,
+      "board": "B05",
+      "name": "Phải chọn lại chuyến vừa đối chiếu",
+      "old": "Chưa thử lại",
+      "prior": "P2",
+      "steps": "Trong Đã lưu, đối chiếu chuyến Đà Lạt 02–03/01, chọn hồ rồi bấm Thêm vào chuyến đi.",
+      "observation": "Chưa xác nhận truyền đích sau đối chiếu chuyến cũ.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q57": {
+      "at": 1080,
+      "board": "B11",
+      "name": "Lịch tháng điều hướng đúng ngày trống",
+      "old": "Chưa thử lại",
+      "prior": "GIỮ",
+      "steps": "Chuyến đi → Lịch chuyến đi → chọn ngày 3/1.",
+      "observation": "Chưa đi qua lịch tháng chọn ngày trống.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q59": {
+      "at": 1081,
+      "board": "B11",
+      "name": "Đổi ngày và tải lại không tự quay về ngày đầu",
+      "old": "Chưa thử lại",
+      "prior": "GIỮ",
+      "steps": "Chọn 27/12 thay 26/12 rồi bấm Tải lại lịch.",
+      "observation": "Đã khôi phục ghim trước, chưa kiểm ngày thứ hai sau làm mới.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q60": {
+      "at": 1082,
+      "board": "B11",
+      "name": "Dùng chữ Xem trước cho ngày trong quá khứ",
+      "old": "Chưa thử lại",
+      "prior": "P3",
+      "steps": "Ngày kiểm 31/12, chọn 27/12 ở chuyến đã qua.",
+      "observation": "Chưa chọn chính ngày quá khứ từng gặp nhãn sai.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q63": {
+      "at": 1083,
+      "board": "B11",
+      "name": "Ngày trống cho lựa chọn nghỉ",
+      "old": "Chưa thử lại",
+      "prior": "GIỮ",
+      "steps": "Chọn ngày 2, bấm Gợi ý khác hai lần.",
+      "observation": "Không lặp ngày trống và gợi ý nghỉ.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q64": {
+      "at": 1084,
+      "board": "B04",
+      "name": "Nhãn đọc và chữ trên nút không khớp",
+      "old": "Chưa thử lại",
+      "prior": "P2",
+      "steps": "Đối chiếu dòng nút trên hình với tên trong cây truy cập ở ngày 2.",
+      "observation": "Chưa đối chiếu đúng nút ở mẫu ban đầu bằng trình đọc màn hình.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q69": {
+      "at": 1085,
+      "board": "B01",
+      "name": "Gợi ý giờ là danh sách cố định trong lần thử",
+      "old": "Chưa thử lại",
+      "prior": "P3",
+      "steps": "Thêm hoạt động trên ngày trống, gõ Ăn sáng lúc 8h ở Bánh căn Nhà Chung, mở Gợi ý giờ.",
+      "observation": "Chưa so danh sách chọn nhanh giờ theo ngữ cảnh.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q90": {
+      "at": 1086,
+      "board": "B09",
+      "name": "Mũi tên từ cẩm nang không trở về nguồn mở",
+      "old": "Chưa thử lại",
+      "prior": "P2",
+      "steps": "Hồ sơ → Cẩm nang → Viết cẩm nang → mũi tên trái.",
+      "observation": "Chưa lặp nút mũi tên từ Hồ sơ. E87 là đường khác.",
+      "refs": "Chưa có mẫu đủ để kết luận."
+    },
+    "Q04": {
+      "at": 1092,
+      "board": "B09",
+      "name": "Nguồn ảnh chen vào lời kể",
+      "old": "Một phần",
+      "prior": "P2",
+      "steps": "390 px. Mở Xem thêm của bài ảnh Hồ Hoàn Kiếm buổi tối. So với Đang theo dõi.",
+      "observation": "Nguồn thu gọn ở bài khác cùng hồ. Khi mở vẫn phơi URL dài.",
+      "refs": "E77"
+    },
+    "Q06": {
+      "at": 1093,
+      "board": "B09",
+      "name": "Mặt sau bưu thiếp có thanh cuộn riêng chỉ vì dư 5 px",
+      "old": "Một phần",
+      "prior": "P3",
+      "steps": "390 px. Lật ảnh Hồ Hoàn Kiếm rồi đo vùng nội dung lật được.",
+      "observation": "Không thấy tràn phụ ở 320 và 1366, chưa đo đúng 390.",
+      "refs": "E76"
+    },
+    "Q08": {
+      "at": 1094,
+      "board": "B05",
+      "name": "Câu chuyện ban đầu dễ mất khi chuyển sang lịch",
+      "old": "Một phần",
+      "prior": "P2",
+      "steps": "Đọc mục tiêu đọc sách và đi dạo trong bài đầu. So màn tạo chuyến.",
+      "observation": "Còn tên người viết, chưa thấy mục tiêu đọc sách được đưa vào lịch. Ứng dụng giải thích chỉ chép địa điểm.",
+      "refs": "E03"
+    },
+    "Q09": {
+      "at": 1095,
+      "board": "B04",
+      "name": "Nút dẫn đến giá trị chính nhỏ hơn chữ nội dung",
+      "old": "Một phần",
+      "prior": "P3",
+      "steps": "Đo kiểu chữ một bài trên desktop ở chế độ tối.",
+      "observation": "Đã đo nhãn ở hai kích thước, chưa có kết luận toàn hệ thống chữ.",
+      "refs": "E76"
+    },
+    "Q10": {
+      "at": 1096,
+      "board": "B09",
+      "name": "Hai tab có mục đích khác nhau",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Đang theo dõi → Câu hỏi đang theo dõi. Mở Nhóm rồi trở lại.",
+      "observation": "Mở cả hai nguồn, chưa kiểm toàn bộ nhánh câu hỏi.",
+      "refs": "E75"
+    },
+    "Q11": {
+      "at": 1097,
+      "board": "B09",
+      "name": "Đọc bình luận rồi trở lại ảnh và nguồn",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Đang theo dõi → Thảo luận bài Vịnh Hạ Long → Trở lại ảnh → Esc.",
+      "observation": "Đã trở lại từ thảo luận bài hồ và kiểm nháp, chưa lặp đúng bài vịnh.",
+      "refs": "E79"
+    },
+    "Q12": {
+      "at": 1098,
+      "board": "B09",
+      "name": "Nút lưu được kích hoạt khi bài vào vùng nhìn",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Theo dõi 5 bài. So trước và sau khi dùng Page Down.",
+      "observation": "Nút sáng khi trong vùng nhìn, chưa lặp trên năm bài.",
+      "refs": "E76"
+    },
+    "Q16": {
+      "at": 1099,
+      "board": "B08",
+      "name": "Làm mới thực sự thay tập gợi ý",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Cuối lượt thử, lấy hai tập 12 liên kết trước và sau Làm mới gợi ý trên desktop.",
+      "observation": "Đã thấy đổi thứ tự, chưa chứng minh tăng độ mới.",
+      "refs": "E56"
+    },
+    "Q20": {
+      "at": 1100,
+      "board": "B08",
+      "name": "Phạm vi ẩn gợi ý lệch tên đang đọc",
+      "old": "Một phần",
+      "prior": "P2",
+      "steps": "Mở Vì sao thấy gợi ý này ở ba thẻ. Chỉ đọc tùy chọn, không ẩn.",
+      "observation": "Có tách ẩn ý tưởng và địa điểm trong mẫu VinWonders. Chưa đối chiếu ba thẻ.",
+      "refs": "E58"
+    },
+    "Q21": {
+      "at": 1101,
+      "board": "B04",
+      "name": "Số 02 vỡ thành hai dòng trên desktop",
+      "old": "Một phần",
+      "prior": "P3",
+      "steps": "Mở bài VinWonders, xem dải mục trong Ăn & chơi ở 1536 × 699.",
+      "observation": "Nhãn 02 không vỡ tại 1366 và 320, chưa đối chiếu cùng bài tại 1536.",
+      "refs": "E58"
+    },
+    "Q22": {
+      "at": 1102,
+      "board": "B07",
+      "name": "Tìm không dấu và tìm theo ý định có ích",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Gõ da lat, ca phe da lat, cà phê Đà Lạt, ca phe tung da lat.",
+      "observation": "da lat và gợi ý đúng, chưa đủ toàn bộ các biến thể gõ cũ.",
+      "refs": "E08 E80"
+    },
+    "Q23": {
+      "at": 1103,
+      "board": "B07",
+      "name": "Thêm giới hạn giá làm mất toàn bộ quán",
+      "old": "Một phần",
+      "prior": "P1",
+      "steps": "Tìm cà phê đà lạt dưới 50k. Bỏ riêng điều kiện dưới 50k.",
+      "observation": "Cà phê đã đúng. Mở rộng sang bún bò thì lỗi mất quán theo giá vẫn còn.",
+      "refs": "E06 E07 E81"
+    },
+    "Q24": {
+      "at": 1104,
+      "board": "B07",
+      "name": "Thiếu một chữ có thể mất toàn bộ kết quả",
+      "old": "Một phần",
+      "prior": "P2",
+      "steps": "So ca phe tung da lat với ca phe tun da lat ở 390 px.",
+      "observation": "Có thử thiếu chữ với mẫu khác, chưa lặp cặp chính xác.",
+      "refs": "E08"
+    },
+    "Q26": {
+      "at": 1105,
+      "board": "B08",
+      "name": "Lịch mang tên một ngày thực tế chỉ phủ buổi sáng",
+      "old": "Một phần",
+      "prior": "P2",
+      "steps": "Tìm da lat → Một ngày quanh hồ → Dùng lịch này.",
+      "observation": "Đà Lạt nay ghi Một buổi sáng quanh hồ khi tìm da lat. Đã xem mốc mẫu Hội An. Chưa tạo chuyến từ mẫu Đà Lạt.",
+      "refs": "E62 E83"
+    },
+    "Q33": {
+      "at": 1106,
+      "board": "B07",
+      "name": "Cặp so sánh ban đầu thiếu mục tiêu chung",
+      "old": "Một phần",
+      "prior": "P2",
+      "steps": "Mở so sánh lần đầu trong tập 12 điểm của Đà Lạt.",
+      "observation": "Cặp đầu là hai quán. Không loại trừ tài khoản đã có lựa chọn nhớ sẵn.",
+      "refs": "E09"
+    },
+    "Q34": {
+      "at": 1107,
+      "board": "B07",
+      "name": "Có thể quyết định giữa hai quán theo giờ và mức chi",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Chọn Cà phê Tùng và Thủy Tạ. Nhập 22:30 và 50000. Đổi sang 08:00.",
+      "observation": "Đã thử Tùng và 100 Roofs lúc 08:00, chưa dùng cặp và giờ muộn cũ.",
+      "refs": "E09"
+    },
+    "Q37": {
+      "at": 1108,
+      "board": "B07",
+      "name": "Thông tin quán có nguồn và mức giá tham khảo",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Mở Cà phê Tùng → Trước khi đi. Chuyển Đánh giá rồi Hỏi đáp.",
+      "observation": "Nguồn, giá, giờ có ở so sánh và lịch, chưa qua đủ phần đánh giá ở trang quán.",
+      "refs": "E09 E33"
+    },
+    "Q39": {
+      "at": 1109,
+      "board": "B03",
+      "name": "Ghim, thẻ và danh sách đồng bộ khi đổi điểm",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Tìm da lat → mở bản đồ ở Cà phê Tùng → bấm cụm 2 → Điểm tiếp theo.",
+      "observation": "Đã kiểm điểm kế tiếp và quay về, chưa so đủ mọi ghim.",
+      "refs": "E11"
+    },
+    "Q40": {
+      "at": 1110,
+      "board": "B03",
+      "name": "Tổng quan bản đồ có thể gây cảm giác chưa tải",
+      "old": "Một phần",
+      "prior": "P2",
+      "steps": "Mở ghim từ desktop rồi bấm cụm để đi sâu.",
+      "observation": "Có Tổng quan và Xem đường phố, chưa kiểm cảm nhận tải ban đầu trên desktop.",
+      "refs": "E10"
+    },
+    "Q43": {
+      "at": 1111,
+      "board": "B03",
+      "name": "Đầu trang che nút chuyển ghim và phóng to",
+      "old": "Một phần",
+      "prior": "P2",
+      "steps": "Khi danh sách mở rộng, từ 320 × 700 trở về 390 × 844, giữ vị trí cuộn.",
+      "observation": "Một mẫu rất sớm trúng đầu trang rồi tự ổn. Chưa đo được thời lượng chồng.",
+      "refs": "E88"
+    },
+    "Q51": {
+      "at": 1112,
+      "board": "B05",
+      "name": "Có thể nhìn thấy Hội An và Đà Lạt cùng lúc trong cùng biểu mẫu",
+      "old": "Một phần",
+      "prior": "P2",
+      "steps": "Điền Đà Lạt từ câu đầu. Mở lại nhập câu Hội An trước khi bấm Điền điểm đến.",
+      "observation": "Hai đường đổi nơi thủ công và đổi nguồn có bảo vệ. Chưa thử hai câu nối tiếp.",
+      "refs": "E15 E63"
+    },
+    "Q53": {
+      "at": 1113,
+      "board": "B05",
+      "name": "Tìm lại điểm bằng tên và thành phố",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Đã lưu → lần lượt nhập ho xuan huong, Hồ Xuân Hương, da lat.",
+      "observation": "ca phe tung đúng. Chưa thử hết cách viết tên hồ và thành phố.",
+      "refs": "E12"
+    },
+    "Q56": {
+      "at": 1114,
+      "board": "B05",
+      "name": "Chặn trùng có lối cho người cố ý đi lại",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Chọn chuyến Đà Lạt vừa đối chiếu, đánh dấu rồi bỏ Thêm lần ghé khác.",
+      "observation": "Chặn trùng ở thêm hoạt động, chưa đi từ quy trình đối chiếu cũ.",
+      "refs": "E38"
+    },
+    "Q58": {
+      "at": 1115,
+      "board": "B11",
+      "name": "Chuyến đã qua chiếm vị trí chính khi còn hai ngày nữa khởi hành",
+      "old": "Một phần",
+      "prior": "P2",
+      "steps": "Hôm nay trên tài khoản có chuyến ghim 26–27/12 và chuyến sắp đi 02–03/01.",
+      "observation": "Khi có ghim đã thấy thêm thẻ chuyến thích hợp. Màn chính vẫn thuộc về ghim.",
+      "refs": "E49"
+    },
+    "Q61": {
+      "at": 1116,
+      "board": "B11",
+      "name": "Đi thẳng tới đúng ngày sắp khởi hành",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Bấm thẻ Sắp đi ở Hôm nay.",
+      "observation": "Thẻ đang đi mở đúng lịch. Chưa bấm thẻ sắp đi.",
+      "refs": "E49"
+    },
+    "Q62": {
+      "at": 1117,
+      "board": "B01",
+      "name": "Nhãn thay đổi giờ đọc như nhật ký kỹ thuật",
+      "old": "Một phần",
+      "prior": "P3",
+      "steps": "Xem hoạt động đầu lúc 08:00 trên mobile.",
+      "observation": "Sau hoàn tác vẫn có dòng Trước đó, chưa đánh giá toàn bộ nhãn lịch sử.",
+      "refs": "E41 E39"
+    },
+    "Q68": {
+      "at": 1118,
+      "board": "B03",
+      "name": "Đóng mất thay đổi mà không nhắc",
+      "old": "Một phần",
+      "prior": "P2",
+      "steps": "Đổi ghim và giờ rồi đóng. Mở lại. Ở ngày trống nhập tên hoạt động, đóng rồi mở lại lần nữa.",
+      "observation": "Esc xác nhận trước khi bỏ sửa. Chưa kiểm hết các kiểu thoát ở tạo mới.",
+      "refs": "E35"
+    },
+    "Q71": {
+      "at": 1119,
+      "board": "B01",
+      "name": "Hủy dời giờ giữ nguyên cả hai điểm",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Đặt dự trù 15 phút, kiểm lại bản xem trước rồi bấm Giữ lịch cũ.",
+      "observation": "Giữ lịch cũ ở kịch bản đã kết thúc, hoàn tác thành công kịch bản tương lai.",
+      "refs": "E39"
+    },
+    "Q74": {
+      "at": 1120,
+      "board": "B01",
+      "name": "Giờ niêm yết không đi theo đến lịch",
+      "old": "Một phần",
+      "prior": "P2",
+      "steps": "Đối chiếu trang Cà phê Tùng, So sánh, Báo trễ và Tối ưu của lịch gốc.",
+      "observation": "Giờ Tùng đi theo chi tiết và tối ưu, chưa kiểm đủ cảnh báo khi dời.",
+      "refs": "E33 E34"
+    },
+    "Q75": {
+      "at": 1121,
+      "board": "B01",
+      "name": "Tối ưu biết khi nào nên giữ nguyên",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Chọn Tối ưu tuyến ở ngày chỉ có hai điểm.",
+      "observation": "Với 2 điểm thì giữ đúng. Mở rộng 4 điểm ghi lịch vào quá khứ.",
+      "refs": "E41"
+    },
+    "Q76": {
+      "at": 1122,
+      "board": "B02",
+      "name": "Trạng thái riêng và chung theo đúng ngăn đang xem",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Chi phí → Chỉ mình tôi → Ghi nhanh. Đóng rồi thử từ Chi phí chung.",
+      "observation": "Kiểm được hai ngăn. Chưa tạo một khoản chung thật để đối chiếu.",
+      "refs": "E20 E27"
+    },
+    "Q84": {
+      "at": 1123,
+      "board": "B13",
+      "name": "Trợ giúp biết tên màn nhưng chưa đúng vai trò",
+      "old": "Một phần",
+      "prior": "P2",
+      "steps": "Trong Kỷ niệm của trưởng chuyến → Cần giúp → Sao mình không sửa được.",
+      "observation": "Trợ giúp còn chung ở Cài đặt, chưa lặp đúng vai trò trong Kỷ niệm.",
+      "refs": "E73"
+    },
+    "Q85": {
+      "at": 1124,
+      "board": "B10",
+      "name": "Điều kiện xem trước và đối tượng được thể hiện rõ",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Đang theo dõi → Viết bài. Chọn Hỏi đáp và nhập nội dung thử.",
+      "observation": "Kiểm bài chia sẻ cá nhân, chưa thử câu hỏi từ Đang theo dõi.",
+      "refs": "E66"
+    },
+    "Q86": {
+      "at": 1125,
+      "board": "B10",
+      "name": "Điền đủ bốn ô vẫn bị nhắc điền đủ",
+      "old": "Một phần",
+      "prior": "P3",
+      "steps": "Bật Chia sẻ khoảng chi phí. Nhập 80k, 50k, 2 người, 1 ngày.",
+      "observation": "Điền đủ bốn ô bằng số nguyên, lỗi báo đúng khoảng. Chưa lặp nhập hậu tố k.",
+      "refs": "E66"
+    },
+    "Q89": {
+      "at": 1126,
+      "board": "B10",
+      "name": "Hai loại nháp có thời hạn và phạm vi rất khác",
+      "old": "Một phần",
+      "prior": "P2",
+      "steps": "So thông báo lúc rời bài thường với màn Viết cẩm nang.",
+      "observation": "Đã thử hai kiểu nháp, chưa chờ quá hạn.",
+      "refs": "E67 E68"
+    },
+    "Q91": {
+      "at": 1127,
+      "board": "B07",
+      "name": "Cẩm nang công khai không đồng nghĩa được đề xuất",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Mở trình soạn trắng, mở phần giới thiệu và kiểm tra lựa chọn.",
+      "observation": "Tiêu chí đề xuất riêng với quyền xem, chưa xác minh phân phối ở máy chủ.",
+      "refs": "E68 E85"
+    },
+    "Q96": {
+      "at": 1128,
+      "board": "B04",
+      "name": "Thanh điều hướng co theo khung hẹp",
+      "old": "Một phần",
+      "prior": "GIỮ",
+      "steps": "Đo vùng điều hướng tại 320, 390 và 768 CSS px trên Edge.",
+      "observation": "Thanh co theo chiều rộng, có mẫu che tâm nút trên nội dung.",
+      "refs": "E04 E65 E90"
+    },
+    "Q02": {
+      "at": 1134,
+      "board": "B09",
+      "name": "Nút Về bài viết đưa người đọc cách bài gốc hơn 11.000 px",
+      "old": "Đạt trong mẫu",
+      "prior": "P1",
+      "steps": "390 × 844. Mở Lên lịch ở bài Tam Cốc đầu tiên → Về bài viết. Đối chiếu liên kết thảo luận trước và sau khi ảnh đã ổn định.",
+      "observation": "Không mất bài, đã đo lại Tam Cốc ở vị trí 7 và thêm năm vị trí.",
+      "refs": "E02 E91"
+    },
+    "Q03": {
+      "at": 1135,
+      "board": "B09",
+      "name": "Back của trình duyệt cũng làm mất mạch đọc",
+      "old": "Đạt trong mẫu",
+      "prior": "P1",
+      "steps": "1536 × 699. Từ bài đầu có Cà phê Tùng và Hồ Xuân Hương → Lên lịch → Back của trình duyệt.",
+      "observation": "Hai lượt Back desktop và hai lượt ở vòng bổ sung đều trả đúng đích.",
+      "refs": "E03 E91"
+    },
+    "Q05": {
+      "at": 1136,
+      "board": "B09",
+      "name": "Ảnh có mặt sau dẫn đến hành động",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Lật ảnh ở bài Hồ Hoàn Kiếm.",
+      "observation": "Lật được và thấy thao tác đi tiếp.",
+      "refs": "E76"
+    },
+    "Q07": {
+      "at": 1137,
+      "board": "B05",
+      "name": "Lên lịch mang đúng điểm và giải thích phạm vi",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Thử bài hai điểm ở Đà Lạt và bài ảnh một điểm ở Tam Cốc.",
+      "observation": "Đúng 1/1 và 2/2 cùng lời giải thích.",
+      "refs": "E02 E03"
+    },
+    "Q13": {
+      "at": 1138,
+      "board": "B04",
+      "name": "Tạo nhanh hoạt động bằng bàn phím và màn hẹp",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Desktop mở Tạo → Tab → Esc. Mở lại trên khung 320 × 700.",
+      "observation": "Bốn hành động và Esc đều có đường dùng bằng phím.",
+      "refs": "E65"
+    },
+    "Q15": {
+      "at": 1139,
+      "board": "B08",
+      "name": "Tải thêm có thể mở rộng mà không lặp đích",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Cuộn tới cuối lưới và bấm trực tiếp Xem thêm gợi ý. Chờ qua Đang tải.",
+      "observation": "Ba mốc 12, 24, 36 khớp và duy nhất theo đường dẫn.",
+      "refs": "E56"
+    },
+    "Q17": {
+      "at": 1140,
+      "board": "B08",
+      "name": "Quay lại Khám phá giữ được nội dung",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Mở Cà phê Tùng rồi bấm Quay lại Khám phá. Thử tiếp từ thẻ kayak sau khi tải thêm.",
+      "observation": "Khớp thứ tự toàn bộ 36 thẻ sau mở chi tiết.",
+      "refs": "E57"
+    },
+    "Q19": {
+      "at": 1141,
+      "board": "B08",
+      "name": "Một ý tưởng mở ra hai đích thêm chuyến",
+      "old": "Đạt trong mẫu",
+      "prior": "P1",
+      "steps": "Tất cả → Cả nhà đi VinWonders Phú Quốc. Mở lần lượt nút trắng và nút màu cam cùng ghi Thêm vào chuyến đi.",
+      "observation": "Đúng tên đã ghi, đích thêm không còn mơ hồ ở bước mở hộp. Ảnh đầu vẫn dễ gây nhầm.",
+      "refs": "E58 E59"
+    },
+    "Q25": {
+      "at": 1142,
+      "board": "B07",
+      "name": "Bốn câu gợi ý mở được nội dung phù hợp",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Thử Cà phê ven hồ Đà Lạt, Đà Nẵng 2 ngày, Bún bò Huế và Mưa ở Hội An.",
+      "observation": "Bốn gợi ý đều đi tới nội dung tương ứng.",
+      "refs": "E80 E83"
+    },
+    "Q30": {
+      "at": 1143,
+      "board": "B07",
+      "name": "Bộ lọc đặt nút xem kết quả trước ô Điểm đến",
+      "old": "Đạt trong mẫu",
+      "prior": "P2",
+      "steps": "390 px. Mở bộ lọc khi đang tìm cà phê Đà Lạt có mức giá.",
+      "observation": "Điểm đến đứng trước Xem kết quả ở bộ lọc đã kiểm.",
+      "refs": "E60"
+    },
+    "Q31": {
+      "at": 1144,
+      "board": "B07",
+      "name": "Xem cẩm nang có thông tin để ra quyết định",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Cộng đồng desktop → Một ngày ngó vịnh từ hai phía.",
+      "observation": "Đọc được ngày, 3 điểm, lưu ý tuyến tàu và tác giả.",
+      "refs": "E85"
+    },
+    "Q35": {
+      "at": 1145,
+      "board": "B07",
+      "name": "Esc ở ô giờ rời hẳn Khám phá",
+      "old": "Đạt trong mẫu",
+      "prior": "P1",
+      "steps": "Từ Cộng đồng → Khám phá → da lat → So sánh. Chọn hai quán, đặt tiêu điểm ở giờ và nhấn Esc. Lặp với 08:00.",
+      "observation": "Không thoát nguồn khi nhập giờ rồi Esc trong các mẫu.",
+      "refs": "E09 E91"
+    },
+    "Q41": {
+      "at": 1146,
+      "board": "B03",
+      "name": "Nút tìm theo vùng che gần hết cụm 12 điểm",
+      "old": "Đạt trong mẫu",
+      "prior": "P1",
+      "steps": "390 × 844, da lat → ghim Tùng trong bản đồ đường phố → Mở rộng danh sách. Thu khung còn 320 × 700, giữ trạng thái. Lấy mẫu 9 × 9 bên trong khung cụm.",
+      "observation": "Tâm cụm 12 ổn định nhận đúng khi đổi khung và khi vào thẳng.",
+      "refs": "E10 E88"
+    },
+    "Q42": {
+      "at": 1147,
+      "board": "B03",
+      "name": "Nút thêm bị chồng bởi nút bản đồ tổng quan",
+      "old": "Đạt trong mẫu",
+      "prior": "P1",
+      "steps": "Cùng trạng thái danh sách mở rộng, đo nút dấu cộng trong thẻ quán ở 320 và 390.",
+      "observation": "Không còn điểm trúng nút tổng quan trong vùng cộng đã đo.",
+      "refs": "E10 E11 E88"
+    },
+    "Q44": {
+      "at": 1148,
+      "board": "B03",
+      "name": "Bản đồ lớn hơn gỡ được chồng lấn chính",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "390 px. Bấm Mở rộng bản đồ từ trạng thái danh sách mở.",
+      "observation": "Các tâm ở bản đồ lớn đều đúng trong mẫu sau khi mở lại.",
+      "refs": "E88"
+    },
+    "Q46": {
+      "at": 1149,
+      "board": "B05",
+      "name": "Tự xếp và tôn trọng lựa chọn thủ công",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Bài hai điểm, tăng 1 → 2 ngày rồi đưa hồ về ngày 1 bằng tay và chọn hai cuối tuần.",
+      "observation": "Đổi thứ tự ngày chủ động và thấy hồ ở Ngày 3.",
+      "refs": "E14"
+    },
+    "Q47": {
+      "at": 1150,
+      "board": "B05",
+      "name": "Rút ngắn lịch không làm mất điểm ngoài khoảng",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Chuyển hồ về ngày 2, bấm Trong ngày rồi trở lại hai ngày.",
+      "observation": "Giữ điểm ngoài khoảng, khóa Tạo và cho sửa.",
+      "refs": "E14"
+    },
+    "Q52": {
+      "at": 1151,
+      "board": "B05",
+      "name": "Cho xếp điểm khác thành phố vào lịch một ngày mà không nhắc",
+      "old": "Đạt trong mẫu",
+      "prior": "P1",
+      "steps": "Từ mẫu có Hội An → Từ Đã lưu → Hồ Xuân Hương → Trong ngày → Xếp thử theo ngày.",
+      "observation": "Lặp đường cũ tự đổi đúng thành phố. Cố tạo mâu thuẫn thì cảnh báo, chưa xác nhận không thể tạo.",
+      "refs": "E15 E63"
+    },
+    "Q54": {
+      "at": 1152,
+      "board": "B05",
+      "name": "Lựa chọn vẫn có hiệu lực dù danh sách hiện không có kết quả",
+      "old": "Đạt trong mẫu",
+      "prior": "P2",
+      "steps": "Chọn hồ rồi tìm Hội An trong chế độ Chọn điểm dừng.",
+      "observation": "Vẫn giữ nhưng hiển thị rõ thẻ lựa chọn khi lọc trống.",
+      "refs": "E13"
+    },
+    "Q65": {
+      "at": 1153,
+      "board": "B03",
+      "name": "Đổi ghim, tên hoạt động và cảnh báo vẫn dùng quán cũ",
+      "old": "Đạt trong mẫu",
+      "prior": "P1",
+      "steps": "Chi tiết Cà phê Tùng 09:15 → Địa điểm → Chọn trên bản đồ → tìm Thủy Tạ Đà Lạt → Nhà hàng Thủy Tạ → Dùng vị trí này.",
+      "observation": "Ghi và đọc lại tên tự sinh, giữ tên tùy chỉnh khi xem thử.",
+      "refs": "E34 E35"
+    },
+    "Q66": {
+      "at": 1154,
+      "board": "B03",
+      "name": "Đổi quán yêu cầu hiểu thao tác di chuyển ghim",
+      "old": "Đạt trong mẫu",
+      "prior": "P2",
+      "steps": "Từ chi tiết quán đi qua Địa điểm và Chọn trên bản đồ.",
+      "observation": "Tách Đổi địa điểm và Chỉnh ghim. Vấn đề chiều cao xem E36.",
+      "refs": "E34"
+    },
+    "Q67": {
+      "at": 1155,
+      "board": "B01",
+      "name": "Xung đột có giải thích cụ thể",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Đặt thử điểm thứ hai cùng 08:00 với điểm thứ nhất.",
+      "observation": "Thử trùng một phần có cảnh báo và khóa mặc định.",
+      "refs": "E33"
+    },
+    "Q70": {
+      "at": 1156,
+      "board": "B01",
+      "name": "Hai chiến lược báo trễ thực sự khác nhau",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Ngày 1 → Điều chỉnh ngày → Báo trễ. Trễ từ điểm 08:00 thêm 45 phút. Dự trù đi 5 phút.",
+      "observation": "Hai dự báo khác nhau, đã áp dụng một bản và hoàn tác.",
+      "refs": "E39"
+    },
+    "Q72": {
+      "at": 1157,
+      "board": "B01",
+      "name": "Số phút ngoài phạm vi nhận thông báo giống ô trống",
+      "old": "Đạt trong mẫu",
+      "prior": "P2",
+      "steps": "Trong Tính lại khi trễ, thử 0 và 1000 khi đã nhập phút di chuyển.",
+      "observation": "0 và 999 có thông báo 1–720 cụ thể.",
+      "refs": "E39"
+    },
+    "Q77": {
+      "at": 1158,
+      "board": "B06",
+      "name": "Hỗ trợ cách nhập tiền phổ biến",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Nhập 55k cà phê riêng mình và 1,2 triệu khách sạn riêng mình. Thử 55k trực tiếp vào Số tiền.",
+      "observation": "Hai mẫu 55k và 1,2 triệu đều cho ra đúng số.",
+      "refs": "E21 E22 E25"
+    },
+    "Q78": {
+      "at": 1159,
+      "board": "B06",
+      "name": "Khách sạn mặc định là Ăn uống",
+      "old": "Đạt trong mẫu",
+      "prior": "P2",
+      "steps": "Mở mới Ghi nhanh ở ngăn riêng, nhập 1,2 triệu khách sạn riêng mình. Lặp sau câu cà phê.",
+      "observation": "Khách sạn tự vào Lưu trú.",
+      "refs": "E21"
+    },
+    "Q79": {
+      "at": 1160,
+      "board": "B06",
+      "name": "Đang ở sổ riêng vẫn phải viết riêng mình",
+      "old": "Đạt trong mẫu",
+      "prior": "P2",
+      "steps": "Nhập 55k cà phê trong Ghi nhanh chi riêng với công tắc Chỉ mình tôi đang bật. Nhập thêm 2 ly cà phê 80k riêng mình.",
+      "observation": "Sổ riêng nhận câu thiếu cụm riêng mình.",
+      "refs": "E20"
+    },
+    "Q80": {
+      "at": 1161,
+      "board": "B06, B14",
+      "name": "Câu mới sai nhưng số tiền cũ vẫn ở lại",
+      "old": "Đạt trong mẫu",
+      "prior": "P1",
+      "steps": "Nhập 1,2 triệu khách sạn riêng mình, thay bằng -50k cà phê riêng mình, rồi xóa câu theo hướng dẫn nhập tay.",
+      "observation": "Xóa sạch số tự điền không còn hợp lệ.",
+      "refs": "E21 E25"
+    },
+    "Q81": {
+      "at": 1162,
+      "board": "B06",
+      "name": "Ô tiền báo lỗi nhưng nút lưu giống trạng thái hợp lệ",
+      "old": "Đạt trong mẫu",
+      "prior": "P2",
+      "steps": "Trong ô Số tiền thủ công thử 12,5 và -50000 khi VND đang chọn.",
+      "observation": "Khóa số âm và sai biên, có hướng dẫn.",
+      "refs": "E24"
+    },
+    "Q82": {
+      "at": 1163,
+      "board": "B12",
+      "name": "Quyền nhóm có lời giải thích riêng",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Thành viên → Quyền từng vai trò, sau đó mở bảng Chia sẻ chuyến đi.",
+      "observation": "Đọc được vai trò và phân biệt ba kiểu chia sẻ.",
+      "refs": "E18"
+    },
+    "Q83": {
+      "at": 1164,
+      "board": "B12",
+      "name": "Kỷ niệm và Dấu chân có lối ra khi trống",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Chuyến sắp đi → Kỷ niệm → Album và Dấu chân.",
+      "observation": "Hai màn trống đều có chỉ dẫn.",
+      "refs": "E19"
+    },
+    "Q87": {
+      "at": 1165,
+      "board": "B10",
+      "name": "Khoảng giá đảo có cách sửa ngay tại chỗ",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Đổi số thành 80000 → 50000 rồi chỉnh 40000 → 80000.",
+      "observation": "Đổi hai số và xem trước đúng.",
+      "refs": "E66"
+    },
+    "Q88": {
+      "at": 1166,
+      "board": "B10",
+      "name": "Nháp bài viết qua được thử tải lại thật",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Xem trước → Chỉnh sửa → Đóng → Lưu nháp → tải lại tab → Viết tiếp bản nháp.",
+      "observation": "Sau tải lại khớp chuỗi gốc, quyền và chi phí.",
+      "refs": "E67"
+    },
+    "Q92": {
+      "at": 1167,
+      "board": "B13",
+      "name": "Xem như khách lọc được ảnh riêng cho người theo dõi ở tầng hiển thị",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Hồ sơ → Quản lý hồ sơ → Xem như khách → đóng → Ảnh.",
+      "observation": "Đối chiếu chủ và giao diện khách. Chỉ kết luận tầng hiển thị.",
+      "refs": "E70"
+    },
+    "Q94": {
+      "at": 1168,
+      "board": "B13",
+      "name": "Đóng thông báo trả đúng màn và tiêu điểm",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "768 × 1024. Từ Quyền riêng tư → Thông báo → Tất cả → Đóng thông báo.",
+      "observation": "Đóng thông báo trở về và focus đúng nút nguồn.",
+      "refs": "E74"
+    },
+    "Q95": {
+      "at": 1169,
+      "board": "B13",
+      "name": "Thử soạn tin chưa có người nhận",
+      "old": "Đạt trong mẫu",
+      "prior": "GIỮ",
+      "steps": "Tablet → Tin nhắn → Tin nhắn mới → Esc.",
+      "observation": "Mở trình tạo cuộc trò chuyện, nhập giả rồi thoát, không gửi.",
+      "refs": "E74"
+    },
+    "D01": {
+      "at": 1189,
+      "board": "B09",
+      "name": "Sức hút ở lần nhìn đầu",
+      "old": "3/5",
+      "topic": "UI",
+      "observation": "Bài kể một buổi đi chơi có chất đời thường. Ảnh minh họa ở cột bên dễ hút mắt trước trải nghiệm của tác giả.",
+      "proposal": "Đưa ảnh thật gắn đúng điểm lên trước nếu có. Khi thiếu ảnh, cho tuyến hai điểm làm tiêu đề bằng lời.",
+      "refs": "N01 N02"
+    },
+    "D02": {
+      "at": 1190,
+      "board": "B08",
+      "name": "Kể chuyện qua bộ ảnh",
+      "old": "4/5",
+      "topic": "UI",
+      "observation": "Ảnh Hạ Long, dải ảnh nhỏ và chữ có chân tạo cảm giác tạp chí du lịch. Nhiều nút tròn cùng nằm trên phong cảnh.",
+      "proposal": "Giữ quay lại, gửi và bộ đếm ảnh. Gộp trợ giúp vào menu nếu phép thử tìm trợ giúp vẫn đạt.",
+      "refs": "N09 E76"
+    },
+    "D03": {
+      "at": 1191,
+      "board": "B09",
+      "name": "Nhận ra hành động xã hội",
+      "old": "4/5",
+      "topic": "UI",
+      "observation": "Tim, bình luận và gửi thành một cụm. Lưu tách sang phải hợp lý. Hành động lên lịch có cùng màu với tên địa điểm nhưng nhỏ hơn.",
+      "proposal": "Tách “Lên lịch 2 điểm” khỏi liên kết địa danh bằng một hàng có biểu tượng tuyến và chữ rõ.",
+      "refs": "N02 N03"
+    },
+    "D04": {
+      "at": 1192,
+      "board": "B09",
+      "name": "Nhận diện người kể",
+      "old": "3/5",
+      "topic": "UI",
+      "observation": "Ảnh đại diện, tên và nhãn biên tập đã có. Nhiều tên kèm TripMate và cùng mốc giờ làm khó phân biệt bài của người đi thực với tuyển tập.",
+      "proposal": "Để nhãn nguồn theo cụm, giữ tên người kể ở từng bài. Ghi rõ bài biên tập và bài thành viên.",
+      "refs": "E01 N01"
+    },
+    "D05": {
+      "at": 1193,
+      "board": "B08",
+      "name": "Nhất quán hình ảnh và địa danh",
+      "old": "3/5",
+      "topic": "UI",
+      "observation": "Mở ý tưởng VinWonders lại nhìn thấy ảnh lớn và tiêu đề Bãi Sao. Nhãn đính chính nằm ngoài điểm nhìn chính.",
+      "proposal": "Để đúng tên và ảnh điểm được chọn. Không có ảnh thì dùng bản đồ hoặc tiêu đề, gắn nhãn riêng cho điểm gần đó.",
+      "refs": "E59 E58"
+    },
+    "D06": {
+      "at": 1194,
+      "board": "B05",
+      "name": "Từ nhật ký sang lịch trình",
+      "old": "5/5",
+      "topic": "UX",
+      "observation": "Lấy địa điểm từ bài, xem trước và quay lại đúng nơi đang đọc. Đây là lý do rõ nhất để thử TripMate khi đang lướt.",
+      "proposal": "Giữ nguyên đường về. Cho biết sẽ chọn mấy điểm trước khi khách chạm.",
+      "refs": "E02 E91 N02"
+    },
+    "D07": {
+      "at": 1195,
+      "board": "B08",
+      "name": "Từ ảnh sang hành động",
+      "old": "4/5",
+      "topic": "UX",
+      "observation": "Hạ Long đặt Lưu, Bản đồ và Thêm vào chuyến ngay dưới ảnh. Check-in cũng rất sáng dù người xem có thể chỉ đang tìm hiểu.",
+      "proposal": "Ưu tiên Thêm vào chuyến khi vào từ Khám phá. Khi đang ở trong lịch trình, cho Check-in nổi bật hơn.",
+      "refs": "N09"
+    },
+    "D08": {
+      "at": 1196,
+      "board": "B10",
+      "name": "Biết ai sẽ xem bài",
+      "old": "4/5",
+      "topic": "UX",
+      "observation": "Tên nhóm người xem có ngay khi soạn, bản nháp giữ quyền. Bài riêng và thiết lập riêng tư tài khoản có tên khá gần.",
+      "proposal": "Ghi “Ai xem được bài này?” trong bước xem trước. Phân biệt “Bài riêng” với “Quyền riêng tư tài khoản”.",
+      "refs": "N06 E66 E67 E70"
+    },
+    "D09": {
+      "at": 1197,
+      "board": "B10",
+      "name": "Đăng nhanh một khoảnh khắc",
+      "old": "3/5",
+      "topic": "UX",
+      "observation": "Tạo dẫn thẳng đến Khoảnh khắc. Cũng có Tạo tin trên ảnh đại diện. Người mới phải đoán khác biệt giữa hai tên.",
+      "proposal": "Nếu cùng đích thì thống nhất tên. Nếu khác, nói rõ thời hạn và người xem trước bước chọn ảnh.",
+      "refs": "N05 N06 E67"
+    },
+    "D10": {
+      "at": 1198,
+      "board": "B09",
+      "name": "Trải nghiệm sau khi mở ảnh",
+      "old": "4/5",
+      "topic": "UX",
+      "observation": "Bưu thiếp lật có hành động rõ, không cuộn lồng trong mẫu. Khi mở nguồn ảnh, đường dẫn dài ngắt mạch đọc.",
+      "proposal": "Hiện tác giả, giấy phép và liên kết nguồn có nhãn. Giữ đường dẫn đầy đủ trong phần chi tiết có thể sao chép.",
+      "refs": "E76 E77"
+    },
+    "D11": {
+      "at": 1214,
+      "board": "B09",
+      "name": "Độ dễ đọc của cột giữa",
+      "old": "4/5",
+      "topic": "UI",
+      "observation": "Nền liền, dòng chữ chính đủ thoáng. Cẩm nang cột phải có tiêu đề nổi hơn một số nội dung chính.",
+      "proposal": "Giữ độ rộng đọc hiện tại. Hạ một bậc tiêu đề cột phụ khi người dùng đang đọc một bài.",
+      "refs": "N01 N03"
+    },
+    "D12": {
+      "at": 1215,
+      "board": "B04",
+      "name": "Phân biệt nguồn tin",
+      "old": "4/5",
+      "topic": "UI",
+      "observation": "Ba nhãn ở đầu bảng tin có gạch chân cho nguồn đang xem. Nút lọc cạnh máy ảnh khó đoán hơn nhãn chữ.",
+      "proposal": "Giữ thứ tự các nguồn giữa desktop và mobile. Thêm nhãn ngắn khi đã áp bộ lọc.",
+      "refs": "N01 N12 E75"
+    },
+    "D13": {
+      "at": 1216,
+      "board": "B04",
+      "name": "Tên và thời gian ở 320 px",
+      "old": "2/5",
+      "topic": "UI",
+      "observation": "Một chữ “g” rơi riêng xuống dòng trên nhiều bài. Đây là lỗi lặp trong phần khách nhìn ở mỗi lần lướt.",
+      "proposal": "Tách ngày giờ và nhãn tuyển chọn thành hai cụm. Bỏ tiền tố Đăng nếu đã rõ nghĩa. Không ngắt giữa chữ.",
+      "refs": "N03 E78"
+    },
+    "D14": {
+      "at": 1217,
+      "board": "B09",
+      "name": "Nhịp đọc nhật ký",
+      "old": "3/5",
+      "topic": "UI",
+      "observation": "Hai tên điểm và hai ghi chú ngắn kéo thành nhiều hàng cao. Bài ngắn vẫn chiếm gần hết vùng nhìn nhỏ.",
+      "proposal": "Thử “Cà phê Tùng → Hồ Xuân Hương” cùng hai ý cực ngắn, mở để đọc chi tiết. Không thu nhỏ vùng chạm.",
+      "refs": "N02 N04"
+    },
+    "D15": {
+      "at": 1218,
+      "board": "B10",
+      "name": "Độ gọn của trình soạn",
+      "old": "3/5",
+      "topic": "UI",
+      "observation": "Trên khung 390, các mục gợi ý, loại bài và chi phí chia nhiều hàng. Hộp kẻ dòng gợi nhật ký nhưng cạnh tranh với phần nhập.",
+      "proposal": "Cho vùng viết và người xem đứng đầu. Giữ các lối ảnh, địa điểm, lịch trình. Gom tùy chọn ít dùng vào Thêm.",
+      "refs": "N06"
+    },
+    "D16": {
+      "at": 1219,
+      "board": "B10",
+      "name": "Mở và đóng nhanh menu Tạo",
+      "old": "5/5",
+      "topic": "UX",
+      "observation": "Bốn mục đúng thứ tự bàn phím. Nền bài còn đọc được. Esc trả đúng nút.",
+      "proposal": "Giữ bảng nhỏ bám nút. Chỉ chuyển sang trình soạn lớn sau khi người dùng đã chọn loại nội dung.",
+      "refs": "N05 E65"
+    },
+    "D17": {
+      "at": 1220,
+      "board": "B10",
+      "name": "Không mất câu đang viết",
+      "old": "5/5",
+      "topic": "UX",
+      "observation": "Đóng rồi mở thảo luận vẫn có câu viết dở. Nháp bài đã lưu giữ cả emoji và người xem sau khi tải lại.",
+      "proposal": "Giữ hai hành vi. Nêu khác biệt giữa câu tạm trong tab và nháp đã lưu khi cần rời trang.",
+      "refs": "E79 E67"
+    },
+    "D18": {
+      "at": 1221,
+      "board": "B09",
+      "name": "Giữ mạch khi quay lại",
+      "old": "4/5",
+      "topic": "UX",
+      "observation": "Năm lần đi và về từ bài giữ đúng thứ tự và tiêu điểm. Có đường về từ cẩm nang trả hình đúng nhưng mất tiêu điểm.",
+      "proposal": "Phục hồi cả vị trí và phần tử đang chọn khi rời báo cáo, cẩm nang hoặc thảo luận.",
+      "refs": "E91 E87"
+    },
+    "D19": {
+      "at": 1222,
+      "board": "B07",
+      "name": "Tìm lại cuộc trò chuyện hoặc bài cũ",
+      "old": "3/5",
+      "topic": "UX",
+      "observation": "“Tìm thêm bài viết” có thể quay về cùng lời báo trống, chưa cho biết đã duyệt thêm được gì.",
+      "proposal": "Nêu “Đã xem thêm … bài” khi có số thật. Khi hết, thay nút tải tiếp bằng lựa chọn đổi từ khóa.",
+      "refs": "E60 E05"
+    },
+    "D20": {
+      "at": 1223,
+      "board": "B09",
+      "name": "Thấy cộng đồng đang hoạt động",
+      "old": "3/5",
+      "topic": "UX",
+      "observation": "Nhãn tuyển tập minh bạch nhưng 24 mốc giờ trùng nhau làm yếu cảm giác đang nghe nhiều người đi thật kể chuyện.",
+      "proposal": "Tách Tuyển tập và Thảo luận gần đây. Cho khách thấy câu hỏi còn mở được kiểm chứng, tránh tạo tương tác giả.",
+      "refs": "E01 N01"
+    },
+    "D21": {
+      "at": 1239,
+      "board": "B08",
+      "name": "Ảnh mở đầu Khám phá",
+      "old": "5/5",
+      "topic": "UI",
+      "observation": "Hội An đủ lớn để nhận ra nơi chốn, có một câu gợi cảnh cụ thể. Tên, Lưu và bản đồ cùng xuất hiện trên cả hai khung.",
+      "proposal": "Giữ ảnh chủ đạo và một câu ngắn. Đo thêm độ dễ đọc trên ảnh sáng và tối khác nhau.",
+      "refs": "N07 N08"
+    },
+    "D22": {
+      "at": 1240,
+      "board": "B08",
+      "name": "Nhịp ảnh trong lưới",
+      "old": "2/5",
+      "topic": "UI",
+      "observation": "Hai trong tám mục chạm khung desktop đầu có ảnh. Khi cuộn qua Hội An, phần còn lại chủ yếu đòi hỏi đọc chữ.",
+      "proposal": "Thử 4–5 ảnh đúng ngữ cảnh trong 8 mục đầu khi có nguồn. Nếu thiếu ảnh, xen một dải gợi ý chữ thay vì lấp ảnh sai.",
+      "refs": "N07 N08"
+    },
+    "D23": {
+      "at": 1241,
+      "board": "B08",
+      "name": "Khả năng quét hai cột hẹp",
+      "old": "2/5",
+      "topic": "UI",
+      "observation": "Trong cột rộng 165 px, tiêu đề VinWonders thành 3 dòng. Một ý tưởng cà phê dài tới 331 px và lặp tình trạng ghim.",
+      "proposal": "Giữ tiêu đề, vùng và một lý do đi. Chuyển danh sách quán và trạng thái kỹ thuật sang trang chi tiết.",
+      "refs": "N08"
+    },
+    "D24": {
+      "at": 1242,
+      "board": "B08",
+      "name": "Vị trí và ý nghĩa nút Lưu",
+      "old": "3/5",
+      "topic": "UI",
+      "observation": "Lưu nổi trên ảnh, ở cuối mục chữ lại đứng cạnh dấu ba chấm. Chỗ lưu điểm, chỗ lưu ý tưởng dùng biểu tượng gần nhau.",
+      "proposal": "Giữ cùng góc hoặc cùng hàng. Khi lưu xong hãy nêu loại nội dung và bộ sưu tập đích.",
+      "refs": "N07 N08 N11"
+    },
+    "D25": {
+      "at": 1243,
+      "board": "B05",
+      "name": "Phân cấp trong Đã lưu",
+      "old": "4/5",
+      "topic": "UI",
+      "observation": "Bộ sưu tập, ô tìm và loại nội dung có nhóm riêng. Khi chỉ có một mục, vùng trống lớn và bộ sưu tập trống đứng cạnh ảnh đã lưu dễ gây bối rối.",
+      "proposal": "Gắn “Chưa phân loại” cạnh ảnh nếu đúng. Chỉ gợi ý gom nhóm khi có mục phù hợp.",
+      "refs": "N11"
+    },
+    "D26": {
+      "at": 1244,
+      "board": "B08",
+      "name": "Khám phá liên tục",
+      "old": "4/5",
+      "topic": "UX",
+      "observation": "Tải tiếp giữ thứ tự và không lặp trong mẫu. Làm mới thay vị trí nhưng 12/12 từng thấy trong 36 mục vừa xem.",
+      "proposal": "Phân biệt “Đổi thứ tự” và “Xem ý mới”. Giữ các vị trí đọc cũ khi trở lại.",
+      "refs": "E56 E57 N08"
+    },
+    "D27": {
+      "at": 1245,
+      "board": "B07",
+      "name": "Giữ ý định khi lọc giá",
+      "old": "2/5",
+      "topic": "UX",
+      "observation": "Thêm “dưới 50k” vào Bún bò Huế làm ba quán biến mất. Đến bước so sánh lại gặp “phí vào cửa”.",
+      "proposal": "Giữ ngữ cảnh quán ăn, dùng “Giá mỗi phần” và nhóm riêng nơi chưa có giá. Không ngầm hiểu giá cả chuyến.",
+      "refs": "E81 E82 E07"
+    },
+    "D28": {
+      "at": 1246,
+      "board": "B07",
+      "name": "Tìm lại đúng cẩm nang",
+      "old": "2/5",
+      "topic": "UX",
+      "observation": "Tên đã thấy ở Cộng đồng vẫn không ra khi gõ đầy đủ ở Khám phá. Tiêu chí đề xuất có giải thích nhưng người tìm vẫn bế tắc.",
+      "proposal": "Tách tìm chính xác trong nội dung được phép xem khỏi danh sách gợi ý. Nêu rõ giới hạn phạm vi tìm.",
+      "refs": "E05 E85"
+    },
+    "D29": {
+      "at": 1247,
+      "board": "B05",
+      "name": "Chọn nhiều mà không mất ý",
+      "old": "5/5",
+      "topic": "UX",
+      "observation": "Khi lọc ra danh sách trống vẫn giữ tên đã chọn, số lượng và cách gỡ. Có thể tìm không dấu sau khi lưu.",
+      "proposal": "Giữ cả dấu tích, tên và số đếm. Hỗ trợ quay lại đúng bộ sưu tập sau khi chọn chuyến.",
+      "refs": "E12 E13 N11"
+    },
+    "D30": {
+      "at": 1248,
+      "board": "B05",
+      "name": "Từ bộ sưu tập sang chuyến đi",
+      "old": "4/5",
+      "topic": "UX",
+      "observation": "Có đánh dấu điểm trùng và bước xem lại. Tuy nhiên “Đối chiếu với” và “bước sau ... chọn chuyến” làm đích đến chưa chắc chắn.",
+      "proposal": "Dùng “Đang kiểm tra trùng với…” và nút “Xem lại 1 điểm”. Chỉ dùng “Thêm vào…” ở bước thực sự ghi.",
+      "refs": "N11 E13 E15"
+    },
+    "D31": {
+      "at": 1264,
+      "board": "B04",
+      "name": "Tương phản trên nền tối đặc",
+      "old": "5/5",
+      "topic": "UI",
+      "observation": "Bốn cặp màu chữ trong bài đầu có tỷ lệ từ 9,53 đến 17,23 trên 1. Cả chữ phụ lẫn liên kết đều tách nền rõ.",
+      "proposal": "Giữ độ tương phản này khi đổi màu nhấn. Đo riêng chữ trên ảnh, lớp trong mờ và chế độ sáng.",
+      "refs": "N03"
+    },
+    "D32": {
+      "at": 1265,
+      "board": "B04",
+      "name": "Kích thước và hình dáng nút",
+      "old": "4/5",
+      "topic": "UI",
+      "observation": "Nhiều nút biểu tượng 44 px và hai nút phụ ở Hạ Long 48 px. Nút Tạo 55 px rõ ràng. Lối Hôm nay dùng chữ trong dải biểu tượng.",
+      "proposal": "Giữ kích thước, thống nhất vai trò màu cam cho trạng thái và nút chính. Thử giảm số lối đi lặp.",
+      "refs": "N02 N09 N12"
+    },
+    "D33": {
+      "at": 1266,
+      "board": "B04",
+      "name": "Hành động luôn nhìn thấy",
+      "old": "2/5",
+      "topic": "UI",
+      "observation": "Ở 375 × 667, thanh dưới nằm ngay trên tâm cả bốn tương tác bài đầu. Ở 320 × 700, liên kết lên lịch nằm dưới Khám phá.",
+      "proposal": "Chừa vùng hiển thị riêng khi cần, cho thanh thu khi cuộn và đưa nút nhận tiêu điểm vào phần nhìn rõ. Chỉ tăng lề cuối trang sẽ không giải quyết mọi vị trí.",
+      "refs": "N04 E90"
+    },
+    "D34": {
+      "at": 1267,
+      "board": "B03",
+      "name": "Hộp đổi địa điểm khi xoay ngang",
+      "old": "1/5",
+      "topic": "UI",
+      "observation": "Ở 844 × 390, có hai kết quả nhưng danh sách cao 0 px. Cuộn không mở được vùng kết quả. Ở 320 px chỉ thấy một phần hàng.",
+      "proposal": "Khi gõ, dành chỗ cho danh sách trước. Thu bản đồ thành nút mở lại nếu không còn chỗ. Giữ tên đã gõ khi xoay.",
+      "refs": "E36"
+    },
+    "D35": {
+      "at": 1268,
+      "board": "B04",
+      "name": "Chữ, màu và vai trò hành động",
+      "old": "3/5",
+      "topic": "UI",
+      "observation": "Chữ có chân hợp tiêu đề thắng cảnh. Trên Hạ Long, Check-in và Thêm vào chuyến cùng nền sáng. Ở Hôm nay, Xem kỷ niệm lại nổi nhất khi ngày mai có chuyến.",
+      "proposal": "Dùng một điểm nhấn cho việc cần làm trong ngữ cảnh hiện tại. Để ảnh và tiêu đề có cá tính, thao tác dùng chữ dễ đọc.",
+      "refs": "N09 N10 N06"
+    },
+    "D36": {
+      "at": 1269,
+      "board": "B01",
+      "name": "Tự quyết và hoàn tác",
+      "old": "4/5",
+      "topic": "UX",
+      "observation": "Báo trễ cho thấy hai cách dịch lịch và có thể hoàn tác. Có chỗ buộc nhập lại thời gian chặng.",
+      "proposal": "Giữ phần so sánh giờ trước và sau. Điền lại thời gian đã xác nhận kèm khả năng sửa.",
+      "refs": "E39 E40 E50"
+    },
+    "D37": {
+      "at": 1270,
+      "board": "B11",
+      "name": "Hiểu đúng trạng thái hôm nay",
+      "old": "2/5",
+      "topic": "UX",
+      "observation": "Chuyến đã đóng vẫn mang nhãn Đang đi. Ghim cũ giữ lời hứa với người đã ghim nhưng đẩy lịch sắp tới ra vị trí phụ.",
+      "proposal": "Tách Đã đóng khỏi Đang đi. Giữ ghim và đặt tên rõ “Chuyến đã ghim”. Làm nổi việc sắp xảy ra, cho phép chuyển nhanh.",
+      "refs": "N10 E49 E89"
+    },
+    "D38": {
+      "at": 1271,
+      "board": "B09, B14",
+      "name": "Đổi trạng thái có thể dự đoán",
+      "old": "3/5",
+      "topic": "UX",
+      "observation": "Khi tải, tên điểm thật làm các nút đổi vị trí. Sau khi thoát tạo bài, tiêu điểm về đúng chỗ. Có bước khác trả tiêu điểm về trang.",
+      "proposal": "Dành trước chiều cao cụm điểm và hành động. Giữ vị trí, báo trạng thái bận, trả tiêu điểm đúng phần tử sau mỗi hộp.",
+      "refs": "N01 N06 E32"
+    },
+    "D39": {
+      "at": 1272,
+      "board": "B02",
+      "name": "Tin được kết quả sau xác nhận",
+      "old": "1/5",
+      "topic": "UX",
+      "observation": "Chọn số mới 78.000 ₫ xong vẫn thấy 77.000 ₫ ở ngoài. Ở ca khác vẫn thấy đường xuất báo cáo khi tổng cũ.",
+      "proposal": "Nếu chưa đối soát được, ghi rõ “Đang cập nhật tổng”, giữ lần xác nhận cuối và hoãn xuất cho tới khi số liệu khớp.",
+      "refs": "E29 E55"
+    },
+    "D40": {
+      "at": 1273,
+      "board": "B01",
+      "name": "Bảo vệ người dùng trước gợi ý sai",
+      "old": "1/5",
+      "topic": "UX",
+      "observation": "Đề xuất “tiết kiệm 3 phút” đưa việc 19 giờ về 10 giờ 30 đã qua và cho phép áp dụng. Hoàn tác giúp phục hồi nhưng người đi phải tự phát hiện.",
+      "proposal": "Chỉ cho tối ưu phần còn lại. Hiện giờ hiện tại và những mốc khóa. Không cho xác nhận phương án đã hết hiệu lực.",
+      "refs": "E41 E39"
+    },
+    "N01": {
+      "at": 1277,
+      "board": "B09",
+      "name": "Bài đầu lúc vừa mở và sau khi tải",
+      "old": "Quan sát",
+      "observation": "Edge 1536 × 699, chế độ tối. Thanh bên trái đang mở. Giữa là bảng tin, bên phải là cẩm nang và người cùng gu. Lúc đầu thấy “Điểm 1”, “Điểm 2” cùng các khối chờ bên phải. Sau đó là “Cà phê Tùng”, “Hồ Xuân Hương” và liên kết lên lịch. Hàng tương tác dịch xuống. Không đo thời lượng tải hoặc chỉ số dịch chuyển bố cục của toàn trang."
+    },
+    "N02": {
+      "at": 1281,
+      "board": "B09",
+      "name": "Hành động chính trong nhật ký",
+      "old": "Quan sát",
+      "observation": "Bài đầu có hai điểm và ghi chú, không có ảnh lớn trong thân bài. Khối bên phải có minh họa cẩm nang. Trên desktop, menu bên trái có 5 đích chính, Tạo và các lối phụ. Mỗi mục chữ ở thanh bên cao 46 px. Liên kết “Lên lịch từ bài viết” cỡ 12,74 px, vùng nhận nhấn khoảng 131 × 44 px. Các nút thích, thảo luận, gửi và lưu đo được 44 × 44 px."
+    },
+    "N03": {
+      "at": 1285,
+      "board": "B04",
+      "name": "Chữ và màu trong bài đầu",
+      "old": "Quan sát",
+      "observation": "320 × 700. Nội dung 16/24 px, tác giả 15,44/19,76 px, thời gian 13/17,55 px, nhãn tuyển chọn 12,96/17,50 px. Từ “Đăng” gãy thành “Đăn” và “g”. Trên nền đặc #101416, chữ chính #F5F7F7, chữ phụ #B7C3C8, nhãn #93DED4 và chữ cam #FFA380. Cỡ chữ và khoảng dòng lấy từ phần tử hiển thị."
+    },
+    "N04": {
+      "at": 1289,
+      "board": "B04",
+      "name": "Điểm bấm dưới thanh nổi",
+      "old": "Quan sát",
+      "observation": "Bài đầu Cộng đồng khi đã tải, đầu trang, không có hộp mở. Kiểm tra phần tử ở tâm qua tọa độ giao diện, không bấm gửi hoặc thích. 320 × 700, tâm liên kết lên lịch (77,45, 652,74) thuộc Khám phá. 375 × 667, bốn tâm tương tác y ≈ 625 thuộc Cộng đồng, Cộng đồng, Khám phá và Tạo. 390 × 844, cả 5 tâm đúng. Cuộn 176 px ở hai khung bị ảnh hưởng cho kết quả đúng cả 5. Xem thêm bảng theo kích thước."
+    },
+    "N05": {
+      "at": 1293,
+      "board": "B10",
+      "name": "Menu Tạo có bốn lựa chọn",
+      "old": "Quan sát",
+      "observation": "Máy tính và khung 390 × 844 đều hiện bảng khoảng 228 × 220 px cạnh nút Tạo. Bốn mục theo thứ tự Viết bài, Khoảnh khắc, Tạo chuyến đi, Viết cẩm nang. Trên màn nhỏ, dấu cộng đổi thành dấu đóng, nền còn đọc được. Thanh dưới có bốn biểu tượng và nút Tạo riêng khoảng 55 × 55 px."
+    },
+    "N06": {
+      "at": 1297,
+      "board": "B10",
+      "name": "Trình soạn khi chưa viết gì",
+      "old": "Quan sát",
+      "observation": "Từ “Bạn vừa đi đâu?” trên desktop, hộp giữa nền tối có vùng viết kẻ dòng, quyền xem, Xem trước, Ảnh, Địa điểm, Gắn thẻ, Lịch trình, Gợi ý cách viết, Loại bài viết, Chia sẻ khoảng chi phí, Lưu nháp và Đăng bài. 390 × 844 chuyển sang toàn màn hình. Esc thoát trả tiêu điểm về câu hỏi. Không nhập hoặc gửi nội dung."
+    },
+    "N07": {
+      "at": 1301,
+      "board": "B08",
+      "name": "Khám phá ở khung gốc",
+      "old": "Quan sát",
+      "observation": "1536 × 699. Từ đầu trang, 8 mục cắt qua vùng nhìn, gồm cả mục chỉ lộ một phần. Chỉ Hội An và Hạ Long có ảnh. Mục Hội An 577 × 431 px, tiêu đề 41,6 px. Cột thường rộng 277 px, tiêu đề 20 px. Thanh tìm kiếm cùng Bộ lọc và Xem bản đồ, dưới đó có Tất cả, Cẩm nang, Địa điểm, Bài viết và Làm mới gợi ý. Đây là một lần nạp."
+    },
+    "N08": {
+      "at": 1305,
+      "board": "B08",
+      "name": "Khám phá trên điện thoại mô phỏng",
+      "old": "Quan sát",
+      "observation": "390 × 844. Ảnh Hội An 343 × 260 px ở y = 170, tiêu đề 26,4 px. Hai cột sau đó rộng khoảng 165 px, tiêu đề 16 px. Khối cà phê cao 331 px, có “Chưa có ghim riêng” lặp trong khối. “Cả nhà đi VinWonders Phú Quốc” chiếm 3 dòng. Ảnh Hạ Long tiếp theo bắt đầu ở y ≈ 802, sau lớp điều hướng dưới. Cuộn 516 px rồi mở ảnh và Back, mục Hạ Long về cùng vùng, y ≈ 286."
+    },
+    "N09": {
+      "at": 1309,
+      "board": "B08",
+      "name": "Chi tiết Vịnh Hạ Long",
+      "old": "Quan sát",
+      "observation": "390 × 844. Vùng ảnh đầu cao 287 px, có 3 ảnh thu nhỏ và nhãn 4 ảnh. Check-in nền sáng ở góc ảnh. Thêm vào chuyến đi nền sáng rộng 231 × 48 px dưới ảnh, cạnh Lưu và Bản đồ mỗi nút 48 × 48 px. Có trạng thái chưa xác nhận giờ và phí, Hỏi giờ mở cửa, Ăn & chơi, Trước khi đi, Bưu thiếp. Bên dưới ảnh chèo kayak là Thêm ý tưởng và Giữ riêng."
+    },
+    "N10": {
+      "at": 1313,
+      "board": "B11",
+      "name": "Hôm nay và danh sách chuyến",
+      "old": "Quan sát",
+      "observation": "320 × 700 và 390 × 844. Khi ghim chuyến cũ, Hôm nay đặt chuyến sắp đi phía trên dưới dạng thông báo nhỏ, tiếp theo là ảnh lớn Đã qua có nút Xem kỷ niệm rồi lịch 26/12. Ở 390, danh sách Chuyến đi vẫn đưa chuyến QA đã đóng lên nhóm Đang đi 1. Có Hôm nay ở đầu trang, trong hàng lối tắt và trên thẻ chuyến."
+    },
+    "N11": {
+      "at": 1317,
+      "board": "B05",
+      "name": "Đã lưu và chọn nhiều điểm",
+      "old": "Quan sát",
+      "observation": "Desktop, tài khoản có 1 mục đã lưu và 1 bộ sưu tập trống. Chọn điểm dừng thay đổi bố cục. Chọn Hồ Xuân Hương hiện dấu tích, viền, tên có nút gỡ, 1/20, cảnh báo đã có trong chuyến và nút Thêm vào chuyến đi. Dòng hướng dẫn báo bước sau mới chọn chuyến, phía trên lại thấy một chuyến ở “Đối chiếu với”. Đã hủy trước khi ghi."
+    },
+    "N12": {
+      "at": 1321,
+      "board": "B04",
+      "name": "Biểu tượng và đường vào trên mobile",
+      "old": "Quan sát",
+      "observation": "Khung 390 × 844 tại Khám phá. Hàng trên có logo, Hôm nay, Đã lưu, Thông báo, Tin nhắn, Cần giúp. Các biểu tượng phụ có hộp 44 × 44 px. Hàng dưới gồm Cộng đồng, Khám phá, Chuyến đi, Hồ sơ, kèm Tạo. Ở 430 px thấy cả chữ TripMate cạnh logo. Trên màn nhỏ hơn chỉ còn biểu tượng thương hiệu."
+    }
+  },
+  "rounds": {
+    "R01": {
+      "at": 1380,
+      "time": "15:00:00",
+      "screen": "390 × 844",
+      "task": "Tải lại 4 mốc",
+      "result": "Đạt",
+      "targets": "—",
+      "covered": "—",
+      "memo": "Chưa quét tâm"
+    },
+    "R02": {
+      "at": 1381,
+      "time": "15:00:19",
+      "screen": "390 × 844",
+      "task": "Sổ chung trống",
+      "result": "Đạt",
+      "targets": "—",
+      "covered": "—",
+      "memo": "Chưa quét tâm"
+    },
+    "R03": {
+      "at": 1382,
+      "time": "15:00:40",
+      "screen": "390 × 844",
+      "task": "Sổ riêng, báo cáo",
+      "result": "Đạt",
+      "targets": "22",
+      "covered": "0",
+      "memo": ""
+    },
+    "R04": {
+      "at": 1383,
+      "time": "15:01:00",
+      "screen": "390 × 844",
+      "task": "1 thành viên",
+      "result": "Đạt",
+      "targets": "16",
+      "covered": "0",
+      "memo": ""
+    },
+    "R05": {
+      "at": 1384,
+      "time": "15:01:37",
+      "screen": "390 × 844",
+      "task": "Album, dấu chân",
+      "result": "Đạt",
+      "targets": "16",
+      "covered": "0",
+      "memo": ""
+    },
+    "R06": {
+      "at": 1385,
+      "time": "15:02:11",
+      "screen": "390 × 844",
+      "task": "Trở về 4 mốc",
+      "result": "Đạt",
+      "targets": "27",
+      "covered": "0",
+      "memo": ""
+    },
+    "R07": {
+      "at": 1386,
+      "time": "15:02:46",
+      "screen": "320 × 700",
+      "task": "Tải lại 4 mốc",
+      "result": "Đạt",
+      "targets": "25",
+      "covered": "1",
+      "memo": ""
+    },
+    "R08": {
+      "at": 1387,
+      "time": "15:03:21",
+      "screen": "320 × 700",
+      "task": "Sổ chung trống",
+      "result": "Đạt",
+      "targets": "21",
+      "covered": "0",
+      "memo": ""
+    },
+    "R09": {
+      "at": 1388,
+      "time": "15:03:56",
+      "screen": "320 × 700",
+      "task": "Sổ riêng, báo cáo",
+      "result": "Đạt",
+      "targets": "16",
+      "covered": "0",
+      "memo": ""
+    },
+    "R10": {
+      "at": 1389,
+      "time": "15:04:31",
+      "screen": "320 × 700",
+      "task": "1 thành viên",
+      "result": "Đạt",
+      "targets": "16",
+      "covered": "0",
+      "memo": ""
+    },
+    "R11": {
+      "at": 1390,
+      "time": "15:05:06",
+      "screen": "320 × 700",
+      "task": "Album, dấu chân",
+      "result": "Đạt",
+      "targets": "16",
+      "covered": "0",
+      "memo": ""
+    },
+    "R12": {
+      "at": 1391,
+      "time": "15:05:41",
+      "screen": "320 × 700",
+      "task": "Trở về 4 mốc",
+      "result": "Đạt",
+      "targets": "25",
+      "covered": "1",
+      "memo": ""
+    },
+    "R13": {
+      "at": 1392,
+      "time": "15:06:16",
+      "screen": "768 × 1024",
+      "task": "Tải lại 4 mốc",
+      "result": "Đạt",
+      "targets": "29",
+      "covered": "0",
+      "memo": ""
+    },
+    "R14": {
+      "at": 1393,
+      "time": "15:06:51",
+      "screen": "768 × 1024",
+      "task": "Sổ chung trống",
+      "result": "Đạt",
+      "targets": "25",
+      "covered": "0",
+      "memo": ""
+    },
+    "R15": {
+      "at": 1394,
+      "time": "15:07:26",
+      "screen": "768 × 1024",
+      "task": "Sổ riêng, báo cáo",
+      "result": "Đạt",
+      "targets": "25",
+      "covered": "0",
+      "memo": ""
+    },
+    "R16": {
+      "at": 1395,
+      "time": "15:08:01",
+      "screen": "768 × 1024",
+      "task": "1 thành viên",
+      "result": "Đạt",
+      "targets": "17",
+      "covered": "0",
+      "memo": ""
+    },
+    "R17": {
+      "at": 1396,
+      "time": "15:08:36",
+      "screen": "768 × 1024",
+      "task": "Album, dấu chân",
+      "result": "Đạt",
+      "targets": "17",
+      "covered": "0",
+      "memo": ""
+    },
+    "R18": {
+      "at": 1397,
+      "time": "15:09:11",
+      "screen": "768 × 1024",
+      "task": "Trở về 4 mốc",
+      "result": "Đạt",
+      "targets": "29",
+      "covered": "0",
+      "memo": ""
+    },
+    "R19": {
+      "at": 1398,
+      "time": "15:09:46",
+      "screen": "844 × 390",
+      "task": "Tải lại 4 mốc",
+      "result": "Đạt",
+      "targets": "22",
+      "covered": "0",
+      "memo": ""
+    },
+    "R20": {
+      "at": 1399,
+      "time": "15:10:21",
+      "screen": "844 × 390",
+      "task": "Sổ chung trống",
+      "result": "Đạt",
+      "targets": "21",
+      "covered": "0",
+      "memo": ""
+    },
+    "R21": {
+      "at": 1400,
+      "time": "15:10:56",
+      "screen": "844 × 390",
+      "task": "Sổ riêng, báo cáo",
+      "result": "Đạt",
+      "targets": "8",
+      "covered": "0",
+      "memo": ""
+    },
+    "R22": {
+      "at": 1401,
+      "time": "15:11:31",
+      "screen": "844 × 390",
+      "task": "1 thành viên",
+      "result": "Đạt",
+      "targets": "17",
+      "covered": "0",
+      "memo": ""
+    },
+    "R23": {
+      "at": 1402,
+      "time": "15:12:06",
+      "screen": "844 × 390",
+      "task": "Album, dấu chân",
+      "result": "Đạt",
+      "targets": "17",
+      "covered": "0",
+      "memo": ""
+    },
+    "R24": {
+      "at": 1403,
+      "time": "15:12:41",
+      "screen": "844 × 390",
+      "task": "Trở về 4 mốc",
+      "result": "Đạt",
+      "targets": "22",
+      "covered": "0",
+      "memo": ""
+    },
+    "R25": {
+      "at": 1404,
+      "time": "15:13:16",
+      "screen": "1024 × 768",
+      "task": "Tải lại 4 mốc",
+      "result": "Đạt",
+      "targets": "46",
+      "covered": "0",
+      "memo": ""
+    },
+    "R26": {
+      "at": 1405,
+      "time": "15:13:51",
+      "screen": "1024 × 768",
+      "task": "Sổ chung trống",
+      "result": "Đạt",
+      "targets": "32",
+      "covered": "0",
+      "memo": ""
+    },
+    "R27": {
+      "at": 1406,
+      "time": "15:14:26",
+      "screen": "1024 × 768",
+      "task": "Sổ riêng, báo cáo",
+      "result": "Đạt",
+      "targets": "32",
+      "covered": "0",
+      "memo": ""
+    },
+    "R28": {
+      "at": 1407,
+      "time": "15:15:01",
+      "screen": "1024 × 768",
+      "task": "1 thành viên",
+      "result": "Đạt",
+      "targets": "24",
+      "covered": "0",
+      "memo": ""
+    },
+    "R29": {
+      "at": 1408,
+      "time": "15:15:36",
+      "screen": "1024 × 768",
+      "task": "Album, dấu chân",
+      "result": "Đạt",
+      "targets": "24",
+      "covered": "0",
+      "memo": ""
+    },
+    "R30": {
+      "at": 1409,
+      "time": "15:16:11",
+      "screen": "1024 × 768",
+      "task": "Trở về 4 mốc",
+      "result": "Đạt",
+      "targets": "46",
+      "covered": "0",
+      "memo": ""
+    },
+    "R31": {
+      "at": 1410,
+      "time": "15:32:37",
+      "screen": "1280 × 720",
+      "task": "Tải lại 4 mốc",
+      "result": "Đạt",
+      "targets": "46",
+      "covered": "0",
+      "memo": ""
+    },
+    "R32": {
+      "at": 1411,
+      "time": "15:32:52",
+      "screen": "1280 × 720",
+      "task": "Sổ chung trống",
+      "result": "Đạt",
+      "targets": "32",
+      "covered": "0",
+      "memo": ""
+    },
+    "R33": {
+      "at": 1412,
+      "time": "15:33:33",
+      "screen": "1280 × 720",
+      "task": "Sổ riêng, báo cáo",
+      "result": "Đạt",
+      "targets": "33",
+      "covered": "0",
+      "memo": "CSV đúng 80.000"
+    },
+    "R34": {
+      "at": 1413,
+      "time": "15:34:13",
+      "screen": "1280 × 720",
+      "task": "1 thành viên",
+      "result": "Đạt",
+      "targets": "24",
+      "covered": "0",
+      "memo": ""
+    },
+    "R35": {
+      "at": 1414,
+      "time": "15:34:53",
+      "screen": "1280 × 720",
+      "task": "Album, dấu chân",
+      "result": "Đạt",
+      "targets": "24",
+      "covered": "0",
+      "memo": ""
+    },
+    "R36": {
+      "at": 1415,
+      "time": "15:35:32",
+      "screen": "1280 × 720",
+      "task": "Trở về 4 mốc",
+      "result": "Đạt",
+      "targets": "30",
+      "covered": "0",
+      "memo": "Focus về 19:00"
+    },
+    "R37": {
+      "at": 1416,
+      "time": "15:36:12",
+      "screen": "360 × 800",
+      "task": "Tải lại 4 mốc",
+      "result": "Đạt",
+      "targets": "27",
+      "covered": "1",
+      "memo": ""
+    },
+    "R38": {
+      "at": 1417,
+      "time": "15:36:53",
+      "screen": "360 × 800",
+      "task": "Sổ chung trống",
+      "result": "Đạt",
+      "targets": "22",
+      "covered": "0",
+      "memo": ""
+    },
+    "R39": {
+      "at": 1418,
+      "time": "15:37:32",
+      "screen": "360 × 800",
+      "task": "Sổ riêng, báo cáo",
+      "result": "Đạt",
+      "targets": "19",
+      "covered": "0",
+      "memo": "CSV đúng 80.000"
+    },
+    "R40": {
+      "at": 1419,
+      "time": "15:38:13",
+      "screen": "360 × 800",
+      "task": "1 thành viên",
+      "result": "Đạt",
+      "targets": "16",
+      "covered": "0",
+      "memo": ""
+    },
+    "R41": {
+      "at": 1420,
+      "time": "15:38:53",
+      "screen": "360 × 800",
+      "task": "Album, dấu chân",
+      "result": "Đạt",
+      "targets": "16",
+      "covered": "0",
+      "memo": ""
+    },
+    "R42": {
+      "at": 1421,
+      "time": "15:39:33",
+      "screen": "360 × 800",
+      "task": "Trở về 4 mốc",
+      "result": "Đạt",
+      "targets": "14",
+      "covered": "1",
+      "memo": "Focus về 19:00"
+    },
+    "R43": {
+      "at": 1422,
+      "time": "15:40:12",
+      "screen": "412 × 915",
+      "task": "Tải lại 4 mốc",
+      "result": "Đạt",
+      "targets": "27",
+      "covered": "0",
+      "memo": ""
+    },
+    "R44": {
+      "at": 1423,
+      "time": "15:40:53",
+      "screen": "412 × 915",
+      "task": "Sổ chung trống",
+      "result": "Đạt",
+      "targets": "23",
+      "covered": "0",
+      "memo": ""
+    },
+    "R45": {
+      "at": 1424,
+      "time": "15:41:33",
+      "screen": "412 × 915",
+      "task": "Sổ riêng, báo cáo",
+      "result": "Đạt",
+      "targets": "24",
+      "covered": "0",
+      "memo": "CSV đúng 80.000"
+    },
+    "R46": {
+      "at": 1425,
+      "time": "15:42:13",
+      "screen": "412 × 915",
+      "task": "1 thành viên",
+      "result": "Đạt",
+      "targets": "16",
+      "covered": "0",
+      "memo": ""
+    },
+    "R47": {
+      "at": 1426,
+      "time": "15:42:53",
+      "screen": "412 × 915",
+      "task": "Album, dấu chân",
+      "result": "Đạt",
+      "targets": "16",
+      "covered": "0",
+      "memo": ""
+    },
+    "R48": {
+      "at": 1427,
+      "time": "15:43:33",
+      "screen": "412 × 915",
+      "task": "Trở về 4 mốc",
+      "result": "Đạt",
+      "targets": "17",
+      "covered": "1",
+      "memo": "Focus về 19:00"
+    },
+    "R49": {
+      "at": 1428,
+      "time": "15:44:13",
+      "screen": "375 × 667",
+      "task": "Tải lại 4 mốc",
+      "result": "Đạt",
+      "targets": "25",
+      "covered": "0",
+      "memo": ""
+    },
+    "R50": {
+      "at": 1429,
+      "time": "15:44:52",
+      "screen": "375 × 667",
+      "task": "Sổ chung trống",
+      "result": "Đạt",
+      "targets": "22",
+      "covered": "0",
+      "memo": ""
+    },
+    "R51": {
+      "at": 1430,
+      "time": "15:45:33",
+      "screen": "375 × 667",
+      "task": "Sổ riêng, báo cáo",
+      "result": "Đạt",
+      "targets": "15",
+      "covered": "0",
+      "memo": "CSV đúng 80.000"
+    },
+    "R52": {
+      "at": 1431,
+      "time": "15:46:13",
+      "screen": "375 × 667",
+      "task": "1 thành viên",
+      "result": "Đạt",
+      "targets": "16",
+      "covered": "0",
+      "memo": ""
+    },
+    "R53": {
+      "at": 1432,
+      "time": "15:46:53",
+      "screen": "375 × 667",
+      "task": "Album, dấu chân",
+      "result": "Đạt",
+      "targets": "16",
+      "covered": "0",
+      "memo": ""
+    },
+    "R54": {
+      "at": 1433,
+      "time": "15:47:33",
+      "screen": "375 × 667",
+      "task": "Trở về 4 mốc",
+      "result": "Đạt",
+      "targets": "12",
+      "covered": "1",
+      "memo": "Focus về 19:00"
+    },
+    "R55": {
+      "at": 1434,
+      "time": "15:48:13",
+      "screen": "1366 × 768",
+      "task": "Tải lại 4 mốc",
+      "result": "Đạt",
+      "targets": "47",
+      "covered": "0",
+      "memo": ""
+    },
+    "R56": {
+      "at": 1435,
+      "time": "15:48:53",
+      "screen": "1366 × 768",
+      "task": "Sổ chung trống",
+      "result": "Đạt",
+      "targets": "32",
+      "covered": "0",
+      "memo": ""
+    },
+    "R57": {
+      "at": 1436,
+      "time": "15:49:33",
+      "screen": "1366 × 768",
+      "task": "Sổ riêng, báo cáo",
+      "result": "Đạt",
+      "targets": "33",
+      "covered": "0",
+      "memo": "CSV đúng 80.000"
+    },
+    "R58": {
+      "at": 1437,
+      "time": "15:50:13",
+      "screen": "1366 × 768",
+      "task": "1 thành viên",
+      "result": "Đạt",
+      "targets": "24",
+      "covered": "0",
+      "memo": ""
+    },
+    "R59": {
+      "at": 1438,
+      "time": "15:50:52",
+      "screen": "1366 × 768",
+      "task": "Album, dấu chân",
+      "result": "Đạt",
+      "targets": "24",
+      "covered": "0",
+      "memo": ""
+    },
+    "R60": {
+      "at": 1439,
+      "time": "15:51:33",
+      "screen": "1366 × 768",
+      "task": "Trở về 4 mốc",
+      "result": "Đạt",
+      "targets": "30",
+      "covered": "0",
+      "memo": "Focus về 19:00"
+    },
+    "R61": {
+      "at": 1440,
+      "time": "16:10:43",
+      "screen": "320 × 700",
+      "task": "Bảng tin 24 bài",
+      "result": "Đạt",
+      "targets": "25",
+      "covered": "1",
+      "memo": "Chọn bài 1"
+    },
+    "R62": {
+      "at": 1441,
+      "time": "16:11:02",
+      "screen": "320 × 700",
+      "task": "Lên lịch",
+      "result": "Đạt",
+      "targets": "14",
+      "covered": "0",
+      "memo": "Chọn điểm dừng · 2/2"
+    },
+    "R63": {
+      "at": 1442,
+      "time": "16:11:20",
+      "screen": "320 × 700",
+      "task": "Trở lại bài",
+      "result": "Đạt",
+      "targets": "22",
+      "covered": "0",
+      "memo": "Bài 1 · 24/24 · focus đúng"
+    },
+    "R64": {
+      "at": 1443,
+      "time": "16:11:50",
+      "screen": "320 × 700",
+      "task": "Cà phê dưới 50k",
+      "result": "Đạt",
+      "targets": "35",
+      "covered": "2",
+      "memo": ""
+    },
+    "R65": {
+      "at": 1444,
+      "time": "16:12:20",
+      "screen": "320 × 700",
+      "task": "Esc sau 08:00",
+      "result": "Đạt",
+      "targets": "35",
+      "covered": "0",
+      "memo": ""
+    },
+    "R66": {
+      "at": 1445,
+      "time": "16:12:50",
+      "screen": "320 × 700",
+      "task": "Về Cộng đồng",
+      "result": "Đạt",
+      "targets": "22",
+      "covered": "0",
+      "memo": ""
+    },
+    "R67": {
+      "at": 1446,
+      "time": "16:13:20",
+      "screen": "390 × 844",
+      "task": "Bảng tin 24 bài",
+      "result": "Đạt",
+      "targets": "33",
+      "covered": "2",
+      "memo": "Chọn bài 3"
+    },
+    "R68": {
+      "at": 1447,
+      "time": "16:13:50",
+      "screen": "390 × 844",
+      "task": "Lên lịch",
+      "result": "Đạt",
+      "targets": "17",
+      "covered": "0",
+      "memo": "Chọn điểm dừng · 2/2"
+    },
+    "R69": {
+      "at": 1448,
+      "time": "16:14:20",
+      "screen": "390 × 844",
+      "task": "Trở lại bài",
+      "result": "Đạt",
+      "targets": "32",
+      "covered": "2",
+      "memo": "Bài 3 · 24/24 · focus đúng"
+    },
+    "R70": {
+      "at": 1449,
+      "time": "16:14:50",
+      "screen": "390 × 844",
+      "task": "Cà phê dưới 50k",
+      "result": "Đạt",
+      "targets": "41",
+      "covered": "0",
+      "memo": ""
+    },
+    "R71": {
+      "at": 1450,
+      "time": "16:15:20",
+      "screen": "390 × 844",
+      "task": "Esc sau 08:00",
+      "result": "Đạt",
+      "targets": "41",
+      "covered": "0",
+      "memo": ""
+    },
+    "R72": {
+      "at": 1451,
+      "time": "16:15:50",
+      "screen": "390 × 844",
+      "task": "Về Cộng đồng",
+      "result": "Đạt",
+      "targets": "32",
+      "covered": "2",
+      "memo": ""
+    },
+    "R73": {
+      "at": 1452,
+      "time": "16:16:20",
+      "screen": "844 × 390",
+      "task": "Bảng tin 24 bài",
+      "result": "Đạt",
+      "targets": "22",
+      "covered": "0",
+      "memo": "Chọn bài 6"
+    },
+    "R74": {
+      "at": 1453,
+      "time": "16:16:50",
+      "screen": "844 × 390",
+      "task": "Lên lịch",
+      "result": "Đạt",
+      "targets": "10",
+      "covered": "0",
+      "memo": "Chọn điểm dừng · 1/1"
+    },
+    "R75": {
+      "at": 1454,
+      "time": "16:17:20",
+      "screen": "844 × 390",
+      "task": "Trở lại bài",
+      "result": "Đạt",
+      "targets": "23",
+      "covered": "1",
+      "memo": "Bài 6 · 24/24 · focus đúng"
+    },
+    "R76": {
+      "at": 1455,
+      "time": "16:17:50",
+      "screen": "844 × 390",
+      "task": "Cà phê dưới 50k",
+      "result": "Đạt",
+      "targets": "29",
+      "covered": "3",
+      "memo": ""
+    },
+    "R77": {
+      "at": 1456,
+      "time": "16:18:19",
+      "screen": "844 × 390",
+      "task": "Esc sau 08:00",
+      "result": "Đạt",
+      "targets": "32",
+      "covered": "0",
+      "memo": ""
+    },
+    "R78": {
+      "at": 1457,
+      "time": "16:18:50",
+      "screen": "844 × 390",
+      "task": "Về Cộng đồng",
+      "result": "Đạt",
+      "targets": "23",
+      "covered": "1",
+      "memo": ""
+    },
+    "R79": {
+      "at": 1458,
+      "time": "16:19:20",
+      "screen": "768 × 1024",
+      "task": "Bảng tin 24 bài",
+      "result": "Đạt",
+      "targets": "35",
+      "covered": "1",
+      "memo": "Chọn bài 7"
+    },
+    "R80": {
+      "at": 1459,
+      "time": "16:19:50",
+      "screen": "768 × 1024",
+      "task": "Lên lịch",
+      "result": "Đạt",
+      "targets": "17",
+      "covered": "0",
+      "memo": "Chọn điểm dừng · 1/1"
+    },
+    "R81": {
+      "at": 1460,
+      "time": "16:20:20",
+      "screen": "768 × 1024",
+      "task": "Trở lại bài",
+      "result": "Đạt",
+      "targets": "35",
+      "covered": "2",
+      "memo": "Bài 7 · 24/24 · focus đúng"
+    },
+    "R82": {
+      "at": 1461,
+      "time": "16:20:50",
+      "screen": "768 × 1024",
+      "task": "Cà phê dưới 50k",
+      "result": "Đạt",
+      "targets": "44",
+      "covered": "0",
+      "memo": ""
+    },
+    "R83": {
+      "at": 1462,
+      "time": "16:21:20",
+      "screen": "768 × 1024",
+      "task": "Esc sau 08:00",
+      "result": "Đạt",
+      "targets": "44",
+      "covered": "0",
+      "memo": ""
+    },
+    "R84": {
+      "at": 1463,
+      "time": "16:21:50",
+      "screen": "768 × 1024",
+      "task": "Về Cộng đồng",
+      "result": "Đạt",
+      "targets": "35",
+      "covered": "2",
+      "memo": ""
+    },
+    "R85": {
+      "at": 1464,
+      "time": "16:22:20",
+      "screen": "1366 × 768",
+      "task": "Bảng tin 24 bài",
+      "result": "Đạt",
+      "targets": "41",
+      "covered": "0",
+      "memo": "Chọn bài 9"
+    },
+    "R86": {
+      "at": 1465,
+      "time": "16:22:50",
+      "screen": "1366 × 768",
+      "task": "Lên lịch",
+      "result": "Đạt",
+      "targets": "24",
+      "covered": "0",
+      "memo": "Chọn điểm dừng · 1/1"
+    },
+    "R87": {
+      "at": 1466,
+      "time": "16:23:19",
+      "screen": "1366 × 768",
+      "task": "Trở lại bài",
+      "result": "Đạt",
+      "targets": "38",
+      "covered": "0",
+      "memo": "Bài 9 · 24/24 · focus đúng"
+    },
+    "R88": {
+      "at": 1467,
+      "time": "16:23:50",
+      "screen": "1366 × 768",
+      "task": "Cà phê dưới 50k",
+      "result": "Đạt",
+      "targets": "46",
+      "covered": "0",
+      "memo": ""
+    },
+    "R89": {
+      "at": 1468,
+      "time": "16:24:20",
+      "screen": "1366 × 768",
+      "task": "Esc sau 08:00",
+      "result": "Đạt",
+      "targets": "46",
+      "covered": "0",
+      "memo": ""
+    },
+    "R90": {
+      "at": 1469,
+      "time": "16:24:50",
+      "screen": "1366 × 768",
+      "task": "Về Cộng đồng",
+      "result": "Đạt",
+      "targets": "38",
+      "covered": "0",
+      "memo": ""
+    }
+  },
+  "differences": []
+}

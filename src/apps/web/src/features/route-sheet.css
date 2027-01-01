@@ -220,3 +220,5 @@ dialog.tm-dialog .tm-dialog-body .tm-delay-day ol.tm-delay-preview {
   & .tm-preview-edit button {min-height:44px;flex:none}
   & .tm-preview-edit+p {display:flex;gap:8px;font-size:.88rem;margin-top:10px}
 }
+
+.tm-sample-times .tm-sample-gap {font-weight:620;line-height:1.4;margin-top:.6rem;padding-top:.6rem;border-top:1px dashed var(--tm-line);font-variant-numeric:tabular-nums;color:var(--tm-teal)}

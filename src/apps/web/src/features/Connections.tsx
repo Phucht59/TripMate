@@ -945,6 +945,25 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     if (opened) return chatArrival(log.current);
   }, [opened, threadId]);
   const received = messages.items[0]?.mine === false;
+  const checkingRoom = useRef<AbortController | null>(null);
+  // A local reply changes the head, but it cannot certify trip access.
+  // Keep the in-flight room check until it is superseded or we leave.
+  useEffect(() => () => {
+    checkingRoom.current?.abort();
+    checkingRoom.current = null;
+  }, [source, denied, historyId, hasHistory]);
+  const reconcileRoom = useEffectEvent((previous: Thread, room: Thread) => {
+    if (previous !== current.data || previous.id !== room.id || denied) return;
+    // Room membership survives removal from a trip. The unread check can
+    // be the first authorized projection without that trip. Invalidate both
+    // the heading and the searchable row only when this boundary changes.
+    if (previous.kind === 'trip' && previous.tripId && room.kind === 'trip' && !room.tripId) {
+      threads.refresh();
+      if (!selected) direct.refresh();
+      return;
+    }
+    setLive({ source: previous, notice: room.unreadNotice });
+  });
   useEffect(() => {
     if (!source || denied || !hasHistory || historyId !== source.id) {
       head.current = undefined;
@@ -953,14 +972,17 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     const previous = head.current;
     head.current = { id: source.id, latest: newest };
     if (!received || previous?.id !== source.id || previous.latest === newest) return;
+    checkingRoom.current?.abort();
     const controller = new AbortController();
+    checkingRoom.current = controller;
     void api<Thread>('/v1/inbox/' + source.id + '?unread=1', { signal: controller.signal }).then(room => {
-      if (!controller.signal.aborted) setLive({ source, notice: room.unreadNotice });
+      if (!controller.signal.aborted) reconcileRoom(source, room);
     }).catch(error => {
       if (!controller.signal.aborted && error instanceof TripMateError && [401,403,404,410].includes(error.status))
         setRevoked({ thread: source.id, error });
+    }).finally(() => {
+      if (checkingRoom.current === controller) checkingRoom.current = null;
     });
-    return () => controller.abort();
   }, [source, denied, historyId, newest, received, hasHistory]);
   const [readVersions, setReadVersions] = useState(() => new Set<string>());
   const remembered = useCallback(({ id, version }: NonNullable<Thread['unreadNotice']>) => {

@@ -379,7 +379,7 @@ export function createAuthority({
   registerTrips(scope,visitClock);
   registerDayPreferences(scope);
   registerExpenses(scope);
-  registerRounds(scope);
+  registerRounds(scope,visitClock);
   registerDiscussion(scope);
   registerPreparation(scope);
   registerTasks(scope);

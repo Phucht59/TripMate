@@ -1,5 +1,11 @@
 import {useState,useEffect} from 'react';
 
+// Advance the server observation by the interval since receipt, cancelling
+// the initial offset of the device clock. The mutation verifies it again.
+export function estimateTripTime(observedAt?:number,receivedAt?:number,now=Date.now()){
+  return observedAt===undefined || receivedAt===undefined?now:observedAt+Math.max(0,now-receivedAt);
+}
+
 // One timer per active screen. All cards use the same instant, in their own timezone.
 export function useTripClock() {
   const [clock, setClock] = useState(() => new Date());

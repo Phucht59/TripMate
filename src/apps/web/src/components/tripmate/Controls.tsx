@@ -126,6 +126,21 @@ export function Modal({ onKeyDown, dismissInPlace, title, emblem, headerAction, 
       if (!dialog.open) return;
       dialog.close();
       previous?.focus({ preventScroll: true });
+      // A parent form can reflow while a nested dialog is open (e.g. text
+      // zoom). Reveal only its restored control, never scroll the page below.
+      const trigger=previous;
+      const body=trigger?.closest<HTMLElement>('.tm-dialog-body');
+      if(trigger && body)requestAnimationFrame(()=>{
+        if(document.activeElement!==trigger || !body.closest('dialog[open]'))return;
+        const bounds=body.getBoundingClientRect();
+        const rect=trigger.getBoundingClientRect();
+        const gap=6;
+        if(rect.height+2*gap>body.clientHeight || !rect.height)return;
+        const top=bounds.top+body.clientTop+gap;
+        const bottom=top+body.clientHeight-2*gap;
+        if(rect.top<top)body.scrollTop+=Math.floor(rect.top-top);
+        else if(rect.bottom>bottom)body.scrollTop+=Math.ceil(rect.bottom-bottom);
+      });
     };
   }, []);
   return <dialog ref={ref} onKeyDown={event => {

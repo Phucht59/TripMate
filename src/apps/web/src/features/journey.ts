@@ -24,6 +24,7 @@ export function localDate(timezone: string, now = new Date()) {
 }
 
 export function phase(trip: TripSummary, now = new Date()) {
+  if (trip.state === 'CLOSED') return 'closed';
   if (!trip.startDate) return 'undated';
   const day = localDate(trip.timezone, now);
   if (day < trip.startDate) return 'upcoming';
@@ -31,7 +32,7 @@ export function phase(trip: TripSummary, now = new Date()) {
   return 'active';
 }
 
-export const phaseLabels = { undated: 'Chưa chốt ngày', upcoming: 'Sắp đi', active: 'Đang đi', past: 'Đã qua' } as const;
+export const phaseLabels = { undated: 'Chưa chốt ngày', upcoming: 'Sắp đi', active: 'Đang đi', past: 'Đã qua', closed: 'Đã đóng' } as const;
 
 export function mapEmbed([lat, lon]: [number, number]) {
   const query = new URLSearchParams({

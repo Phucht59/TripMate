@@ -5,6 +5,7 @@ import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, operationId, operationReceipt, pageQuery } from '@tripmate/api-contract';
 import { sharedSpending,prepBook,categoryPlan, limitInput, type CategoryPlan, debitFund, fundInput, allocateExpense, refundAllocation, plannedExpense, refundable, type Outstanding, equalExpenseShares, budget, currencyDigits, fitsCurrency, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
 import { pageOf } from '@tripmate/api-contract/social';
+import { ledgerSnapshot } from '@tripmate/api-contract/journey';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
@@ -351,6 +352,10 @@ export function registerExpenses(scope: ApiScope) {
       if(!row.deposit || row.deposit==='applied'){
         applyExpense(balances,actual,row,1);
         tx.set(ledger,{actual,balances,chargeRevisions:chargeRevisions(data,id,row),categories:updateCategories(data,id,undefined,row)},{mergeFields:['actual','balances','categories','chargeRevisions']});
+      }else{
+        // Held and returned deposits add a ledger row without changing spend.
+        // Invalidate old page cursors and report snapshots for these rows too.
+        tx.set(ledger,{categories:updateCategories(data,id)},{mergeFields:['categories']});
       }
       tx.create(ref,row);
       tx.set(exportEntry(store,uid,'expenses',ref),{kind:'expenses',path:ref.path});
@@ -428,19 +433,37 @@ export function registerExpenses(scope: ApiScope) {
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips/{tripId}/expenses', middleware: [member] as const, security: bearer,
-    request: { params: tripParams, query: pageQuery.extend({ visibility: z.enum(['shared', 'private']).optional() }) },
-    responses: responses(pageOf(expense), 'Common ledger or personal expenses'),
+    request: { params: tripParams, query: pageQuery.extend({ visibility: z.enum(['shared', 'private']).optional(),
+      snapshot:z.literal('1').optional(), known:entityId.optional() }) },
+    responses: responses(pageOf(expense).extend({ledger:ledgerSnapshot.optional(),unchanged:z.literal(true).optional()}),
+      'Common or personal ledger. With snapshot=1, read totals with the page. A matching known version returns unchanged instead of rows.'),
   }), async c => {
     const uid = c.get('actor').uid;
     const { tripId } = c.req.valid('param');
-    const { cursor, visibility } = c.req.valid('query');
+    const { cursor, visibility='shared', snapshot, known } = c.req.valid('query');
+    if(known && (!snapshot || cursor))throw new ApiError(422,'invalid-input');
     const store = db();
     const page = await store.runTransaction(async tx => {
       const access = await resolveTripAccess(store, tx, uid, tripId);
       if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(404, 'unavailable');
-      return readPage(expenseCollection(store, tripId, uid, visibility === 'private'), cursor, undefined, tx);
+      // A scope has its own version. Checking a report needs neither the
+      // other ledger nor any participant profiles. Authorize even on a hit.
+      const items=expenseCollection(store, tripId, uid, visibility==='private');
+      const root=store.doc('beta2Trips/'+tripId);
+      const readLedger=async()=>{
+        if(!snapshot || !twoParty())return;
+        const ref=visibility==='private'?root.collection('expensePrivate').doc(uid):root.collection('financial').doc('current');
+        const row=(await tx.get(ref)).data();
+        return ledgerSnapshot.parse({visibility,actual:actualTotals.parse(row?.actual),plan:categoryState(row)});
+      };
+      const rows=()=>readPage(items,cursor,undefined,tx);
+      const [ledger,first]=await Promise.all([readLedger(),known?undefined:rows()]);
+      if(ledger && known===ledger.plan.version)return {items:[],nextCursor:null,unchanged:true as const,ledger};
+      const result=first??await rows();
+      return {items:result.rows.map(row=>expense.parse({...row.data(),id:row.id})),nextCursor:result.nextCursor,...(ledger && {ledger})};
     }, { readOnly: true });
-    return c.json({ items: page.rows.map(row => expense.parse({ ...row.data(), id: row.id })), nextCursor: page.nextCursor }, 200);
+    c.header('Cache-Control','private, no-store');
+    return c.json(page,200);
   });
   // Read the edit target and trip revision from the same authorization snapshot.
   app.openapi(createRoute({

@@ -9,8 +9,9 @@ export function compareRange(row:Range|undefined,max:number){
 export function switchScope(intent:Intent,person:boolean){
   const price=intent.parts.find(part=>part.kind==='cost');
   if(!price)return;
-  const label=price.label.replace(/\s+(?:(?:một|mot|mỗi|moi|1)\s+ng[uư][oờ]i|c[ảa] chuy[ếe]n)[?,]?$/iu,'').replace(/[?,]$/u,'');
-  return [price.remove,label,person?'mỗi người':'cả chuyến'].filter(Boolean).join(' ');
+  const label=price.label.replace(/\s+(?:(?:một|mot|mỗi|moi|1)\s+ng[uư][oờ]i|c[ảa] chuy[ếe]n|per person|whole trip)[?,]?$/iu,'').replace(/[?,]$/u,'');
+  const en=/\b(under|below|up to|at most|per person|whole trip)\b/i.test(price.label);
+  return [price.remove,label,person?(en?'per person':'mỗi người'):(en?'whole trip':'cả chuyến')].filter(Boolean).join(' ');
 }
 export function venueText(intent:Intent,query:string){
   if(intent.venueLimit===undefined)return query;

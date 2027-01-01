@@ -16,6 +16,7 @@ import {guideZone} from './guide-timezone.ts';
 import { enabledAuthor, enabledAuthors, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { guideRemix, resolveTripAccess } from './trip-access.ts';
+import { guideReceiptInput } from '@tripmate/api-contract/social';
 import { initializeTrip, offsetDate } from './trip-write.ts';
 
 const params = z.object({ guideId: entityId });
@@ -212,6 +213,19 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       return c.json({...result.data,facts},200);
     }
     return c.json(result.data, 200);
+  });
+  app.openapi(createRoute({
+    method: 'post', path: '/v1/guides/status', middleware: [member] as const, security: bearer,
+    request: {body:jsonBody(guideReceiptInput)},
+    responses: responses(created.nullable(),'Check the current member’s exact guide publication receipt'),
+  }), async c=>{
+    const input=c.req.valid('json');
+    const uid=c.get('actor').uid;
+    const receipt=(await db().doc(`beta2Accounts/${uid}/receipts/guide-${input.operationId}`).get()).data();
+    c.header('Cache-Control','private, no-store');
+    if(!receipt)return c.json(null,200);
+    if(receipt.digest!==digest(input))throw new ApiError(409,'changed-intent');
+    return c.json({id:receipt.id},200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/guides', middleware: [member] as const, security: bearer,

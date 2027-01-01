@@ -39,6 +39,7 @@ export function SplitExpense({trip,overview,item,close,saved}:{
   const lang=useLanguage(state=>state.language);
   const generation=useSession(state=>state.generation);
   const [code,setCode]=useState(item?.currency??'VND');
+  const [unitChanged,markUnitChange]=useState(false);
   const [raw,setRaw]=useState('');
   const [deposit,setDeposit]=useState(false);
   const held=item?.deposit==='held';
@@ -161,10 +162,19 @@ export function SplitExpense({trip,overview,item,close,saved}:{
         <label>{held?t('Nội dung'):item?t('Lý do hoàn'):t('Tên khoản chi')}<input name="note" maxLength={200} required/></label>
         <div className="tm-round-pair">
           <label>{item&&!held?t('Số hoàn'):t('Số tiền')}<input name="total" inputMode="decimal" value={raw} onChange={event=>setRaw(event.target.value)} required/></label>
-          {!item && <label>{t('Loại tiền')}<input name="currency" value={code} maxLength={3} onChange={event=>setCode(event.target.value.toUpperCase())}/></label>}
+          {!item && <label>{t('Loại tiền')}<input name="currency" value={code} maxLength={3} onChange={event=>{
+            const next=event.target.value.toUpperCase();
+            if(next===code)return;
+            if(raw || Object.values(payments).some(Boolean) || (method==='exact' && Object.values(weights).some(Boolean)))markUnitChange(true);
+            setCode(next);
+            setRaw('');
+            setPayments({});
+            if(method==='exact')setWeights({});
+          }}/></label>}
         </div>
         {raw && !total && <small role="alert">{t('Số tiền không hợp lệ.')}</small>}
         {code!==currency && <small role="alert">{t('Kiểm tra mã tiền tệ, ví dụ VND hoặc USD.')}</small>}
+        {unitChanged && !raw && code===currency && <small role="status">{t('Đã đổi loại tiền. Nhập lại số tiền theo')} <bdi>{currency}</bdi>.</small>}
         {!item && <>
           <label className="tm-check-row"><input name="deposit" type="checkbox" checked={deposit} onChange={e=>setDeposit(e.target.checked)}/>
             {t('Đặt cọc')}</label>

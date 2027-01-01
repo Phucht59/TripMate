@@ -74,14 +74,18 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
   // Distribute real photos across up to six pages even when many
   // map-only pins are available. A topic illustration isn't a venue photo.
   const photoCount=pace?new Set(remaining.flatMap(e=>e.item.image?[e.item.image]:[])).size:0;
-  // Reserve a quarter of early slots when supply permits, then spread
-  // the balance over later refreshes. A preferred cover can still win early.
+  // Keep a visual opening without emptying later pages. These are soft
+  // targets only; safety, user intent and duplicate checks still take priority.
   const horizon=Math.min(remaining.length,6*width);
   const opening=Math.min(horizon,3*width);
   const covers=Math.min(photoCount,horizon);
-  const initial=Math.min(covers,Math.max(Math.ceil(covers*opening/(horizon||1)),Math.ceil(opening/4)));
-  const target=(slot:number)=>slot<=opening?Math.ceil(initial*slot/(opening||1)):
-    initial+Math.ceil((covers-initial)*Math.min(1,(slot-opening)/(horizon-opening||1)));
+  const firstPage=Math.min(covers,width,Math.max(4,Math.ceil(covers*width/(horizon||1))));
+  const initial=Math.min(covers,Math.max(firstPage,Math.ceil(covers*opening/(horizon||1)),Math.ceil(covers*2/3)));
+  const target=(slot:number)=>{
+    if(slot<=width)return Math.min(firstPage,Math.max(Math.ceil(firstPage*slot/width),Math.min(4,Math.ceil(slot/2))));
+    if(slot<=opening)return firstPage+Math.ceil((initial-firstPage)*(slot-width)/(opening-width));
+    return initial+Math.ceil((covers-initial)*Math.min(1,(slot-opening)/(horizon-opening||1)));
+  };
   let photosShown=0;
   const output:(typeof eligible[number]&{adjusted:number})[]=[];
   const seen=new Set<string>(),counts=new Map<string,number>();

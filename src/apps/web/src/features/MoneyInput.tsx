@@ -1,5 +1,5 @@
-import {useLayoutEffect,useRef,type ChangeEvent,type ComponentProps} from 'react';
-import {abbreviatedVnd} from './assistant/companionInput';
+import {useLayoutEffect,useRef,useState,type ChangeEvent,type ComponentProps} from 'react';
+import {wholeVnd} from './assistant/companionInput';
 import {useLanguage} from '@/lib/language';
 
 const vndDigits = { vi: new Intl.NumberFormat('vi-VN'), en: new Intl.NumberFormat('en-US') };
@@ -19,6 +19,7 @@ export function MoneyInput({amount,currency,onChange,error,nativeDecimal,allowUn
   const separator = language === 'vi' ? '.' : ',';
   const input = useRef<HTMLInputElement>(null);
   const caret = useRef<number | null>(null);
+  const [prefix,setPrefix]=useState('');
   const vnd = currency === 'VND';
   useLayoutEffect(() => {
     const field = input.current;
@@ -35,9 +36,14 @@ export function MoneyInput({amount,currency,onChange,error,nativeDecimal,allowUn
   function edit(event: ChangeEvent<HTMLInputElement>) {
     const field = event.currentTarget;
     if (!vnd) { onChange(field.value); return; }
-    const shorthand=allowUnits?abbreviatedVnd(field.value,maxVnd):undefined;
+    // Keep the literal unit until blur. An intermediate prefix such as
+    // "1tr2" or "1,5 tr" can still be edited or followed by more input.
+    // Never append the next keystroke to an expanded amount.
+    const shorthand=allowUnits && /[^\d]/.test(field.value)?wholeVnd(field.value,maxVnd):undefined;
+    const partial=shorthand!==undefined && /[\p{L}₫]/u.test(field.value);
+    setPrefix(partial?field.value:'');
     if(shorthand!==undefined){
-      caret.current=String(shorthand).length;
+      caret.current=partial?null:String(shorthand).length;
       onChange(String(shorthand));
       return;
     }
@@ -58,10 +64,11 @@ export function MoneyInput({amount,currency,onChange,error,nativeDecimal,allowUn
   useLayoutEffect(()=>{
     input.current?.setCustomValidity(error??'');
   },[error]);
-  const displayed=vnd && /^\d+$/.test(amount) && Number(amount)<=maxVnd
+  const displayed=vnd && prefix && String(wholeVnd(prefix,maxVnd))===amount?prefix:vnd && /^\d+$/.test(amount) && Number(amount)<=maxVnd
     ? vndDigits[language].format(Number(amount)) : amount;
   const example=vnd && allowUnits?(language==='vi'?'50.000 / 50k':'50,000 / 50k'):undefined;
   return <input placeholder={example} {...props} ref={input} value={displayed} onChange={edit}
+    onBlur={event=>{setPrefix('');props.onBlur?.(event)}}
     {...(!vnd&&nativeDecimal?{type:'number',min:0,max:1000000000,step:'any'}:{type:'text'})}
     inputMode={vnd?'numeric':'decimal'}/>;
 }

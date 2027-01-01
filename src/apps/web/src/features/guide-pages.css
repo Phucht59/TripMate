@@ -40,3 +40,8 @@
   .tm-main .tm-guide-story .tm-reading-spread {gap:20px}
   .tm-main .tm-guide-story .tm-reading-spread .tm-guide-lead {gap:12px}
 }
+
+.tm-guide-time-review {display:grid;gap:5px;margin-block:.5rem;padding:.75rem 1rem;background:var(--tm-lagoon);border-radius:14px;font-size:.94rem}
+.tm-guide-time-review :is(button,label){display:flex;gap:10px;align-items:center;text-align:start;min-height:44px;font-weight:650;color:var(--tm-teal)}
+.tm-guide-time-review label input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--tm-teal)}
+.tm-parallel-times{display:block;margin-block:.5rem;color:var(--tm-teal);font-weight:640}

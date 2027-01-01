@@ -3,7 +3,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, pageQuery, tripSummary } from '@tripmate/api-contract';
 import { calendarChange, tripParams } from '@tripmate/api-contract/journey';
-import { priceFit,rankedDates, roundHistory, roundInput, roundOverview, setup, type Setup, type Answer } from '@tripmate/api-contract/rounds';
+import { priceFit,rankedDates, roundHistory, roundInput, roundOverview, setup, voteWindow, type Setup, type Answer } from '@tripmate/api-contract/rounds';
 import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
@@ -27,7 +27,7 @@ async function authorized(db:Firestore,tx:Transaction,uid:string,id:string) {
   return access;
 }
 
-async function snapshot(db:Firestore,tx:Transaction,uid:string,id:string,access:Awaited<ReturnType<typeof authorized>>) {
+async function snapshot(db:Firestore,tx:Transaction,uid:string,id:string,access:Awaited<ReturnType<typeof authorized>>,clock:()=>number) {
   const root=db.doc('beta2Trips/'+id);
   const ref=root.collection('rounds').doc('current');
   const stored=(await tx.get(ref)).data() as Round|undefined;
@@ -48,8 +48,8 @@ async function snapshot(db:Firestore,tx:Transaction,uid:string,id:string,access:
   const missing=eligible.filter((_,i)=>!answers[i].exists);
   const counts=row?.setup.options.map((_,i)=>all.filter(answer=>answer.choices.includes(i)).length) ?? [];
   const dates=row ? rankedDates(row.setup,all) : [];
-  const now=Date.now();
-  const state=row?.state==='open' && row.setup.deadline<=now ? 'closed' : row?.state;
+  const now=clock();
+  const state=row?.state==='open' && (row.setup.deadline??0)<=now ? 'closed' : row?.state;
   const fit=row && state==='closed' && eligible.includes(uid) && eligible.length===row.roster.length && eligible.length>=6
     ?priceFit(row.setup.options,all):undefined;
   return {fit,root,ref,row,people,roster,eligible,version,missing,mine,counts,dates,now,state,vote:votes.doc(token(uid))};
@@ -75,7 +75,7 @@ export async function retireRoundOnTransfer(root:FirebaseFirestore.DocumentRefer
   tx.update(root,{decisionVersion:version});
 }
 
-export function registerRounds({app,db,member}:ApiScope){
+export function registerRounds({app,db,member}:ApiScope,clock:()=>number=Date.now){
   app.openapi(createRoute({
     method:'get',path:'/v1/trips/{tripId}/rounds',middleware:[member] as const,security:bearer,
     request:{params:tripParams},responses:responses(roundOverview,'Group choices, aggregate availability and my own answer'),
@@ -85,7 +85,7 @@ export function registerRounds({app,db,member}:ApiScope){
     const store=db();
     const response=await store.runTransaction(async tx=>{
       const access=await authorized(store,tx,uid,tripId);
-      const {fit,row,version,now,state,eligible,mine,missing,counts,dates}=await snapshot(store,tx,uid,tripId,access);
+      const {fit,row,version,now,state,eligible,mine,missing,counts,dates}=await snapshot(store,tx,uid,tripId,access,clock);
       if(!row || (state==='draft' && access.role!=='OWNER')) return {now,version,round:null};
       const names=missing.length ? await tx.getAll(...missing.map(person=>store.doc('beta2Accounts/'+person))) : [];
       return {now,version,round:{id:row.id,state,setup:row.setup,eligible:eligible.includes(uid),
@@ -125,12 +125,13 @@ export function registerRounds({app,db,member}:ApiScope){
       if(access.trip.state!=='OPEN') throw new ApiError(403,'trip-closed');
       const owner=access.role==='OWNER';
       if(!owner && input.action!=='answer' && input.action!=='suggest') throw new ApiError(403,'role-denied');
-      const {ref,row,people,roster,eligible,version,mine,counts,dates,now,state,vote,root}=await snapshot(store,tx,uid,tripId,access);
+      const {ref,row,people,roster,eligible,version,mine,counts,dates,now,state,vote,root}=await snapshot(store,tx,uid,tripId,access,clock);
       if(input.action!=='answer' && version!==input.expected) throw new ApiError(409,'conflict');
       const next=writeKey(uid,input.operationId);
       if(input.action==='draft'){
         if(row && state!=='final' && state!=='cancelled' && state!=='draft')throw new ApiError(409,'conflict');
-        if(input.setup.deadline<=now)throw new ApiError(422,'deadline-ended');
+        if(input.setup.deadline!==null && !voteWindow(input.setup.start,access.trip.timezone,now).accepts(input.setup.deadline))
+          throw new ApiError(422,'deadline-ended');
         tx.set(ref,{id:next,version:next,state:'draft',ownerEpoch:access.trip.ownerEpoch??0,setup:input.setup,roster:[]});
       }else{
         if(!row || state==='final' || state==='cancelled') throw new ApiError(409,'conflict');
@@ -143,7 +144,8 @@ export function registerRounds({app,db,member}:ApiScope){
         };
         switch(input.action){
           case 'open':
-            if(state!=='draft' || row.setup.deadline<=now)throw new ApiError(409,'deadline-ended');
+            if(state!=='draft' || !voteWindow(row.setup.start,access.trip.timezone,now).accepts(row.setup.deadline))
+              throw new ApiError(409,'deadline-ended');
             save({state:'open',roster});
             break;
           case 'close':

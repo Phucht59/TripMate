@@ -2,6 +2,33 @@ import {expect,it} from 'vitest';
 import {tripIntent} from '@tripmate/api-contract/search';
 import {compareRange,spellingOptions,switchScope,venueText} from './venueBudget';
 const read=(query:string)=>tripIntent(query,['Đà Lạt','Hội An','Hạ Long']);
+it('keeps a dish and a café attached to a place and a price, in either language',()=>{
+  for(const [q,subject,area,price] of [
+    ['coffee in da lat under 50k','cafe','Đà Lạt',49999],
+    ['coffee in da lat up to 100k per person','cafe','Đà Lạt',100000],
+    ['bún bò Huế dưới 50k','bun bo','Huế',49999],
+    ['bun bo hue toi da 100000','bun bo','Huế',100000],
+  ] as const){
+    const intent=tripIntent(q,['Huế','Đà Lạt']);
+    if(q.startsWith('coffee in ')){
+      expect(intent.parts.find(p=>p.kind==='subject')?.label).toBe('coffee');
+      expect(intent.parts.find(p=>p.kind==='area')?.remove).not.toContain(' in ');
+    }
+    expect(intent,q).toMatchObject({locations:[area],subject,venueLimit:price,perPerson:true});
+    const stripped=tripIntent(venueText(intent,q),['Huế','Đà Lạt']);
+    expect(stripped).toMatchObject({locations:[area],subject});
+    expect(stripped.max).toBeUndefined();
+  }
+  expect(tripIntent('Bún bò Huế 2 ngày dưới 1 triệu',['Huế']).venueLimit).toBeUndefined();
+  expect(read('coffee in da lat under 50 USD').max).toBeUndefined();
+});
+it('repairs only an unambiguous trailing place fragment in a category query',()=>{
+  expect(read('ca phe da la')).toMatchObject({locations:['Đà Lạt'],subject:'cafe'});
+  expect(tripIntent('ca phe da la',['Đà Lạt','Đà Lam']).locations).toEqual([]);
+  expect(read('Đá Lạ').locations).toEqual([]);
+  expect(read('cafe da la cafe').locations).toEqual([]);
+  expect(read('ca phe da').locations).toEqual([]);
+});
 it.each([
   ['CÀ PHÊ   ĐÀ LẠT dưới 50k',49999],
   ['ca phe da lat toi da 50000',50000],

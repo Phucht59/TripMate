@@ -21,6 +21,7 @@ export function offsetDate(date: string | null, days: number) {
 
 // Only the last route edit can be undone. Keep no notes or private data in this snapshot.
 export type PriorOrder = {
+  optimized?:true;
   actor:string; first:string;
   slots:(Pick<PlanStop,'id'|'time'|'arrival'> & {duration?:PlanStop['visit']|null;calendar?:{date:string|null;dayIndex:number|null;alternativeId?:string}})[];
 };

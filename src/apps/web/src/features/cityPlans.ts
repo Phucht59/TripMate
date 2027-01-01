@@ -54,7 +54,7 @@ export const circuits:Circuit[]=[
     [[2,"09:00",90,"Cột cờ Lũng Cú","vn-cot-co-lung-cu"]]]},
   {key:"rain-danang",city:"Đà Nẵng",name:"Trú mưa bên sông Hàn",mode:"rain",days:[
     [[1,"09:00",90,"Bảo tàng Điêu khắc Chăm","vn-bao-tang-dieu-khac-cham"],[1,"15:00",45,"Chợ Hàn","vn-cho-han"]]]},
-  {key:"rain",city:"Hội An",name:"Một buổi trong nhà ở phố cổ",mode:"rain",days:[
+  {key:"rain",city:"Hội An",name:"Hai bảo tàng trong ngày",mode:"rain",days:[
     [[1,"09:00",90,"Bảo tàng Gốm sứ Mậu dịch","vn-bao-tang-gom-su-mau-dich"],[1,"15:00",90,"Bảo tàng Văn hóa Dân gian","vn-bao-tang-van-hoa-dan-gian"]]]},
   {key:"rain-hanoi",city:"Hà Nội",name:"Một ngày trong bảo tàng",mode:"rain",days:[
     [[1,"09:00",90,"Bảo tàng Mỹ thuật Việt Nam","vn-bao-tang-my-thuat-viet-nam"],[1,"15:00",90,"Bảo tàng Phụ nữ Việt Nam","vn-bao-tang-phu-nu-viet-nam"]]]},

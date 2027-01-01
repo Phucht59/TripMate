@@ -88,7 +88,7 @@ function EditorsSelection({places,focus,suggestions,explain}:{explain?:Props['ex
       </Link>
       <div className="tm-moment-actions">
         {options(main)}
-        <SaveButton compact kind="place" id={main.id}/>
+        <SaveButton compact grouped kind="place" id={main.id}/>
         {hasCoordinates(main.coordinates) && <button type="button" data-open-map aria-label={t('Xem trên bản đồ')+' · '+main.name} onClick={()=>focus(main.id)}><MapPin size={18}/></button>}
       </div>
     </div>
@@ -301,7 +301,7 @@ function NearbyRow({place,showType,focus,add,number,active,highlight}:{
       <MapPin size={15} aria-hidden/>
       {meters}
     </button>
-    <SaveButton compact kind="place" id={id} context={name}/>
+    <SaveButton compact grouped kind="place" id={id} context={name}/>
     {add && <button type="button" className="tm-button tm-primary" onClick={()=>add(place)}>{t('Thêm vào chuyến đi')}</button>}
   </article>;
 }
@@ -459,7 +459,7 @@ function Moment({venueLimit,plan,suggestion,explain,reason,card,query,index,acti
           aria-label={t('Vì sao thấy gợi ý này?')+' · '+label} onClick={()=>explain(suggestion)}><Ellipsis aria-hidden="true"/></button>}
         {signedIn && note?.idea && <button type="button" className="tm-save-action" aria-haspopup="dialog" title={t('Giữ riêng')} aria-label={t('Lưu ý tưởng')+' · '+note.idea}
           onClick={()=>showSave(true)}><BookmarkPlus/></button>}
-        {!place?.match && <SaveButton compact kind={card.kind} id={id} context={directory?label:undefined}/>}
+        {!place?.match && <SaveButton compact grouped kind={card.kind} id={id} context={directory?label:undefined}/>}
       </div>
       {!directory && pin}
       {saving && place && note && signedIn && <NoteActions note={note} place={place.id} destination={place.destination} quickClose={()=>showSave(false)}/>}

@@ -34,6 +34,15 @@ describe('remembering a ledger without copying financial contents', () => {
 });
 
 describe('support messages use only allowlisted screen labels', () => {
+  it('gives settings a useful screen name and blank steps in both languages',()=>{
+    for(const path of ['/settings','/settings/notifications','/settings/privacy']){
+      const screen=helpScreen(path);
+      expect(screen).not.toBe('general');
+      expect(supportNote(screen,false)).toContain('Bước');
+      expect(supportNote(screen,true)).toContain('Steps');
+      expect(supportNote(screen,false)).not.toContain(path);
+    }
+  });
   it.each(['planner','expenses','members','memories'] as const)('recognizes %s without copying private route text', screen => {
     const kind = helpScreen('/trips/secret/'+screen);
     expect(kind).toBe(screen);

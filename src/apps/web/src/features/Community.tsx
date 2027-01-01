@@ -1061,7 +1061,7 @@ function SortStatus(){
 // Only consecutive editorial posts belong together. Never move or collapse a
 // member's post, change page order or substitute synthetic engagement.
 function editorialChapters(items:Post[],places:CatalogPlace[],en:boolean){
-  const chapters=new Map<string,{start:string;length:number;title:string}>();
+  const chapters=new Map<string,{start:string;length:number;title:string;issuedAt?:number}>();
   const labels=new Map(places.map(place=>[place.id,place.destination]));
   const subject=(post:Post)=>post.placeIds.map(id=>labels.get(id)).find(Boolean) || post.trip?.destination ||
     (post.purpose==='question'?(en?'Travel questions':'Hỏi đáp'):'');
@@ -1080,7 +1080,13 @@ function editorialChapters(items:Post[],places:CatalogPlace[],en:boolean){
         end=start+1;
         while(end<i && !(subject(items[end]) && end+1<i && subject(items[end])===subject(items[end+1])))end++;
       }
-      const run={start:items[start].id,length:end-start,title:title && end>start+1 && subject(items[start+1])===title?title:selection};
+      // Only share the clock for a single editorial release. A selection
+      // made later than the original post still needs both times in full.
+      const stamp=items[start].createdAt;
+      const sameMinute=(ms:number)=>Math.floor(ms/60000)===Math.floor(stamp/60000);
+      const issuedAt=items.slice(start,end).every(item=>sameMinute(item.createdAt) &&
+        (item.editionAt==null || sameMinute(item.editionAt)))?stamp:undefined;
+      const run={start:items[start].id,length:end-start,issuedAt,title:title && end>start+1 && subject(items[start+1])===title?title:selection};
       if(run.length>1)for(let j=start;j<end;j++)chapters.set(items[j].id,run);
       start=end;
     }
@@ -1107,6 +1113,7 @@ function useInitialFeedPaint(eligible:boolean) {
 }
 
 export function CommunityPage() {
+  const rememberShelf=useReadingReturn('shelf');
   const t = useTranslate();
   const en = useLanguage(state => state.language === 'en');
   const firstVisit = useContext(OpeningProfile)?.firstVisit;
@@ -1353,7 +1360,7 @@ export function CommunityPage() {
       </div>
     </header>
     {bookmark}
-    {groups ? !hidden && <GroupBoards/> : <div className="tm-community">
+    {groups ? !hidden && <GroupBoards/> : <div className="tm-community" onClickCapture={rememberShelf}>
       <CommunityFeed shelf={Boolean(guideShelf)}>
         <div className="tm-feed-tools">
           <StoryStrip quickClose={user && params.get('create')==='story'?close:undefined} retryFailed={retryStories} feedUnavailable={unavailable} />
@@ -1433,14 +1440,18 @@ export function CommunityPage() {
           const fullChapter=!!chapter && expanded.has(chapter.start);
           return <div key={item.id} ref={index===2?guideEdge:undefined} className="tm-feed-entry" data-collection={chapter && !fullChapter && chapter.start!==item.id?'digest':undefined}>
           {chapter?.start===item.id && <header className="tm-digest-title">
-            <strong>{chapter.title} · {chapter.length} {en?'posts':'bài'}</strong>
+            <strong>{chapter.title} · {chapter.length} {en?'posts':'bài'}
+              {chapter.issuedAt!==undefined && <time dateTime={new Date(chapter.issuedAt).toISOString()}>
+                {new Date(chapter.issuedAt).toLocaleString(en?'en-US':'vi-VN',{dateStyle:'medium',timeStyle:'short'})}
+              </time>}
+            </strong>
             <button type="button" aria-pressed={fullChapter} onClick={()=>setExpanded(prev=>{
               const next=new Set(prev);
               if(fullChapter)next.delete(item.id);else next.add(item.id);
               return next;
             })}>{fullChapter?(en?'Compact':'Thu gọn'):(en?'Full size':'Xem đầy đủ')}</button>
           </header>}
-          <FeedPost placePreview={places.loading ? 'pending' : 'ready'} feedRefresh={refreshFeed} onHidden={showSources?rememberHidden:undefined} item={item} places={taggedPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
+          <FeedPost chapterClock={chapter?.issuedAt!==undefined} placePreview={places.loading ? 'pending' : 'ready'} feedRefresh={refreshFeed} onHidden={showSources?rememberHidden:undefined} item={item} places={taggedPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
           {index===afterOpening && mode==='for-you' && !feed.error && !pages.searching &&
             ((ownOnly && feed.cursor) || (!ownOnly && !feed.cursor && feed.items.length<=2)) && <section className="tm-sparse-feed" data-own={ownOnly}>
               {ownOnly ? <p>{t(feed.cursor?'Các bài vừa tải đều do bạn đăng.':'Hiện chỉ có bài của bạn trong bảng tin.')}</p>
@@ -2133,6 +2144,18 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
   const { body = '', placeIds = [], placeNames = [], operationId, parentId } = draft ?? {};
   const linked=discoveryEnabled && post.visibility==='public' && !post.groupId;
   const field=useRef<HTMLTextAreaElement>(null);
+  // A post can arrive after the dialog opens. Transfer focus from its
+  // heading only for an explicit discussion action, never a photo or Back.
+  const wantsComment=useRef(location.state?.commentFor===postId && !reading.initial);
+  useLayoutEffect(()=>{
+    const input=field.current;
+    if(!visible || !input || !wantsComment.current)return;
+    wantsComment.current=false;
+    const dialog=input.closest('dialog');
+    if(dialog?.open && !dialog.dataset.closing && document.activeElement===dialog.querySelector('.tm-dialog-header h2')){
+      input.focus({preventScroll:true});
+    }
+  },[visible,user]);
   const targets=new Map(replies.items.map(reply=>[reply.id,reply]));
   const target=linked && parentId?targets.get(parentId):undefined;
   function chooseParent(id?:string){
@@ -2281,7 +2304,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
           aria-label={t('Hủy trả lời')} onClick={()=>chooseParent()}><X size={18}/></button>
       </div>}
       <CommentPlaces prompt={visible && post.purpose==='question' && location.state?.suggestFor===post.id} pinSearchRef={pinSearchRef} edit={editPlace} requestCatalog={requestCatalog} catalog={places} suggested={post.placeIds} location={post.location} ids={placeIds} names={placeNames} change={editComment}/>
-      <div className="tm-comment-field"><label><span className="sr-only">{t("Bình luận")}</span><textarea ref={field} required={!placeIds.length && !placeNames.length} maxLength={1500} rows={1}
+      <div className="tm-comment-field"><label><span className="sr-only">{t("Bình luận")}</span><textarea ref={field} data-initial-focus={visible && !reading.initial && location.state?.commentFor===postId || undefined} required={!placeIds.length && !placeNames.length} maxLength={1500} rows={1}
         onKeyDown={event => {
           if (!desktop || event.key !== 'Enter' || event.shiftKey || event.altKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
           event.preventDefault();

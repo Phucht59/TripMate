@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
 import type {TripEntry} from './journey';
 import {nextTripForToday} from './nextTripForToday';
+import {phase} from './journey';
 
 const now=new Date('2026-12-31T18:30:00Z');
 function trip(id:string, day:string|null, zone='Asia/Ho_Chi_Minh'):Extract<TripEntry,{available:true}>{
@@ -9,6 +10,20 @@ function trip(id:string, day:string|null, zone='Asia/Ho_Chi_Minh'):Extract<TripE
 }
 const past=trip('old','2026-12-24');
 const tomorrow=trip('near','2027-01-02');
+
+it('uses explicit closure across dates and keeps the pin while offering the live trip',()=>{
+  for(const date of [null,'2026-12-24','2027-01-01','2027-01-02']){
+    const archived=trip('archived',date);
+    const before=phase(archived.trip,now);
+    archived.trip.state='CLOSED';
+    expect(phase(archived.trip,now)).toBe('closed');
+    const list=[archived,tomorrow,trip('current','2027-01-01')];
+    expect(nextTripForToday(list,'archived',now)?.title).toBe('current');
+    expect(list[0]).toBe(archived);
+    archived.trip.state='OPEN';
+    expect(phase(archived.trip,now)).toBe(before);
+  }
+});
 
 it('points at the earliest upcoming date without changing the pinned list',()=>{
   const list=Object.freeze([past,trip('later','2027-02-01'),tomorrow,trip('idea',null)]);

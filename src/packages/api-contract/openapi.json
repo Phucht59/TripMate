@@ -18206,6 +18206,119 @@
         }
       }
     },
+    "/v1/saved/markers": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "place",
+                            "guide",
+                            "post"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 30
+                  }
+                },
+                "required": [
+                  "items"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Own save flags only, in request order. No access to content.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "values": {
+                      "type": "array",
+                      "items": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "required": [
+                    "values"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/saved/{kind}/{id}": {
       "get": {
         "security": [
@@ -19377,6 +19490,14 @@
                                 },
                                 "maxItems": 250
                               },
+                              "parallelTimes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "time"
+                                },
+                                "maxItems": 6
+                              },
                               "stops": {
                                 "type": "array",
                                 "items": {
@@ -19710,6 +19831,14 @@
                                   },
                                   "maxItems": 250
                                 },
+                                "parallelTimes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "time"
+                                  },
+                                  "maxItems": 6
+                                },
                                 "stops": {
                                   "type": "array",
                                   "items": {
@@ -20034,6 +20163,14 @@
                           },
                           "maxItems": 12
                         },
+                        "parallelTimes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "time"
+                          },
+                          "maxItems": 6
+                        },
                         "stops": {
                           "type": "array",
                           "items": {
@@ -20263,6 +20400,14 @@
                               "pattern": "^[A-Za-z0-9_-]{1,128}$"
                             },
                             "maxItems": 250
+                          },
+                          "parallelTimes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "time"
+                            },
+                            "maxItems": 6
                           },
                           "stops": {
                             "type": "array",
@@ -20556,6 +20701,214 @@
                   },
                   "required": [
                     "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/guides/status": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "distribute": {
+                    "type": "boolean"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "destination": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "summary": {
+                    "type": "string",
+                    "maxLength": 1200
+                  },
+                  "tips": {
+                    "type": "string",
+                    "maxLength": 1200
+                  },
+                  "itinerary": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "placeIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "maxItems": 12
+                        },
+                        "parallelTimes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "time"
+                          },
+                          "maxItems": 6
+                        },
+                        "stops": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120
+                              },
+                              "placeId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "time": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "time"
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "placeId",
+                              "time"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 250
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "placeIds"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 14
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "members"
+                    ]
+                  },
+                  "travelMonth": {
+                    "type": "string",
+                    "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                  },
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{20}$"
+                  },
+                  "guideId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "title",
+                  "destination",
+                  "summary",
+                  "tips",
+                  "itinerary",
+                  "visibility",
+                  "operationId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Check the current member’s exact guide publication receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    }
+                  },
+                  "required": [
+                    "id"
                   ]
                 }
               }
@@ -21932,6 +22285,14 @@
                                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
                                           },
                                           "maxItems": 250
+                                        },
+                                        "parallelTimes": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "format": "time"
+                                          },
+                                          "maxItems": 6
                                         },
                                         "stops": {
                                           "type": "array",
@@ -27228,6 +27589,10 @@
                         "type": "integer",
                         "exclusiveMinimum": 0
                       },
+                      "previewAt": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
                       "travelMinutes": {
                         "type": "array",
                         "items": {
@@ -28283,6 +28648,10 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "observedAt": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
                     "arrival": {
                       "type": "object",
                       "properties": {
@@ -31780,11 +32149,31 @@
             "required": false,
             "name": "visibility",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "snapshot",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "known",
+            "in": "query"
           }
         ],
         "responses": {
           "200": {
-            "description": "Common ledger or personal expenses",
+            "description": "Common or personal ledger. With snapshot=1, read totals with the page. A matching known version returns unchanged instead of rows.",
             "content": {
               "application/json": {
                 "schema": {
@@ -31967,6 +32356,134 @@
                         "null"
                       ],
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "ledger": {
+                      "type": "object",
+                      "properties": {
+                        "visibility": {
+                          "type": "string",
+                          "enum": [
+                            "private",
+                            "shared"
+                          ]
+                        },
+                        "actual": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "plan": {
+                          "type": "object",
+                          "properties": {
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                            },
+                            "limits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "category": {
+                                    "type": "string",
+                                    "enum": [
+                                      "Di chuyển",
+                                      "Lưu trú",
+                                      "Ăn uống",
+                                      "Vé tham quan",
+                                      "Mua sắm",
+                                      "Khác"
+                                    ]
+                                  },
+                                  "limit": {
+                                    "type": "object",
+                                    "properties": {
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      },
+                                      "minorAmount": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 1000000000000
+                                      },
+                                      "warnAt": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 100
+                                      }
+                                    },
+                                    "required": [
+                                      "currency",
+                                      "minorAmount",
+                                      "warnAt"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "category",
+                                  "limit"
+                                ]
+                              },
+                              "maxItems": 6
+                            },
+                            "totals": {
+                              "type": [
+                                "array",
+                                "null"
+                              ],
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "category": {
+                                    "type": "string",
+                                    "enum": [
+                                      "Di chuyển",
+                                      "Lưu trú",
+                                      "Ăn uống",
+                                      "Vé tham quan",
+                                      "Mua sắm",
+                                      "Khác"
+                                    ]
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  },
+                                  "amount": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "category",
+                                  "currency",
+                                  "amount"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "version",
+                            "limits",
+                            "totals"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "visibility",
+                        "actual",
+                        "plan"
+                      ]
+                    },
+                    "unchanged": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     }
                   },
                   "required": [
@@ -33043,7 +33560,10 @@
                               "type": "boolean"
                             },
                             "deadline": {
-                              "type": "integer",
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
                               "exclusiveMinimum": 0
                             },
                             "start": {
@@ -33489,7 +34009,10 @@
                             "type": "boolean"
                           },
                           "deadline": {
-                            "type": "integer",
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
                             "exclusiveMinimum": 0
                           },
                           "start": {
@@ -36078,6 +36601,14 @@
                               "pattern": "^[A-Za-z0-9_-]{1,128}$"
                             },
                             "maxItems": 250
+                          },
+                          "parallelTimes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "time"
+                            },
+                            "maxItems": 6
                           },
                           "stops": {
                             "type": "array",

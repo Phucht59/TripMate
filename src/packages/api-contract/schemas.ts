@@ -165,6 +165,29 @@ export function inProgress(stop:{date:string|null;time:string|null;visit?:VisitP
   return typeof start==='number' && start<=now && now<start+stop.visit.minutes*60000;
 }
 
+// Automatic planning can only change visits that have not started. An
+// undated itinerary has no wall clock yet. Unknown local times fail closed.
+type VisitClock={date?:string|null;time:string|null;occurrence?:number;visited?:boolean};
+export function visitStarted(stop:VisitClock,zone:string,now:number){
+  if(stop.visited)return true;
+  if(!stop.date)return false;
+  if(!stop.time){
+    // An untimed visit is still available on its local day.
+    try{
+      const day=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+      return stop.date<day;
+    }catch{return true;}
+  }
+  const start=localClockValue(zone,stop.date,stop.time,stop.occurrence);
+  return typeof start!=='number' || start<=now;
+}
+
+// Check both ends. Pinning elapsed IDs alone would still allow compaction
+// to move an unvisited stop into an earlier, already elapsed gap.
+export function crossesVisitBoundary(before:VisitClock,after:VisitClock,zone:string,now:number){
+  return visitStarted(before,zone,now) || visitStarted(after,zone,now);
+}
+
 export const tripStop = z.object({
   occurrence:z.number().int().optional().describe('Chosen Unix instant in milliseconds for a repeated local time only'),
   editorial:editorialOrigin.optional(),

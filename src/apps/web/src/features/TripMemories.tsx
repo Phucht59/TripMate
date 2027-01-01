@@ -491,7 +491,7 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
           ? footprint
             ? (en?'Your map will show stops you confirm during your trip.':'Khi chuyến đi bắt đầu, bản đồ sẽ hiện những nơi bạn xác nhận đã ghé.')
             : (en?'Photos you post with this trip and stops you confirm will appear here.':'Ảnh bạn đăng kèm chuyến đi và những nơi bạn xác nhận đã ghé sẽ hiện ở đây.')
-          : stage==='past'
+          : stage==='past'||stage==='closed'
             ? (en?'There are no confirmed visits for this trip.':'Bạn chưa xác nhận lần ghé nào trong chuyến này.')
           : footprint ? t("Đánh dấu Đã ghé trong Hôm nay để xem các điểm dừng trên bản đồ.") :
         tripId ? t("Đăng ảnh kèm chuyến đi hoặc đánh dấu Đã ghé để lưu kỷ niệm ở đây.") : t("Đánh dấu Đã ghé trong Hôm nay để tạo album.")}

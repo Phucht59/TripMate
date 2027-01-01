@@ -1,0 +1,2057 @@
+{
+  "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+  "cleanP1": [
+    {
+      "run": "R54-p1-1",
+      "frames": 14,
+      "hits": 140,
+      "ms": 299
+    },
+    {
+      "run": "R54-p1-2",
+      "frames": 14,
+      "hits": 140,
+      "ms": 299
+    },
+    {
+      "run": "R54-p1-3",
+      "frames": 14,
+      "hits": 140,
+      "ms": 334
+    }
+  ],
+  "missing": [],
+  "pendingExtra": [],
+  "stability": {
+    "fast": "R56-stability-1",
+    "observed": "R61-soak-1"
+  },
+  "index": [
+    {
+      "run": "initial-B14",
+      "current": false,
+      "started": "2027-01-01T11:15:50.074Z",
+      "end": "2027-01-01T11:16:50.126Z",
+      "passed": [
+        "baseline"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R0-e41",
+      "current": false,
+      "started": "2027-01-01T11:17:19.620Z",
+      "end": "2027-01-01T11:17:35.529Z",
+      "passed": [],
+      "failed": [
+        "e41"
+      ]
+    },
+    {
+      "run": "R0-e36",
+      "current": false,
+      "started": "2027-01-01T11:18:06.073Z",
+      "end": "2027-01-01T11:18:20.732Z",
+      "passed": [],
+      "failed": [
+        "e36"
+      ]
+    },
+    {
+      "run": "R0-e29",
+      "current": false,
+      "started": "2027-01-01T11:19:09.562Z",
+      "end": "2027-01-01T11:19:12.694Z",
+      "passed": [],
+      "failed": [
+        "e29"
+      ]
+    },
+    {
+      "run": "R0-private1",
+      "current": false,
+      "started": "2027-01-01T11:20:06.142Z",
+      "end": "2027-01-01T11:20:22.653Z",
+      "passed": [],
+      "failed": [
+        "e29",
+        "e55"
+      ]
+    },
+    {
+      "run": "R0-private2",
+      "current": false,
+      "started": "2027-01-01T11:21:06.738Z",
+      "end": "2027-01-01T11:21:25.417Z",
+      "passed": [],
+      "failed": [
+        "e29",
+        "e55"
+      ]
+    },
+    {
+      "run": "R0-private3",
+      "current": false,
+      "started": "2027-01-01T11:22:06.632Z",
+      "end": "2027-01-01T11:22:21.839Z",
+      "passed": [],
+      "failed": [
+        "e29"
+      ]
+    },
+    {
+      "run": "R1-e41",
+      "current": false,
+      "started": "2027-01-01T11:23:52.271Z",
+      "end": "2027-01-01T11:24:03.996Z",
+      "passed": [
+        "e41"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R0-ledger",
+      "current": false,
+      "started": "2027-01-01T11:25:50.138Z",
+      "end": "2027-01-01T11:25:50.249Z",
+      "passed": [],
+      "failed": [
+        "ledger"
+      ]
+    },
+    {
+      "run": "R0-ledger2",
+      "current": false,
+      "started": "2027-01-01T11:26:44.976Z",
+      "end": "2027-01-01T11:26:45.531Z",
+      "passed": [],
+      "failed": [
+        "ledger"
+      ]
+    },
+    {
+      "run": "R1-ledger",
+      "current": false,
+      "started": "2027-01-01T11:27:19.650Z",
+      "end": "2027-01-01T11:27:21.004Z",
+      "passed": [
+        "ledger"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R1-private",
+      "current": false,
+      "started": "2027-01-01T11:28:30.774Z",
+      "end": "2027-01-01T11:28:43.376Z",
+      "passed": [
+        "e29",
+        "e55"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R0-pin-flow",
+      "current": false,
+      "started": "2027-01-01T11:30:28.264Z",
+      "end": "2027-01-01T11:30:58.574Z",
+      "passed": [],
+      "failed": [
+        "pins"
+      ]
+    },
+    {
+      "run": "R1-pin",
+      "current": false,
+      "started": "2027-01-01T11:31:58.474Z",
+      "end": "2027-01-01T11:32:28.585Z",
+      "passed": [
+        "e36",
+        "pins"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R1-planner",
+      "current": false,
+      "started": "2027-01-01T11:33:09.887Z",
+      "end": "2027-01-01T11:34:14.642Z",
+      "passed": [
+        "routes",
+        "planner"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R2-races",
+      "current": false,
+      "started": "2027-01-01T11:34:51.559Z",
+      "end": "2027-01-01T11:35:39.325Z",
+      "passed": [],
+      "failed": [
+        "races"
+      ]
+    },
+    {
+      "run": "R3-link",
+      "current": false,
+      "started": "2027-01-01T11:36:14.232Z",
+      "end": "2027-01-01T11:37:07.278Z",
+      "passed": [
+        "races"
+      ],
+      "failed": [
+        "combined"
+      ]
+    },
+    {
+      "run": "R4-ledgers",
+      "current": false,
+      "started": "2027-01-01T11:37:44.123Z",
+      "end": "2027-01-01T11:38:43.453Z",
+      "passed": [
+        "combined",
+        "road",
+        "edits",
+        "payments"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R0-dock",
+      "current": false,
+      "started": "2027-01-01T11:40:00.621Z",
+      "end": "2027-01-01T11:40:28.659Z",
+      "passed": [],
+      "failed": [
+        "touch"
+      ]
+    },
+    {
+      "run": "R1-dock",
+      "current": false,
+      "started": "2027-01-01T11:44:02.588Z",
+      "end": "2027-01-01T11:44:28.311Z",
+      "passed": [],
+      "failed": [
+        "touch"
+      ]
+    },
+    {
+      "run": "R2-dock",
+      "current": false,
+      "started": "2027-01-01T11:46:01.258Z",
+      "end": "2027-01-01T11:46:40.813Z",
+      "passed": [
+        "touch"
+      ],
+      "failed": [
+        "editorial"
+      ]
+    },
+    {
+      "run": "R3-nav",
+      "product": "fd1207ec2dbab1e625b1dcedd620e9f30994a996414fd354940af23fe15e20f0",
+      "current": false,
+      "started": "2027-01-01T11:47:19.884Z",
+      "end": "2027-01-01T11:50:04.035Z",
+      "passed": [
+        "navigation",
+        "tabs",
+        "saved",
+        "creation",
+        "slots",
+        "dates"
+      ],
+      "failed": [
+        "editorial"
+      ]
+    },
+    {
+      "run": "R4-entries",
+      "product": "65fe9d4246ba8c1da8d36c7fed9df448c1363296ef02cda20a7357aeafd25e93",
+      "current": false,
+      "started": "2027-01-01T11:50:54.381Z",
+      "end": "2027-01-01T11:52:43.781Z",
+      "passed": [
+        "editorial",
+        "currency",
+        "budget"
+      ],
+      "failed": [
+        "departure",
+        "denominations"
+      ]
+    },
+    {
+      "run": "R5-forms",
+      "product": "b855f1bc151966dcdbb7df0a7f656a0b83c99716e2f2609516ede824559e9507",
+      "current": false,
+      "started": "2027-01-01T11:53:18.683Z",
+      "end": "2027-01-01T11:55:51.706Z",
+      "passed": [
+        "departure",
+        "editorial",
+        "search",
+        "hours",
+        "discovery"
+      ],
+      "failed": [
+        "split"
+      ]
+    },
+    {
+      "run": "R6-units",
+      "product": "947432cdbe74503344fca3c01460b234af2e8279c3a78888ac20cc7c3546acb9",
+      "current": false,
+      "started": "2027-01-01T11:56:29.593Z",
+      "end": "2027-01-01T11:58:20.610Z",
+      "passed": [
+        "denominations",
+        "split",
+        "payments",
+        "private-idea",
+        "map",
+        "guides"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R7-discover",
+      "product": "75b27d47e2ccd65327524279dd4abd53b6a93b83c3231d7bc72fc9affc0befed",
+      "current": false,
+      "started": "2027-01-01T11:58:57.072Z",
+      "end": "2027-01-01T12:00:29.632Z",
+      "passed": [
+        "reading",
+        "social"
+      ],
+      "failed": [
+        "venue",
+        "pagination"
+      ]
+    },
+    {
+      "run": "R8-discover",
+      "product": "26c37b65c5984be64c1894ce30b908168e112674867077bb51db9a4f9a577fdb",
+      "current": false,
+      "started": "2027-01-01T12:01:05.604Z",
+      "end": "2027-01-01T12:04:06.104Z",
+      "passed": [
+        "venue",
+        "pageProgress",
+        "profile",
+        "message",
+        "post",
+        "storyplan",
+        "today"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R9-ideas",
+      "product": "26c37b65c5984be64c1894ce30b908168e112674867077bb51db9a4f9a577fdb",
+      "current": false,
+      "started": "2027-01-01T12:04:43.137Z",
+      "end": "2027-01-01T12:08:46.021Z",
+      "passed": [
+        "places",
+        "return"
+      ],
+      "failed": [
+        "order",
+        "ideas",
+        "position",
+        "publication"
+      ]
+    },
+    {
+      "run": "R10-ideas",
+      "product": "fac45e753abdd68f95b75f6ceb0b8fe9024dc3a869998f3afc3b2a429df41ecc",
+      "current": false,
+      "started": "2027-01-01T12:09:52.113Z",
+      "end": "2027-01-01T12:17:51.762Z",
+      "passed": [
+        "order",
+        "ideas",
+        "position",
+        "publication",
+        "places",
+        "return",
+        "search"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R11-group",
+      "product": "f120dd23b5ea8cc8c6f0ee02c317d7409760fbec09bfdfa47cf758dba215b34e",
+      "current": false,
+      "started": "2027-01-01T12:18:28.004Z",
+      "end": "2027-01-01T12:21:00.811Z",
+      "passed": [
+        "switching",
+        "drafts",
+        "preview",
+        "packing"
+      ],
+      "failed": [
+        "prep",
+        "assignment",
+        "poll",
+        "lifecycle",
+        "roles",
+        "split",
+        "language"
+      ]
+    },
+    {
+      "run": "R12-group",
+      "product": "cdb799f86a9e3d8790322dd24801dcd694ca97dffa3a74921b954d2016c5e020",
+      "current": false,
+      "started": "2027-01-01T12:21:36.268Z",
+      "end": "2027-01-01T12:25:39.507Z",
+      "passed": [
+        "prep",
+        "assignment",
+        "poll",
+        "lifecycle",
+        "split",
+        "language",
+        "packing",
+        "denominations",
+        "roles",
+        "venue",
+        "profile",
+        "today"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R13-community",
+      "product": "cdb799f86a9e3d8790322dd24801dcd694ca97dffa3a74921b954d2016c5e020",
+      "current": false,
+      "started": "2027-01-01T12:26:16.040Z",
+      "end": "2027-01-01T12:28:37.178Z",
+      "passed": [
+        "clear",
+        "photos",
+        "merge",
+        "integration",
+        "live"
+      ],
+      "failed": [
+        "guideBack",
+        "credits"
+      ]
+    },
+    {
+      "run": "R14-anchors",
+      "product": "758081064c3969f8565e71d56c1c1213ea3cbc71481952709e390657d00393f9",
+      "current": false,
+      "started": "2027-01-01T12:29:11.328Z",
+      "end": "2027-01-01T12:30:07.461Z",
+      "passed": [
+        "credits",
+        "position",
+        "live"
+      ],
+      "failed": [
+        "guideBack",
+        "markers"
+      ]
+    },
+    {
+      "run": "R15-batch",
+      "product": "5259f593c54607d6ae49ef59cb94a9922b0a6eed297b93c7bcd797fb4d1fe4f2",
+      "current": false,
+      "started": "2027-01-01T12:36:12.053Z",
+      "end": "2027-01-01T12:37:20.374Z",
+      "passed": [
+        "markers",
+        "position",
+        "credits",
+        "live"
+      ],
+      "failed": [
+        "guideBack"
+      ]
+    },
+    {
+      "run": "R16-shelf",
+      "product": "8e9b10c873b0a9c05fe5f102124cd9f43438e93c7b249c316213e4b3a4d14574",
+      "current": false,
+      "started": "2027-01-01T12:40:18.657Z",
+      "end": "2027-01-01T12:45:58.474Z",
+      "passed": [
+        "guideBack",
+        "markers",
+        "position",
+        "discovery",
+        "private-idea",
+        "search",
+        "map",
+        "places"
+      ],
+      "failed": [
+        "stability"
+      ]
+    },
+    {
+      "run": "R17-interactions",
+      "product": "e5baf7d4d539b2d5f6ccbe0992809ec13b6babee7c7efd56e8e5a3c2ac7e0348",
+      "current": false,
+      "started": "2027-01-01T12:46:33.652Z",
+      "end": "2027-01-01T12:49:47.965Z",
+      "passed": [
+        "motion",
+        "switching",
+        "message",
+        "return",
+        "planEdges"
+      ],
+      "failed": [
+        "savedFlow"
+      ]
+    },
+    {
+      "run": "R18-stableB",
+      "product": "7f07f0ab41333693118041f9613e502fb1bf292000342442535b0c47d218613e",
+      "current": false,
+      "started": "2027-01-01T12:50:25.386Z",
+      "passed": [
+        "stability",
+        "community",
+        "boundary",
+        "inbox"
+      ],
+      "failed": [
+        "thread",
+        "slowPlaces",
+        "grid (dở)"
+      ]
+    },
+    {
+      "run": "R19-safety",
+      "product": "7f07f0ab41333693118041f9613e502fb1bf292000342442535b0c47d218613e",
+      "current": false,
+      "started": "2027-01-01T12:59:07.736Z",
+      "end": "2027-01-01T13:01:37.707Z",
+      "passed": [
+        "ledgerEdges",
+        "timeEdges",
+        "planEdges",
+        "motionQuick",
+        "savedFlow"
+      ],
+      "failed": [
+        "legacy"
+      ]
+    },
+    {
+      "run": "R20-cards",
+      "product": "59131f1ccac27d76be8ff83a2b3d8654e8d2c3c1bf184b2c2e7064ffa845442e",
+      "current": false,
+      "started": "2027-01-01T13:02:13.091Z",
+      "end": "2027-01-01T13:07:36.360Z",
+      "passed": [
+        "legacy",
+        "thread",
+        "slowPlaces",
+        "order",
+        "photos",
+        "publication"
+      ],
+      "failed": [
+        "grid"
+      ]
+    },
+    {
+      "run": "R21-writer",
+      "product": "1431d93a00126add4aa68fc233f5ff897296240b9a13fa8532611d909b98b0bf",
+      "current": false,
+      "started": "2027-01-01T13:08:08.788Z",
+      "end": "2027-01-01T13:10:46.458Z",
+      "passed": [
+        "writer",
+        "storyplan",
+        "profile",
+        "preview",
+        "reading",
+        "gridCoverage"
+      ],
+      "failed": [
+        "gridReview"
+      ]
+    },
+    {
+      "run": "R22-collection",
+      "product": "1431d93a00126add4aa68fc233f5ff897296240b9a13fa8532611d909b98b0bf",
+      "current": false,
+      "started": "2027-01-01T13:11:52.690Z",
+      "end": "2027-01-01T13:13:48.693Z",
+      "passed": [
+        "grid",
+        "position",
+        "ideas"
+      ],
+      "failed": [
+        "edition",
+        "evening"
+      ]
+    },
+    {
+      "run": "R23-chapters",
+      "product": "2ce0a97987d70ff5ba66775c57dfaf547062b0d1a2cf8ac6943ec79c6c12d36b",
+      "current": false,
+      "started": "2027-01-01T13:14:26.473Z",
+      "end": "2027-01-01T13:15:32.474Z",
+      "passed": [
+        "editorial",
+        "social",
+        "gridCoverage"
+      ],
+      "failed": [
+        "edition",
+        "evening"
+      ]
+    },
+    {
+      "run": "R24-distribution",
+      "product": "2ce0a97987d70ff5ba66775c57dfaf547062b0d1a2cf8ac6943ec79c6c12d36b",
+      "current": false,
+      "started": "2027-01-01T13:16:05.226Z",
+      "end": "2027-01-01T13:18:17.847Z",
+      "passed": [
+        "edition",
+        "dozen",
+        "guideBack",
+        "search"
+      ],
+      "failed": [
+        "dockMotion"
+      ]
+    },
+    {
+      "run": "R25-account",
+      "product": "dc1bcc4badedbbf6237c91bb37055da4499768471c9990bfa19714e2a0f34d4a",
+      "current": false,
+      "started": "2027-01-01T13:18:56.136Z",
+      "end": "2027-01-01T13:20:34.892Z",
+      "passed": [
+        "evening",
+        "roles",
+        "live"
+      ],
+      "failed": [
+        "newcomer"
+      ]
+    },
+    {
+      "run": "R26-frames",
+      "product": "dc1bcc4badedbbf6237c91bb37055da4499768471c9990bfa19714e2a0f34d4a",
+      "current": false,
+      "started": "2027-01-01T13:21:10.728Z",
+      "end": "2027-01-01T13:23:00.705Z",
+      "passed": [
+        "engines",
+        "pressure",
+        "touch"
+      ],
+      "failed": [
+        "newcomer",
+        "dockMotion"
+      ]
+    },
+    {
+      "run": "R27-dockTrace",
+      "product": "dc1bcc4badedbbf6237c91bb37055da4499768471c9990bfa19714e2a0f34d4a",
+      "current": false,
+      "started": "2027-01-01T13:23:38.338Z",
+      "end": "2027-01-01T13:25:23.457Z",
+      "passed": [
+        "guideBack",
+        "stability"
+      ],
+      "failed": [
+        "newcomer",
+        "dockMotion"
+      ]
+    },
+    {
+      "run": "R28-native",
+      "product": "dc1bcc4badedbbf6237c91bb37055da4499768471c9990bfa19714e2a0f34d4a",
+      "current": false,
+      "started": "2027-01-01T13:25:56.868Z",
+      "end": "2027-01-01T13:27:37.977Z",
+      "passed": [
+        "dockMotion",
+        "prep",
+        "today"
+      ],
+      "failed": [
+        "newcomer",
+        "edits"
+      ]
+    },
+    {
+      "run": "R29-path",
+      "product": "0185ce0009d8a786bac2d9106d04343b428b6f6aadaec06a6f28e4d4f06775f1",
+      "current": false,
+      "started": "2027-01-01T13:28:10.888Z",
+      "end": "2027-01-01T13:29:43.926Z",
+      "passed": [
+        "edits",
+        "engines",
+        "e36"
+      ],
+      "failed": [
+        "newcomer",
+        "invite"
+      ]
+    },
+    {
+      "run": "R30-join",
+      "product": "e9eb6525be4ad12160167c0bc3aff3d6edc5b5249ee1c2b996cba2911fb677fb",
+      "current": false,
+      "started": "2027-01-01T13:30:21.576Z",
+      "end": "2027-01-01T13:31:10.899Z",
+      "passed": [
+        "invite",
+        "newcomer",
+        "markers",
+        "pressure"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R31-p1",
+      "product": "e9eb6525be4ad12160167c0bc3aff3d6edc5b5249ee1c2b996cba2911fb677fb",
+      "current": false,
+      "started": "2027-01-01T13:31:48.111Z",
+      "end": "2027-01-01T13:32:42.889Z",
+      "passed": [
+        "e41",
+        "e29",
+        "e55",
+        "e36",
+        "split"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R32-p1",
+      "product": "e9eb6525be4ad12160167c0bc3aff3d6edc5b5249ee1c2b996cba2911fb677fb",
+      "current": false,
+      "started": "2027-01-01T13:33:22.198Z",
+      "end": "2027-01-01T13:34:15.008Z",
+      "passed": [
+        "e41",
+        "e29",
+        "e55",
+        "e36",
+        "split"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R33-p1",
+      "product": "e9eb6525be4ad12160167c0bc3aff3d6edc5b5249ee1c2b996cba2911fb677fb",
+      "current": false,
+      "started": "2027-01-01T13:34:51.382Z",
+      "end": "2027-01-01T13:35:44.744Z",
+      "passed": [
+        "e41",
+        "e29",
+        "e55",
+        "e36",
+        "split"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R34-boundaries",
+      "product": "e9eb6525be4ad12160167c0bc3aff3d6edc5b5249ee1c2b996cba2911fb677fb",
+      "current": false,
+      "started": "2027-01-01T13:36:17.964Z",
+      "end": "2027-01-01T13:38:26.005Z",
+      "passed": [
+        "combined",
+        "road",
+        "ledgerEdges",
+        "timeEdges",
+        "races",
+        "planEdges",
+        "evening",
+        "denominations"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R35-touch",
+      "product": "e9eb6525be4ad12160167c0bc3aff3d6edc5b5249ee1c2b996cba2911fb677fb",
+      "current": false,
+      "started": "2027-01-01T13:39:02.508Z",
+      "end": "2027-01-01T13:42:41.586Z",
+      "passed": [
+        "pins",
+        "touch",
+        "dockMotion",
+        "editorial",
+        "edition",
+        "navigation",
+        "motion"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R36-plans",
+      "product": "9544b1740b5ff814937674e953e04b6ac7dd1b4110368c54531e8dc5abfce63b",
+      "current": false,
+      "started": "2027-01-01T13:43:17.268Z",
+      "end": "2027-01-01T13:45:59.976Z",
+      "passed": [
+        "routes",
+        "planner",
+        "edits",
+        "savedFlow",
+        "live"
+      ],
+      "failed": [
+        "proofAccess"
+      ]
+    },
+    {
+      "run": "R37-browse",
+      "product": "2917c7d9ecbc9691c7baeeae86bf0c776af2fe50d8595d681442709e44f9967f",
+      "current": false,
+      "started": "2027-01-01T13:46:32.279Z",
+      "end": "2027-01-01T13:52:27.152Z",
+      "passed": [
+        "grid",
+        "position",
+        "dozen",
+        "ideas",
+        "private-idea",
+        "map",
+        "discovery",
+        "places",
+        "toolbar",
+        "edition",
+        "slowPlaces"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R38-query",
+      "product": "3e59d47a2997c5a122618c3e64b7de6ca2d436e2192bb3bc314f14d4bb00f310",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T13:52:58.996Z",
+      "end": "2027-01-01T13:57:05.996Z",
+      "passed": [
+        "search",
+        "hours",
+        "venue",
+        "boundary",
+        "pagination",
+        "guideBack",
+        "guides",
+        "proofAccess"
+      ],
+      "failed": [
+        "reportAccess"
+      ]
+    },
+    {
+      "run": "R39-people",
+      "product": "3e59d47a2997c5a122618c3e64b7de6ca2d436e2192bb3bc314f14d4bb00f310",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T13:57:36.850Z",
+      "end": "2027-01-01T14:01:42.708Z",
+      "passed": [
+        "prep",
+        "assignment",
+        "poll",
+        "lifecycle",
+        "language",
+        "packing",
+        "roles",
+        "today",
+        "rollback",
+        "ledger"
+      ],
+      "failed": [
+        "reportAccess"
+      ]
+    },
+    {
+      "run": "R40-create",
+      "product": "3e59d47a2997c5a122618c3e64b7de6ca2d436e2192bb3bc314f14d4bb00f310",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:04:44.799Z",
+      "end": "2027-01-01T14:07:05.870Z",
+      "passed": [
+        "tabs",
+        "saved",
+        "creation",
+        "slots",
+        "dates",
+        "departure",
+        "payments"
+      ],
+      "failed": [
+        "budget",
+        "currency"
+      ]
+    },
+    {
+      "run": "R41-story",
+      "product": "3e59d47a2997c5a122618c3e64b7de6ca2d436e2192bb3bc314f14d4bb00f310",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:07:37.669Z",
+      "end": "2027-01-01T14:10:34.186Z",
+      "passed": [
+        "writer",
+        "storyplan",
+        "profile",
+        "preview",
+        "reading",
+        "photos",
+        "drafts"
+      ],
+      "failed": [
+        "post"
+      ]
+    },
+    {
+      "run": "R42-sharing",
+      "product": "ca4677219792fd31eed98e9500516a42455bf62373c7b42e52ae4050a6a3b3a7",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:11:06.214Z",
+      "end": "2027-01-01T14:16:52.603Z",
+      "passed": [
+        "legacy",
+        "order",
+        "publication",
+        "merge",
+        "credits",
+        "clear",
+        "integration"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R43-circle",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:17:27.203Z",
+      "end": "2027-01-01T14:21:41.252Z",
+      "passed": [
+        "community",
+        "thread",
+        "slowPlaces",
+        "inbox",
+        "return",
+        "social",
+        "message",
+        "switching",
+        "reportAccess",
+        "budget",
+        "currency",
+        "post"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R44-speed",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:22:14.055Z",
+      "end": "2027-01-01T14:23:25.532Z",
+      "passed": [
+        "baseline",
+        "rollback",
+        "reportPages",
+        "ledger"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R44-join",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "1",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:23:57.003Z",
+      "end": "2027-01-01T14:25:21.810Z",
+      "passed": [
+        "invite",
+        "newcomer",
+        "markers",
+        "pressure",
+        "engines",
+        "proofAccess"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R44-boundaries",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "1",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:25:53.703Z",
+      "end": "2027-01-01T14:30:23.512Z",
+      "passed": [
+        "combined",
+        "road",
+        "ledgerEdges",
+        "timeEdges",
+        "races",
+        "planEdges",
+        "evening",
+        "denominations",
+        "routes",
+        "planner",
+        "edits",
+        "savedFlow",
+        "live"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R44-touch",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:30:55.657Z",
+      "end": "2027-01-01T14:34:31.755Z",
+      "passed": [
+        "pins",
+        "touch",
+        "dockMotion",
+        "editorial",
+        "edition",
+        "navigation",
+        "motion"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R44-p1-1",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "1",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:35:03.035Z",
+      "end": "2027-01-01T14:36:11.102Z",
+      "passed": [
+        "e41",
+        "e29",
+        "e55",
+        "e36",
+        "split",
+        "reportAccess"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R44-p1-2",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "1",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:36:42.295Z",
+      "end": "2027-01-01T14:37:50.536Z",
+      "passed": [
+        "e41",
+        "e29",
+        "e55",
+        "e36",
+        "split",
+        "reportAccess"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R44-p1-3",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "1",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:38:21.585Z",
+      "end": "2027-01-01T14:39:28.826Z",
+      "passed": [
+        "e41",
+        "e29",
+        "e55",
+        "e36",
+        "split",
+        "reportAccess"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R45-stability",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:39:59.600Z",
+      "end": "2027-01-01T14:41:36.291Z",
+      "passed": [
+        "stability"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R45-browse",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:44:44.610Z",
+      "end": "2027-01-01T14:53:24.860Z",
+      "passed": [
+        "grid",
+        "position",
+        "dozen",
+        "ideas",
+        "private-idea",
+        "map",
+        "discovery",
+        "places",
+        "toolbar",
+        "steady"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R45-query",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:53:56.291Z",
+      "end": "2027-01-01T14:56:48.912Z",
+      "passed": [
+        "search",
+        "hours",
+        "venue",
+        "boundary",
+        "pagination",
+        "guideBack",
+        "guides",
+        "railEdges"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R45-people",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T14:57:20.253Z",
+      "end": "2027-01-01T15:00:22.403Z",
+      "passed": [
+        "prep",
+        "assignment",
+        "poll",
+        "lifecycle",
+        "language",
+        "packing",
+        "roles",
+        "today",
+        "rollback"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R45-create",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T15:00:54.426Z",
+      "end": "2027-01-01T15:04:20.874Z",
+      "passed": [
+        "tabs",
+        "saved",
+        "creation",
+        "slots",
+        "dates",
+        "departure",
+        "budget",
+        "currency",
+        "payments"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R45-story",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T15:04:52.455Z",
+      "end": "2027-01-01T15:08:14.565Z",
+      "passed": [
+        "writer",
+        "storyplan",
+        "profile",
+        "preview",
+        "reading",
+        "photos",
+        "post",
+        "drafts"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R45-sharing",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T15:08:45.457Z",
+      "end": "2027-01-01T15:14:23.302Z",
+      "passed": [
+        "legacy",
+        "order",
+        "publication",
+        "merge",
+        "credits",
+        "clear",
+        "integration"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R46-soak",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "1",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T15:15:01.478Z",
+      "end": "2027-01-01T17:15:01.667Z",
+      "passed": [
+        "stability"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R47-media",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:15:36.321Z",
+      "end": "2027-01-01T17:16:27.050Z",
+      "passed": [
+        "mediaRecovery",
+        "railMap",
+        "storyGoals"
+      ],
+      "failed": [
+        "kayak"
+      ]
+    },
+    {
+      "run": "R47-team",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:16:58.644Z",
+      "end": "2027-01-01T17:17:29.226Z",
+      "passed": [
+        "teamLoop"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R48-media",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:18:04.686Z",
+      "end": "2027-01-01T17:19:01.737Z",
+      "passed": [
+        "kayak",
+        "mediaRecovery",
+        "railMap",
+        "storyGoals"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R49-room",
+      "product": "b7082a50401028dfb3d65073948e0567dd6f593198be51789151f2d70802c347",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:20:09.554Z",
+      "end": "2027-01-01T17:20:22.548Z",
+      "passed": [],
+      "failed": [
+        "teamLoop"
+      ]
+    },
+    {
+      "run": "R50-room",
+      "product": "60c0ed52468786ddb96dd740d71458834959e6865df923e4cceae522cda17af4",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:21:32.662Z",
+      "end": "2027-01-01T17:21:55.344Z",
+      "passed": [],
+      "failed": [
+        "teamLoop"
+      ]
+    },
+    {
+      "run": "R51-team",
+      "product": "60c0ed52468786ddb96dd740d71458834959e6865df923e4cceae522cda17af4",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:22:39.619Z",
+      "end": "2027-01-01T17:23:13.989Z",
+      "passed": [
+        "teamLoop"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R52-race",
+      "product": "60c0ed52468786ddb96dd740d71458834959e6865df923e4cceae522cda17af4",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:26:20.284Z",
+      "end": "2027-01-01T17:26:42.146Z",
+      "passed": [],
+      "failed": [
+        "teamRace"
+      ]
+    },
+    {
+      "run": "R53-race",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:27:24.884Z",
+      "end": "2027-01-01T17:27:57.275Z",
+      "passed": [
+        "teamRace"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R53-team",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:28:30.944Z",
+      "end": "2027-01-01T17:29:04.168Z",
+      "passed": [
+        "teamLoop"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R54-circle",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:32:12.684Z",
+      "end": "2027-01-01T17:34:40.101Z",
+      "passed": [
+        "community",
+        "thread",
+        "slowPlaces",
+        "inbox",
+        "return",
+        "social",
+        "message",
+        "switching",
+        "reportAccess"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R54-p1-1",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "1",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:35:11.601Z",
+      "end": "2027-01-01T17:36:20.441Z",
+      "passed": [
+        "e41",
+        "e29",
+        "e55",
+        "e36",
+        "split",
+        "reportAccess"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R54-p1-2",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "1",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:36:51.269Z",
+      "end": "2027-01-01T17:37:58.901Z",
+      "passed": [
+        "e41",
+        "e29",
+        "e55",
+        "e36",
+        "split",
+        "reportAccess"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R54-p1-3",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "1",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:38:29.724Z",
+      "end": "2027-01-01T17:39:38.106Z",
+      "passed": [
+        "e41",
+        "e29",
+        "e55",
+        "e36",
+        "split",
+        "reportAccess"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R54-boundaries",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "1",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:40:09.150Z",
+      "end": "2027-01-01T17:44:34.679Z",
+      "passed": [
+        "combined",
+        "road",
+        "timeEdges",
+        "races",
+        "planEdges",
+        "evening",
+        "denominations",
+        "routes",
+        "planner",
+        "edits",
+        "savedFlow",
+        "live"
+      ],
+      "failed": [
+        "ledgerEdges"
+      ]
+    },
+    {
+      "run": "R54-touch",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:45:07.084Z",
+      "end": "2027-01-01T17:48:46.387Z",
+      "passed": [
+        "pins",
+        "touch",
+        "dockMotion",
+        "editorial",
+        "edition",
+        "navigation",
+        "motion"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R54-speed",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:49:16.969Z",
+      "end": "2027-01-01T17:50:29.978Z",
+      "passed": [
+        "baseline",
+        "rollback",
+        "reportPages",
+        "ledger"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R54-join",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "1",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:51:00.947Z",
+      "end": "2027-01-01T17:52:28.775Z",
+      "passed": [
+        "invite",
+        "newcomer",
+        "markers",
+        "pressure",
+        "engines",
+        "proofAccess"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R54-media",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:53:00.960Z",
+      "end": "2027-01-01T17:53:58.259Z",
+      "passed": [
+        "mediaRecovery",
+        "railMap",
+        "kayak",
+        "storyGoals"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R54-people",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:54:29.082Z",
+      "end": "2027-01-01T17:57:37.386Z",
+      "passed": [
+        "prep",
+        "assignment",
+        "poll",
+        "lifecycle",
+        "language",
+        "packing",
+        "roles",
+        "today"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R54-create",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T17:58:09.980Z",
+      "end": "2027-01-01T18:01:39.661Z",
+      "passed": [
+        "tabs",
+        "saved",
+        "creation",
+        "slots",
+        "dates",
+        "departure",
+        "budget",
+        "currency",
+        "payments"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R54-story",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T18:02:11.481Z",
+      "end": "2027-01-01T18:05:30.439Z",
+      "passed": [
+        "writer",
+        "storyplan",
+        "profile",
+        "preview",
+        "reading",
+        "photos",
+        "post",
+        "drafts"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R54-sharing",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T18:06:01.400Z",
+      "passed": [
+        "legacy",
+        "order"
+      ],
+      "failed": [
+        "publication (dở)"
+      ]
+    },
+    {
+      "run": "R56-boundaries-1",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "1",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T18:09:29.550Z",
+      "end": "2027-01-01T18:13:50.865Z",
+      "passed": [
+        "combined",
+        "road",
+        "ledgerEdges",
+        "timeEdges",
+        "races",
+        "planEdges",
+        "evening",
+        "denominations",
+        "routes",
+        "planner",
+        "edits",
+        "savedFlow",
+        "live"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R56-stability-1",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T18:14:19.961Z",
+      "end": "2027-01-01T18:15:55.028Z",
+      "passed": [
+        "stability"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R56-browse-1",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T18:16:23.728Z",
+      "end": "2027-01-01T18:25:11.225Z",
+      "passed": [
+        "grid",
+        "position",
+        "dozen",
+        "ideas",
+        "private-idea",
+        "map",
+        "discovery",
+        "places",
+        "toolbar",
+        "steady"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R56-query-1",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T18:25:39.669Z",
+      "end": "2027-01-01T18:28:30.097Z",
+      "passed": [
+        "search",
+        "hours",
+        "venue",
+        "boundary",
+        "pagination",
+        "guideBack",
+        "guides",
+        "railEdges"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R56-sharing-1",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T18:28:58.255Z",
+      "end": "2027-01-01T18:34:32.633Z",
+      "passed": [
+        "legacy",
+        "order",
+        "publication",
+        "merge",
+        "credits",
+        "clear",
+        "integration"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R56-soak-1",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": false,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "1",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T18:35:00.621Z",
+      "passed": [],
+      "failed": [
+        "stability (dở)"
+      ]
+    },
+    {
+      "run": "R58-mixed-1",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T20:37:43.840Z",
+      "end": "2027-01-01T20:44:10.196Z",
+      "passed": [
+        "venueMix",
+        "queryCost"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R59-profile-1",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T20:44:44.383Z",
+      "end": "2027-01-01T20:47:34.559Z",
+      "passed": [
+        "profileReturn"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R60-foreground-1",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "0",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T20:48:45.368Z",
+      "end": "2027-01-01T20:49:07.248Z",
+      "passed": [
+        "foreground"
+      ],
+      "failed": []
+    },
+    {
+      "run": "R61-soak-1",
+      "product": "d55e36d4cad21acdcd7af5401dcc008461af756b7b996cd632208d79c8088939",
+      "current": true,
+      "options": {
+        "QA27_OFFLINE": "0",
+        "QA27_MAIL": "0",
+        "QA27_SOAK": "1",
+        "QA27_LOOPS": "",
+        "QA96_PREVIEW_SMOKE": "1"
+      },
+      "started": "2027-01-01T20:49:43.563Z",
+      "end": "2027-01-01T22:49:43.713Z",
+      "passed": [
+        "stability"
+      ],
+      "failed": []
+    }
+  ]
+}

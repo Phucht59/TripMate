@@ -911,7 +911,8 @@ export function ProfilePage() {
         <button type="button" onClick={()=>{setSelected('Bài viết');setArchive(true)}}>{t('Kho riêng')}</button>
         <button type="button" onClick={()=>setSelected('Bản đồ dấu chân')}>{t('Bản đồ riêng')}</button>
         <button type="button" onClick={()=>setSelected('Kỷ niệm')}>{t('Kỷ niệm')}</button>
-        <button type="button" onClick={()=>setSelected('Riêng tư')}>{t('Riêng tư')}</button>
+        <button type="button" onClick={()=>setSelected('Riêng tư')}>{t('Bài riêng')}</button>
+        <Link to="/settings/privacy">{t('Quyền riêng tư và dữ liệu')}</Link>
         <Link to="/today">{t('Hôm nay')}</Link>
         <Link to="/saved">{t('Đã lưu')}</Link>
         <Link to="/settings">{t('Cài đặt')}</Link>

@@ -65,8 +65,11 @@ export function elapsed(createdAt: number, locale = document.documentElement.lan
   return postTime(createdAt,locale).label;
 }
 
-function PostTimestamp({createdAt,exact}:{createdAt:number;exact?:boolean}){
-  const {label,full}=postTime(createdAt,document.documentElement.lang,undefined,exact);
+function PostTimestamp({createdAt,exact,alongside}:{createdAt:number;exact?:boolean;alongside?:number}){
+  // Two timestamps in the same byline only need the local calendar date once.
+  // Keep the full value on the time element, in its name and on activation.
+  const sameDay=alongside!==undefined && new Date(alongside).toDateString()===new Date(createdAt).toDateString();
+  const {label,full}=postTime(createdAt,document.documentElement.lang,sameDay?alongside:undefined,exact);
   const [expanded,show]=useState(false);
   return <time dateTime={new Date(createdAt).toISOString()}>
     {label===full ? full : <button type="button" className="tm-post-clock" title={full}
@@ -122,11 +125,16 @@ export function GuideAttachment({ title, cover, facts, children, className = '',
 const imageSizes:Record<string,number[]>=catalogImages;
 function PlacePostcard({id,name,place,postId,pending}:{id:string;name:string;place?:CatalogPlace;postId:string;pending:boolean}){
   const t=useTranslate();
-  const {tile,visible}=useNearTile(typeof IntersectionObserver!=='undefined');
   const src=place?.photo;
   const [failed,fail]=useState<string>();
   const [width,,thumb]=src?imageSizes[src]??[]:[];
   const image=!!src && src!==failed && src.startsWith('/assets/catalog/');
+  // The loading placeholder has no anchor. Start observing when the
+  // catalog actually supplies the image and mounts the link.
+  const {tile,visible}=useNearTile(image && typeof IntersectionObserver!=='undefined');
+  if(pending && !place)return <div className="tm-post-place" data-pending="" aria-busy="true">
+    <span className="sr-only">{t('Đang tải…')}</span>
+  </div>;
   return <Link ref={tile} className="tm-byline-place tm-post-place" to={'/places/'+id} state={{fromPostId:postId}}
     data-image={image} data-pending={pending || undefined} aria-label={t('Xem địa điểm')+' · '+name}>
     {image && (visible || typeof IntersectionObserver==='undefined') && <img alt="" src={src} decoding="async"
@@ -142,12 +150,15 @@ function PlacePostcard({id,name,place,postId,pending}:{id:string;name:string;pla
   </Link>;
 }
 
-function PostByline({ item, place, postcard }: { item: Post; postcard?:boolean; place?: Pick<CatalogPlace, 'id' | 'name'> }) {
+function PostByline({ item, place, postcard, chapterClock }: { item: Post; chapterClock?:boolean; postcard?:boolean; place?: Pick<CatalogPlace, 'id' | 'name'> }) {
   const { handle, displayName } = item.author;
   const t = useTranslate();
   const english=useLanguage(s=>s.language==='en');
   const Audience = item.groupId ? Users : audienceIcons[item.visibility];
   const audience = t(item.groupId ? 'Nhóm kín' : audiences[item.visibility]);
+  const grouped=chapterClock && item.editorial;
+  const source=english?'From the TripMate editorial team':'Nội dung do TripMate biên tập';
+  const credit=grouped?source+' · '+new Date(item.createdAt).toLocaleString(english?'en-US':'vi-VN'):source;
   return <>
     <Link className="tm-author-photo" to={`/u/${handle}`} aria-label={`${t('Hồ sơ của')} ${displayName || handle}`}>
       <Avatar handle={handle} name={displayName} />
@@ -160,11 +171,14 @@ function PostByline({ item, place, postcard }: { item: Post; postcard?:boolean; 
         </Link>}
         {!postcard && !place && item.location?.trim() && <span className="tm-byline-region">{item.location.trim()}</span>}
         <span className="tm-post-when">
-          {item.editorial && (english?'Posted':'Đăng')} <PostTimestamp createdAt={item.createdAt} exact={item.editorial}/>
+          {grouped?<time hidden dateTime={new Date(item.createdAt).toISOString()}/>:<>
+            {item.editorial && <span className="tm-post-label">{english?'Posted':'Đăng'}</span>} <PostTimestamp createdAt={item.createdAt} exact={item.editorial}/>
+          </>}
           <span role="img" title={audience} aria-label={audience}><Audience size={13} /></span>
         </span>
-        {item.editorial && <span className="tm-editorial-note" title={english?'From the TripMate editorial team':'Nội dung do TripMate biên tập'}>{english?'TripMate selection':'TripMate tuyển chọn'}
-          {item.editionAt && <PostTimestamp createdAt={item.editionAt} exact/>}</span>}
+        {item.editorial && <span className="tm-editorial-note" title={credit}>{english?'TripMate selection':'TripMate tuyển chọn'}
+          {item.editionAt && (grouped?<time hidden dateTime={new Date(item.editionAt).toISOString()}/>:
+            <PostTimestamp createdAt={item.editionAt} alongside={item.createdAt} exact/>)}</span>}
         {item.editedAt && <span title={new Date(item.editedAt).toLocaleString(document.documentElement.lang)}>{t('Đã chỉnh sửa')}</span>}
         {item.canDelete && <span className="tm-own-audience">{audience}</span>}
       </div>
@@ -291,7 +305,7 @@ export function PostActions({ item, detail, tools, discussion, stops }: { stops?
   return (
     <footer ref={tools} className="tm-actions tm-post-actions" aria-label={t("Tương tác bài viết")}>
       <Interaction key={item.id} item={item} shareOptions={groupShare?share:undefined}>
-      {!detail && <Link className="tm-icon-button tm-post-action-icon" {...postLink(navigate, location, item.id)} aria-label={t("Thảo luận")} title={t("Thảo luận")}>
+      {!detail && <Link className="tm-icon-button tm-post-action-icon" {...postLink(navigate, location, item.id, undefined, false, 'comment')} aria-label={t("Thảo luận")} title={t("Thảo luận")}>
         <MessageCircle size={20} /><span>{t("Thảo luận")}</span>
       </Link>}
       {discussion}
@@ -330,7 +344,7 @@ export function ReopenPost({ id, className, missing }: { id: string; className: 
   </Link>;
 }
 
-type CardProps = { onHidden?:(id:string)=>void; placePreview?: 'pending' | 'ready'; menuTarget?:HTMLElement|null; headingTarget?:HTMLElement|null; feedRefresh?:()=>void; leadAlbum?: boolean; viewingPhoto?: boolean; item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean };
+type CardProps = { chapterClock?:boolean; onHidden?:(id:string)=>void; placePreview?: 'pending' | 'ready'; menuTarget?:HTMLElement|null; headingTarget?:HTMLElement|null; feedRefresh?:()=>void; leadAlbum?: boolean; viewingPhoto?: boolean; item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean };
 
 export function PostCard(props: CardProps) {
   const generation = useSession(state => state.generation);
@@ -369,8 +383,23 @@ function PhotoCredit({credit}:{credit:string}){
   const readable=credit.replace(/(?: · |\r?\n)(?:Ảnh đại diện cắt vuông|avatar) 128[×x]128\.?$/iu,'');
   const parts=readable.split(' · ');
   const [format,source,license,label]=parts.slice(-4);
-  if(format!=='WebP' || !source?.startsWith('https://commons.wikimedia.org/wiki/File:') ||
-    !/^https:\/\/creativecommons\.org\/(licenses|publicdomain)\//.test(license))return <span>{readable}</span>;
+  const commons=(href:string)=>/^https:\/\/commons\.wikimedia\.org\/wiki\/File:\S+$/.test(href);
+  if(!/^https:\/\/creativecommons\.org\/(licenses|publicdomain)\/\S+$/.test(license))return <span>{readable}</span>;
+  // Multi-photo attribution uses author, (title, source) pairs and one
+  // format + license. Preserve every title and URL, including on edit.
+  if(parts.length>=6 && parts.at(-3)==='WebP' && parts.length%2===0){
+    const photos=parts.slice(1,-3);
+    const titles=photos.filter((_,i)=>i%2===0);
+    if(parts[0] && titles.every((title,i)=>title && commons(photos[2*i+1]))){
+      return <span className="tm-attribution">
+        <span><strong>{parts[0]}</strong> · WebP · <a href={license} target="_blank" rel="noopener noreferrer">{label}</a></span>
+        {titles.map((title,i)=><a key={i} href={photos[2*i+1]} target="_blank" rel="noopener noreferrer">
+          {titles.length>1 && <b aria-hidden>{i+1}</b>}{title}
+        </a>)}
+      </span>;
+    }
+  }
+  if(format!=='WebP' || !commons(source))return <span>{readable}</span>;
   return <span>{parts.slice(0,-4).join(' · ')} · WebP · <a href={source} target="_blank" rel="noopener noreferrer">Wikimedia Commons</a> · <a href={license} target="_blank" rel="noopener noreferrer">{label}</a></span>;
 }
 
@@ -397,7 +426,7 @@ function Caption({text, full, author}:{text:string;full:boolean;author?:Post["au
   </>;
 }
 
-function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewingPhoto, item: initial, places, detail = false, hideMedia = false, hideFromFeed, hiding }: CardProps & {hideFromFeed?:()=>void;hiding?:boolean}) {
+function SessionCard({ chapterClock, placePreview, menuTarget, headingTarget, leadAlbum, viewingPhoto, item: initial, places, detail = false, hideMedia = false, hideFromFeed, hiding }: CardProps & {hideFromFeed?:()=>void;hiding?:boolean}) {
   const [editing,setEditing]=useState(false);
   const [explain,setExplain]=useState(false);
   const [report,setReport]=useState(false);
@@ -611,7 +640,7 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
     </button>}
   </ActionMenu>;
   const heading=<header className="tm-post-heading">
-      <PostByline item={item} place={onlyPlace} postcard={postcard || !!destination || !!region} />
+      <PostByline chapterClock={chapterClock} item={item} place={onlyPlace} postcard={postcard || !!destination || !!region} />
       {person.data && <button type="button" className="tm-button tm-post-follow" disabled={follow.pending}
         aria-label={person.data.following ? t("Bỏ theo dõi") : t("Theo dõi")} title={person.data.following ? t("Bỏ theo dõi") : t("Theo dõi")}
         onClick={() => void follow.run(undefined)}>
@@ -657,7 +686,7 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
     {item.sharedVisit && <small className="tm-visit-declaration">{t('Tác giả chia sẻ đã ghé')}</small>}
     {item.purpose && <div className="tm-post-intent">
       <strong>{t(item.purpose==='review' ? 'Kể trải nghiệm' : 'Hỏi đáp')}</strong>
-      {!detail && item.purpose==='question' && <Link {...postLink(navigate, location, item.id, undefined, false, true)}>
+      {!detail && item.purpose==='question' && <Link {...postLink(navigate, location, item.id, undefined, false, 'suggest')}>
         <MapPin size={16} aria-hidden="true"/>{t('Gợi ý địa điểm')}
       </Link>}
       {!detail && item.purpose==='review' && onlyPlace && <Link to={'/places/'+onlyPlace.id} state={{fromPostId:item.id}}>
@@ -799,7 +828,12 @@ function SessionCard({ placePreview, menuTarget, headingTarget, leadAlbum, viewi
       </Link>)}</div>}
       <PostPlan item={item} stops={tagged} detail={detail}/>
     </div>}
-    {!detail && !item.sequence && !onlyPlace && !canPlan && <PlaceTags ids={item.placeIds} places={places} postId={item.id} />}
+    {!detail && !item.sequence && !onlyPlace && !canPlan && (placePreview==='pending' && item.placeIds.length>1 ?
+      <div className="tm-post-route tm-route-loading" aria-busy="true">
+        <span className="sr-only">{t('Đang tải…')}</span>
+        <div aria-hidden="true"><i/><i/></div>
+        <i aria-hidden="true"/>
+      </div> : <PlaceTags ids={item.placeIds} places={places} postId={item.id} />)}
     {!detail && <PostActions item={item} detail={false} stops={showPlan && !canPlan?tagged:undefined}/>}
     {copy && trip && <GuideCopyDialog guide={trip} onUnavailable={() => { setUnavailableGuide(trip); setCopy(false); }} close={() => setCopy(false)} />}
   </article>;

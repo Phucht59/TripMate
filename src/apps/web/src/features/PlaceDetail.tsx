@@ -488,7 +488,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
     }
   },own??undefined);
   useSelectionMotion(angles, current?.id);
-  const cover=!storyId && !missingChapter && !(requestedNote && !note) && !place.error && !place.loading && place.data && current;
+  const cover=!storyId && !readingIdea && !missingChapter && !(requestedNote && !note) && !place.error && !place.loading && place.data && current;
   const desktop=useDesktop();
   return <section onClickCapture={rememberLink} className="tm-screen tm-place-page" data-cover={!!cover} data-atlas={!storyId}>
     <header className="tm-page-header tm-guide-nav">
@@ -510,7 +510,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
         <ArrowLeft size={18} /> {storyId?t('Tổng quan'):comesFromPost ? t("Quay lại bài viết") : t("Quay lại Khám phá")}
       </Link>}
       {storyId && place.data && <Link className="tm-story-context" to={pathname} state={{viaStory:true,fromPostId:storyId}}>{place.data.name}</Link>}
-      {!storyId && user && place.data && <ShareDiscovery type="place" id={place.data.id} title={place.data.name} detail={place.data.destination} photo={place.data.photo} />}
+      {!storyId && !readingIdea && user && place.data && <ShareDiscovery type="place" id={place.data.id} title={place.data.name} detail={place.data.destination} photo={place.data.photo} />}
       {companionEnabled && !desktop && !storyId && <HelpMenu/>}
       {cover && place.data && <PlaceShortcuts jump={selectChapter} name={place.data.name} thumb={cover.thumb}
         album={()=>{choose(cover.id);openAlbum()}} experiences={notes.length || related ? experienceTitle : undefined}/>}
@@ -526,7 +526,17 @@ function PlaceDetail({ placeId }: {placeId: string}) {
         </div>}
         <div id="intro" tabIndex={-1} data-world={world}>
           {storyId ? <StoryReader source={story} album={photos.length?()=>openAlbum():undefined} key={storyId} postId={storyId} photoId={params.get('photo')??undefined} place={place.data}/> :
-          <div className="tm-place-intro tm-destination-intro" data-layout={current?'panorama':drawing && place.data.photo!==failedPhoto?'drawing':'plain'}>
+          <div className="tm-place-intro tm-destination-intro" data-layout={readingIdea?'idea':current?'panorama':drawing && place.data.photo!==failedPhoto?'drawing':'plain'}>
+            {readingIdea ? <div className="tm-idea-stamp">
+              <small>{place.data.destination}</small>
+              <strong>{note?.subject}</strong>
+              <svg viewBox="0 0 320 84" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M-5 59Q22 24 57 53T130 51T195 41T250 58T325 41V90H-5Z" opacity=".18" fill="currentColor"/>
+                <path d="M-5 74Q30 44 76 68T158 63T240 62T325 48V90H-5Z" opacity=".23" fill="currentColor"/>
+                <circle cx="243" cy="21" r="14" fill="currentColor" stroke="none"/>
+                <path d="M8 27Q48 5 98 36C153 70 162 4 138 19S164 55 211 23" strokeDasharray="5 4"/>
+              </svg>
+            </div> : <>
             {!current && (!drawing || place.data.photo===failedPhoto) &&
               <CoordinateArt coordinates={coords}/>}
             {drawing && place.data.photo!==failedPhoto && <figure className="tm-pin-banner"><img src={place.data.photo} alt="" onError={event=>setFailedPhoto(event.currentTarget.getAttribute('src')??'')}/>
@@ -569,7 +579,9 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 </button>
               </figcaption>}
             </figure>}
+            </>}
             <div className="tm-story-head">
+              {!readingIdea && <>
               <div className="tm-destination-title" data-long={place.data.name.length>23}>
                 <p className="tm-story-area"><MapPin size={15} aria-hidden="true"/>
                   {[...new Set([place.data.destination,place.data.region&&t(place.data.region),place.data.country,(!drawing||failedPhoto)&&t(place.data.category)].filter(v=>v && v!==place.data?.name))].join(' · ')||t('Địa điểm')}
@@ -589,7 +601,9 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 {leadSource && <a className="tm-note-source" target="_blank" rel="noopener noreferrer" href={leadSource.source}>
                   {new URL(leadSource.source).hostname} · {leadSource.checkedAt.split('-').reverse().join('/')} ↗</a>}
               </div>
+              </>}
               <RelatedPlace key={readingIdea?requestedNote:undefined} name={readingIdea?place.data.name:undefined}>
+              {readingIdea && <Link className="tm-inline-action" to={pathname} state={{viaOverview:true}}>{t('Xem tổng quan')} · {place.data.name}</Link>}
               <div className="tm-place-tasks" data-tools={user?"member":"guest"}>
                 {user ? <><button className="tm-button tm-primary" type="button" onClick={()=>setAdding(true)}>
                   <Plus size={20} aria-hidden="true"/>{readingIdea?t('Thêm')+' '+place.data.name:t('Thêm vào chuyến đi')}</button>
@@ -689,7 +703,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                   {readingIdea ? place.data.destination+' · '+(en?'No pin yet':'Chưa có ghim riêng')
                     : featured.scope==='area' ? t('Trong khu vực')+' · '+place.data.destination : place.data.name}
                 </small> : (featured.scope==='area' || photos.some(pic=>pic.noteId===featured.id && pic.scope==='area')) && <small>{t('Trong khu vực')}</small>}
-                <h3>{featured.idea??featured.subject}</h3>
+                {readingIdea?<h1>{featured.idea}</h1>:<h3>{featured.idea??featured.subject}</h3>}
                 <p>{featured.text}</p>
                 <VenueChoices note={featured} parent={placeId} detail/>
                 {readingIdea && !user && <Link className="tm-inline-action" to="/auth" state={{returnTo:pathname+search,saveName:featured.idea}}>{t('Đăng nhập để lưu')}</Link>}

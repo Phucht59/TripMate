@@ -77,8 +77,8 @@ export function inMapArea(point:CatalogPlace['coordinates'],area:MapArea) {
   return lon>=area.west && lon<=area.east && mercator(lat)>=area.south && mercator(lat)<=area.north;
 }
 
-export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLevel,onZoom,offsetView,onOffset,route,driving,activeDay,dayScope,detail=false,street=false,localOnly=false,explore=false,actions,placePin,repairPin,missingPin,changeMode,saving,transportError}:{
-  explore?:boolean;searchArea?:(area:MapArea)=>void;appliedArea?:MapArea;
+export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLevel,onZoom,offsetView,onOffset,route,driving,activeDay,dayScope,detail=false,street=false,localOnly=false,explore=false,compact,actions,placePin,repairPin,missingPin,changeMode,saving,transportError}:{
+  explore?:boolean;compact?:boolean;searchArea?:(area:MapArea)=>void;appliedArea?:MapArea;
   places:CatalogPlace[];selected?:string;choose?:(id:string)=>void;route?:Visit[];driving?:ReturnType<typeof useDriving>;activeDay?:string;detail?:boolean;street?:boolean;
   localOnly?:boolean; actions?:ReactNode; zoomLevel?:number; onZoom?:(level:number)=>void;
   offsetView?:{viewKey:string;x:number;y:number};onOffset?:(value:{viewKey:string;x:number;y:number})=>void;
@@ -209,15 +209,20 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
     loadMap().then(value=>{if(mounted)setData(value);}).catch(()=>{if(mounted)setFailed(true);});
     return ()=>{mounted=false;};
   },[local,attempt]);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const canvas=surface.current;
     if(!canvas)return;
-    const observer=new ResizeObserver(()=>{
-      setSize({w:canvas.clientWidth,h:canvas.clientHeight});
-    });
+    const measure=()=>{
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      setSize(old=>old.w===w && old.h===h ? old : {w,h});
+    };
+    // The new compact layout moves the place link immediately. Update the
+    // pins in this same commit before its first paint, not one observer later.
+    if(explore)measure();
+    const observer=new ResizeObserver(measure);
     observer.observe(canvas);
     return ()=>observer.disconnect();
-  },[hasPin]);
+  },[hasPin,explore,compact]);
   useLayoutEffect(() => {
     const card = callout.current;
     if (!card) return;

@@ -10,7 +10,7 @@ import {CoverPalette,DayTicket} from './DayTicket';
 import {readInk,rememberInk} from './dayCover';
 import {useSelectionSlide} from '@/components/tripmate/useSelectionSlide';
 import '../activity-form.css';
-import {useTripClock} from './useTripClock';
+import {estimateTripTime,useTripClock} from './useTripClock';
 import {localDate} from './journey';
 import {dayChoices,nearbyBackup} from './daySuggestion';
 import {DayPreferenceMenu,DayPreferenceStatus,RestDay,useDayPreferences} from './DayPreferences';
@@ -55,7 +55,8 @@ import { useLanguage, useTranslate } from '@/lib/language';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { searchText } from '@tripmate/api-contract/search';
 import { createPortal } from 'react-dom';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { DockHost } from '@/components/tripmate/useDock';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDownUp, ArrowRight, Search, RefreshCw, Clock3, CloudRain, TimerReset, SlidersHorizontal, Flag, Car, Footprints, Motorbike, ChevronDown, StickyNote, MapPinPlus, Route, Lightbulb, MapPin, Layers, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, LockKeyholeOpen, Undo2, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
 import type { z } from 'zod';
@@ -139,7 +140,7 @@ function DayStartPlace({scope,places,used,destination,suggest,automatic,prepare,
       {!results.length && <p role="status">{en?'No matches. Use Add activity to enter a name manually.':'Chưa tìm thấy. Chọn Thêm hoạt động để tự nhập tên.'}</p>}
     </div> : automatic && !saved.loading && place && <div className="tm-day-choice" data-stationery={companionEnabled||undefined}>
     <button type="button" className="tm-schedule-idea tm-start-saved" data-photo={!!place.photo} onClick={()=>{recordReturn('opened');pick(place,true);}}
-      aria-label={t('Thêm hoạt động')+' · '+place.name+' · '+title}>
+      aria-label={title+' · '+place.destination+' · '+place.name+' · '+(en?'Add activity':t('Thêm hoạt động'))}>
       {place.photo && <img key={place.id} src={place.photo} alt="" loading="lazy" width={480} height={245}/>}
       <span aria-live="polite" aria-atomic="true"><small>{title} · {place.destination}</small>{place.name}</span>
       <b><Plus size={16} aria-hidden/>{en?'Add':'Thêm'}</b>
@@ -288,7 +289,17 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
   const [locationOpen,setLocationOpen]=useState(!!draft.editLocation);
   const [askDiscard,confirmDiscard]=useState(false);
   const english=useLanguage(state=>state.language==='en');
-  const [choosing,setChoosing]=useState(false);
+  // Give the nested picker its own Back step, without putting a search,
+  // address or the user's draft in browser history.
+  const route=useLocation();
+  const navigate=useNavigate();
+  const [pinLayer]=useState(operationKey);
+  const [pinQuery,rememberPinQuery]=useState('');
+  const choosing=route.state?.pinLayer===pinLayer;
+  const openPin=()=>navigate(route.pathname+route.search+route.hash,{
+    state:{...route.state,pinLayer},preventScrollReset:true,
+  });
+  const closePin=()=>{if(choosing)navigate(-1)};
   const editorForm = useId();
   const mounted = useRef(false);
   useLayoutEffect(() => {
@@ -557,7 +568,7 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
             pick={chooseAddress}/>}
         </>}
       </>}
-      {onlineMaps && <button type="button" className="tm-inline-action tm-choose-pin" onClick={()=>setChoosing(true)}>
+      {onlineMaps && <button type="button" className="tm-inline-action tm-choose-pin" onClick={openPin}>
         <MapPinPlus size={17}/>{cover || draft.coordinates?(english?'Adjust pin':'Chỉnh ghim'):t('Chọn trên bản đồ')}
       </button>}
         </div>
@@ -626,13 +637,15 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
         </div>
       </Modal>}
       {choosing && <PinPicker initial={draft.coordinates??cover?.coordinates??undefined} anchor={anchor}
-        title={draft.coordinates || cover?draft.title:undefined} close={()=>setChoosing(false)}
+        title={draft.coordinates || cover?draft.title:undefined} close={closePin}
+        initialQuery={pinQuery} rememberQuery={rememberPinQuery}
         accept={({point,label})=>{
           if(label)chooseAddress(label,point);
           else if(!cover?.coordinates || !cover.coordinates.every((v,i)=>Number(v.toFixed(6))===point[i])){
             change({placeId:'',coordinates:point,location:cover?.name??point.join(', '),replacement:undefined});
           }
-          setChoosing(false);
+          rememberPinQuery('');
+          closePin();
         }}/>}
       {removing && !removed && <ConfirmRemoval key={desktop ? "center" : "sheet"} sheet
           title={uncertainDelete ? t("Chưa xác nhận xóa") : t("Xóa hoạt động?")}
@@ -686,8 +699,9 @@ export function PlannerPage() {
   if(picker && (!canEdit || picker.tripId!==trip.id))setPicker(undefined);
   const [arrangement,setArrangement]=useState<DayDraft>();
   const [quote,setQuote]=useState<RouteQuote>();
-  const [optimization,setOptimization]=useState<{day:TimedVisit[];prior:TimedVisit[];next?:TimedVisit;revision:number}>();
+  const [optimization,setOptimization]=useState<{day:TimedVisit[];prior:TimedVisit[];next?:TimedVisit;revision:number;previewAt:number;rejected?:boolean}>();
   const [focusPin, setFocusPin] = useState('');
+  const dockHost=useContext(DockHost);
   const [suggest, setSuggest] = useState('');
   const [custom, setCustom] = useState('');
   const address = useAddressField(custom, value => { setCustom(value); setSuggest(''); });
@@ -855,11 +869,20 @@ export function PlannerPage() {
   const currentStops=plan.get(focused) ?? [];
   const dayStops=ordered.filter(stop=>currentStops.includes(stop));
   const openOptimization=()=>{
+    if(!own.data || own.refreshing){
+      if(own.error)own.refresh();
+      return;
+    }
     const start=ordered.findIndex(s=>currentStops.includes(s));
     if(start<0)return;
     const end=start+currentStops.length;
+    const done=new Set(own.data.visited);
+    if(own.data.arrival)done.add(own.data.arrival.stopId);
+    const day=visits.slice(start,end).map((v,i)=>({...v,occurrence:ordered[start+i].occurrence,
+      visited:ordered[start+i].visited || done.has(v.stopId)}));
+    const previewAt=estimateTripTime(own.data.observedAt,own.receivedAt);
     setQuote(undefined);
-    setOptimization({prior:visits.slice(0,start),day:visits.slice(start,end),next:visits[end],revision:trip.revision});
+    setOptimization({prior:visits.slice(0,start),day,next:visits[end],revision:trip.revision,previewAt});
   };
   const unpinned=dayStops.filter(stop=>(!stop.placeId || places.data) && !hasCoordinates(pinFor(stop)?.coordinates));
   const firstMissing=unpinned[0];
@@ -924,7 +947,13 @@ export function PlannerPage() {
     catch(error){
       if(error instanceof TripMateError && error.status>=400 && error.status<500 && error.status!==408)attempt?.failed();
       else attempt?.waiting();
-      if(error instanceof TripMateError && error.status===409)refresh();
+      if(error instanceof TripMateError && error.status===409){
+        if(value.action==='reorder-day'){
+          setOptimization(current=>current && current.previewAt===value.previewAt?{...current,rejected:true}:current);
+          own.refresh();
+        }
+        refresh();
+      }
       throw error;
     }
   },trip);
@@ -1157,10 +1186,11 @@ export function PlannerPage() {
     <MapPinPlus size={18} aria-hidden="true"/><span>{t(currentStops.length?'Ghim':'Ghim trên bản đồ')}</span>
   </button>;
   const scheduled=currentStops.some(row=>!!row.time);
-  const addActivity=canEdit && !inspectorOpen && <button type="button" className="tm-add-day-stop tm-primary"
+  const addButton=canEdit && !inspectorOpen && <button type="button" className="tm-add-day-stop tm-primary"
     aria-label={t("Thêm hoạt động")} title={t("Thêm hoạt động")} onClick={() => edit(undefined, focused)}>
     <Plus size={18} aria-hidden="true"/><span>{t("Thêm hoạt động")}</span><span className="tm-add-short">{t('Thêm')}</span>
   </button>;
+  const addActivity=dockHost && addButton?createPortal(addButton,dockHost):addButton;
   const backups=currentStops.filter(row=>'alternativeId' in row && row.alternativeId).length;
   const ideasAfter=!inspectorOpen && (Boolean(overview) || !wide);
   const ideaPanel=<>
@@ -1376,7 +1406,7 @@ export function PlannerPage() {
               <TimerReset size={18} aria-hidden="true"/><span>{t('Báo trễ')}</span>
             </button>}
           {onlineMaps && currentStops.length>=2 && <button type="button" className="tm-sort-day" aria-label={t('Tối ưu tuyến')} title={t('Tối ưu tuyến')}
-            disabled={refreshing || transport.pending || send.pending} onClick={openOptimization}>
+            disabled={!own.data || own.refreshing || refreshing || transport.pending || send.pending} onClick={openOptimization}>
             <Route size={18} aria-hidden="true"/><span>{t('Tối ưu')}</span></button>}
         </div>
         {'undoOrderFrom' in data && currentStops.some(s=>s.id===data.undoOrderFrom) &&
@@ -1388,7 +1418,7 @@ export function PlannerPage() {
         now={clock.getTime()} roads={roads} places={places.data?.items} busy={refreshing||transport.pending||send.pending}
         edit={stop=>edit(stop)} add={pause=>openDraft(undefined,focused,undefined,false,undefined,false,pause)}
         backup={idea.length?id=>{advise({id});showBackup(true)}:undefined}
-        optimize={onlineMaps && currentStops.length>=2?openOptimization:undefined}/>}
+        optimize={onlineMaps && currentStops.length>=2 && own.data && !own.refreshing?openOptimization:undefined}/>}
       {canEdit && !trip.startDate && activities.some(x=>x.dayIndex) && Math.max(...activities.map(x=>x.dayIndex ?? 0))<maxTripDays && <button className="tm-text-button" type="button" onClick={() => edit(undefined, 'Ngày '+(Math.max(0,...activities.map(x=>x.dayIndex ?? 0))+1))}>{t("Lên lịch ngày tiếp theo")}</button>}
       {inspectorOpen && blocked && <p role="status">{t("Lưu hoặc đóng hoạt động đang sửa trước khi mở hoạt động khác.")}</p>}
       {waiting && !stale ? <div className="tm-actions tm-opening-stop">
@@ -1527,16 +1557,16 @@ export function PlannerPage() {
         return !!done;
       }}/>}
     {canEdit && optimization && <OptimizeDay quoteKey={routeKey(trip.id,optimization.revision,optimization.day)} onQuote={setQuote}
-      prior={optimization.prior} day={optimization.day} next={optimization.next}
+      prior={optimization.prior} day={optimization.day} next={optimization.next} previewAt={optimization.previewAt}
       editPin={id=>{
         const stop=currentStops.find(s=>s.id===id);
         if(!stop || optimization.revision!==trip.revision)return;
         setOptimization(undefined);
         edit(stop,undefined,true);
       }}
-      close={()=>setOptimization(undefined)} stale={optimization.revision!==trip.revision}
+      close={()=>setOptimization(undefined)} stale={!!optimization.rejected || optimization.revision!==trip.revision}
       save={async (stopIds,times,operationId,travelMinutes)=>{
-        const result=await send.run({action:'reorder-day',operationId,baseRevision:optimization.revision,stopIds,times,...(travelMinutes && {travelMinutes})});
+        const result=await send.run({action:'reorder-day',operationId,baseRevision:optimization.revision,previewAt:optimization.previewAt,stopIds,times,...(travelMinutes && {travelMinutes})});
         if(result){setFocusPin('');refresh();}
         return !!result;
       }}/>}

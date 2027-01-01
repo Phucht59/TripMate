@@ -1683,6 +1683,21 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       resolveSave(store,uid,row.kind as SaveKind,row.id,row.collectionId,reader)));
     return c.json({ items, nextCursor: page.nextCursor, ...(extra && { restoredPages: extra }) }, 200);
   });
+  app.openapi(createRoute({
+    method:'post',path:'/v1/saved/markers',middleware:[member] as const,security:bearer,
+    request:{body:jsonBody(z.object({items:z.array(saveParams.strict()).min(1).max(30)}).strict())},
+    responses:responses(z.object({values:z.array(z.boolean())}),'Own save flags only, in request order. No access to content.'),
+  }),async c=>{
+    const {items}=c.req.valid('json');
+    const uid=c.get('actor').uid;
+    const store=db();
+    const reader=listReader(store);
+    const values=await Promise.all(items.map(async ({kind,id})=>{
+      const row=await optionalDoc(reader,saveRef(store,uid,kind,id));
+      return row?.get('kind')===kind;
+    }));
+    return c.json({values},200,{'Cache-Control':'private, no-store'});
+  });
   const savedResponse = responses(savedItem.nullable(),
     'Current access and collection by default. Exact bookmark Accept returns only whether this actor saved the ID, independent of current content access.');
   app.openapi(createRoute({

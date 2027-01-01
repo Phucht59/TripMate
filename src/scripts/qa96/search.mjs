@@ -37,7 +37,7 @@ export async function terms(p){
     assert.deepEqual(results,places.map(x=>'vn-'+x).sort(),query)
     if(query.toLowerCase().includes('mưa')){
      await see(p,'Đây là gợi ý trong nhà. Hãy kiểm tra thời tiết trước khi đi.')
-     await see(p,'Một buổi trong nhà ở phố cổ')
+     await see(p,'Hai bảo tàng trong ngày')
     }
     queries[query]=results
    }else{

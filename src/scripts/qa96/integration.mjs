@@ -8,8 +8,8 @@ const all=[
  'currency','finance','drafts','reading','return','storyplan','merge','social','photos','post',
  'profile','navigation','tabs','message','pagination','guides','publication','survey',
 ]
-export default async function integration(lab){
- const names=process.env.QA96_MODULES?.split(',')??all
+export default async function integration(lab,modules){
+ const names=modules??process.env.QA96_MODULES?.split(',')??all
  assert(names.length&&names.every(name=>all.includes(name))&&new Set(names).size===names.length)
  const reports=[]
  for(const name of names){

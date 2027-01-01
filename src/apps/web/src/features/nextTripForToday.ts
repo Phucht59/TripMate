@@ -4,7 +4,9 @@ import { localDate, phase, type TripEntry } from './journey';
 // destination for this shortcut. Never fetch or repin in order to rank trips.
 export function nextTripForToday(entries: readonly TripEntry[], pinnedId: string, now: Date, context: 'past'|'active'='past') {
   const pinned = entries.find(entry => entry.id === pinnedId);
-  if (!pinned?.available || pinned.trip.id !== pinnedId || pinned.role === 'VIEWER' || phase(pinned.trip, now) !== context) return;
+  if (!pinned?.available || pinned.trip.id !== pinnedId || pinned.role === 'VIEWER') return;
+  const stage=phase(pinned.trip,now);
+  if (stage!==context && !(stage==='closed' && context==='past')) return;
 
   let best: { title: string; day: string; live: boolean; path: string } | undefined;
   for (const entry of entries) {

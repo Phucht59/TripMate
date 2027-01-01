@@ -6,7 +6,7 @@ import '../../create-menu.css';
 import './dock.css';
 import './companionNav.css';
 import {useComposeLink} from './composeMotion';
-import {useDock} from './useDock';
+import {DockHost,useDock} from './useDock';
 import { canMove, motion } from '@/lib/motion';
 import {useSelectionSlide} from './useSelectionSlide';
 import { SavedNotice } from './SavedNotice';
@@ -235,7 +235,8 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const sameVisit = !!menu && menu.generation===generation && menu.visit===locationKey && !!user;
   if (menu && !sameVisit) setMenu(null);
   const createOpen = sameVisit && !menu.closing;
-  const dock=useDock(locationKey,createOpen);
+  const dock=useDock(locationKey,createOpen,desktop);
+  const [shellHost,setShellHost]=useState<HTMLDivElement|null>(null);
   const sections=useRef<HTMLElement>(null);
   useSelectionSlide(sections, pathname);
   function fold() {
@@ -406,7 +407,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
     };
   }, [createOpen,trigger]);
   const shell = (
-    <div className="tm-shell" data-overlay={overlay} data-community={community || undefined}
+    <div ref={setShellHost} className="tm-shell" data-overlay={overlay} data-community={community || undefined}
       data-companion={companionEnabled || undefined}
       data-side={compact ? 'compact' : 'full'}>
       <a className="tm-skip-link" href="#main-content">{t("Đến nội dung chính")}</a>
@@ -444,7 +445,9 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       {user && !visit.hidden && !overlay && !pathname.startsWith('/saved') &&
         <SavedNotice key={generation+':'+pathname} generation={generation}/>}
       <main className="tm-main" id="main-content" tabIndex={-1}>
-        <InboxHint.Provider value={visit.hidden ? null : hint}><Outlet /></InboxHint.Provider>
+        <DockHost.Provider value={desktop?null:shellHost}>
+          <InboxHint.Provider value={visit.hidden ? null : hint}><Outlet /></InboxHint.Provider>
+        </DockHost.Provider>
       </main>
       {desktop && user && !visit.hidden && tripWorkspace && !overlay &&
         <InboxShortcut chat={chat} generation={generation} epoch={visit.epoch} publish={setShortcut} />}

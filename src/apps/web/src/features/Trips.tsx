@@ -79,7 +79,7 @@ import { QuickExpense, createExpenseDraft, money } from './Expenses';
 import { ShareTrip } from './TripMemories';
 
 const roleLabels = { OWNER: 'Trưởng chuyến', EDITOR: 'Biên tập viên', COMPANION: 'Bạn đồng hành', VIEWER: 'Chỉ xem' };
-const phases = ['active', 'upcoming', 'undated', 'past'] as const;
+const phases = ['active', 'upcoming', 'undated', 'past', 'closed'] as const;
 const compactDate = new Intl.DateTimeFormat('vi-VN', { day: 'numeric', month: 'numeric', timeZone: 'UTC' });
 const formatDate = (value: string) => compactDate.format(new Date(value));
 
@@ -106,7 +106,7 @@ function TripHubCard({ entry, photo, clock, onDay, plan }: { plan?:TripResult; c
   const shared=budget && actual.length===1 ? entry.finances?.sharedActual?.[budget.currency] : undefined;
   const percent=budget && budget.amount>0 && shared!=null ? 100*shared/budget.amount : undefined;
   const invite = entry.role==='OWNER' && entry.trip.state==='OPEN';
-  const memories = stage === 'past' && entry.role !== 'VIEWER';
+  const memories = (stage === 'past' || stage === 'closed') && entry.role !== 'VIEWER';
   const next = onDay ? 'planner?day='+onDay : planning ? 'planner?dates=1' : memories ? 'memories' : 'planner';
   return <article className="tm-trip-hub-card tm-trip-preview" data-phase={stage} data-featured={active}>
     <Link className="tm-primary" state={{tripOrigin:'trips'}} to={`/trips/${entry.id}/${next}`}>
@@ -1228,7 +1228,7 @@ export function TodayPage() {
   const readSchedules = useWorkspace(state=>state.readSchedules);
   const today = plan ? localDate(plan.trip.timezone, clock) : '';
   const liveIds=new Set(plan?.activities.filter(stop=>inProgress(stop,plan.trip.timezone,clock.getTime())).map(stop=>stop.id));
-  const active=!!plan && (phase(plan.trip,clock)==='active' || liveIds.size>0);
+  const active=plan?.trip.state==='OPEN' && (phase(plan.trip,clock)==='active' || liveIds.size>0);
   const carryOnly=active && plan?.trip.endDate && today>plan.trip.endDate;
   const checked = receipt && receipt.tripId === selected?.id && receipt.date === today;
   const plannerPath = plan ? '/trips/' + plan.trip.id + '/planner' + (active ? '?day=' + (carryOnly?plan.trip.endDate:today) : '') : '';
@@ -1318,7 +1318,7 @@ export function TodayPage() {
   const directionsFirst=!!destination && !!next?.time && !arrivedHere && !overdue &&
     (next.occurrence!==undefined?next.occurrence>clock.getTime():next.time>now);
   const missingPlace = !!next?.placeId && !destination && !place && !searchName;
-  const finished = !active && plan && phase(plan.trip, clock) === 'past';
+  const finished = !active && plan && (plan.trip.state==='CLOSED' || phase(plan.trip, clock) === 'past');
   const editable = plan?.trip.state === 'OPEN' && (plan.role === 'OWNER' || plan.role === 'EDITOR');
   const until = plan?.trip.startDate && phase(plan.trip, clock) === 'upcoming' ? (Date.parse(plan.trip.startDate)-Date.parse(today))/86400000 : null;
   const preference=useDayPreferences(plan?.trip.id??'',plan?.trip.revision??0,
@@ -1345,7 +1345,7 @@ export function TodayPage() {
   const stopDetail = next ? next.location || place?.name : undefined;
   const preview = plan?.activities.filter(stop => stop.date || stop.dayIndex)
     .sort((a,b) => (a.date ?? '').localeCompare(b.date ?? '') || (a.dayIndex ?? 0)-(b.dayIndex ?? 0) || (a.time ?? '99').localeCompare(b.time ?? '99')) ?? [];
-  const focus=active?'active':plan && todayPhase(today,clock.getTime(),plan.trip.timezone,plan.trip.startDate,plan.trip.endDate,preview[0]);
+  const focus=active?'active':plan?.trip.state==='CLOSED'?'returned':plan && todayPhase(today,clock.getTime(),plan.trip.timezone,plan.trip.startDate,plan.trip.endDate,preview[0]);
   const changes = plan?.activities.filter(stop=>'previousSlot' in stop && stop.previousSlot &&
     readSchedules.get(plan.trip.id+':'+stop.id)!==stop.previousSlot.revision &&
     (stop.date===today || stop.previousSlot.date===today)) ?? [];

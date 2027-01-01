@@ -3,6 +3,7 @@ import { api, TripMateError, writePost } from './api';
 import { notifySavedTabs, useSavedSignal } from './savedSignal';
 import { useSession } from './session';
 import {recordReturn} from './returnSignals';
+import {readBookmark} from './bookmarkQueue';
 
 type State<T> = { value?: T; pending?: boolean; error?: Error };
 type Entry<T> = { state: State<T>; listeners: Set<() => void> };
@@ -109,11 +110,11 @@ export async function writeBookmark(path: string, generation: number, enabled: b
 // Only a fresh ranked-feed object can supply the initial marker. Consuming
 // it once prevents a detail return or filtered remount replaying old state.
 const seeded=new WeakSet<object>();
-export function useSavedAction(path: string, active: boolean, marker?:{id:string;viewerSaved?:boolean}) {
+export function useSavedAction(path: string, active: boolean, marker?:{id:string;viewerSaved?:boolean},grouped=false) {
   const { value, pending, error, run } = useBookmark(path);
   const fromFeed=typeof marker?.viewerSaved==='boolean' && path==='/v1/saved/post/'+marker.id;
   // Both the marker and legacy item/null responses reflect the actor's own save.
-  const refresh = useCallback(() => run(async generation => Boolean(await api(path, { generation, bookmarkOnly: true }))), [path, run]);
+  const refresh = useCallback(() => run(generation=>readBookmark(path,generation,grouped)), [path,run,grouped]);
   const recheck = useRef<string | null>(null);
   useEffect(()=>{
     if(!active)return;

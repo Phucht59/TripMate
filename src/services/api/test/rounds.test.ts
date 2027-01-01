@@ -1,11 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { priceFit,preferences, rankedDates, setup, type Answer, type Setup } from '@tripmate/api-contract/rounds';
+import { priceFit,preferences, rankedDates, setup, voteWindow, type Answer, type Setup } from '@tripmate/api-contract/rounds';
 
 const start='2026-12-25',end='2026-12-30';
 const config:Setup={start,end,days:2,kind:'destination',deadline:1,options:['Đà Lạt','Măng Đen'],multiple:false,suggestions:false};
 const open:Answer={choices:[1],free:[{start,end}],busy:[],budget:null,maxDays:2,weekend:false};
 
 describe('T16 · travel windows',()=>{
+  it('requires a future deadline strictly before the first local date, including at midnight',()=>{
+    const midnight=Date.parse('2027-01-02T00:00:00+07:00');
+    const now=midnight-9*3600000;
+    const room=voteWindow('2027-01-02','Asia/Ho_Chi_Minh',now);
+    expect(room.hours).toBe(8);
+    expect(room.accepts(now)).toBe(false);
+    expect(room.accepts(null)).toBe(false);
+    expect(room.accepts(midnight)).toBe(false);
+    expect(room.accepts(midnight-1)).toBe(true);
+    expect(voteWindow('2027-01-01','Asia/Ho_Chi_Minh',now).hours).toBe(0);
+    expect(voteWindow('2027-01-02','America/Los_Angeles',now).accepts(midnight)).toBe(true);
+    expect(voteWindow('2027-01-02','Unknown/Timezone',now).accepts(midnight-1)).toBe(false);
+  });
+  it.each([
+    ['America/Santiago','2027-09-05','2027-09-05T04:00:00Z'], // 01:00 after a skipped hour
+    ['Asia/Kathmandu','1986-01-01','1985-12-31T18:30:00Z'], // 00:15 after a skipped quarter hour
+    ['America/Havana','2027-11-07','2027-11-07T04:00:00Z'], // first of two midnights
+  ])('uses the first real instant of the travel day in %s',(zone,day,instant)=>{
+    const boundary=Date.parse(instant);
+    const room=voteWindow(day,zone,boundary-9*3600000);
+    expect(room.hours).toBe(8);
+    expect(room.accepts(boundary-1)).toBe(true);
+    expect(room.accepts(boundary)).toBe(false);
+  });
+  it('never shifts the deadline into the next day for a skipped calendar date',()=>{
+    const room=voteWindow('2011-12-30','Pacific/Apia',Date.parse('2011-12-25T00:00Z'));
+    expect(room.hours).toBe(0);
+    expect(room.accepts(Date.parse('2011-12-26T00:00Z'))).toBe(false);
+  });
   it('combines adjacent ranges, never bridges a gap and subtracts a single busy day',()=>{
     const free=[{start,end:'2026-12-25'},{start:'2026-12-26',end:'2026-12-27'},{start:end,end}];
     const busy=[{start:'2026-12-27',end:'2026-12-27'}];

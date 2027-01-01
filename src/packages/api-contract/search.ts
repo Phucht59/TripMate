@@ -53,7 +53,8 @@ export function tripIntent(input:string,areas:Iterable<string>=[]){
   let explicit:'person'|'trip'|undefined;
   const normalized=travelText(input);
   const foreign=/(?:^|\s)(?:usd|eur|aud|sgd|gbp|jpy|cny|krw|thb|cad|dollar|do la)\b|[$€£¥₩฿]/.test(searchText(input));
-  const venue=/\b(?:cafe|an sang|am thuc|nha hang|mon an|an trua|an toi|quan an|khach san|homestay)\b/.test(normalized);
+  const dish=/\b(?:bun bo|bun cha|bun rieu|mi quang|banh mi|banh can|banh xeo|com tam|cao lau|pho bo|pho ga)\b/.test(normalized);
+  const venue=dish || /\b(?:cafe|an sang|am thuc|nha hang|mon an|an trua|an toi|quan an|khach san|homestay)\b/.test(normalized);
   const names=new Map([...areas].map(name=>[travelText(name).replaceAll(' ',''),name]));
   const locations=new Set<string>();
   for(let i=0;i<words.length;i++){
@@ -62,14 +63,26 @@ export function tripIntent(input:string,areas:Iterable<string>=[]){
       const phrase=travelText(words.slice(i,i+n).join(' '));
       const area=names.get(phrase.replaceAll(' ',''));
       if(area && phrase && !/^[.,]/.test(words[i])){
-        locations.add(area);take('area',i,n,area);break;
+        const connector=venue && i>=2 && free[i-1] && /^in$/i.test(words[i-1]) ? 1:0;
+        locations.add(area);take('area',i-connector,n+connector,area);break;
+      }
+      // A category followed by a city missing its last letter. Require one
+      // unique completion, and leave proper names and short prefixes alone.
+      if(i+n===words.length && i>0 && n>=2 && /^[a-z ]{5,}$/i.test(words.slice(i).join(' ')) &&
+        /^(?:cafe|am thuc|an sang|nha hang|khach san|homestay)$/.test(travelSubject(words.slice(0,i).join(' ')))){
+        const prefix=phrase.replaceAll(' ','');
+        const options=[...names].filter(([key])=>key.length===prefix.length+1 && key.startsWith(prefix));
+        if(options.length===1){
+          const city=options[0][1];
+          locations.add(city);take('area',i,n,city);break;
+        }
       }
       const span=phrase.match(/^(\d{1,2})\s*(?:ngay|n)(?:\s*(\d{1,2})\s*(?:dem|d))?$/);
       if(span){
         days=Number(span[1]);nights=span[2]?Number(span[2]):undefined;
         take('duration',i,n);break;
       }
-      const money=searchText(words.slice(i,i+n).join(' ')).match(/^(?:(duoi|toi da|khong qua)\s+)?(\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d{1,2})?)\s*(trieu|tr|k|nghin|ngan|vnd|d|₫)?(?:\s+(mot nguoi|moi nguoi|1 nguoi|ca chuyen))?[,?]?$/);
+      const money=searchText(words.slice(i,i+n).join(' ')).match(/^(?:(duoi|toi da|khong qua|under|below|up to|at most)\s+)?(\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d{1,2})?)\s*(trieu|tr|k|nghin|ngan|vnd|d|₫)?(?:\s+(mot nguoi|moi nguoi|1 nguoi|per person|ca chuyen|whole trip))?[,?]?$/);
       // Bare numbers in venue names (e.g. "100 Roofs") aren't prices.
       // Never round a fractional dong or guess between decimal and grouping.
       if(!foreign && money && max===undefined && (money[1] || (venue && (money[3] || money[2].replaceAll('.','').length>=4)))){
@@ -80,8 +93,8 @@ export function tripIntent(input:string,areas:Iterable<string>=[]){
         const [whole,fraction='']=grouped?[amount.replaceAll('.','')]:amount.split(/[.,]/);
         const total=Number(whole+fraction.padEnd(power,'0'));
         if(!Number.isSafeInteger(total) || total<=0 || total>999_999_999_999)continue;
-        max=total-(bound==='duoi'?1:0);
-        explicit=scope?scope==='ca chuyen'?'trip':'person':undefined;
+        max=total-(bound==='duoi'||bound==='under'||bound==='below'?1:0);
+        explicit=scope?scope==='ca chuyen'||scope==='whole trip'?'trip':'person':undefined;
         take('cost',i,n);break;
       }
       if(n===2 && phrase==='ngay mua' && /^mưa[?,.]?$/iu.test(words[i+1])){
@@ -94,7 +107,8 @@ export function tripIntent(input:string,areas:Iterable<string>=[]){
     }
   }
   const subjectWords=words.filter((_,index)=>free[index]);
-  const plain=travelSubject(subjectWords.join(' '));
+  const rawSubject=subjectWords.join(' ');
+  const plain=travelSubject(rawSubject);
   // Drop a stranded linking word only when both sides of the phrase
   // have been recognized. Leave proper names and the raw query intact.
   const subject=locations.size && (days!==undefined || parts.some(p=>p.kind==='weather')) &&
@@ -104,7 +118,7 @@ export function tripIntent(input:string,areas:Iterable<string>=[]){
   const byVenue=venue && !days && !/\b(?:lich trinh|cam nang|ca chuyen|tong chi)\b/.test(normalized);
   const perPerson=max!==undefined && (explicit?explicit==='person':byVenue);
   const venueLimit=perPerson && venue && days===undefined ? max : undefined;
-  return {parts,subject,locations:[...locations],days,nights,max,perPerson,venueLimit,
+  return {parts,subject,locations:[...locations],days,nights,max,perPerson,venueLimit,dish,
     rain:parts.some(p=>p.kind==='weather'),near:parts.some(p=>p.kind==='near')};
 }
 

@@ -22,7 +22,7 @@ export default async function destinations(lab){
     const link=p.locator('[data-result="'+row.id+'"] a[href="'+row.link+'"]').first()
     await link.click()
     await p.waitForURL(u=>u.pathname+u.search===row.link)
-    const selector=note?'.tm-note-detail h3':'main'
+    const selector=note?'.tm-note-detail :is(h1,h3)':'main'
     await p.locator(selector).filter({hasText:row.title}).first().waitFor()
     await btn(p,'Quay lại Khám phá').click()
     await p.waitForURL('**/explore')

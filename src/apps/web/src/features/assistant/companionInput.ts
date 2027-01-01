@@ -1,6 +1,11 @@
 // Deliberately narrow grammar. A suggestion is data for a form, never
 // permission to change a trip, invite someone or record a transaction.
 export function abbreviatedVnd(raw:string,maximum=1_000_000_000){
+  const compact=/^([1-9]\d{0,2})tr(\d)$/iu.exec(raw.trim());
+  if(compact){
+    const amount=Number(compact[1]+compact[2])*100_000;
+    return amount<=maximum?amount:undefined;
+  }
   const match=/^([1-9]\d{0,6})(?:,(\d{1,2}))?\s*(k|nghìn|ngàn|triệu|tr)$/iu.exec(raw.trim());
   if(!match)return;
   const power=/^(?:triệu|tr)$/iu.test(match[3])?6:3;
@@ -9,11 +14,16 @@ export function abbreviatedVnd(raw:string,maximum=1_000_000_000){
 }
 
 /** VND only. A unitless value is a whole amount, never a multiplier. */
-export function wholeVnd(raw:string){
-  const value=raw.trim()
-  if(!/^(?:[1-9]\d{0,9}|[1-9]\d{0,2}(?:\.\d{3}){1,3})$/.test(value))return abbreviatedVnd(value)
-  const result=Number(value.replaceAll('.',''))
-  if(result<=1_000_000_000)return result
+export function wholeVnd(raw:string,maximum=1_000_000_000){
+  if(raw.length>64 || /[\r\n]/.test(raw))return
+  const value=raw.trim().replace(/[\u00a0\u202f]/g,' ')
+  const digits=value.replace(/ ?(?:đ|₫|vnd)$/iu,'')
+  // Never strip a decimal or a mix of grouping conventions. In Vietnamese,
+  // a single comma can be a decimal separator, so require repeated groups.
+  if(!/^(?:[1-9]\d{0,9}|[1-9]\d{0,2}(?:(?:\.\d{3}){1,3}|(?:,\d{3}){2,3}|(?: \d{3}){1,3}))$/.test(digits))
+    return abbreviatedVnd(value,maximum)
+  const result=Number(digits.replace(/[., ]/g,''))
+  if(result<=maximum)return result
 }
 
 function suggestedCategory(note:string){
@@ -30,7 +40,7 @@ function suggestedCategory(note:string){
 }
 
 const unitPrice=/^([2-9]|[1-9]\d) ((?:ly|cốc|phần|vé|suất|chai|cups?|tickets?) .+?) (\d+(?:[.,]\d+)*\s*(?:k|nghìn|ngàn|triệu|tr)?)$/iu
-const onePrice=/^(\d+(?:[.,]\d+)*(?:\s*(?:k|nghìn|ngàn|triệu|tr))?) (.+)$/iu
+const onePrice=/^(\d+(?:[.,]\d+| \d{3})*(?: ?(?:k|nghìn|ngàn|triệu|tr\d?|đ|₫|vnd))?) (.+)$/iu
 const privateSuffix=/ (?:riêng (?:mình|tôi)|chỉ mình tôi|just for me)$/iu
 
 /** A phrase is a preview for the private book. The current scope may supply

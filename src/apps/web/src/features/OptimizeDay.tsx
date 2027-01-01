@@ -3,7 +3,7 @@ import {quoteRoute,type RouteQuote} from './delayRoads';
 import { useEffect, useId, useState } from 'react';
 import { Clock3, ChevronDown, LockKeyhole } from 'lucide-react';
 import { ClockNotice } from './SlotNotice';
-import { localClockIssue } from '@tripmate/api-contract';
+import { localClockIssue,localClockValue,visitStarted } from '@tripmate/api-contract';
 import { Modal } from '@/components/tripmate/Controls';
 import { useTranslate } from '@/lib/language';
 import { companionEnabled } from '@/lib/companion';
@@ -15,7 +15,8 @@ import { hoursText } from './VisitFields';
 import { clock, stay } from './visitTiming';
 
 type Result=Awaited<ReturnType<typeof optimizeDay>>;
-export function OptimizeDay({day,prior,next,close,save,stale,editPin,quoteKey,onQuote}:{
+export function OptimizeDay({day,prior,next,close,save,stale:changedPlan,editPin,quoteKey,onQuote,previewAt}:{
+  previewAt:number;
   quoteKey:string;onQuote:(quote:RouteQuote|undefined)=>void;
   editPin:(id:string)=>void;
   day:TimedVisit[];prior:TimedVisit[];next?:TimedVisit;close:()=>void;stale:boolean;
@@ -23,6 +24,25 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin,quoteKey,on
 }){
   const t=useTranslate();
   const [result,setResult]=useState<Result>();
+  const [expired,expire]=useState(false);
+  const [opened]=useState(()=>performance.now());
+  const stale=changedPlan || expired;
+  useEffect(()=>{
+    const times=[...day,...(result?.stops??[])].map(row=>
+      localClockValue(row.timezone??'Asia/Ho_Chi_Minh',row.date,row.time,row.occurrence));
+    const first=Math.min(...times.filter((v):v is number=>typeof v==='number' && v>previewAt));
+    if(!Number.isFinite(first))return;
+    let timer:number;
+    const tick=()=>{
+      window.clearTimeout(timer);
+      const remaining=first-previewAt-(performance.now()-opened);
+      if(remaining<=0)expire(true);
+      else timer=window.setTimeout(tick,Math.min(remaining,2147483647));
+    };
+    tick();
+    document.addEventListener('visibilitychange',tick);
+    return ()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',tick);};
+  },[day,result,opened,previewAt]);
   const [attempt,retry]=useState(0);
   const [failed,setFailed]=useState(false);
   const [failedLeg,atLeg]=useState(0);
@@ -39,7 +59,8 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin,quoteKey,on
   const [saving,setSaving]=useState(false);
   const [saveError,setSaveError]=useState(false);
   const [key,resetKey]=useState(operationKey);
-  const [locked,setLocked]=useState(()=>new Set(day.filter(row=>row.timeLocked).map(row=>row.stopId)));
+  const [fixedVisits]=useState(()=>new Set(day.filter(row=>visitStarted(row,row.timezone??'Asia/Ho_Chi_Minh',previewAt)).map(row=>row.stopId)));
+  const [locked,setLocked]=useState(()=>new Set(day.filter(row=>row.timeLocked || fixedVisits.has(row.stopId)).map(row=>row.stopId)));
   const [choices,setChoices]=useState(locked);
   const dirty=locked!==choices;
   const unpinned=day.filter(row=>!hasCoordinates(row.place?.coordinates));
@@ -53,7 +74,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin,quoteKey,on
     const controller=new AbortController();
     const signal=controller.signal;
     const timer=setTimeout(()=>{
-      void optimizeDay(day,exit,()=>!signal.aborted,locked,manual,prior)
+      void optimizeDay(day,exit,()=>!signal.aborted,locked,manual,prior,previewAt)
         .then(plan=>{
           if(signal.aborted)return;
           setResult(plan);
@@ -68,7 +89,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin,quoteKey,on
         });
     },0);
     return ()=>{controller.abort();clearTimeout(timer);};
-  },[day,exit,attempt,missing,stale,locked,manual,prior,quoteKey,onQuote]);
+  },[day,exit,attempt,missing,stale,locked,manual,prior,quoteKey,onQuote,previewAt]);
   const duration=(s:number)=>s?travelTime(s,document.documentElement.lang):'0 '+t('phút');
   const estimateDuration=(s:number)=>(companionEnabled?'≈ ':'')+duration(s);
   const issue=(stop:TimedVisit)=>stop.timezone?localClockIssue(stop.timezone,stop.date,stop.time):undefined;
@@ -76,7 +97,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin,quoteKey,on
   const apply=async()=>{
     if(gap || !result?.improved || stale || dirty)return;
     setSaving(true);
-    if(await save(result.stops.map(stop=>stop.stopId),result.stops.map(stop=>stop.time!),key,routeGuard?result.travelMinutes:undefined))close();
+    if(await save(result.stops.map(stop=>stop.stopId),result.stops.map(stop=>stop.time!),key,result.travelMinutes))close();
     else {setSaveError(true);setSaving(false);}
   };
   const changed=result?.stops.filter(row=>row.time!==day.find(s=>s.stopId===row.stopId)?.time).length ?? 0;
@@ -96,7 +117,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin,quoteKey,on
       {!gap && !dirty && result?.improved && !stale && <button className="tm-button tm-primary" type="button" disabled={saving} onClick={()=>void apply()}>{t(saving?'Đang lưu…':'Áp dụng lịch')}</button>}
     </>}>
     <strong>{day[0]?.day} · {day.length} {t('điểm đến')}</strong>
-    {stale?<p role="alert">{t('Lịch trình đã thay đổi. Mở lại để tính lại tuyến.')}</p>:
+    {stale?<p role="alert">{expired?(en?'A stop has started. Reopen to calculate a new route.':'Đã đến giờ một hoạt động. Mở lại để tính tuyến mới.'):t('Lịch trình đã thay đổi. Mở lại để tính lại tuyến.')}</p>:
      missing?<section className="tm-stack tm-pin-fixes">
        <p role="status">{t('Chưa tính được các chặng qua điểm thiếu ghim. Có thể đóng để giữ lịch thủ công.')}</p>
        {unpinned.map(stop=>{
@@ -125,6 +146,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin,quoteKey,on
      </section>:
      failed?<p role="alert">{t('Không tính được đủ các chặng. Lịch trình vẫn được giữ nguyên.')}</p>:
      !result?<p role="status">{t('Đang so sánh thời gian di chuyển…')}</p>:<>
+      {(fixedVisits.size>0 || result.blocked) && <small>{en?'Past and completed visits stay in place. Only future times can change.':'Giữ nguyên các điểm đã qua hoặc đã đến. Chỉ đổi giờ sắp tới.'}</small>}
       {!!manual.size && <div className="tm-route-manual">{t('Ước tính riêng. Giữ thứ tự hiện tại.')}
         <button type="button" className="tm-inline-action" disabled={saving} onClick={()=>{
           setManual(new Map());setResult(undefined);resetKey(operationKey());setSaveError(false);
@@ -152,7 +174,7 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin,quoteKey,on
           <summary><LockKeyhole size={16}/>{t('Cố định lịch hẹn')}{choices.size?' · '+choices.size:''}<ChevronDown size={18}/></summary>
           <small>{t('Lựa chọn ở đây chỉ áp dụng lần này. Mở khóa giờ chung tại lịch trình.')}</small>
           {day.map(row=><label key={row.stopId}>
-            <input type="checkbox" checked={choices.has(row.stopId)} disabled={saving || row.timeLocked || !row.time} onChange={e=>{
+            <input type="checkbox" checked={choices.has(row.stopId)} disabled={saving || row.timeLocked || fixedVisits.has(row.stopId) || !row.time} onChange={e=>{
               const fixed=new Set(choices);
               if(e.target.checked)fixed.add(row.stopId);
               else fixed.delete(row.stopId);
@@ -168,8 +190,8 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin,quoteKey,on
           <div><strong>{row.title}</strong>
             <ClockNotice issue={issue(row)}/>
             {day.indexOf(prior)!==i && <small>{t('Thứ tự')} · {day.indexOf(prior)+1} → {i+1}</small>}
-            {routeGuard && row.priority && <small>{t('Giữ vị trí ưu tiên')}</small>}
-            {routeGuard && i===day.length-1 && <small>{t('Giữ điểm cuối')}</small>}
+            {row.priority && <small>{t('Giữ vị trí ưu tiên')}</small>}
+            {i===day.length-1 && <small>{t('Giữ điểm cuối')}</small>}
             {manual.has(i) && <small>{t('Thời gian tự nhập')}</small>}
             {row.timeLocked && <small>{t('Đã cố định giờ')}</small>}
             <small>{i?t(modeName[modes[i]])+' · '+estimateDuration(result.legs[i-1]):t('Điểm xuất phát')}</small>
@@ -188,9 +210,9 @@ export function OptimizeDay({day,prior,next,close,save,stale,editPin,quoteKey,on
     {exit && !exit.time && <small>{t('Chưa biết giờ hẹn tiếp theo để kiểm tra thời gian đến.')}</small>}
     {!!result && !failed && !stale && !missing && <>
     {unknown>0 && <small>{document.documentElement.lang.startsWith('en')?'Hours not confirmed for this date':'Chưa xác nhận giờ theo ngày ghé'} · {unknown} {t('điểm đến')}.</small>}
-    <small>{t(routeGuard?'Giữ điểm đầu, điểm cuối, vị trí ưu tiên và phương tiện theo chặng. Giờ chưa khóa có thể thay đổi.':'Giữ điểm đầu và phương tiện theo chặng. Giờ chưa khóa có thể thay đổi.')}
+    <small>{t('Giữ điểm đầu, điểm cuối, vị trí ưu tiên và phương tiện theo chặng. Giờ chưa khóa có thể thay đổi.')}
       {day.some(s=>!s.visit)?' '+t('Mặc định 60 phút mỗi điểm chưa đặt thời lượng.'):''}</small>
     </>}
-    {saveError && <p role="alert">{t('Chưa lưu được thứ tự. Hãy tải lại lịch trình.')}</p>}
+    {saveError && !stale && <p role="alert">{t('Chưa lưu được thứ tự. Hãy tải lại lịch trình.')}</p>}
   </Modal>;
 }

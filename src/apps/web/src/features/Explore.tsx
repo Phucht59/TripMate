@@ -31,7 +31,7 @@ import { useLanguage, useTranslate } from '@/lib/language';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { useEffect,useEffectEvent,useLayoutEffect,useRef,useState } from 'react';
 import { BookOpen, Compass, Images, RefreshCw,Map as MapIcon,SlidersHorizontal,MapPin,Plus,Search } from 'lucide-react';
-import { Link,useLocation,useNavigate } from 'react-router-dom';
+import { Link,useLocation,useNavigate,useNavigationType } from 'react-router-dom';
 import type { z } from 'zod';
 import { type guideDetail } from '@tripmate/api-contract/social';
 import { Empty,Message,Modal } from '@/components/tripmate/Controls';
@@ -87,6 +87,15 @@ export function ExplorePage() {
   const draft = useWorkspace(state => state.explore);
   const set = useWorkspace(state => state.update);
   const restore = useRef(draft.scrollTop);
+  // A long feed can leave the document scrolled by the height of the
+  // utility bar while the first exploration results are still loading.
+  const navigation=useNavigationType();
+  const visit=useLocation();
+  const [freshVisit]=useState(()=>navigation==='PUSH' && !draft.scrollTop && !visit.hash &&
+    !useWorkspace.getState().readingReturns.has(visit.key));
+  useLayoutEffect(()=>{
+    if(freshVisit && window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
+  },[freshVisit]);
   const selectedResult=useRef(draft.scrollTop?useWorkspace.getState().resultAnchor:null);
   const stopAlign=useRef<(()=>void)|undefined>(undefined);
   useLayoutEffect(()=>()=>stopAlign.current?.(),[]);
@@ -99,11 +108,11 @@ export function ExplorePage() {
   const placesTab = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState(draft.query.trim());
   const areas = useResource<{items: Pick<CatalogPlace, 'destination'|'region'>[]}>(expanded || query ? '/v1/place-areas' : null);
-  const { state } = useLocation();
+  const { state } = visit;
   const filter = draft.filter || filters[0];
   const interest = interests[draft.interest];
   const budget = filter==='Cẩm nang' ? draft.guideBudget : 0;
-  const entry = pageEntry(useLocation());
+  const entry = pageEntry(visit);
   useEffect(()=>{
     const save=(event:PageTransitionEvent)=>{
       if(event.persisted)return;
@@ -483,7 +492,6 @@ export function ExplorePage() {
     if(!mapped || !mapOpen || wide || hidden)return;
     const atlas=document.querySelector<HTMLElement>('.tm-discover-page>.tm-atlas');
     if(!atlas)return;
-    let frame=0;
     function align(){
       if(!atlas?.isConnected)return;
       const {top,bottom,height}=atlas.getBoundingClientRect();
@@ -495,12 +503,13 @@ export function ExplorePage() {
       const next=Math.max(high,Math.min(low-height,top));
       if(Math.abs(top-next)>1)window.scrollBy({top:top-next,behavior:'instant'});
     }
-    function changed(){cancelAnimationFrame(frame);frame=requestAnimationFrame(align)}
-    const resize=new ResizeObserver(changed);
+    // A queued frame used to leave live controls underneath the navigation
+    // for one paint. A scroll offset does not change the observed box size.
+    const resize=new ResizeObserver(align);
     resize.observe(atlas);
-    window.addEventListener('resize',changed);
-    changed();
-    return ()=>{cancelAnimationFrame(frame);resize.disconnect();window.removeEventListener('resize',changed)};
+    window.addEventListener('resize',align);
+    align();
+    return ()=>{resize.disconnect();window.removeEventListener('resize',align)};
   },[mapped,mapOpen,wide,hidden,compactMap]);
   const closingAtlas = useRef(mapOpen);
   useLayoutEffect(()=>{
@@ -589,13 +598,16 @@ export function ExplorePage() {
               if(event.key==='Escape' && !event.currentTarget.value)event.currentTarget.blur();
             }}
             value={draft.query} onPaste={event=>{if(interceptLink(event.clipboardData.getData('text/plain')))event.preventDefault();}}
-            onChange={event=>{if(!interceptLink(event.target.value)){previewPin(undefined);changeFilter({query:event.target.value});}}} />
+            onChange={event=>{if(!interceptLink(event.target.value)){
+              if(!event.target.value)setTyping(true);
+              previewPin(undefined);changeFilter({query:event.target.value});
+            }}} />
         </label>
         {draft.destination && <button className="tm-clear-area" type="button" onClick={()=>changeFilter({destination:''})}
           aria-label={t("Bỏ lọc")+' · '+draft.destination}>{t(draft.destination)} ×</button>}
       </div>
     </header>
-    {mapped && mapOpen && <TravelMap explore searchArea={worldPin?undefined:applyBounds} appliedArea={area} places={mapPlaces} selected={selectedPin} choose={id=>{
+    {mapped && mapOpen && <TravelMap explore compact={compactMap} searchArea={worldPin?undefined:applyBounds} appliedArea={area} places={mapPlaces} selected={selectedPin} choose={id=>{
         if(area && !included.has(id))setBounds(undefined);
         setPin(id);setOffset(undefined);
       }} offsetView={offset} onOffset={setOffset} zoomLevel={zoom} onZoom={setZoom}
@@ -763,7 +775,7 @@ export function ExplorePage() {
         {intent.max!==undefined && <label className="tm-price-scope">
           <select aria-label={english?'Price applies to':'Phạm vi mức chi'} value={intent.perPerson?'person':'trip'}
             onChange={event=>changeFilter({query:switchScope(intent,event.target.value==='person')})}>
-            <option value="person">{english?'Per person':'Mỗi người'}</option>
+            <option value="person">{intent.dish?(english?'Per serving':'Mỗi phần'):english?'Per person':'Mỗi người'}</option>
             <option value="trip">{english?'Whole trip':'Cả chuyến'}</option>
           </select>
         </label>}
@@ -885,6 +897,9 @@ export function ExplorePage() {
           retry={places.error ? places.refresh : posts.refresh} />
         {scanning && <p role="status" className="tm-muted">{t("Đang tìm trong các bài viết cũ hơn…")}</p>}
         {(filter === "Bài viết" || (posts.cursor && !matches.length && !matchingGuides.length)) && posts.data && !settling && !scanning && !places.loading && !places.error && !posts.error && !posts.loading && !posts.more.error && !matchingPosts.length && <Empty>{posts.cursor ? t("Chưa có kết quả trong các bài đã tải.") : t(filterCount?'Chưa có bài viết thỏa các điều kiện này.':query?'Chưa tìm thấy bài viết phù hợp.':'Chưa có bài viết để bạn đọc tại đây.')}
+          {posts.cursor && !stuckPosts && <small role="status" className="tm-catalog-rule">
+            {english?`Checked ${posts.depth+1} pages`:`Đã xem ${posts.depth+1} trang`}
+          </small>}
           {!searching && !posts.cursor && <small className="tm-catalog-rule">{t('Khám phá chỉ hiện bài công khai đủ thông tin và được phép đề xuất.')}</small>}
           <Link to="/community" className="tm-inline-action">{t('Xem Cộng đồng')}</Link>
           {!posts.cursor && refine}

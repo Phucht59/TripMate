@@ -145,7 +145,7 @@
 .tm-place-page .tm-note-rail span[aria-hidden]{flex:none;white-space:nowrap;overflow-wrap:normal;font:560 1.22rem/1 var(--tm-editor);letter-spacing:-.025em;color:var(--tm-teal)}
 .tm-main .tm-place-page .tm-notebook .tm-experience-list article{gap:16px;align-items:start;border:0;padding:0}
 .tm-main .tm-place-page .tm-notebook .tm-experience-list .tm-note-photo img{aspect-ratio:1.98}
-.tm-main .tm-place-page .tm-notebook .tm-note-detail h3{font:550 clamp(1.68rem,2.5vw,2.2rem)/1.1 var(--tm-editor)}
+.tm-main .tm-place-page .tm-notebook .tm-note-detail :is(h1,h3){font:550 clamp(1.68rem,2.5vw,2.2rem)/1.1 var(--tm-editor)}
 @media(min-width:800px) and (max-width:1039px){
   .tm-place-page .tm-notebook[data-series=true]{grid-template-columns:minmax(180px,26%) minmax(0,1fr);gap:clamp(26px,4vw,52px)}
   .tm-place-page .tm-note-rail{display:grid;gap:3px}

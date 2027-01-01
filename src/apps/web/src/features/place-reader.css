@@ -510,7 +510,7 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
 .tm-main .tm-experience-list article[data-match=true] .tm-add-suggestion {background:var(--tm-accent);color:var(--tm-on-accent)}
 .tm-main .tm-experience-list .tm-note-actions .tm-note-private {color:var(--tm-ink-primary);padding:6px}
 .tm-main .tm-note-detail>a[target] {color:var(--tm-ink-secondary);font-size:.8125rem;text-underline-offset:4px;overflow-wrap:anywhere}
-.tm-main .tm-experience-list .tm-note-detail h3 {font-weight:700;letter-spacing:-.025em;line-height:1.32}
+.tm-main .tm-experience-list .tm-note-detail :is(h1,h3) {font-weight:700;letter-spacing:-.025em;line-height:1.32}
 .tm-main .tm-experience-list .tm-note-detail {min-width:0}
 .tm-main .tm-note-detail .tm-note-area {display:flex;align-items:center;gap:5px;color:var(--tm-teal);font-size:.85rem;font-weight:600}
 .tm-main .tm-experience-list .tm-note-detail .tm-note-actions svg {flex:none}

@@ -98,6 +98,7 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
   const [mode,setMode]=useState<'list'|'edit'|'pack'|'print'|'remove'|'file'|'record'>('list');
   const [selected,select]=useState<PrepEntry>();
   const [kind,setKind]=useState<PrepEntry['kind']>('booking');
+  const [invalidDays,setInvalidDays]=useState(false);
   const [style,setStyle]=useState('city');
   const [weather,setWeather]=useState('');
   const [notice,announce]=useState('');
@@ -130,7 +131,7 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
   const labels={booking:t('Đặt chỗ'),pack:t('Hành lý'),task:t('Việc riêng')};
   const edit=(item?:PrepEntry)=>{
     setIssue('');showReservation(!!item?.reservation);
-    setVersion(book!.version);select(item);setKind(item?.kind??'booking');setMode('edit');announce('');
+    setInvalidDays(false);setVersion(book!.version);select(item);setKind(item?.kind??'booking');setMode('edit');announce('');
   };
   useEffect(()=>{
     if(!book || write.pending || stale)return;
@@ -294,12 +295,15 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
         }});
       }}>
         <small>{t('Chỉ bạn xem được. Không nhập mật khẩu hoặc thông tin thanh toán.')}</small>
-        {!selected && <label>{t('Loại mục')}<select disabled={disabled} name="kind" value={kind} onChange={e=>{setIssue('');showReservation(false);setKind(e.target.value as PrepEntry['kind']);}}>
+        {!selected && <label>{t('Loại mục')}<select disabled={disabled} name="kind" value={kind} onChange={e=>{setIssue('');setKind(e.target.value as PrepEntry['kind']);}}>
           {Object.entries(labels).map(([key,value])=><option key={key} value={key}>{value}</option>)}
         </select></label>}
         <label>{t('Tên mục')}<input disabled={disabled} name="title" maxLength={120} defaultValue={selected?.title} required pattern=".*\S.*"/></label>
-        <label>{t('Nhắc trước ngày khởi hành bao nhiêu ngày?')}<input disabled={disabled} name="days" type="number" min={0} max={365} defaultValue={selected?.daysBefore??1} required/></label>
-        {kind==='booking' && <>
+        <label>{t('Nhắc trước ngày khởi hành bao nhiêu ngày?')}<input disabled={disabled} name="days" type="number" min={0} max={365} defaultValue={selected?.daysBefore??1} required
+          aria-invalid={invalidDays} aria-describedby={invalidDays?'tm-prep-days-error':undefined}
+          onChange={event=>setInvalidDays(!event.currentTarget.validity.valid)}/></label>
+        {invalidDays && <small id="tm-prep-days-error" role="alert">{en?'Enter a whole number from 0 to 365.':'Nhập số nguyên từ 0 đến 365 ngày.'}</small>}
+        <fieldset className="tm-prep-reservation" disabled={kind!=='booking'} hidden={kind!=='booking'}>
           <label>{t('Mã đặt chỗ hoặc vé')}<input disabled={disabled} name="code" maxLength={100} defaultValue={selected?.code}/></label>
           <label>{t('Liên hệ')}<input disabled={disabled} name="contact" maxLength={120} defaultValue={selected?.contact}/></label>
           <label>{t('Hạn hủy')}<input disabled={disabled} type="date" name="cancel" defaultValue={selected?.cancellation??''}/></label>
@@ -309,10 +313,10 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
           <small>{t('Hạn hủy giữ nguyên khi đổi lịch. Kiểm tra giờ hủy với nơi đặt.')}</small>
           {!advanced && open && <button type="button" className="tm-inline-action tm-booking-enable" onClick={()=>showReservation(true)}>{t('Thêm trạng thái, hoạt động và dự toán')}</button>}
           {advanced && <BookingFields plan={plan} value={selected?.reservation} disabled={disabled}/>}
-        </>}
+        </fieldset>
         <label>{t('Ghi chú riêng')}<textarea disabled={disabled} name="note" maxLength={500} defaultValue={selected?.note}/></label>
         {formIssue && <p role="alert">{formIssue}</p>}
-        {open && <button className="tm-button tm-primary" disabled={disabled}>{t('Lưu riêng')}</button>}
+        {open && <button className="tm-button tm-primary" disabled={disabled||invalidDays}>{t('Lưu riêng')}</button>}
         {open && selected && <button type="button" className="tm-text-button tm-danger-action" disabled={disabled} onClick={()=>setMode('remove')}>{t('Xóa mục')}</button>}
       </form>}
       {mode==='remove' && selected && <>

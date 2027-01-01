@@ -32,7 +32,7 @@ async function stop(p,i,j){
  await p.locator('.tm-stop-matches button').filter({hasText:item.title}).first().click()
  await p.getByLabel('Giờ ghé điểm '+i).fill(item.time)
 }
-async function create(p,title,lab,row){
+export async function create(p,title,lab,row){
  const y=await start(p)
  await textBox(p,'Tên cẩm nang').fill(title)
  row.delta=await back(p,y)
@@ -48,7 +48,12 @@ async function create(p,title,lab,row){
  const publish=btn(p,'Xuất bản cẩm nang')
  row.criteria=[]
  for(const i of [2,3]){
-  if(i===3){await btn(p,'Thêm điểm dừng').click();await stop(p,3,0)}
+  if(i===3){
+   await btn(p,'Thêm điểm dừng').click()
+   await stop(p,3,0)
+   assert(await publish.isDisabled())
+   await p.getByLabel('Giờ ghé điểm 3').fill('12:00')
+  }
   assert(await publish.isEnabled())
   assert((await count.textContent()).includes('2/3'))
   row.criteria.push(await count.textContent())

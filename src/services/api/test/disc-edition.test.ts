@@ -119,6 +119,24 @@ it('paces authentic images over six pages without duplicating or borrowing a cov
   }
 });
 
+it('front-loads verified covers on the home grid without exhausting the next five pages',()=>{
+  enable();
+  const cards=[...editorial({session:'mobile'})].map(([key,row])=>venue(row,key));
+  const samples=[];
+  for(const limit of [12,20]){
+    for(const session of ['travelguest26','apple','saigon','guest_1','cold-session','qa96_collection_X4']){
+      const ranked=diversify(cards,discoveryState(),session,now,undefined,false,undefined,limit);
+      const count=(start:number,end:number)=>ranked.slice(start,end).filter(r=>r.item.image).length;
+      const byPage=Array.from({length:6},(_,i)=>count(i*limit,(i+1)*limit));
+      samples.push({limit,session,head:count(0,8),byPage});
+      expect(new Set(ranked.map(r=>r.item.id)).size).toBe(ranked.length);
+      expect(new Set(ranked.slice(0,8).map(r=>r.item.place)).size).toBeGreaterThanOrEqual(5);
+    }
+  }
+  console.info('Discovery photos',JSON.stringify(samples));
+  expect(samples.every(s=>s.head>=4 && s.byPage.slice(1).every(n=>n>=1))).toBe(true);
+});
+
 it('fails closed for a wrong source, duplicate, orphan or photo borrowed from another note',()=>{
   for(const change of [{place:'orphan'},{id:'other'},{photo:'cao-lau'},{source:'https://example.org/blog'},{checkedAt:'2027-01-01'}]){
     const draft=raw();

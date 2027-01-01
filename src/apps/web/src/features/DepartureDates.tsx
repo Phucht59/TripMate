@@ -39,6 +39,7 @@ function quickLabel({start,end}: Period, today:string) {
 export function DepartureDates({start, end, timezone, flexible, dateToggle, setFlexible, change}: Props) {
   const t = useTranslate();
   const [picker, open] = useState<'start' | 'end'>();
+  const [shifted,setShifted]=useState<Period>();
   const id = useId();
   const today = localDate(timezone, useTripClock());
   const first = start || today;
@@ -48,8 +49,12 @@ export function DepartureDates({start, end, timezone, flexible, dateToggle, setF
     [t("Cuối tuần này"), weekendRange(today,0)],
     [t("Cuối tuần tới"), weekendRange(today,1)],
   ];
-  const select = (range: Period) => {
+  const update = (range:Period, automatic=false) => {
+    setShifted(automatic && end && range.end && end!==range.end ? range : undefined);
     change(range);
+  };
+  const select = (range: Period, automatic=false) => {
+    update(range,automatic);
     setFlexible(false);
     open(undefined);
   };
@@ -64,11 +69,11 @@ export function DepartureDates({start, end, timezone, flexible, dateToggle, setF
         }}
         onChange={event => {
           const date = event.target.value;
-          if (side === 'end') change({start, end:date});
+          if (side === 'end') update({start, end:date});
           else {
             const span = Math.max(1, days({start,end}));
             const last = date && offset(date, span-1);
-            change({start:date, end:last.startsWith('+') ? date : last});
+            update({start:date, end:last.startsWith('+') ? date : last},true);
           }
         }} />
     </label>;
@@ -95,7 +100,8 @@ export function DepartureDates({start, end, timezone, flexible, dateToggle, setF
             <span id={description}>{range ? quickLabel(range,today) : '—'}</span>
           </button>;
         })}
-        {days({start,end})>0 && <small role="status">{duration({start,end},t)}
+        {days({start,end})>0 && <small role="status" aria-atomic="true">{duration({start,end},t)}
+          {shifted?.start===start && shifted.end===end && <span className="tm-date-shift">{t('Ngày kết thúc tự đổi sang')} <time dateTime={end}>{short(end)}</time></span>}
           {start<today && <strong className="tm-date-past">{t(start===offset(today,-1)?'Bắt đầu từ hôm qua':'Ngày bắt đầu đã qua')}</strong>}
         </small>}
       </div>
@@ -106,7 +112,7 @@ export function DepartureDates({start, end, timezone, flexible, dateToggle, setF
 }
 
 function Calendar({today, range, pickingEnd, close, select}: {
-  today: string; range: Period; pickingEnd: boolean; close: () => void; select: (range:Period) => void;
+  today: string; range: Period; pickingEnd: boolean; close: () => void; select: (range:Period, automatic:boolean) => void;
 }) {
   const t = useTranslate();
   const [start,setStart] = useState(range.start);
@@ -135,7 +141,7 @@ function Calendar({today, range, pickingEnd, close, select}: {
   }
   return <Modal sheet title={t("Chọn ngày đi")} className="tm-calendar" close={close} footer={
     <button type="button" className="tm-button tm-primary" disabled={!start}
-      onClick={()=>select({start,end:end||start})}>{t("Áp dụng")}{start && ' · '+duration({start,end:end||start},t)}</button>
+      onClick={()=>select({start,end:end||start},!end)}>{t("Áp dụng")}{start && ' · '+duration({start,end:end||start},t)}</button>
   }>
     <div className="tm-calendar-period">
       <button type="button" aria-pressed={!chooseEnd} onClick={()=>{setChooseEnd(false);if(start)setMonth(start.slice(0,7)+'-01');}}>

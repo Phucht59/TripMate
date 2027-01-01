@@ -500,7 +500,8 @@ export function readFeedPage<T>(path: string, signal: AbortSignal, restore?: num
 export function usePaged<T>(path: string | null, keepOnRefresh: boolean | 'loaded-pages' | 'checked' = false, restorePages = 0,
   firstPage?: (path: string, signal: AbortSignal, restore?: number) => Promise<Page<T> & { restoredPages?: number }>,
   anchor?: { id: string; nextId?: string; atEnd: boolean }, opening?: Page<T>,
-  readNext: (path: string, options?: ApiOptions) => Promise<Page<T>> = api<Page<T>>) {
+  readNext: (path: string, options?: ApiOptions) => Promise<Page<T>> = api<Page<T>>,
+  compatible?: (first:Page<T>,next:Page<T>)=>boolean) {
   // A live list can re-read the pages already opened in this session.
   // Only remember a count, never a grant or the previous cursor.
   const checked = keepOnRefresh === 'checked';
@@ -533,13 +534,14 @@ export function usePaged<T>(path: string | null, keepOnRefresh: boolean | 'loade
       const url = new URL(source, 'http://localhost');
       url.searchParams.set('cursor', page.nextCursor);
       page = await readNext(url.pathname + url.search, { signal, generation });
+      if(compatible && !compatible(metadata,page))throw new TripMateError(409,'conflict');
       items.push(...page.items);
       loaded++;
     }
     // Do not increase the saved page count on every unchanged round trip.
     if (requested > depth && loaded === requested && !page.nextCursor && items.length <= (depth + 1) * pageSize) loaded = depth;
     return { ...metadata, items, nextCursor: page.nextCursor, depth: loaded };
-  }, [restorePages, firstPage, anchor, readNext]);
+  }, [restorePages, firstPage, anchor, readNext,compatible]);
   const restoring = retainDepth || restorePages || anchor?.id;
   const resource = useResource<Page<T> & { depth?: number }>(path, restoring ? replay : firstPage, !checked && !!keepOnRefresh, 0,
     checked && path ? ()=>path : undefined, checked ? replay : undefined);
@@ -560,6 +562,7 @@ export function usePaged<T>(path: string | null, keepOnRefresh: boolean | 'loade
     const url = new URL(path, 'http://localhost');
     url.searchParams.set('cursor', cursor);
     const next = await readNext(url.pathname + url.search);
+    if(compatible && !compatible(first.data,next))throw new TripMateError(409,'conflict');
     setAdditional({ path, first: first.data, data: { depth: depth + 1, items: [...(loaded?.items ?? []), ...next.items], nextCursor: next.nextCursor } });
   }, loaded ?? first.data);
   return { ...first, depth, resetDepth:()=>{visited.current=0}, items: [...(first.data?.items ?? []), ...(loaded?.items ?? [])], cursor, more };

@@ -1,7 +1,64 @@
-import {useLayoutEffect,useRef} from 'react';
+import {createContext,useLayoutEffect,useRef} from 'react';
 
-export function useDock(visit:string,menu:boolean){
+export const DockHost=createContext<HTMLElement|null>(null);
+
+// Keep the document as the scroll owner (history, anchors, virtual lists).
+// Bound paint and hit testing by the two actual bars, even mid-restoration.
+function reserveDock(host:HTMLElement) {
+  const main=host.parentElement?.querySelector('main');
+  const nav=host.querySelector('nav');
+  if(!main || !nav)return;
+  const header=host.parentElement?.querySelector<HTMLElement>(':scope > .tm-mobile-utility');
+  const topEdge=()=>Math.max(0,header?.getBoundingClientRect().bottom??0);
+  const update=()=>{
+    const bar=nav.getBoundingClientRect();
+    const origin=main.getBoundingClientRect().top;
+    const top=topEdge();
+    // Resolve 100% in layout, including frames when lazy images resize the feed.
+    const visible=Math.max(0,Math.floor(bar.top-origin-6));
+    const upper=top?`${Math.ceil(top-origin)}px`:'-100vh';
+    const lower=bar.height?`max(0px, 100% - ${visible}px)`:'-100vh';
+    const clip=bar.height||top?`inset(${upper} -100vw ${lower} -100vw)`:'';
+    if(main.style.clipPath!==clip)main.style.clipPath=clip;
+  };
+  const reveal=(event:FocusEvent)=>{
+    const el=event.target;
+    if(!(el instanceof HTMLElement) || el===main || el.closest('dialog') || !el.matches(':focus-visible'))return;
+    const bar=nav.getBoundingClientRect();
+    const rect=el.getBoundingClientRect();
+    const top=topEdge();
+    if((top && rect.top<top) || (bar.height && rect.bottom>bar.top-8)){
+      el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+      update();
+    }
+  };
+  // The browser coalesces document scroll events for each paint. Deferring
+  // this work to a later frame leaves the previous clip active during a
+  // reverse scroll. Only change the clip, never the observed box dimensions.
+  const resize=new ResizeObserver(update);
+  resize.observe(nav);
+  if(header)resize.observe(header);
+  resize.observe(main);
+  main.addEventListener('focusin',reveal);
+  window.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  window.visualViewport?.addEventListener('resize',update);
+  update();
+  return ()=>{
+    resize.disconnect();
+    main.removeEventListener('focusin',reveal);
+    window.removeEventListener('scroll',update);
+    window.removeEventListener('resize',update);
+    window.visualViewport?.removeEventListener('resize',update);
+    main.style.removeProperty('clip-path');
+  };
+}
+
+export function useDock(visit:string,menu:boolean,desktop:boolean){
   const ref=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    if(!desktop && ref.current)return reserveDock(ref.current);
+  },[desktop,visit]);
   useLayoutEffect(()=>{
     const host=ref.current;
     const bar=host?.querySelector('nav');

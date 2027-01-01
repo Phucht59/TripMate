@@ -303,6 +303,7 @@ export const guideDay = z.object({
 // A trip owner can publish only the reviewed fields below. No dates, member IDs or notes.
 export const publishedDay = guideDay.extend({
   placeIds: z.array(entityId).max(250),
+  parallelTimes: z.array(z.iso.time({precision:-1})).max(6).optional(),
   stops: z.array(z.object({ title: z.string().min(1).max(120), placeId: entityId.nullable(), time: z.iso.time({ precision: -1 }).nullable() }).strict()).max(250).optional(),
 });
 export const guideDescription = z.object({
@@ -315,12 +316,31 @@ export const guideDescription = z.object({
   visibility: audience,
   travelMonth: travelMonth.optional(),
 });
-const authoredDay = guideDay.extend({
+// Only new guide submissions use this constraint. Existing guides are readable,
+// including old editions and itineraries imported from a shared trip.
+export function guideTiming(stops:readonly {time:string|null}[],confirmed:readonly string[]=[]){
+  let previous='',reversed=false;
+  const conflicts=new Set<string>();
+  for(const {time} of stops){
+    if(!time)continue;
+    if(time<previous)reversed=true;
+    if(time===previous)conflicts.add(time);
+    previous=time;
+  }
+  const duplicates=[...conflicts];
+  const valid=!reversed && duplicates.length===confirmed.length && duplicates.every(time=>confirmed.includes(time));
+  return {valid,reversed,duplicates};
+}
+const submittedDay = guideDay.extend({
   placeIds: z.array(entityId).max(12),
+  parallelTimes:publishedDay.shape.parallelTimes,
   stops: publishedDay.shape.stops.unwrap().min(1).max(12)
     .refine(stops => stops.every(stop => !!stop.title.trim())).optional(),
 }).refine(day => day.stops ? JSON.stringify(day.stops.flatMap(stop => stop.placeId ? [stop.placeId] : [])) === JSON.stringify(day.placeIds) : day.placeIds.length > 0);
-export const guideInput = guideDescription.extend({ itinerary:z.array(authoredDay).min(1).max(14), operationId, guideId: entityId.optional(),expectedVersion:z.number().int().positive().optional() }).strict().refine(row=>!row.expectedVersion || !!row.guideId);
+// Older interrupted publications can have unsorted stops. Their exact
+// payload may check a receipt, never authorize a new publication.
+export const guideReceiptInput = guideDescription.extend({ itinerary:z.array(submittedDay).min(1).max(14), operationId, guideId: entityId.optional(),expectedVersion:z.number().int().positive().optional() }).strict().refine(row=>!row.expectedVersion || !!row.guideId);
+export const guideInput = guideReceiptInput.refine(input=>input.itinerary.every(day=>guideTiming(day.stops??[],day.parallelTimes).valid),{message:'Check the order and confirm simultaneous stops.'});
 export const publishedGuide = guideDescription.extend({ itinerary: z.array(publishedDay).min(1).max(maxTripDays) });
 export const guideDetail = publishedGuide.extend({
   timezone: timezone.optional(),

@@ -198,6 +198,7 @@ function Assignment({base,idea,open,canEdit,revision,pulse,changed,cancel}:{
   const stop=plan.activities.find(item=>item.id===task?.stopId);
   const waiting=task?.dependency && !task.dependency.done;
   const [editing,setEditing]=useState<{version:string;revision:number}|undefined>(()=>idea.fresh?{version:'initial',revision}:undefined);
+  const [conflictingRoles,setConflictingRoles]=useState(false);
   const choices=usePaged<Task>(editing && !idea.standalone?path:null);
   const save=useSave(()=>{setEditing(undefined);update();changed();});
   return <section className="tm-stack tm-team-assignment">
@@ -222,9 +223,14 @@ function Assignment({base,idea,open,canEdit,revision,pulse,changed,cancel}:{
         onClick={()=>void save.run({path,body:{action:'done',[field]:idea.id,expected:task.version,done:!task.done}})}>
         {!task.done && <Check size={18} aria-hidden/>}{task.done?t('Mở lại việc'):t('Đánh dấu đã xong')}</button>}
     </>}
-    {open && canEdit && query.data && (!idea.fromNotice || task) && (editing?<form className="tm-form" onSubmit={event=>{
+    {open && canEdit && query.data && (!idea.fromNotice || task) && (editing?<form className="tm-form" onChange={event=>{
+      const form=event.currentTarget;
+      const primary=form.querySelector<HTMLSelectElement>('select[name=member]')?.value;
+      setConflictingRoles(!!primary && primary===form.querySelector<HTMLSelectElement>('select[name=backup]')?.value);
+    }} onSubmit={event=>{
       event.preventDefault();
       const fields=new FormData(event.currentTarget);
+      if(fields.get('member') && fields.get('member')===fields.get('backup')){setConflictingRoles(true);return;}
       void save.run({path,body:{action:'assign',[field]:idea.id,expected:editing.version,baseRevision:editing.revision,
         ...(fields.get('backup')&&{backup:fields.get('backup')}),...(fields.get('dependsOn')&&{dependsOn:fields.get('dependsOn')}),
         member:fields.get('member'),title:fields.get('task'),daysBefore:Number(fields.get('daysBefore'))}});
@@ -234,11 +240,11 @@ function Assignment({base,idea,open,canEdit,revision,pulse,changed,cancel}:{
         <option value="" disabled>{t('Chọn một')}</option>
         {query.data.members.map(person=><option key={person.id} value={person.id}>{person.name}</option>)}
       </select></label>
-      <label>{t('Người nhận thay')}<select name="backup" defaultValue={task?.backupId??''}>
+      <label>{t('Người nhận thay')}<select name="backup" defaultValue={task?.backupId??''} aria-invalid={conflictingRoles} aria-describedby="tm-backup-hint">
         <option value="">{t('Chưa chọn')}</option>
         {query.data.members.map(person=><option key={person.id} value={person.id}>{person.name}</option>)}
       </select></label>
-      <small>{t('Chọn người khác với người phụ trách. Họ cần xác nhận để nhận việc.')}</small>
+      <small id="tm-backup-hint" role={conflictingRoles?'alert':undefined}>{t('Chọn người khác với người phụ trách. Họ cần xác nhận để nhận việc.')}</small>
       {!idea.standalone && <><label>{t('Việc cần xong trước')}<select name="dependsOn" defaultValue={task?.dependency?.id??''}>
         <option value="">{t('Không phụ thuộc')}</option>
         {task?.dependency && <option value={task.dependency.id}>{task.dependency.title}</option>}
@@ -250,9 +256,9 @@ function Assignment({base,idea,open,canEdit,revision,pulse,changed,cancel}:{
       <label>{t(idea.standalone?'Hạn trước ngày khởi hành bao nhiêu ngày?':'Hạn trước hoạt động bao nhiêu ngày?')}<input type="number" name="daysBefore" min={0} max={90} required defaultValue={task?.daysBefore??1}/></label>
       <small>{t(idea.standalone ? 'Hạn tính theo ngày khởi hành. Cả nhóm sẽ thấy việc này. TripMate không đặt dịch vụ.'
         : 'Hạn đi theo ngày của hoạt động. Cả nhóm sẽ thấy nội dung này. Không ghi mã vé hay thông tin riêng.')}</small>
-      <button className="tm-button tm-primary" disabled={save.pending}>{t('Lưu phân công')}</button>
+      <button className="tm-button tm-primary" disabled={save.pending||conflictingRoles}>{t('Lưu phân công')}</button>
       <button className="tm-text-button" type="button" disabled={save.pending} onClick={()=>idea.fresh&&!task?cancel():setEditing(undefined)}>{t('Hủy')}</button>
-    </form>:<button className="tm-text-button" onClick={()=>setEditing({version:task?.version??'initial',revision})}>{task?t('Phân công lại'):t('Phân công')}</button>)}
+    </form>:<button className="tm-text-button" onClick={()=>{setConflictingRoles(false);setEditing({version:task?.version??'initial',revision});}}>{task?t('Phân công lại'):t('Phân công')}</button>)}
     {save.error instanceof TripMateError && save.error.status===409 && <small>{t('Kiểm tra lại lịch và phân công. Nếu việc khác đã hoàn tất dựa vào việc này, hãy mở lại việc đó trước.')}</small>}
   </section>;
 }

@@ -6,7 +6,7 @@ import {btn,see,sizes} from './finance.mjs'
 const feed='.tm-feed [data-feed-id][data-component=social-post]'
 const items=p=>p.locator(feed)
 const authors=p=>items(p).evaluateAll(es=>[...new Set(es.map(e=>e.querySelector('a[href^="/u/"]').pathname.split('/')[2]))].sort())
-async function issue(lab,f){
+export async function issue(lab,f){
  const uid='tm-ed-v1-'+lab.hash(lab.run+'editorial').slice(0,20)
  const handle='qa-editorial'
  const profile={handle,displayName:'TripMate',tastes:['Cà phê']}

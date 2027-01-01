@@ -9,11 +9,12 @@ export async function client(lab,account){
   assert(response.ok,'emulator account')
   headers.authorization='Bearer '+(await response.json()).idToken
  }
- return async(path,body,method=body?'POST':'GET',expected=200)=>{
+ return async(path,body,method=body?'POST':'GET',expected=200,accept)=>{
   assert.match(path,/^\/v1\//)
-  const r=await lab.app.request(path,{headers,method,body:body&&JSON.stringify(body)})
+  const r=await lab.app.request(path,{headers:accept?{...headers,accept}:headers,method,body:body&&JSON.stringify(body)})
+  if(r.status===404)assert.equal(r.status,expected,method+' '+path.split('?')[0]+' 404')
   const data=await r.json()
-  assert.equal(r.status,expected,method+' '+path.split('?')[0]+' '+r.status+' '+(data.code??''))
+  assert.equal(r.status,expected,method+' '+path.split('?')[0]+' '+r.status+' '+(data?.code??''))
   return data
  }
 }

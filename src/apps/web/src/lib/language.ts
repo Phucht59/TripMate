@@ -14,13 +14,13 @@ type LanguageState = {
   starting: boolean;
   pending: boolean;
   failed: boolean;
-  select: (language: Language) => Promise<void>;
+  select: (language: Language, persist?:boolean) => Promise<void>;
 };
 
 let revision = 0;
-export const useLanguage = create<LanguageState>((set, get) => ({
+export const useLanguage = create<LanguageState>((set) => ({
   language: 'vi', starting: initialLanguage() === 'en', pending: false, failed: false,
-  async select(language) {
+  async select(language,persist=true) {
     const visit = ++revision;
     if (language === 'en' && !english) {
       set({ pending: true, failed: false });
@@ -33,7 +33,7 @@ export const useLanguage = create<LanguageState>((set, get) => ({
       if (revision !== visit) return;
     }
     // A slow startup must not overwrite a newer choice made in another tab.
-    if (!get().starting || language === 'vi') {
+    if (persist) {
       try { localStorage.setItem(key, language); } catch { /* Private browsing may disable storage. */ }
     }
     document.documentElement.lang = language;
@@ -41,7 +41,19 @@ export const useLanguage = create<LanguageState>((set, get) => ({
   },
 }));
 
-if (useLanguage.getState().starting) void useLanguage.getState().select('en');
+if (useLanguage.getState().starting) void useLanguage.getState().select('en',false);
+
+function languageChanged(event:StorageEvent){
+  if(event.key!==key && event.key!==null)return;
+  // Read the current preference, not a possibly superseded queued event.
+  const value=initialLanguage();
+  const state=useLanguage.getState();
+  if(value!==state.language || state.pending || state.starting)void state.select(value,false);
+}
+if(typeof window!=='undefined'){
+  window.addEventListener('storage',languageChanged);
+  import.meta.hot?.dispose(()=>window.removeEventListener('storage',languageChanged));
+}
 
 // Only pass interface copy here. Stored values, place names and member content stay intact.
 const vi = (copy: string) => copy;

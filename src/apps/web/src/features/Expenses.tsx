@@ -8,9 +8,11 @@ import {dropPrivateDraft,readPrivateDraft,rememberPrivateDraft,type ExpenseInput
 import {expensePreview} from './assistant/companionInput';
 import {DataSuggestions} from './DataSuggestions';
 import {ExpenseReport} from './ExpenseReport';
+import type {LedgerSnapshot} from '@tripmate/api-contract/journey';
+import type {Page} from '@/lib/api';
 import {PersonalBalance} from './PersonalBalance';
 import { useFinanceSignal } from '@/lib/chatSignal';
-import { useTripDenial } from './useTripDenial';
+import { isTripDenial, useTripDenial } from './useTripDenial';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useLocation } from 'react-router-dom';
 import { usePageVisibility } from '@/lib/pageVisibility';
@@ -68,7 +70,7 @@ function ExpenseAmount({ amount, currency, locked, onChange, budget = false }: {
   return <label className="tm-expense-amount-field">{t("Số tiền")}
     <span className="tm-expense-amount-entry">
       <MoneyInput amount={amount} currency={currency} onChange={onChange}
-        allowUnits={companionEnabled && !budget} nativeDecimal
+        allowUnits nativeDecimal
         disabled={locked} name={vnd?'vnd-display':'amount'} aria-label={t("Số tiền")}
         onInvalid={()=>setAttempted(true)} title={vnd?help:undefined} error={vnd&&!validVnd?help:''}
         aria-invalid={invalid || undefined} aria-describedby={invalid?errorId:undefined} data-initial-focus required />
@@ -177,7 +179,8 @@ type QuickDraft = ReturnType<typeof createExpenseDraft>;
 // has a new object identity and always requires manual reconciliation.
 const savingExpenses = new WeakMap<object, Promise<boolean>>();
 
-function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, showTrip, draft, recheck }: {
+function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, showTrip, draft, recheck, onConflict }: {
+  onConflict?: () => void;
   recheck: () => void;
   draft?: QuickDraft;
   showTrip?: boolean;
@@ -208,6 +211,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const [payer, setPayer] = useState(initial?.payerUid ?? '');
   const [currency, setCurrency] = useState(initial?.currency ?? 'VND');
   const [typedAmount, setAmount] = useState(String(initial?.originalAmount ?? ''));
+  const [unitChanged,markUnitChange]=useState(false);
   const [problem,setProblem] = useState('');
   const [entry,setEntry]=useState<ExpenseInputSource>(()=>restored?.entry??{
     phrase:'',manualCategory:!!initial,manualAmount:false,
@@ -405,6 +409,10 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   useTripDenial(recheck, summary.error, summary.loading);
   const conflict = action.error instanceof TripMateError && action.error.status===409 &&
     action.error.currentRevision && action.error!==resolved && base;
+  // Reconcile the parent even if the user closes the comparison without
+  // applying a draft. The editor owns its copy until an explicit choice.
+  const reconcile=useEffectEvent(()=>onConflict?.());
+  useLayoutEffect(()=>{if(conflict)reconcile();},[conflict]);
   const activityWarning=action.error instanceof TripMateError && action.error.code==='possible-activity-payment' && visibility==='shared';
   const duplicate=action.error!==resolved && (activityWarning ||
     action.error instanceof TripMateError && action.error.code==='possible-booking-payment' && visibility==='private');
@@ -513,8 +521,18 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
           solo ? t('Tôi trả') + ' · ' + currency :
           `${payerName ? payerName + ' ' + t('trả') : t('Tôi trả')} · ${splitCount ? t('Chia {n} người', splitCount).replace('{n}',String(splitCount)) : t('Đang kiểm tra…')}`}</small></summary>
         {optionsMounted && <div className="tm-form">
-          <label>{t("Tiền tệ gốc")}<input disabled={locked} name="currency" value={currency} onChange={event => {detachPhrase();setCurrency(event.target.value.toUpperCase())}} minLength={3} maxLength={3}
+          <label>{t("Tiền tệ gốc")}<input disabled={locked} name="currency" value={currency} onChange={event => {
+            const next=event.target.value.toUpperCase();
+            if(next===currency)return;
+            if(amount)markUnitChange(true);
+            if(preview){setCategory(category);setNote(note);}
+            detachPhrase();
+            setAmount('');
+            setCurrency(next);
+          }} minLength={3} maxLength={3}
             pattern="[A-Z]{3}" autoCapitalize="characters" required /></label>
+          {unitChanged && !amount && currencyCode.safeParse(currency).success &&
+            <small role="status">{t('Đã đổi loại tiền. Nhập lại số tiền theo')} <bdi>{currency}</bdi>.</small>}
           <label>{t("Ghi chú")}<input disabled={locked} name="note" maxLength={200} value={note} onChange={event=>{setNote(event.target.value)}} /></label>
           {!solo && (group || customSplit) && roster && visibility === 'shared' && <>
             {roster?.canManage && <label>{t("Người trả")}<select disabled={locked} name="payer" value={payer || uid} onChange={event => setPayer(event.target.value)}>
@@ -681,6 +699,11 @@ function revealExpenseCategory(strip: HTMLElement, item: HTMLElement) {
   else if (chip.right > bounds.right) strip.scrollLeft += chip.right - bounds.right;
 }
 
+type BookPage=Page<Expense> & {ledger?:LedgerSnapshot;unchanged?:true};
+function sameBook(first:BookPage,next:BookPage){
+  return first.ledger?.visibility===next.ledger?.visibility && first.ledger?.plan.version===next.ledger?.plan.version;
+}
+
 function Ledger({visit}: {visit:string}) {
   const t = useTranslate();
   const { data, refresh, expenseTools, recheck } = useTrip();
@@ -717,8 +740,45 @@ function Ledger({visit}: {visit:string}) {
   const [transferToConfirm, setTransferToConfirm] = useState<Overview['split'][number] | null>(null);
   const pendingKeys = useRef(new Map<string, string>());
   const uid = useSession(state => state.user?.uid);
-  const entries = usePaged<Expense>(data.role === 'VIEWER' ? null : endpoint(`/v1/trips/${data.trip.id}/expenses`, { visibility }),
-    false, position?.depth, undefined, position);
+  const bookPath=endpoint(`/v1/trips/${data.trip.id}/expenses`, {visibility,snapshot:'1'});
+  const entries = usePaged<Expense>(data.role === 'VIEWER' ? null : bookPath,
+    false, position?.depth, undefined, position,undefined,undefined,sameBook);
+  const book=(entries.data as BookPage|undefined)?.ledger;
+  const refreshLedger=()=>{
+    entries.refresh();
+    if(visibility==='shared' || !book)overview.refresh();
+  };
+  async function verifyLedger(signal?:AbortSignal){
+    try {
+      return await readLedger(signal);
+    } catch (error) {
+      // A report check can be the first request to learn of a revoked
+      // grant. Hide the underlying amounts as well as denying export.
+      if(isTripDenial(error) && !signal?.aborted && generation===useSession.getState().generation){
+        entries.discard();
+        overview.discard();
+        recheck();
+      }
+      throw error;
+    }
+  }
+  async function readLedger(signal?:AbortSignal){
+    if(!book){
+      // Support a rolling upgrade against an older API.
+      const result=await api<Overview>(`/v1/trips/${data.trip.id}/expenses/overview`,{generation,signal});
+      const plan=result.finance?.categories?.[visibility];
+      if(!plan)throw new TripMateError(409,'conflict');
+      return plan;
+    }
+    const live=await api<BookPage>(bookPath+'&known='+encodeURIComponent(book.plan.version),{generation,signal});
+    if(!live.ledger || live.ledger.visibility!==visibility || document.hidden || signal?.aborted)
+      throw new TripMateError(409,'conflict');
+    if(!live.unchanged){
+      entries.adopt(live);
+      if(visibility==='shared')overview.refresh();
+    }
+    return live.ledger.plan;
+  }
   useFinanceSignal(finance ? data.trip.id : undefined, finance?.version, ()=>{
     overview.refresh();
     if (visibility==='shared') entries.refresh();
@@ -813,7 +873,7 @@ function Ledger({visit}: {visit:string}) {
   const shownTransfers = canFilter && onlyMine ? personal : transfers;
   const shared = visibility === 'shared';
   // The legacy actual field combines personal and shared money. Never display it as group spending.
-  const totals = overview.data?.sharedActual;
+  const totals = (shared && book ? book.actual : overview.data?.sharedActual);
   const visible = entries.items.filter(item => item.visibility === visibility &&
     (shared || item.ownerUid === uid) && (!expenseKind || item.category === expenseKind));
   const subtotal = new Map<string, number>();
@@ -824,10 +884,10 @@ function Ledger({visit}: {visit:string}) {
   }
   // The summary never combines the two scopes. Category filters only have
   // the loaded rows, as do older responses missing the per-scope totals.
-  const categoryPlan=finance?.categories?.[visibility];
+  const categoryPlan=book?.plan??finance?.categories?.[visibility];
   const selectedTotals = expenseKind
     ? categoryPlan?.totals && Object.fromEntries(categoryPlan.totals.filter(row=>row.category===expenseKind).map(row=>[row.currency,row.amount]))
-    : shared ? totals : overview.data?.privateActual;
+    : shared ? totals : book?.actual??overview.data?.privateActual;
   const fullTotal = selectedTotals &&
     Array.from(subtotal.keys()).every(code => selectedTotals[code] !== undefined) && selectedTotals;
   const amounts = fullTotal ? Object.entries(fullTotal) : Array.from(subtotal);
@@ -870,7 +930,7 @@ function Ledger({visit}: {visit:string}) {
           {expenseCategories.map(kind => <button type="button" className="tm-chip" key={kind}
             aria-pressed={expenseKind === kind} onClick={() => setExpenseKind(kind)}>{t(kind)}</button>)}
         </div>
-        <Message error={entries.more.error} loading={entries.loading} />
+        <Message error={entries.more.error} loading={entries.loading} retry={refreshLedger}/>
         {entries.data && <section className="tm-ledger tm-spend-card" data-receipt={companionEnabled||undefined} data-shared={shared} data-empty={emptyLedger} aria-live="polite">
           <h3>{shared ? <Users size={18}/> : <LockKeyhole size={18}/>}{shared ? t("Đã chi chung") : t("Đã chi riêng")}{expenseKind && ' · ' + t(expenseKind)}</h3>
           <strong>{amounts.map(([code, amount]) => money(amount, code, true)).join(' · ') || (!entries.items.length && !entries.cursor && !entries.error?t('Chưa có khoản chi'):'—')}</strong>
@@ -920,10 +980,10 @@ function Ledger({visit}: {visit:string}) {
         </button>}
         {categoryPlan && uid && entries.data && !entries.error && !!entries.items.length && <ExpenseReport
           key={data.trip.id+':'+visibility+':'+uid+':'+expenseKind} category={expenseKind} tripId={data.trip.id} zone={data.trip.timezone} names={memberNames} uid={uid}
-          scope={visibility} rows={visible} partial={!!entries.cursor} plan={categoryPlan}
-          busy={overview.refreshing || entries.more.pending || entries.refreshing} load={()=>void entries.more.run(undefined)} refresh={reload}/>}
+          scope={visibility} rows={visible} partial={!!entries.cursor} plan={categoryPlan} verify={verifyLedger}
+          busy={overview.refreshing || entries.more.pending || entries.refreshing} loadFailed={!!entries.more.error} load={()=>void entries.more.run(undefined)} refresh={reload}/>}
         {categoryPlan && <CategoryLimits key={visibility} plan={categoryPlan} visibility={visibility} canEdit={open && (!shared || !!overview.data?.canManage)}
-          record={record} refresh={overview.refresh} syncing={overview.refreshing}/>}
+          record={record} refresh={refreshLedger} syncing={overview.refreshing || entries.loading}/>}
         </div>}
         {shared && group && overview.data && <button className="tm-balance-jump" data-single={!!single} type="button" aria-controls="trip-transfers"
           onClick={()=>{
@@ -1024,7 +1084,7 @@ function Ledger({visit}: {visit:string}) {
     </div>
     {shared && allocation && overview.data && <SplitExpense trip={data} overview={overview.data} item={allocation==='new'?undefined:allocation}
       close={()=>setAllocation(undefined)} saved={()=>{setAllocation(undefined);entries.refresh();overview.refresh();}}/>}
-    {sheet && <ExpenseSheet recheck={recheck} overview={overview.data} data={data} close={() => setSheet(null)} afterSave={reload} existing={sheet} />}
+    {sheet && <ExpenseSheet recheck={recheck} overview={overview.data} data={data} close={() => setSheet(null)} afterSave={reload} onConflict={refreshLedger} existing={sheet} />}
     {remove && <RemoveExpense data={data} item={remove} payer={remove.payerUid && memberNames.get(remove.payerUid)} close={()=>setRemove(null)} refresh={reviewRemoval}/>}
     {import.meta.env.MODE==='device-review' && shared && transferToConfirm && overview.data && !finance && <Modal title={t("Xác nhận tất toán")} className="tm-confirm-balance" busy={settle.pending}
       close={closeTransfer}>

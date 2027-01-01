@@ -5,7 +5,7 @@ import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
 export type DraftStop = { key: string; title: string; placeId: string | null; time: string };
 export const blankStop = (): DraftStop => ({ key: crypto.randomUUID(), title: '', time: '', placeId: null });
-export const blankDay = (): { key: string; label?:string; stops: DraftStop[] } => ({ key: crypto.randomUUID(), stops: [blankStop()] });
+export const blankDay = (): { key: string; label?:string; stops: DraftStop[]; parallelTimes?:string[] } => ({ key: crypto.randomUUID(), stops: [blankStop()] });
 export const blankGuide = () => ({
   ...({} as {distribute?:boolean;guideId?:string;expectedVersion?:number}), title: '', destination: '', summary: '', tips: '', travelMonth: '', visibility: 'members',
   days: [blankDay()], operationId: crypto.randomUUID().replaceAll('-', '').slice(0,20),
@@ -28,8 +28,9 @@ export function suggestions(places: CatalogPlace[], destination: string, title: 
 export function guidePayload(draft: GuideDraft) {
   const { days, travelMonth, ...fields } = draft;
   return { ...fields, travelMonth: travelMonth || undefined,
-    itinerary: days.map(({ stops,label }, index) => ({
+    itinerary: days.map(({ stops,label,parallelTimes }, index) => ({
       label: label || 'Ngày ' + (index + 1),
+      ...(parallelTimes?.length ? {parallelTimes} : {}),
       placeIds: stops.flatMap(stop => stop.placeId ? [stop.placeId] : []),
       stops: stops.map(stop => ({ title: stop.title.trim(), placeId: stop.placeId, time: stop.time || null })),
     })) };
@@ -53,6 +54,7 @@ export function reviseGuide(guide:z.infer<typeof guideDetail>,catalog:ReadonlyMa
   const days=guide.itinerary.map((day,index)=>{
     const stops=day.stops??day.placeIds.map(placeId=>({placeId,title:catalog.get(placeId)?.name??'',time:null}));
     return {...blankDay(),...(day.label!=='Ngày '+(index+1) && {label:day.label}),
+      ...(day.parallelTimes?.length ? {parallelTimes:day.parallelTimes} : {}),
       stops:stops.map(stop=>({...blankStop(),title:stop.title,placeId:stop.placeId,time:stop.time??''}))};
   });
   if(days.some(d=>!d.stops.length || d.stops.length>12 || d.stops.some(s=>!s.title.trim() || s.title.length>120)))return;

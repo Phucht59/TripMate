@@ -204,6 +204,7 @@ export const mutation = z.discriminatedUnion('action', [
   z.object({ action: z.literal('copy-day'), operationId, baseRevision:revision,
     first:entityId, targetDay:z.number().int().min(1).max(maxTripDays) }).strict(),
   z.object({ action: z.literal('reorder-day'), operationId, baseRevision: revision,
+    previewAt:z.number().int().nonnegative().optional(),
     travelMinutes:z.array(z.number().int().min(0).max(10080)).min(1).max(250).optional(),
     stopIds:z.array(entityId).min(2).max(250), times:z.array(tripStop.shape.time.unwrap()).min(2).max(250).optional() }).strict(),
   z.object({ action: z.literal('set-transport'), operationId, baseRevision: revision,
@@ -227,6 +228,7 @@ export const mutation = z.discriminatedUnion('action', [
     day: z.number().int().min(1).max(maxTripDays).optional(), time: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).optional() }).strict(),
 ]);
 export const privateTrip = z.object({
+  observedAt:z.number().int().nonnegative().optional(),
   arrival:z.object({stopId:entityId,date:z.iso.date(),operationId}).optional(),
   skipped: z.array(z.object({stopId:entityId, date:z.iso.date(), operationId})).max(250).optional(),
   reminders: z.array(z.object({ id:operationId, text:z.string().max(160), done:z.boolean() })).max(60).optional(),
@@ -480,6 +482,12 @@ export const categoryPlan=z.object({
   totals:z.array(z.object({category:z.enum(expenseCategories),currency:currencyCode,amount:z.number().int().nonnegative()})).nullable(),
 });
 export type CategoryPlan=z.infer<typeof categoryPlan>;
+export const ledgerSnapshot=z.object({
+  visibility:z.enum(['private','shared']),
+  actual:z.record(currencyCode,z.number().int().nonnegative()),
+  plan:categoryPlan,
+});
+export type LedgerSnapshot=z.infer<typeof ledgerSnapshot>;
 export function usageLevel(amount:number,limit:{minorAmount:number;warnAt:number}){
   return amount>limit.minorAmount?'over':BigInt(amount)*100n>=BigInt(limit.minorAmount)*BigInt(limit.warnAt)?'warn':'ok';
 }

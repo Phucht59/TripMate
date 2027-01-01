@@ -75,15 +75,24 @@ export function sampleWindow(stops:Stop[]){
   const format=(value:number)=>[Math.floor(value/60),value%60].map(n=>String(n).padStart(2,'0')).join(':');
   return {range:format(start)+'–'+format(end),morning:end<=720};
 }
+function freeTime([day,time,minutes]:Stop,next?:Stop){
+  if(!next || day!==next[0])return;
+  const toMinutes=(value:string)=>Number(value.slice(0,2))*60+Number(value.slice(3));
+  const end=toMinutes(time)+minutes;
+  if(toMinutes(next[1])-end>=120)return [Math.floor(end/60),end%60].map(n=>String(n).padStart(2,'0')).join(':')+'–'+next[1];
+}
 export function SampleTimeline({sample,creating=false}:{sample:Sample;creating?:boolean}){
   const t=useTranslate();
   const period=sampleWindow(sample.stops);
   return <>{period && <div className="tm-sample-period">
     <strong>{period.range}</strong>
     {creating && period.morning && <small>{t('Buổi chiều còn trống. Sau khi tạo chuyến, chọn Thêm hoạt động để xếp tiếp.')}</small>}
-  </div>}<ol className="tm-sample-times">{sample.stops.map(([day,time,minutes,title,pin],i)=>
-    <li key={day+time}><time>{time}</time><span>{sample.stops[i-1]?.[0]!==day && <small>{t('Ngày')} {day}</small>}
-      {pin?<Link state={{fromTripSample:true}} to={'/places/'+pin}>{title}<ArrowUpRight size={16}/></Link>:<strong>{title}</strong>} <small>{minutes} {t('phút')}</small></span></li>)}</ol></>;
+  </div>}<ol className="tm-sample-times">{sample.stops.map((stop,i)=>{
+    const [day,time,minutes,title,pin]=stop;
+    const gap=freeTime(stop,sample.stops[i+1]);
+    return <li key={day+time}><time>{time}</time><span>{sample.stops[i-1]?.[0]!==day && <small>{t('Ngày')} {day}</small>}
+      {pin?<Link state={{fromTripSample:true}} to={'/places/'+pin}>{title}<ArrowUpRight size={16}/></Link>:<strong>{title}</strong>} <small>{minutes} {t('phút')}</small>
+      {gap && <small className="tm-sample-gap">{gap} · {t('Chưa xếp lịch')}</small>}</span></li>})}</ol></>;
 }
 export function SampleCard({sample=defaultSample,compact=false,budget,showStart=false}:{sample?:Sample;compact?:boolean;budget?:number;showStart?:boolean}){
   const t=useTranslate();
