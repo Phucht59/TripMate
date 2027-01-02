@@ -740,6 +740,7 @@ export function PlannerPage() {
   const [operationId, setOperationId] = useState(operationKey);
   const dateParam = params.get('day');
   function setDayFocus(day: string, explicit = false) {
+    setWholeTrip(false);
     setPlanner(trip.id, { day });
     if (explicit || params.has('stop') || params.has('day') || params.has('dayIndex')) {
       const next = new URLSearchParams(params);
@@ -861,7 +862,8 @@ export function PlannerPage() {
     date:stop.date,dayIndex:stop.dayIndex,priority:stop.priority,timezone:trip.timezone,title:stop.title,time:stop.time,timeLocked:stop.timeLocked,visit:stop.visit,place:pinFor(stop)
   }));
   const dailyVisits=focused?visits.filter(v=>v.day===dayLabel(focused)):[];
-  const canScope=dailyVisits.some(v=>hasCoordinates(v.place?.coordinates)) && visits.length>dailyVisits.length;
+  const emptyDay=!!focused && !dailyVisits.length && visits.some(v=>hasCoordinates(v.place?.coordinates));
+  const canScope=emptyDay || dailyVisits.some(v=>hasCoordinates(v.place?.coordinates)) && visits.length>dailyVisits.length;
   const inDay=canScope && !wholeTrip;
   const mapVisits=inDay?dailyVisits:visits;
   const routePlaces=Array.from(new Map(mapVisits.flatMap(({place})=>
@@ -896,6 +898,7 @@ export function PlannerPage() {
     stop.occurrence>=Math.floor(clock.getTime()/60000)*60000 : stop.time && stop.time>=now);
   const timedStops=dayStops.flatMap(item=>item.time?[item.time]:[]);
   const ticket=!inspectorOpen && !compactStops && timedStops.length>=2;
+  const featured=dayStops.find(s=>focusPin && pinFor(s)?.id===focusPin)??dayStops.find(s=>s===requested)??(upcoming||dayStops[0]);
   const dayDestination=dayStops.map(stop=>stop.placeId && photos.get(stop.placeId)?.destination).find(Boolean) || trip.destination || '';
   function jumpToStop(stop:Stop){
     const row=timeline.current?.querySelectorAll<HTMLElement>('.tm-plan-step .tm-plan-row')[dayStops.indexOf(stop)];
@@ -1054,7 +1057,11 @@ export function PlannerPage() {
     title={t('Bản đồ chi tiết')} aria-label={t('Bản đồ chi tiết')} onClick={() => setMap(!map)}>
     <Layers size={18} aria-hidden="true"/><span>{t("Bản đồ chi tiết")}</span>
   </button>;
-  const overview=pendingMap ? <section className="tm-atlas tm-pending-map" data-route="true" aria-busy="true" aria-label={t('Bản đồ')}>
+  const overview=emptyDay && inDay ? <section className="tm-atlas tm-map-blank" aria-label={t('Bản đồ')}>
+    <MapIcon size={26} aria-hidden/>
+    <strong>{dayLabel(focused)} · {en?'No stops yet':'Chưa có điểm'}</strong>
+    <button type="button" className="tm-inline-action" onClick={()=>setWholeTrip(true)}>{en?'View whole trip':'Xem cả chuyến'}</button>
+  </section> : pendingMap ? <section className="tm-atlas tm-pending-map" data-route="true" aria-busy="true" aria-label={t('Bản đồ')}>
     <span role="status">{t('Đang tải bản đồ…')}</span>
   </section> : routePlaces.length>0 && <TravelMap key={String(map)} places={routePlaces} route={mapVisits} driving={driving}
     dayScope={canScope?{daily:inDay,change:()=>{setWholeTrip(inDay);setFocusPin('')}}:undefined} activeDay={focused ? dayLabel(focused) : undefined} street={onlineMaps && map}
@@ -1453,7 +1460,7 @@ export function PlannerPage() {
           const waypoint=pinFor(stop);
           const canLocate=!inspectorOpen && waypoint && hasCoordinates(waypoint.coordinates) && !!overview;
           const showLock=!!stop.time && canEdit && (wide || !!stop.timeLocked || expandedDay===focused);
-          return <div key={stop.id} className="tm-plan-step" data-clock={!!stop.time} data-upcoming={stop===upcoming || undefined}>
+          return <div key={stop.id} className="tm-plan-step" data-clock={!!stop.time} data-upcoming={stop===upcoming || undefined} data-featured={stop===featured}>
             {companionEnabled && stop.occurrence!==undefined && stop.date && stop.time ?
               <small className="tm-clock-notice">{stop.time} · {occurrenceLabel(stop.date,stop.time,stop.occurrence)}</small> :
               <ClockNotice issue={localClockIssue(trip.timezone,stop.date,stop.time)}/>}

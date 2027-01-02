@@ -131,6 +131,15 @@ export async function thread(lab){
    await edit.waitFor()
    await settle(p)
    r.enter=await focus(edit)
+   if(r.width<768){
+    const context=p.locator('.tm-reply-context')
+    await context.waitFor()
+    await lab.shot(p,'reply-'+r.width)
+    assert((await context.innerText()).length>8)
+    await btn(context,'Xem bài').click()
+    await p.locator('.tm-detail-discussion .tm-post-heading').waitFor()
+    await edit.focus()
+   }
    await edit.fill('   ')
    assert(await btn(p,'Gửi bình luận').isDisabled())
    await edit.fill(msg)

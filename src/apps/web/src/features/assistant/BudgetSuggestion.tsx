@@ -9,10 +9,11 @@ import {money} from '../expenseMoney';
 
 type Choice='total'|'each';
 type Props={pending:boolean;eventualPlace?:string;zone?:string;
+  selectedBudget?:number;chooseBudget?:(amount?:number)=>void;
   applyBudget?:(amount:string)=>void;applyPlan?:(city:string,period?:Period)=>void};
 
 // Keep the input local. An estimate is not a ledger entry or a price.
-export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPlace}:Props){
+export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPlace,selectedBudget,chooseBudget}:Props){
   const t=useTranslate();
   const [text,setText]=useState('');
   const [choice,select]=useState<Choice>();
@@ -46,7 +47,7 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
       {used && budget?.totalVND ? <span className="tm-ticket-fold">
         {applyPlan ? <span className="tm-estimate-label">
           {t('Tổng cho {n} người').replace('{n}', String(budget.people))}
-          <small>{t('Chưa lưu ngân sách')}</small>
+          <small>{selectedBudget===budget.totalVND?t('Ngân sách nhóm'):t('Chưa lưu ngân sách')}</small>
         </span> : <span><Check size={16} aria-hidden/>{t('Chưa lưu cho nhóm')} · {budget.people} {t('người')}</span>}
         <b>{money(budget.totalVND,'VND')}</b>
         <span className="sr-only">{t(applyPlan?'Đã điền vào nháp':'Đã điền số tiền')}</span>
@@ -65,7 +66,7 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
             if(event.key==='Enter' && !event.nativeEvent.isComposing){event.preventDefault();event.currentTarget.blur()}
           }}
           placeholder={t(applyPlan?'4 người, 1,5 triệu, Đà Lạt':'4 người, 1,5 triệu mỗi người')}
-          onChange={e=>{setText(e.target.value);select(undefined);mark(false)}}/>
+          onChange={e=>{setText(e.target.value);select(undefined);chooseBudget?.();mark(false)}}/>
       </label>
       {!budget && text.trim() && <small role="status">{hint}</small>}
       {budget && <>
@@ -73,7 +74,7 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
           <span>{money(budget.amount,'VND')}</span>
           <div className="tm-actions">
             {(['each','total'] as const).map(key=><button key={key} type="button" className="tm-chip"
-              aria-pressed={choice===key} disabled={pending} onClick={()=>{select(key);mark(false)}}>
+              aria-pressed={choice===key} disabled={pending} onClick={()=>{select(key);chooseBudget?.();mark(false)}}>
               {t(key==='each'?'Mỗi người':'Cả nhóm')}</button>)}
           </div>
         </div>}
@@ -93,6 +94,12 @@ export function BudgetSuggestion({pending,zone,applyBudget,applyPlan,eventualPla
               {budget.light && <p>{t('Gợi ý đi nhẹ nhàng · 2 điểm gần nhau mỗi ngày.')}</p>}
             </details>
           </div>
+          {applyPlan && chooseBudget && budget.totalVND>0 && budget.totalVND<=1_000_000_000 &&
+            <label className="tm-check tm-budget-opt-in">
+              <input type="checkbox" checked={selectedBudget===budget.totalVND} disabled={pending}
+                onChange={e=>chooseBudget(e.target.checked?budget.totalVND??undefined:undefined)}/>
+              {en?'Use '+money(budget.totalVND,'VND')+' as the group budget':'Dùng '+money(budget.totalVND,'VND')+' làm ngân sách nhóm'}
+            </label>}
           <div className="tm-ticket-action">
             {applyPlan && budget.destination && <button type="button" className="tm-button" disabled={pending}
               onClick={()=>{applyPlan(budget.destination!,period);finish()}}>

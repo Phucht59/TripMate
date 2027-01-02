@@ -19,7 +19,7 @@ export function DayReview({rows,missingPins,roads,zone,edit,budget,tripId,ordere
     <summary>
       <span><Clock3 size={17} aria-hidden="true"/>
         <span><span className="sr-only">{t('Xem lại ngày này')} · </span>
-          {defaults>0 && t('Khoảng')+' '}{time(active)} <span className="sr-only">{t('hoạt động')}</span>
+          {defaults>0 && t('Khoảng')+' '}{time(active)} {t('hoạt động')}
         </span>
         <ChevronDown size={17} aria-hidden="true"/>
       </span>

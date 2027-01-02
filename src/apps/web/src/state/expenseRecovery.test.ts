@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { expenseKey, restoreExpenses, storeExpenses, type PendingExpenses } from './expenseRecovery';
 
 const now = Date.UTC(2026, 11, 31);
-const key = expenseKey('linh', 'trip1');
+const key = expenseKey('linh', 'trip1', undefined, 'ab123456789012345678');
 const draft: PendingExpenses = {
   [key]: { tripId: 'trip1', createdAt: now, body: {
     operationId: 'ab123456789012345678', baseRevision: 1, visibility: 'private', currency: 'USD',
@@ -55,4 +55,16 @@ it('falls back to in-memory state when tab storage is disabled', () => {
   expect(() => storeExpenses('linh', draft)).not.toThrow();
   expect(restoreExpenses('linh')).toEqual({});
   expect(draft[key].body.originalAmount).toBe(11.25);
+});
+
+it('migrates the previous v1 list and keeps both books independent per operation', () => {
+  const first=draft[key];
+  const other={...first,body:{...first.body,visibility:'shared',operationId:'cd123456789012345678',splitWith:['linh']}};
+  value=JSON.stringify({actor:'linh',entries:[first,other,first]});
+  const restored=restoreExpenses('linh');
+  expect(Object.keys(restored)).toHaveLength(2);
+  expect(restored[expenseKey('linh','trip1',undefined,other.body.operationId)]).toEqual(other);
+  delete restored[key];
+  storeExpenses('linh',restored);
+  expect(Object.values(restoreExpenses('linh'))).toEqual([other]);
 });

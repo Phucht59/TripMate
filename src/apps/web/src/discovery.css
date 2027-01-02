@@ -344,6 +344,9 @@
 }
 
 .tm-main .tm-guide-checklist {padding-block:14px;border-block:1px solid var(--tm-hairline);line-height:1.5}
+.tm-main .tm-guide-checklist summary {min-height:44px;padding-block:10px;cursor:pointer;font-size:.95rem}
+.tm-main .tm-guide-checklist summary span {font-variant-numeric:tabular-nums;color:var(--tm-teal)}
+.tm-main .tm-guide-checklist details[open] li[data-met] {display:flex}
 .tm-main .tm-guide-checklist ul {list-style:none;margin:8px 0;padding:0}
 .tm-main .tm-guide-checklist li {display:flex;align-items:baseline;gap:8px;padding-block:3px;font-size:.91rem}
 .tm-main .tm-guide-checklist li svg {align-self:flex-start;margin-block-start:3px;flex:none}
@@ -847,6 +850,16 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 
 .tm-sequence-entry,.tm-sequence-fields,.tm-sequence-summary {display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
 .tm-sequence-summary {padding-block:8px}
+.tm-main .tm-feed .tm-route-fold {
+  display:block;padding:0;
+  & summary {display:grid;grid-template-columns:minmax(0,1fr) 20px;align-items:center;gap:2px 8px;cursor:pointer;min-height:44px;padding:8px 0;color:var(--tm-teal);font-size:.82rem;line-height:1.45}
+  & summary::-webkit-details-marker {display:none}
+  & summary svg {grid-area:1/2/3/3}
+  &[open] summary svg {transform:rotate(180deg)}
+  & summary:focus-visible {outline-offset:3px;border-radius:8px}
+  & summary span {display:block;font-size:.95rem;color:var(--tm-ink-primary);text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+  & .tm-sequence-row a {display:inline-flex;align-items:center;min-height:44px}
+}
 .tm-sequence-summary ol {padding-inline-start:24px;display:grid;gap:10px;margin:0}
 .tm-sequence-summary li::marker {color:var(--tm-accent-ink);font-weight:var(--tm-weight-semibold)}
 .tm-sequence-summary li p {margin:3px 0 0;line-height:1.45;color:var(--tm-ink-secondary);white-space:pre-line}

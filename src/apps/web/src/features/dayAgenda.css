@@ -433,6 +433,44 @@
 .tm-agenda .tm-day-ticket button span{display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0;max-width:100%}
 .tm-agenda .tm-day-ticket button b{font-weight:450;opacity:.92;overflow:hidden;text-overflow:ellipsis}
 .tm-agenda .tm-day-ticket button b::before{content:'· ';opacity:.86}
+.tm-main .tm-itinerary-page .tm-map-blank {
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  gap:12px;text-align:center;min-height:150px;padding:24px;
+  background:var(--tm-surface);border:1px solid var(--tm-hairline);
+}
+.tm-main .tm-itinerary-page .tm-map-blank button {min-height:44px}
+@media(max-width:650px) {
+  .tm-main .tm-itinerary-page.tm-agenda.tm-plan-layout .tm-atlas.tm-map-blank {
+    min-height:0;max-height:none;height:auto;padding:18px 12px 10px;gap:6px;
+  }
+  .tm-main .tm-itinerary-page.tm-agenda.tm-plan-layout .tm-plan-toolbar[data-ticket]:not([data-compact=true]) {
+    min-height:84px;padding-block:12px;row-gap:0;
+  }
+  .tm-main .tm-itinerary-page.tm-agenda .tm-plan-toolbar[data-ticket] .tm-day-ticket {display:none}
+  .tm-main .tm-itinerary-page.tm-agenda .tm-plan-timeline .tm-plan-line .tm-plan-step[data-featured=false] .tm-plan-node .tm-plan-row:not([data-idea=true]) {
+    & .tm-waypoint-body[data-scenic=true] {
+      min-height:76px;color:var(--tm-ink-primary);background:transparent;padding:10px calc(6px + var(--action-space,0px)) 10px 10px;
+      align-items:center;justify-content:flex-start;gap:10px;
+    }
+    & .tm-waypoint-photo {position:static;border-radius:10px;z-index:0;flex:none;width:44px;height:52px}
+    & .tm-waypoint-body[data-scenic=true] .tm-stop-description {gap:3px;padding:0;text-shadow:none;align-self:center}
+    & .tm-waypoint-body[data-scenic=true] .tm-stop-description::before {content:none}
+    & .tm-waypoint-body[data-scenic=true] .tm-stop-description strong {
+      font-family:inherit;font-size:1rem;font-weight:650;color:var(--tm-ink-primary);letter-spacing:-.02em;line-height:1.3;overflow-wrap:anywhere;
+    }
+    & .tm-waypoint-body[data-scenic=true] .tm-stop-description small {color:var(--tm-ink-secondary);font-size:.8125rem}
+  }
+  .tm-main .tm-itinerary-page.tm-agenda .tm-plan-timeline .tm-plan-line .tm-plan-step[data-featured=true] .tm-plan-node .tm-plan-row:not([data-idea=true]) .tm-waypoint-body[data-scenic=true] {
+    min-height:124px;padding:38px 14px 12px;
+    & .tm-stop-description::before {background:linear-gradient(to top,#061316f7 0,#08191ccc 48%,#08191c55 85%,transparent 100%)}
+  }
+  .tm-main .tm-itinerary-page.tm-agenda .tm-plan-line .tm-plan-step[data-featured=false] .tm-plan-node:has(.tm-waypoint-photo) button.tm-waypoint-locate {
+    color:var(--tm-teal);background:var(--tm-lagoon);right:2px;top:4px;
+  }
+}
+@media(max-width:359px){
+  .tm-main .tm-itinerary-page.tm-agenda .tm-plan-timeline .tm-plan-line .tm-plan-step[data-featured=false] .tm-plan-node .tm-plan-row:not([data-idea=true]) .tm-waypoint-photo {display:none}
+}
 .tm-agenda .tm-day-ticket button time{font-weight:655}
 .tm-agenda .tm-day-ticket button i{
   width:8px;height:8px;display:block;border:1.5px solid currentColor;border-radius:50%;background:transparent;

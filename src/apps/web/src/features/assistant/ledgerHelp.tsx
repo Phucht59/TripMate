@@ -58,7 +58,8 @@ export function LedgerHelpTarget({scope, visibility, list, loaded, failed, selec
     const ledger = list.current;
     const row = requested.id && !failed && Array.from(ledger.querySelectorAll<HTMLElement>('[data-expense-id]'))
       .find(entry => entry.dataset.expenseId === requested.id);
-    const target = row || ledger.querySelector<HTMLElement>('.tm-expense-filters button[aria-pressed=true]');
+    const target = row || Array.from(ledger.querySelectorAll<HTMLElement>('.tm-expense-filters button[aria-pressed=true],.tm-category-chooser select'))
+      .find(el=>el.getClientRects().length>0);
     if (target) {
       if (row) row.setAttribute('tabindex','-1');
       target.focus({preventScroll:true});

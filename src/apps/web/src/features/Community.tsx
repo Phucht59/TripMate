@@ -59,7 +59,7 @@ import type { comment, guideDetail, guideShelf, profileView } from '@tripmate/ap
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
-import { RotateCw } from 'lucide-react';
+import { RotateCw, WifiOff } from 'lucide-react';
 import { More, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { PostActions, photoCaption, photoLabel } from './PostCard';
 import { TripMateError, writePost } from '@/lib/api';
@@ -1120,7 +1120,13 @@ export function CommunityPage() {
   const [skipped,skip] = useState(false);
   const { state } = useLocation();
   const [params, setParams] = useSearchParams();
-  const { groupId, groups, mode, feedKey, feed, photoPost, hidden } = useCommunityFeed();
+  const { groupId, groups, mode, feedKey, feed, photoPost, hidden, disconnected } = useCommunityFeed();
+  const offlineNotice=disconnected && <div className="tm-community-offline" role="status">
+    <WifiOff size={20} strokeWidth={1.8} aria-hidden/>
+    <div><strong>{t('Mất kết nối')}</strong>
+      <span>{t('Cộng đồng sẽ tự tải lại khi có mạng.')}</span>
+    </div>
+  </div>;
   const [expanded,setExpanded]=useState<Set<string>>(()=>new Set());
   const sources = useRef<HTMLDivElement>(null);
   useSelectionSlide(sources, groups ? 'groups' : mode);
@@ -1311,6 +1317,7 @@ export function CommunityPage() {
     (!companionEnabled || (!checkingBoard && !board.refreshing && !board.error && !feed.error && feed.data)) ? board.data : null;
   if (groupId) return <section className="tm-screen tm-community-board">
     {bookmark}
+    {offlineNotice}
     <div className="tm-feed tm-stack" style={{ maxWidth: '44rem', marginInline: 'auto' }}>
       <div className="tm-actions tm-page-with-actions">
         <Link className="tm-inline-action" to="/community?feed=groups">{t("← Nhóm")}</Link>
@@ -1360,7 +1367,7 @@ export function CommunityPage() {
       </div>
     </header>
     {bookmark}
-    {groups ? !hidden && <GroupBoards/> : <div className="tm-community" onClickCapture={rememberShelf}>
+    {groups ? offlineNotice || (!hidden && <GroupBoards/>) : <div className="tm-community" onClickCapture={rememberShelf}>
       <CommunityFeed shelf={Boolean(guideShelf)}>
         <div className="tm-feed-tools">
           <StoryStrip quickClose={user && params.get('create')==='story'?close:undefined} retryFailed={retryStories} feedUnavailable={unavailable} />
@@ -1374,7 +1381,7 @@ export function CommunityPage() {
             open('photo');
           }}><Camera size={21} /></button>
           </div>
-          {user && !following && <FeedSort items={feed.items}/>}
+          {user && !hidden && !following && <FeedSort items={feed.items}/>}
           {following && <button type="button" className="tm-follow-questions" aria-expanded={watch.open}
             aria-controls={watch.open ? 'following-questions' : undefined}
             aria-label={t('Câu hỏi đang theo dõi')} title={t('Câu hỏi đang theo dõi')} onClick={watch.toggle}>
@@ -1391,7 +1398,8 @@ export function CommunityPage() {
               <button type="button" className="tm-inline-action" onClick={() => skip(true)}>{en ? 'Skip' : 'Bỏ qua'}</button>
             </div>
           </section>}
-        {user && !following && <SortStatus/>}
+        {offlineNotice}
+        {user && !hidden && !following && <SortStatus/>}
         {following && <FollowingDiscovery watch={watch} emptyFeed={emptyFeed} railPlaces={rail?suggestions:undefined} ask={ask}/>}
         {unavailable && !feed.refreshing ? <div role="alert" className="tm-feed-recovery">
           <p>{t(feed.error instanceof TripMateError && feed.error.code==='firestore-busy'?feed.error.message:"Chưa tải được bảng tin.")}</p>
@@ -1460,7 +1468,7 @@ export function CommunityPage() {
                 ? <button type="button" className="tm-inline-action" onClick={ownQuestion}>{t('Hỏi kinh nghiệm du lịch')}<ChevronRight size={16} aria-hidden="true"/></button>
                 : <Link className="tm-inline-action" to="/explore">{t('Khám phá thêm điểm đến')} <ChevronRight size={16}/></Link>}
             </section>}
-          {mode==='for-you' && index === afterOpening && user && !ownOnly && !hasDraft && !restoring && !draftGroup &&
+          {mode==='for-you' && index === Math.min(2,feed.items.length-1) && user && !ownOnly && !hasDraft && !restoring && !draftGroup &&
             <button type="button" className="tm-daily-question" onClick={()=>open('status',false,true)}>
               <span><small>{t('Chuyện hôm nay')}</small><strong>{question}</strong></span>
               <Pencil size={19} aria-hidden="true"/>
@@ -2093,6 +2101,8 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
   const [byline,setByline]=useState<HTMLDivElement|null>(null);
   const [tools,setTools]=useState<HTMLElement|null>(null);
   const [pastHeader,setPastHeader]=useState(false);
+  const [fullPost,showPost]=useState(false);
+  const compact=!desktop && !fullPost && location.state?.commentFor===postId && !reading.initial;
   // Keep a single post menu reachable without scrolling a reader away from a comment.
   useLayoutEffect(()=>{
     const panel=thread.current;
@@ -2105,7 +2115,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
     },{root:panel});
     observer.observe(heading);
     return ()=>observer.disconnect();
-  },[desktop,thread,visible,postId]);
+  },[desktop,thread,visible,postId,compact]);
   const sent = useRef<string | null>(null);
   // Keep a just-sent reply in view through reflow until the reader takes over.
   useLayoutEffect(() => {
@@ -2248,10 +2258,20 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
       replies.refresh();
     }
   }
-  return <section className="tm-detail-discussion">
+  return <section className="tm-detail-discussion" data-reply-entry={location.state?.commentFor===postId||undefined}>
     {desktop && <div className="tm-reader-byline" ref={setByline} />}
     <div ref={thread} className="tm-discussion-scroll" role="region" aria-label={t("Nội dung và bình luận")} tabIndex={0} data-scroll-region>
-    <PostCard item={post} headingTarget={desktop?byline:null} menuTarget={!desktop && pastHeader?tools:null} places={places.data?.items ?? []} detail hideMedia={Boolean(post.mediaIds.length)} />
+    {compact ? <div className="tm-reply-context">
+      <div>
+        <small>{post.author.displayName} · {t(post.groupId?'Nhóm kín':audiences[post.visibility])}</small>
+        <p>{post.body || post.location || t(post.mediaIds.length?'Ảnh':'Bài viết')}</p>
+      </div>
+      <button type="button" className="tm-inline-action" onClick={()=>{
+        showPost(true);
+        thread.current?.focus({preventScroll:true});
+        thread.current?.scrollTo({top:0,behavior:'instant'});
+      }}>{t('Xem bài')}</button>
+    </div> : <PostCard item={post} headingTarget={desktop?byline:null} menuTarget={!desktop && pastHeader?tools:null} places={places.data?.items ?? []} detail hideMedia={Boolean(post.mediaIds.length)} />}
     {user && post.recommendations && visible && <QuestionPlaces key={postId} postId={postId} refresh={replies.refresh}/>}
     <div className="tm-detail-thread-list" role="group" aria-label={t("Danh sách bình luận")}>
     <h3 className="sr-only">{t("Thảo luận")}</h3>

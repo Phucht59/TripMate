@@ -1,4 +1,5 @@
 import {takeExploreReload} from './exploreRecovery';
+import {resetPlans} from './postPlanDraft';
 import {experienceDraft,sequenceDraft} from '@tripmate/api-contract/social';
 import {restoreCost,type CostDraft} from '@/lib/postEstimate';
 import { restoreReviews, saveReviews, type ReviewDraft } from './reviewRecovery';
@@ -8,7 +9,7 @@ import { restoreForwards, storeForwards, type Forwards } from './forwardRecovery
 import { restoreCreation, saveCreation, type Creation } from './createRecovery';
 import { restoreStops, storeStops, type PendingStops } from './stopRecovery';
 import { restoreGuide, saveGuide, restorePublications, savePublications, type PublicationDraft } from './guideRecovery';
-import { restoreExpenses, storeExpenses, type PendingExpenses } from './expenseRecovery';
+import { restoreExpenses, shareExpenses, storeExpenses, type PendingExpenses } from './expenseRecovery';
 import type { GuideDraft } from '@/lib/guideDraft';
 import { clearDrafts, readDrafts } from './postDrafts';
 import { rememberPhoto } from '@/lib/photoCodec';
@@ -188,11 +189,13 @@ function restore(uid: string | null) {
   } catch { return empty; }
 }
 
+let expensePeers:ReturnType<typeof shareExpenses>;
 export type PlacePanel={surface:'before'|'related';session:string};
 export const useWorkspace = create<Workspace>(set => ({
   actor: null,
   ...drafts(),
   setActor: actor => set(state => {
+    if(!actor||state.actor!==actor)resetPlans(actor);
     if (state.actor === actor) {
       if (!actor) { saveReviews(null,new Map()); savePublications(null,new Map()); saveComments(null, {}); saveChat(null, {}, new Map()); saveCreation(null, null); storeStops(null, {}); storeExpenses(null, {}); storeForwards(null, new Map()); saveGuide(null,null,false); return takeExploreReload(null); }
       return state;
@@ -243,6 +246,11 @@ export const useWorkspace = create<Workspace>(set => ({
 let session = 0;
 useWorkspace.subscribe((state, previous) => {
   if (previous.actor !== state.actor) {
+    expensePeers?.close();
+    const actor=state.actor;
+    expensePeers=actor?shareExpenses(actor,()=>useWorkspace.getState().pendingExpenses,next=>{
+      if(useWorkspace.getState().actor===actor)useWorkspace.getState().update('pendingExpenses',next);
+    }):undefined;
     const token = ++session;
     if (!state.actor || !state.restoringPosts) return;
     void readDrafts(state.actor).then(rows => {
@@ -274,6 +282,7 @@ useWorkspace.subscribe((state, previous) => {
   if (state.actor && previous.forwards !== state.forwards) storeForwards(state.actor, state.forwards);
   if (state.actor && previous.pendingExpenses !== state.pendingExpenses) {
     storeExpenses(state.actor, state.pendingExpenses);
+    expensePeers?.publish(previous.pendingExpenses,state.pendingExpenses);
   }
   if (!state.actor || previous.composer === state.composer || previous.restoringPosts) return;
   if (composerChanged(state.actor)) return;

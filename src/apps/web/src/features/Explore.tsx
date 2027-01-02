@@ -456,6 +456,12 @@ export function ExplorePage() {
     ordered.sort((a,b)=>score(a)-score(b));
   }
   const ranked=hidden || choices.query.loading || choicesBlocked?[]:ordered.filter(place=>!place.match);
+  // Recall only the count we actually displayed. Switching to Posts must
+  // not trigger an extra places request or claim a total beyond one page.
+  const criteriaKey=JSON.stringify([query,draft.destination,draft.interest]);
+  const [seenPlaces,rememberCount]=useState<{key:string;count:number;more:boolean}>();
+  const priorPlaces=seenPlaces?.key===criteriaKey ? seenPlaces : undefined;
+  const postSubject=draft.destination || (intent.parts.length===1 && intent.parts[0].kind==='area'?intent.parts[0].label:query);
   // Avoid zooming out across continents when multiple cities share a name.
   // An OSM result is only selectable after its explicit import in WorldSearch.
   const candidates=showWorld && cities?.query===draft.query?cities.items:[];
@@ -664,6 +670,10 @@ export function ExplorePage() {
             onClick={event=>{
               if(filtersRow.current)revealFilter(filtersRow.current,event.currentTarget);
               const next=filter===name?'Tất cả':name;
+              if(next==='Bài viết'){
+                rememberCount(searching && !area && !settling && ranked.length && !result.loading
+                  ? {key:criteriaKey,count:ranked.length,more:Boolean(result.cursor)} : undefined);
+              }
               changeFilter({filter:next,guideBudget:next==='Cẩm nang'?budget:0});
             }}><span className="tm-selection" aria-hidden="true"/><FilterIcon className="tm-filter-symbol" size={17} aria-hidden="true"/>{t(name)}</button>;
           })}
@@ -896,10 +906,16 @@ export function ExplorePage() {
         <Message error={allFailed?undefined:posts.error ?? places.error}
           retry={places.error ? places.refresh : posts.refresh} />
         {scanning && <p role="status" className="tm-muted">{t("Đang tìm trong các bài viết cũ hơn…")}</p>}
-        {(filter === "Bài viết" || (posts.cursor && !matches.length && !matchingGuides.length)) && posts.data && !settling && !scanning && !places.loading && !places.error && !posts.error && !posts.loading && !posts.more.error && !matchingPosts.length && <Empty>{posts.cursor ? t("Chưa có kết quả trong các bài đã tải.") : t(filterCount?'Chưa có bài viết thỏa các điều kiện này.':query?'Chưa tìm thấy bài viết phù hợp.':'Chưa có bài viết để bạn đọc tại đây.')}
+        {(filter === "Bài viết" || (posts.cursor && !matches.length && !matchingGuides.length)) && posts.data && !settling && !scanning && !places.loading && !places.error && !posts.error && !posts.loading && !posts.more.error && !matchingPosts.length && <Empty>{posts.cursor ? stuckPosts && t("Chưa có kết quả trong các bài đã tải.") : t(filterCount?'Chưa có bài viết thỏa các điều kiện này.':query?'Chưa tìm thấy bài viết phù hợp.':'Chưa có bài viết để bạn đọc tại đây.')}
           {posts.cursor && !stuckPosts && <small role="status" className="tm-catalog-rule">
-            {english?`Checked ${posts.depth+1} pages`:`Đã xem ${posts.depth+1} trang`}
+            {postSubject ? (english
+              ? `No posts about “${postSubject}” in the first ${posts.depth+1} pages.`
+              : `Chưa thấy bài về “${postSubject}” trong ${posts.depth+1} trang đã tìm.`)
+              : english?`Checked ${posts.depth+1} pages · No matches yet`:`Đã xem ${posts.depth+1} trang · Chưa có kết quả phù hợp`}
           </small>}
+          {filter==='Bài viết' && searching && <button className="tm-inline-action" onClick={()=>changeFilter({filter:'Địa điểm'})}>
+            <MapPin size={16} aria-hidden/>{english?'Show places':'Xem địa điểm'}{priorPlaces?' · '+priorPlaces.count+(priorPlaces.more?'+':''):''}
+          </button>}
           {!searching && !posts.cursor && <small className="tm-catalog-rule">{t('Khám phá chỉ hiện bài công khai đủ thông tin và được phép đề xuất.')}</small>}
           <Link to="/community" className="tm-inline-action">{t('Xem Cộng đồng')}</Link>
           {!posts.cursor && refine}

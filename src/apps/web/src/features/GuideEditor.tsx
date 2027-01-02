@@ -260,7 +260,11 @@ export function GuideEditorPage() {
           ? t("Mọi thành viên TripMate đều có thể xem cẩm nang này.")
           : t("Ai cũng có thể xem khi tính năng duyệt công khai được bật.")}</small>
         <section className="tm-guide-checklist" aria-label={t("Điều kiện vào Khám phá")}>
-          <strong role="status">{eligible ? (en?'Meets all content criteria':'Đủ tiêu chí nội dung') : t("Điều kiện vào Khám phá")}</strong>
+          <details>
+          <summary>
+            <strong role="status">{eligible ? (en?'Meets all content criteria':'Đủ tiêu chí nội dung') : t("Điều kiện vào Khám phá")}</strong>
+            <span> · {needsCatalog?'…':criteria.filter(item=>item.met).length}/{criteria.length}</span>
+          </summary>
           <ul>{criteria.map((item,index)=>{
             const Icon=item.met ? CheckCircle2 : Circle;
             return <li key={item.name} data-met={item.met}>
@@ -269,6 +273,7 @@ export function GuideEditorPage() {
               {index===2 && <span>{needsCatalog ? '…' : Math.min(distinct,3)+'/3'}</span>}
             </li>;
           })}</ul>
+          </details>
           {eligible && draft.visibility==='public' && draft.distribute!==false &&
             <small>{en?'Anyone can open the link. Search inclusion depends on review and indexing.':'Ai cũng mở được liên kết. Khám phá còn xét chất lượng và cần thời gian đồng bộ.'}</small>}
           {eligible && (draft.visibility!=='public' || draft.distribute===false) &&

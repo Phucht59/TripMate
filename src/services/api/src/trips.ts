@@ -29,6 +29,15 @@ import {crossesVisitBoundary,localClockIssue,visitStarted} from '@tripmate/api-c
 
 type Mutation = z.infer<typeof mutation>;
 const dayKey=(s:PlanStop)=>s.date ?? String(s.dayIndex);
+function personalCopyTitle(title:string){
+  const suffix=' · Bản sao của tôi';
+  const shortened=title.replace(/ · Bản sao của tôi(?: \d+)?$/u,'');
+  const prior=/ · Bản sao của tôi(?: (\d+))?$/u.exec(title);
+  const label=prior?suffix+' '+Math.min(9999,Number(prior[1]??1)+1):suffix;
+  const prefix=shortened.slice(0,120-label.length).replace(/[\uD800-\uDBFF]$/u,'').trimEnd();
+  return prefix+label;
+}
+
 function scheduled(stops:PlanStop[]) {
   return stops.filter(s=>s.date || s.dayIndex).sort((a,b)=>
     dayKey(a).localeCompare(dayKey(b),'vi',{numeric:true}) || (a.time||'99').localeCompare(b.time||'99'));
@@ -955,6 +964,13 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
           }),
         ],
       });
+      // Only an explicitly chosen group budget belongs to the new ledger.
+      // Commit with the trip and its receipt so a replay cannot reset it.
+      if(input.initialBudgetVnd!==undefined){
+        tx.create(store.doc('beta2Trips/'+id+'/financial/current'),{
+          budget:{amount:input.initialBudgetVnd,currency:'VND'},
+        });
+      }
       if(input.postPlaces?.privateNotes){
         const stopNotes=notesForNewVisits(plan.activities,input.postPlaces.privateNotes);
         const personal=store.doc('beta2Trips/'+id+'/private/'+uid);
@@ -1024,7 +1040,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       if (!projection || projection.revision !== access.trip.revision) throw new ApiError(404, 'unavailable');
       const summary = tripSummary.parse(projection.trip);
       initializeTrip(store, tx, uid, {
-        id, title: summary.title, destination: summary.destination, timezone: summary.timezone,
+        id, title: personalCopyTitle(summary.title), destination: summary.destination, timezone: summary.timezone,
         startDate: summary.startDate, endDate: summary.endDate,
         activities: z.array(tripStop.omit({timeLocked:true,priority:true})).parse(projection.activities),
       });

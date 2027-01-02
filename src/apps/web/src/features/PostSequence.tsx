@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react';
-import {ArrowDown,ArrowUp} from 'lucide-react';
+import {ArrowDown,ArrowUp,ChevronDown} from 'lucide-react';
 import type {z} from 'zod';
 import {postSequence} from '@tripmate/api-contract/social';
 import {useTranslate} from '@/lib/language';
@@ -61,14 +61,23 @@ export function SequenceFields({ids,names,value,change,fixed}:Props){
 export function SequenceSummary({value,names,row,compact}:{value:Sequence;names:(string|undefined)[];
   row?:(placeId:string,label:string)=>ReactNode;compact?:boolean}){
   const t=useTranslate();
-  return <section className="tm-sequence-summary">
-    <strong>{t(titles[value.kind])}</strong>
-    <ol>{value.stops.slice(0,compact?2:undefined).map(({placeId,note,day},index)=>{
+  const stops=<ol>{value.stops.map(({placeId,note,day},index)=>{
       const label=(day?t('Ngày')+' '+day+' · ':'')+(names[index]??t('Điểm')+' '+(index+1));
       return <li key={placeId}>
         {row?.(placeId,label)??label}
         {note && <p>{note}</p>}
       </li>;
-    })}</ol>
+    })}</ol>;
+  if(compact)return <details className="tm-sequence-summary tm-route-fold">
+    <summary>
+      <strong>{value.kind!=='list' && t(titles[value.kind])+' · '}{value.stops.length} {t('điểm')}</strong>
+      <span>{names.slice(0,2).filter(Boolean).join(' → ')}{names.length>2?' …':''}</span>
+      <ChevronDown size={16} aria-hidden/>
+    </summary>
+    {stops}
+  </details>;
+  return <section className="tm-sequence-summary">
+    <strong>{t(titles[value.kind])}</strong>
+    {stops}
   </section>;
 }

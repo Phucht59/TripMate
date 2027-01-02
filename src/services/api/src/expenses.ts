@@ -84,8 +84,21 @@ async function checkActivityPayment(tx:Transaction,rows:FirebaseFirestore.Collec
   const match=rows.where('originalAmount','==',amount).where('currency','==',currency);
   // For a linked purchase also consider a prior manually entered payment.
   // For unlinked purchases keep intentional repeated quick entries independent.
-  const candidates=linked?match:match.where('activityId','!=',null);
-  if(!(await tx.get(candidates.select().limit(1))).empty)throw new ApiError(409,'possible-activity-payment');
+  if(linked){
+    if(!(await tx.get(match.select().limit(1))).empty)throw new ApiError(409,'possible-activity-payment');
+    return;
+  }
+  // An inequality on activityId needs an extra composite index. Use the
+  // equality indexes instead, including for legacy rows without activityId.
+  // Don't stop at the first manual payment: a linked one can follow it.
+  const batchSize=32;
+  const candidates=match.select('activityId').limit(batchSize);
+  let page=await tx.get(candidates);
+  for(;;){
+    if(page.docs.some(row=>row.get('activityId')!=null))throw new ApiError(409,'possible-activity-payment');
+    if(page.size<batchSize)return;
+    page=await tx.get(candidates.startAfter(page.docs[page.size-1]));
+  }
 }
 
 function selfManaged(row:FirebaseFirestore.DocumentData, uid:string) {

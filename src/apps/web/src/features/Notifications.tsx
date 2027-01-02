@@ -333,6 +333,13 @@ function NotificationRow({ stamp, item, changed, refresh, remember, retire, posi
             {item.href && !invitePath && <span>{t(categories[item.type])} · </span>}
             {(!invitePath || !priority) && stampTime}
           </div>
+          {invitePath && item.invitation && <div className="tm-invitation-terms">
+            <strong>{item.invitation.role==='VIEWER'?(english?'View only · No shared ledger':'Chỉ xem · Không xem sổ nhóm'):
+              item.invitation.role==='EDITOR'?(english?'Editor':'Biên tập viên'):(english?'Travel companion':'Bạn đồng hành')}</strong>
+            <small>{item.invitation.sender && item.invitation.sender+' · '}{english?'Expires ':'Hạn '}
+              {new Date(item.invitation.expiresAt).toLocaleString(english?'en-GB':'vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+            </small>
+          </div>}
           <Message error={acceptInvite.error} retry={item.href ? accept : () => refresh()} />
           {changed && !item.read && <small role="status">{t("Có cập nhật mới nên thông báo này vẫn chưa đọc.")}</small>}
           <Message error={mark.error} retry={markRead} />

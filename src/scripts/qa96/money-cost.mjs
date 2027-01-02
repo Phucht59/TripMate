@@ -39,7 +39,7 @@ export async function cost(z,openTrip,tag,strict){
    },reference)
    z.reset()
    await phrase.fill((amt/1000)+'k cà phê '+reference+' riêng mình')
-   await btn(p,'Lưu khoản chi').click()
+   await btn(p,/^Lưu khoản chi/).click()
    await p.getByRole('dialog').waitFor({state:'hidden'})
    await see(p,reference)
    const ms=await p.evaluate(()=>window.uiDone)

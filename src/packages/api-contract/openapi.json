@@ -25045,6 +25045,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "initialBudgetVnd": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000000
+                  },
                   "secondEditorial": {
                     "type": "object",
                     "properties": {
@@ -52221,6 +52226,29 @@
                           "taskId": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "invitation": {
+                            "type": "object",
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "EDITOR",
+                                  "COMPANION",
+                                  "VIEWER"
+                                ]
+                              },
+                              "expiresAt": {
+                                "type": "integer"
+                              },
+                              "sender": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "role",
+                              "expiresAt"
+                            ]
                           },
                           "schedule": {
                             "type": "object",

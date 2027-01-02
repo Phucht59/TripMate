@@ -111,3 +111,8 @@
     & svg {flex:none;rotate:180deg}
   }
 }
+.tm-main .tm-notice-row .tm-invitation-terms {
+  display:grid;gap:3px;margin-block:6px;line-height:1.4;overflow-wrap:anywhere;
+  & strong {font-size:.875rem;font-weight:620;color:var(--tm-teal)}
+  & small {font-size:.8125rem;color:var(--tm-ink-secondary)}
+}

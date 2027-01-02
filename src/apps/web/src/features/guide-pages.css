@@ -29,7 +29,15 @@
   & .tm-guide-more summary::-webkit-details-marker {display:none}
   & .tm-guide-more summary svg {flex:none;color:var(--tm-teal)}
   & .tm-guide-more[open] summary svg {transform:rotate(180deg)}
-  & .tm-guide-voice {margin-top:16px}
+  & details.tm-guide-more {display:block;min-width:0;width:100%}
+  & .tm-guide-voice {margin-top:16px;min-width:0;gap:16px}
+  & .tm-guide-voice textarea {width:100%;min-height:96px;line-height:1.48}
+  &>fieldset>label.tm-check-row {
+    display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:44px;cursor:pointer
+  }
+  &>fieldset>label.tm-check-row input[type=checkbox] {
+    flex:none;margin:0;width:20px;min-height:0;height:20px;accent-color:var(--tm-teal)
+  }
   & .tm-guide-checklist {gap:12px;line-height:1.45}
   @media(prefers-reduced-motion:no-preference){
     & .tm-guide-more summary svg {transition:transform .2s cubic-bezier(.2,.75,.3,1)}

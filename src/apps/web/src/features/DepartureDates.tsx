@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, ArrowRight, CircleAlert } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { Modal } from '@/components/tripmate/Controls';
 import { useTranslate } from '@/lib/language';
@@ -43,6 +43,9 @@ export function DepartureDates({start, end, timezone, flexible, dateToggle, setF
   const id = useId();
   const today = localDate(timezone, useTripClock());
   const first = start || today;
+  const endError = start && end && end < start
+    ? t('Chọn ngày kết thúc từ {date} trở đi.').replace('{date}', short(start))
+    : '';
   const options: [string, Period | undefined][] = [
     [t("Trong ngày"), {start:first, end:first}],
     [t("3 ngày 2 đêm"), first <= '9999-12-29' ? {start:first,end:offset(first,2)} : undefined],
@@ -62,6 +65,17 @@ export function DepartureDates({start, end, timezone, flexible, dateToggle, setF
     <label className="tm-date-field">{label}
       <span aria-hidden="true">{value ? short(value) : t("Chọn ngày")}</span>
       <input type="date" name={side+'Date'} min={side === 'end' ? start : undefined}
+        ref={side==='end' ? input=>{input?.setCustomValidity(endError);} : undefined}
+        aria-invalid={side==='end' && endError ? true : undefined}
+        aria-describedby={side==='end' && endError ? id+'-end-error' : undefined}
+        onInvalid={event=>{
+          if(side!=='end' || !endError)return;
+          // The inline guidance is already linked to this field. A second
+          // browser bubble would obscure it and the date shortcuts below.
+          event.preventDefault();
+          const field=event.currentTarget;
+          if(field.form?.querySelector('input:invalid,select:invalid,textarea:invalid')===field)field.focus();
+        }}
         max="9999-12-31" value={value} required
         onClick={event => {event.preventDefault(); open(side);}}
         onKeyDown={event => {
@@ -90,6 +104,9 @@ export function DepartureDates({start, end, timezone, flexible, dateToggle, setF
         {field('start',start,t("Ngày bắt đầu"))}<ArrowRight aria-hidden="true" size={17}/>
         {field('end',end,t("Ngày kết thúc"))}
       </div>
+      {endError && <small className="tm-date-order" role="alert" id={id+'-end-error'}>
+        <CircleAlert size={16} aria-hidden="true"/>{endError}
+      </small>}
       <div className="tm-date-quick">
         {options.map(([label, range], index) => {
           const description = id+'-range-'+index;

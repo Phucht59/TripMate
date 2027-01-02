@@ -1,3 +1,50 @@
+.tm-category-bar {min-width:0}
+.tm-main .tm-expense-list .tm-category-chooser {display:none}
+@media(max-width:399px) {
+  .tm-main .tm-expense-list .tm-category-bar .tm-expense-filters {display:none}
+  .tm-main .tm-expense-list .tm-category-chooser {
+    position:relative;display:flex;align-items:center;min-height:44px;gap:8px;margin:0;
+    font-size:.875rem;color:var(--tm-ink-secondary);padding:6px 4px;border-bottom:1px solid var(--tm-hairline);
+  }
+  .tm-category-chooser strong {color:var(--tm-teal);font-weight:600;margin-inline-start:auto;text-align:end}
+  .tm-category-chooser svg {flex:none}
+  .tm-main .tm-category-chooser select {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  .tm-main .tm-category-chooser:focus-within {outline:2px solid var(--tm-teal);outline-offset:2px}
+}
+@media(max-width:1023px){.tm-main .tm-today-content .tm-earlier-pin {order:-3}}
+.tm-main .tm-today-content .tm-earlier-pin {
+  display:flex;gap:8px;align-items:center;width:100%;text-align:left;min-height:44px;
+  color:var(--tm-ink-secondary);font-size:.875rem;padding:6px 2px;border-bottom:1px solid var(--tm-hairline);
+}
+.tm-earlier-pin span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.tm-earlier-pin small {font-variant-numeric:tabular-nums;font-size:.8125rem}
+.tm-plan-status,.tm-unconfirmed,.tm-money-alert {
+  display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;
+  font-variant-numeric:tabular-nums;line-height:1.4;
+}
+.tm-main .tm-plan-status {justify-content:space-between;margin-block:-8px;border-bottom:1px solid var(--tm-hairline)}
+.tm-main .tm-plan-status small {font-size:.875rem;color:var(--tm-teal)}
+.tm-main .tm-plan-status button,.tm-unconfirmed button {min-height:44px}
+.tm-unconfirmed,.tm-money-alert {
+  background:color-mix(in srgb,var(--tm-accent) 9%,transparent);
+  padding:12px 16px;border-radius:16px;min-width:0;flex-basis:100%;
+}
+.tm-unconfirmed div {display:grid;gap:2px;min-width:0;flex:1 1 170px}
+.tm-unconfirmed>svg {color:var(--tm-accent-ink)}
+.tm-unconfirmed button {margin-left:auto;gap:6px}
+.tm-unconfirmed:has(button) {position:relative;gap:8px}
+.tm-unconfirmed:has(button):hover {background:color-mix(in srgb,var(--tm-accent) 14%,transparent)}
+.tm-unconfirmed button::after {content:"";position:absolute;inset:0}
+.tm-main .tm-unconfirmed button {position:static;min-width:44px;justify-content:center}
+@media(max-width:600px) {
+  .tm-main .tm-unconfirmed button {font-size:.85rem;gap:4px;padding:0;color:var(--tm-teal)}
+  .tm-main .tm-unconfirmed {padding:10px 12px}
+  .tm-main .tm-unconfirmed div {flex-basis:135px;font-size:.9rem}
+  .tm-main .tm-unconfirmed button svg {width:16px;height:16px}
+  .tm-main .tm-unconfirmed button:focus-visible::after {outline:2px solid var(--tm-accent);border-radius:16px}
+}
+.tm-unconfirmed span,.tm-money-alert span {color:var(--tm-ink-secondary);font-size:.875rem}
+.tm-dialog-expense button.tm-primary[form] {height:auto;min-height:48px;flex-wrap:wrap;line-height:1.35;white-space:normal;padding-block:10px}
 /* An itinerary receipt and a roster have different reading orders. Use one
    numeric rhythm but keep the tools visually separate from line items. */
 .tm-main .tm-trip-content .tm-expense-layout .tm-expense-list {
@@ -92,10 +139,18 @@
     outline:2px solid var(--tm-teal);outline-offset:3px;
   }
 }
+/* Keep exactly one balance visible. The link carries it until it becomes
+   a shortcut on desktop. A filtered list has no link at any width. */
+.tm-main .tm-trip-content .tm-expense-layout:has(.tm-budget-link) #trip-budget .tm-budget-state {
+  display:none;
+}
 /* When the summary is adjacent, keep the same keyboard jumps, without
    repeating the same meter and transfer. Retain pending and currency detail. */
 @media(min-width:1040px) {
   .tm-main .tm-trip-content .tm-expense-layout:has(>.tm-expense-summary #trip-budget) {
+    &:has(.tm-expense-list .tm-ledger.tm-spend-card .tm-budget-shortcut) #trip-budget .tm-budget-state {
+      display:flex;
+    }
     & .tm-expense-list .tm-ledger.tm-spend-card:has(.tm-budget-shortcut) {
       grid-template-columns:minmax(0,1fr) fit-content(42%);gap:8px 16px;
       & h3,&>strong {grid-column:1}

@@ -549,7 +549,7 @@ function StorySession({ quickClose, retryFailed, feedUnavailable, profileEntry }
     {(compose || (quickClose && canCreate)) && <Modal title={t("Tạo tin")} className="tm-story-compose" sheet busy={publish.pending} close={() => closeComposer()}
       footer={<>
         {!uncertain && <p className="tm-story-audience" id={formId+'-audience'}>
-          <Users size={18} aria-hidden="true"/><span><strong>{t("Tất cả thành viên TripMate")}</strong><span>{t("24 giờ, sau đó lưu vào kho riêng")}</span></span>
+          <Users size={18} aria-hidden="true"/><span><strong>{t("Tất cả thành viên TripMate")} · {t("24 giờ")}</strong><span>{t("Sau đó lưu vào kho riêng")}</span></span>
         </p>}
         {uncertain && <p role="alert">{t("Chưa xác nhận được tin. Thử lại với cùng ảnh và chú thích để tránh đăng trùng.")}</p>}
         <button form={formId} type="submit" className="tm-button tm-primary" aria-describedby={uncertain?undefined:formId+'-audience'} disabled={publish.pending || !file || fileState==='checking'}>

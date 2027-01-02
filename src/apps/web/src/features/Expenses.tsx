@@ -1,6 +1,6 @@
 import {companionEnabled} from '@/lib/companion';
 import './tripOperations.css';
-import {Split} from 'lucide-react';
+import {ChevronDown,ListFilter,Split} from 'lucide-react';
 import {intentCounter,useIntent} from './assistant/intentCounter';
 import {LedgerHelpTarget,rememberExpense} from './assistant/ledgerHelp';
 import {BudgetSuggestion} from './assistant/BudgetSuggestion';
@@ -179,7 +179,8 @@ type QuickDraft = ReturnType<typeof createExpenseDraft>;
 // has a new object identity and always requires manual reconciliation.
 const savingExpenses = new WeakMap<object, Promise<boolean>>();
 
-function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, showTrip, draft, recheck, onConflict }: {
+function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, showTrip, draft, recheck, onConflict, recovery }: {
+  recovery?: string;
   onConflict?: () => void;
   recheck: () => void;
   draft?: QuickDraft;
@@ -190,11 +191,13 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const t = useTranslate();
   const generation = useSession(state => state.generation);
   const uid = useSession(state => state.user?.uid ?? '');
-  const key = expenseKey(uid, data.trip.id, existing?.id);
-  const retry = useWorkspace(state => state.pendingExpenses[key]?.body);
+  const pending=useWorkspace(state=>state.pendingExpenses);
+  const [restored] = useState(() => draft?.read());
+  const [operationId, setOperationId] = useState(() => recovery ?? restored?.operationId ?? operationKey());
+  const key = expenseKey(uid, data.trip.id, existing?.id,operationId);
+  const retry = pending[key]?.body;
   const qa=useIntent('expense',retry??draft);
   const keepIntent=qa.keep;
-  const [restored] = useState(() => draft?.read());
   const initial = retry ?? existing ?? restored;
   const [base,setBase] = useState(existing);
   // A restored command can predate the ledger loaded after a reload. Its
@@ -204,7 +207,6 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const [resolved,setResolved] = useState<Error>();
   const [typedCategory, setCategory] = useState<Expense['category']>(initial?.category ?? (defaults?.category || 'Ăn uống'));
   const [visibility, setVisibility] = useState<Expense['visibility']>(initial?.visibility ?? defaults?.visibility ?? 'shared');
-  const [operationId, setOperationId] = useState(() => retry?.operationId ?? restored?.operationId ?? operationKey());
   const [revision, setRevision] = useState(retry?.baseRevision ?? data.trip.revision);
   const [splitWith, setSplitWith] = useState(initial?.splitWith ?? []);
   const [customSplit,setCustomSplit]=useState(restored?.customSplit ?? !!initial?.splitWith.length);
@@ -301,7 +303,9 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const restrictedPayer = checkPeople && roster?.canManage === false && !!payer && payer !== uid;
   // Restored selections can outlive membership. Keep receipt retries intact.
   const waitingForRoster = checkPeople && !roster?.members.length;
-  const cannotSave = !retry && (unclear || !!needsUnit || conflictAmount || !exactAmount(amount,currency) || (hasPhrase && visibility!=='private')) || emptySelection || missingMember || restrictedPayer || waitingForRoster || unavailable;
+  const blocked=!retry && !existing && Object.values(pending).some(row=>row.tripId===tripId &&
+    !row.body.expenseId && row.body.visibility===visibility);
+  const cannotSave = blocked || !retry && (unclear || !!needsUnit || conflictAmount || !exactAmount(amount,currency) || (hasPhrase && visibility!=='private')) || emptySelection || missingMember || restrictedPayer || waitingForRoster || unavailable;
   const repairLabel = missingPayer
     ? noneRemain ? t("Tôi trả và chịu toàn bộ khoản chi")
       : missingShare ? t("Tôi trả, chỉ chia cho người còn lại") : t("Đổi người trả thành tôi")
@@ -368,6 +372,9 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         if (error instanceof TripMateError && error.status >= 400 && error.status < 500 && error.status !== 408){
           attempt?.failed();
           clear();
+          // A definitive rejection retires this key on all open tabs.
+          // A corrected entry must get its own key, unlike an uncertain retry.
+          setOperationId(operationKey());
         }else{
           attempt?.waiting();
           // Read the server receipt once. Never replay a financial write in the background.
@@ -389,7 +396,6 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         setRejectedRoster(true);
         setOptionsMounted(true);
         if (optionsMounted) summary.refresh();
-        setOperationId(operationKey());
         setResolved(error);
       }
       throw error;
@@ -424,6 +430,15 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
     }
   },[duplicate,action.error]);
   const locked = !!retry || action.pending;
+  const resolvedElsewhere=useEffectEvent((trip:string)=>{
+    if(trip===tripId && retry && !useWorkspace.getState().pendingExpenses[key])close();
+  });
+  useLayoutEffect(()=>{
+    const resolve=(e:Event)=>resolvedElsewhere((e as CustomEvent<string>).detail);
+    window.addEventListener('tripmate-expense-resolved',resolve);
+    return ()=>window.removeEventListener('tripmate-expense-resolved',resolve);
+  },[]);
+  const scope=t(visibility==='private'?'Riêng':'Chung');
   const payerName = payer && payer !== uid ? selected(payer)?.name ?? t('Thành viên') : null;
   if(offer && canKeep && !unavailable)return <Modal title={t('Khoản chi chưa gửi')} sheet className="tm-dialog-expense" close={close}>
     <p>{t('Bạn đang ghi chi riêng cho chuyến')} <strong>{data.trip.title}</strong>.</p>
@@ -432,13 +447,14 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       <button type="button" className="tm-button" onClick={()=>resumeDraft(false)}>{t('Bỏ nháp')}</button>
     </div>
   </Modal>;
-  return <Modal title={existing ? t("Sửa khoản chi") : t("Ghi nhanh chi phí")} sheet className="tm-dialog-expense" close={() => {
+  return <Modal title={existing ? t("Sửa khoản chi") : t("Ghi nhanh chi phí")} busy={action.pending} sheet className="tm-dialog-expense" close={() => {
     if(action.pending)return;
     if(canKeep)dropPrivateDraft(tripId);
     close();
   }}
     footer={!conflict && <button form={formId} className="tm-button tm-primary" disabled={action.pending || cannotSave}>
-      {emptySelection ? t("Chọn người để chia") : action.pending ? t(checking ? "Đang kiểm tra…" : "Đang lưu…") : retry ? t("Kiểm tra & thử lại") : <>{t("Lưu khoản chi")} <span className="tm-receipt-scope" aria-hidden="true">{t(visibility==='private'?'Riêng':'Chung')}</span></>}
+      {emptySelection ? t("Chọn người để chia") : action.pending ? t(checking ? "Đang kiểm tra…" : "Đang lưu…") : retry ? t("Kiểm tra & thử lại") :
+        <span>{t("Lưu khoản chi")}{exactAmount(amount,currency)?' '+money(Number(amount),currency):''} · {scope}</span>}
       {!solo && !emptySelection && checkPeople && !action.pending && !cannotSave && !!splitCount && (group || customSplit) && <span className="tm-save-count"> · {t('Chia {n} người',splitCount).replace('{n}',String(splitCount))}</span>}
     </button>}>
     {conflict ? <ExpenseConflict recheck={recheck} tripId={data.trip.id} base={conflict} uncertain={uncertain} members={roster?.members}
@@ -472,7 +488,11 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       if (result && mounted.current) { afterSave(visibility); close(); }
     }}>
       {showTrip && <small className="tm-muted">{data.trip.title}</small>}
-      {retry && (!action.pending || checking) && <p className="tm-muted" role="status">{t("Chưa xác nhận khoản chi. Kiểm tra trước khi ghi thêm.")}</p>}
+      {blocked && <p className="tm-money-alert" role="status">{t('Sổ này có khoản chờ. Kiểm tra khoản đó hoặc đổi sổ.')}</p>}
+      {retry && (!action.pending || checking) && <div className="tm-money-alert" role="status">
+        <strong>{t('Chờ xác nhận')} · {t(retry.category)} · {scope}</strong>
+        <span>{t('Kiểm tra biên nhận trước. Chỉ gửi lại nếu chưa ghi, dùng cùng mã.')}</span>
+      </div>}
       {quick && <div className="tm-quick-private">
         <input aria-label={t('Ghi nhanh chi riêng')} placeholder={t(visibility==='private'?'55k cà phê':'55k cà phê riêng mình')}
           aria-invalid={unclear||undefined} aria-describedby={hasPhrase?phraseHelp:undefined}
@@ -598,16 +618,35 @@ export function QuickExpense({ data, afterSave, children, className, overview, d
 }) {
   const generation = useSession(state => state.generation);
   const t = useTranslate();
-  const uid = useSession(state => state.user?.uid ?? '');
-  const pending = useWorkspace(state => Boolean(state.pendingExpenses[expenseKey(uid, data.trip.id)]));
+  const expenses = useWorkspace(state=>state.pendingExpenses);
+  const pending = Object.values(expenses).filter(row=>row.tripId===data.trip.id && !row.body.expenseId);
+  const occupied=(scope:Expense['visibility'])=>pending.some(row=>row.body.visibility===scope);
+  const scope=defaults?.visibility??'shared';
+  const alternate=scope==='shared'?'private':'shared';
+  const [recovery,setRecovery]=useState<string>();
+  const [target,setTarget]=useState<Expense['visibility']>();
   const [open, setOpen] = useState(false);
+  function show(scope:Expense['visibility'],op?:string){
+    setTarget(scope);setRecovery(op);setOpen(true);onOpenChange?.(true);
+  }
   // Keep the form mounted while Activity reconnects the toolbar ref.
-  const trigger = <button className={className} type="button" aria-haspopup="dialog" data-expense-check={companionEnabled && pending || undefined} title={pending ? t("Kiểm tra khoản chi") : undefined} onClick={() => { setOpen(true); onOpenChange?.(true); }}>
-      {pending ? <><Clock3 size={18} aria-hidden="true" /><span>{t("Kiểm tra khoản chi")}</span></> : children}
+  const trigger = occupied(scope) && occupied(alternate)?null:<button className={className} type="button" aria-haspopup="dialog" onClick={()=>show(occupied(scope)?alternate:scope)}>
+      {occupied(scope)?<><Wallet size={18} aria-hidden/><span>{t(alternate==='private'?'Ghi chi riêng':'Ghi chi chung')}</span></>:children}
     </button>;
   return <>
+    {pending.map(({body})=><div className="tm-unconfirmed" key={body.operationId}>
+      <Clock3 size={18} aria-hidden/>
+      <div role="status"><strong>{t('Chờ xác nhận')} · {money(body.originalAmount,body.currency)}</strong>
+        <span>{t(body.category)} · {t(body.visibility==='shared'?'Chung':'Riêng')}</span>
+      </div>
+      <button type="button" className="tm-inline-action" data-expense-check aria-haspopup="dialog"
+        aria-label={t('Kiểm tra khoản chi')} onClick={()=>show(body.visibility,body.operationId)}>
+        {t('Kiểm tra')}<ArrowRight size={16} aria-hidden/></button>
+    </div>)}
     {triggerTarget ? createPortal(trigger, triggerTarget) : trigger}
-    {(open || draft) && createPortal(<ExpenseSheet recheck={recheck} draft={draft} key={generation + ':' + data.trip.id} defaults={defaults} overview={overview} data={data} showTrip={!!onOpenChange} close={() => { setOpen(false); onOpenChange?.(false); }} afterSave={afterSave} />, document.body)}
+    {(open || draft) && createPortal(<ExpenseSheet recheck={recheck} draft={draft} recovery={recovery}
+      key={generation + ':' + data.trip.id} defaults={{visibility:target??scope,category:defaults?.category??''}}
+      overview={overview} data={data} showTrip={!!onOpenChange} close={() => { setOpen(false); onOpenChange?.(false); }} afterSave={afterSave} />, document.body)}
   </>;
 }
 
@@ -824,6 +863,14 @@ function Ledger({visit}: {visit:string}) {
     }
   }, [entries.data, position]);
   const reload = () => { refresh(); entries.refresh(); overview.refresh(); };
+  const syncLedger=useEffectEvent((id:string)=>{
+    if(id===data.trip.id && !document.hidden)reload();
+  });
+  useLayoutEffect(()=>{
+    const sync=(e:Event)=>syncLedger((e as CustomEvent<string>).detail);
+    window.addEventListener('tripmate-expense-resolved',sync);
+    return ()=>window.removeEventListener('tripmate-expense-resolved',sync);
+  },[]);
   function reviewRemoval() {
     setPosition(capture());
     reload();
@@ -922,6 +969,7 @@ function Ledger({visit}: {visit:string}) {
     </div>
     <div className="tm-expense-layout">
       <section ref={list} className="tm-stack tm-expense-list">
+        <div className="tm-category-bar">
         <div ref={filters} className="tm-expense-filters" role="group" aria-label={t("Danh mục chi phí")}
           onFocus={event => {
             if (event.target.matches('button:focus-visible')) revealExpenseCategory(event.currentTarget, event.target);
@@ -929,6 +977,18 @@ function Ledger({visit}: {visit:string}) {
           <button type="button" className="tm-chip" aria-pressed={!expenseKind} onClick={() => setExpenseKind('')}>{t("Tất cả")}</button>
           {expenseCategories.map(kind => <button type="button" className="tm-chip" key={kind}
             aria-pressed={expenseKind === kind} onClick={() => setExpenseKind(kind)}>{t(kind)}</button>)}
+        </div>
+        <label className="tm-category-chooser">
+          <ListFilter size={19} aria-hidden/>
+          <span>{t('Danh mục chi phí')}</span>
+          <strong>{t(expenseKind||'Tất cả')}</strong>
+          <ChevronDown size={16} aria-hidden/>
+          <select aria-label={t('Danh mục chi phí')} value={expenseKind}
+            onChange={e=>setExpenseKind(expenseCategories.find(kind=>kind===e.target.value)??'')}>
+            <option value="">{t('Tất cả')}</option>
+            {expenseCategories.map(kind=><option key={kind} value={kind}>{t(kind)}</option>)}
+          </select>
+        </label>
         </div>
         <Message error={entries.more.error} loading={entries.loading} retry={refreshLedger}/>
         {entries.data && <section className="tm-ledger tm-spend-card" data-receipt={companionEnabled||undefined} data-shared={shared} data-empty={emptyLedger} aria-live="polite">
@@ -1043,7 +1103,6 @@ function Ledger({visit}: {visit:string}) {
           </div>
           {budget && totals && <>
             <p className="tm-budget-state"><strong>{remaining}</strong><span>{usage}</span></p>
-            {percent !== null && <progress aria-label={t("Tỷ lệ đã chi")} aria-valuetext={usage} value={Math.min(percent,100)} max={100}/>}
             <small className="tm-muted">{t("Đã chi")} {money(spent, budget.currency, true)} / {money(limit, budget.currency, true)} {t("· Mọi danh mục")}</small>
             {multiCurrency && <small className="tm-muted">{t("Chỉ tính các khoản bằng")} {budget.currency}.</small>}
           </>}

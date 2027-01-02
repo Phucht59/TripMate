@@ -69,6 +69,7 @@ export const notification = z.object({
   version: noticeVersion.optional(),
   id: entityId, type: z.enum(['invite', 'guide', 'message', 'mention', 'schedule', 'comment']), read: z.boolean(), createdAt: z.number().int(),
   label: z.string(), href: z.string().nullable(), taskId:entityId.optional(),
+  invitation:z.object({role:assignableRole,expiresAt:z.number().int(),sender:z.string().optional()}).optional(),
   schedule:z.object({tripId:entityId,title:z.string(),zone:z.string(),date:z.iso.date().optional(),time:z.string().optional()}).optional(),
 });
 export const storyInput = z.object({

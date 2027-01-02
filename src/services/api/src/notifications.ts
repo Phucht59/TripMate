@@ -66,6 +66,7 @@ export function registerNotifications({ app, db, member }: ApiScope) {
         let href: string | null = null;
         let taskId:string|undefined;
         let schedule:z.infer<typeof notification>['schedule'];
+        let invitation:z.infer<typeof notification>['invitation'];
         let label = 'Nội dung này hiện không khả dụng.';
         try {
           if (row.type === 'schedule') {
@@ -111,6 +112,10 @@ export function registerNotifications({ app, db, member }: ApiScope) {
             } else {
               label = `Bạn được mời vào chuyến ${trip.title}`;
               href = `/invites/${row.targetId}`;
+              const issuer=await tx.get(store.doc('beta2Accounts/'+invite.issuer));
+              const sender=issuer.get('displayName');
+              invitation={role:invite.role,expiresAt:invite.expiresAt,
+                ...(typeof sender==='string' && {sender})};
             }
           } else if (row.type === 'message') {
             const room=await resolveChat(store, tx, row.targetId, uid);
@@ -157,7 +162,7 @@ export function registerNotifications({ app, db, member }: ApiScope) {
           if (!(error instanceof ApiError && (error.status === 404 || error.status === 410))) throw error;
         }
         if(mode==='unread' && row.type==='message' && !href)return null;
-        return notification.parse({ ...root, label, href, ...(taskId && {taskId}), ...(schedule && {schedule}) });
+        return notification.parse({ ...root, label, href, ...(taskId && {taskId}), ...(schedule && {schedule}), ...(invitation && href && {invitation}) });
       }));
       return {items, nextCursor:page.nextCursor};
     }, { readOnly: true });

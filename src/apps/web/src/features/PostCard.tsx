@@ -721,9 +721,6 @@ function SessionCard({ chapterClock, placePreview, menuTarget, headingTarget, le
             </>}
           </div>;
         }}/>
-      {!detail && item.sequence.stops.length>2 && <Link className="tm-inline-action" {...postLink(navigate,location,item.id)}>
-        {t('Xem đủ các điểm')} ({item.sequence.stops.length})
-      </Link>}
     </>}
     {detail && !item.sequence && tagged.map(place => tagged.length===1 ?
       <ReaderDestination key={place.id} place={place} name={placeLabel(place,places)} postId={item.id} region={region} add={user?()=>setAdding(place):undefined}/>

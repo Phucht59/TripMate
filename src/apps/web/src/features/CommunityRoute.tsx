@@ -131,7 +131,7 @@ function useFeedVisit(photoPost?: string) {
     });
   }, [items, discard, refresh]);
   const {ranked:mixed,context,refreshOrder}=useRankedFeed(items,!!user && feedKey==='/community',Boolean(resume),!user && feedKey==='/community');
-  return { groupId, groups, mode, feedKey, feed:{...feed,items:mixed}, context, refreshOrder, photoPost, hidden };
+  return { groupId, groups, mode, feedKey, feed:{...feed,items:mixed}, context, refreshOrder, photoPost, hidden, disconnected };
 }
 
 const Visit = createContext<ReturnType<typeof useFeedVisit> | null>(null);

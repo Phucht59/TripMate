@@ -2,6 +2,12 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {existsSync,readFileSync} from 'node:fs'
 const cases={
+ january:()=>import('./january.mjs'),
+ janBasics:()=>import('./january-basics.mjs'),
+ janConnect:()=>import('./january-connect.mjs'),
+ janJourney:()=>import('./january-journey.mjs'),
+ janLayout:()=>import('./january-layout.mjs'),
+ janBudget:async()=>({default:(await import('./january-layout.mjs')).budget}),
  reportPages:()=>import('./report-pages.mjs'),
  reportAccess:()=>import('./report-access.mjs'),
  rollback:()=>import('./rollback.mjs'),

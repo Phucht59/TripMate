@@ -1700,6 +1700,43 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     }
   }, 30_000);
 
+  it('keeps explicit initial budgets atomic and detects an activity payment beyond the first 32 manual matches', async ({onTestFinished}) => {
+    vi.stubEnv('TRIPMATE_TWO_PARTY_FINANCE','on');
+    onTestFinished(()=>{vi.unstubAllEnvs()});
+    const headers={'content-type':'application/json', authorization:'Bearer '+owner.token};
+    const send=(path:string,body:object)=>app.request('/v1/trips'+path,{method:'POST',headers,body:JSON.stringify(body)});
+    const key=()=>randomUUID().replaceAll('-','').slice(0,20);
+    const trip={operationId:key(),title:'QA sổ chung',destination:'Đà Lạt',timezone:'Asia/Ho_Chi_Minh',
+      startDate:'2027-01-09',endDate:'2027-01-10',initialBudgetVnd:6000000,savedPlaceIds:[]};
+    for(const invalid of [-1,0,0.5,1000000001])expect((await send('',{...trip,initialBudgetVnd:invalid})).status).toBe(422);
+    const created=await send('',trip);
+    expect(created.status).toBe(200);
+    const {id}=await created.json();
+    const db=getFirebaseAdmin().db;
+    const root=db.doc('beta2Trips/'+id);
+    const financial=root.collection('financial').doc('current');
+    expect((await financial.get()).get('budget.amount')).toBe(6000000);
+    await financial.update({'budget.amount':5500000});
+    expect((await send('',trip)).status).toBe(200);
+    expect((await financial.get()).get('budget.amount')).toBe(5500000);
+    const batch=db.batch(),rows=root.collection('expenses');
+    const shared={currency:'VND',originalAmount:125000};
+    for(let i=0;i<33;i++)batch.create(rows.doc('a'+i),{...shared,...(i%2?{activityId:null}:{})});
+    batch.create(rows.doc('z-linked'),{...shared,activityId:'stop1'});
+    await batch.commit();
+    const payment={...shared,baseRevision:1,operationId:key(),note:'',category:'Ăn uống',visibility:'shared',splitWith:[owner.uid]};
+    const record=(body:object)=>send('/'+id+'/expenses',body);
+    const warning=await record(payment);
+    expect(warning.status).toBe(409);
+    expect(await warning.json()).toMatchObject({code:'possible-activity-payment'});
+    expect((await rows.get()).size).toBe(34);
+    await rows.doc('z-linked').delete();
+    expect((await record(payment)).status).toBe(200);
+    expect((await record(payment)).status).toBe(200);
+    expect((await rows.get()).size).toBe(34);
+    expect((await financial.get()).get('actual.VND')).toBe(125000);
+  },30000);
+
   it('creates a saved itinerary atomically, checks ownership and replays the same receipt', async () => {
     const headers = { 'content-type': 'application/json', authorization: `Bearer ${owner.token}` };
     const create = (body: object) => app.request('/v1/trips', { method: 'POST', headers, body: JSON.stringify(body) });

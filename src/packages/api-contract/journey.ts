@@ -69,6 +69,7 @@ const postNotes=z.array(z.object({
   placeId:entityId,text:z.string().trim().min(1).max(500),
 }).strict()).min(1).max(8).optional();
 export const tripCreate = z.object({
+  initialBudgetVnd:z.number().int().positive().max(1_000_000_000).optional(),
   secondEditorial:z.object({source:editorialOrigin,title:z.string().trim().min(1).max(120)}).strict().optional(),
   firstEditorial:editorialOrigin.optional(),firstIdea:z.literal(true).optional(),
   agenda:z.array(draftSlot).min(1).max(12).optional(),

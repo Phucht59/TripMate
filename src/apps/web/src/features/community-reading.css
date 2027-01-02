@@ -126,11 +126,24 @@ dialog.tm-dialog.tm-dialog-post-detail.tm-viewing:has(.tm-detail-photo) .tm-post
 }
 /* Reserve one reading area before the post and replies arrive independently.
    Only the existing thread scrolls. Gallery and keyboard keep their own geometry. */
+.tm-dialog-post-detail .tm-reply-context {
+  display:flex;align-items:center;gap:12px;margin:4px 0 12px;padding:4px 0 14px;
+  line-height:1.4;overflow-wrap:anywhere;
+  & div {min-width:0;flex:1}
+  & small {font-size:.8125rem;color:var(--tm-ink-secondary)}
+  & p {font-size:.94rem;margin:4px 0 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  & button {min-height:44px;flex:none;font-size:.875rem;color:var(--tm-teal);font-weight:600}
+}
 dialog.tm-dialog.tm-dialog-post-detail.tm-dialog-sheet[open]:not(.tm-viewing,.tm-split-reader,[data-keyboard=true]):has(.tm-post-detail[data-photo=false]) {
   & > .tm-dialog-panel {
     block-size:min(92dvh,var(--tm-visible-viewport,92dvh),max(27rem,54dvh));
   }
   & .tm-dialog-body > .tm-loading {margin:auto}
+  @media(max-width:767px) {
+    &:has(.tm-detail-discussion[data-reply-entry]) > .tm-dialog-panel {
+      block-size:min(84dvh,var(--tm-visible-viewport,92dvh));
+    }
+  }
   @media(768px <= width < 1024px) {
     & > .tm-dialog-panel {max-block-size:min(88dvh,100dvh - 2rem)}
     & .tm-dialog-body, & .tm-post-detail {
@@ -154,3 +167,11 @@ dialog.tm-dialog.tm-dialog-post-detail.tm-dialog-sheet[open]:not(.tm-viewing,.tm
   &:has(.tm-adjacent-posts:not(:empty)) {gap:6px}
   &:has(.tm-adjacent-posts:not(:empty)) h2 {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+.tm-main .tm-community-offline {
+  display:flex;align-items:center;gap:12px;min-height:76px;width:min(100% - 32px,40rem);
+  margin:16px auto;padding:12px 16px;text-align:start;line-height:1.4;
+  color:var(--tm-ink-primary);background:var(--tm-mist);border-radius:16px;
+}
+.tm-community-offline svg {flex:none;color:var(--tm-ink-secondary)}
+.tm-community-offline strong {display:block;font-size:1rem;font-weight:650}
+.tm-community-offline span {display:block;margin-top:2px;font-size:.875rem;color:var(--tm-ink-secondary)}

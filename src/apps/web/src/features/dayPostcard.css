@@ -24,8 +24,8 @@
     background:linear-gradient(0deg,rgba(4,26,30,.94),rgba(4,26,30,.61) 30%,transparent 77%);
   }
   & button.tm-start-saved>span {
-    font:600 clamp(1.55rem,5cqi,2.25rem)/1.1 var(--letter-display);
-    letter-spacing:-.042em;min-width:0;overflow-wrap:anywhere;text-shadow:0 2px 5px #02171994;
+    font:650 clamp(1.32rem,5cqi,2.1rem)/1.2 system-ui,sans-serif;
+    letter-spacing:-.022em;min-width:0;overflow-wrap:anywhere;text-shadow:0 2px 5px #02171994;
   }
   & button.tm-start-saved small {
     font:580 .85rem/1.35 system-ui,sans-serif;letter-spacing:.012em;opacity:1;margin:0 0 5px;
