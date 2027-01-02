@@ -1,18 +1,18 @@
 /* Day panels pair the date with the actual schedule. The illustrated sky
    stays decorative, so date, time and controls work without images. */
 .tm-main .tm-itinerary-page.tm-agenda {
-  --agenda-ink:light-dark(#154942,#a3eadc);
+  --agenda-ink:var(--tm-accent-ink);
   --agenda-guide:color-mix(in srgb,var(--tm-teal) 36%,transparent);
 }
 .tm-day-landscape {
-  --horizon-sky:#ffae73;--horizon-light:#ffe4aa;--horizon-lake:#69aaad;
-  --horizon-far:#e28e67;--horizon-mid:#ac7562;--horizon-near:#406868;--horizon-forest:#153d40;
+  --horizon-sky:#ffc7a3;--horizon-light:#fff0c7;--horizon-lake:#8cb6ed;
+  --horizon-far:#f5ad97;--horizon-mid:#bc8ca0;--horizon-near:#5c679c;--horizon-forest:#172c53;
   position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;
   border-radius:inherit;background:var(--horizon-forest)
 }
 .tm-day-landscape[data-light=noon] {
-  --horizon-sky:#8bc8de;--horizon-light:#f8f4d3;--horizon-lake:#5eacb5;
-  --horizon-far:#8cb6a7;--horizon-mid:#558e87;--horizon-near:#23636a;--horizon-forest:#0c4148
+  --horizon-sky:#9acfff;--horizon-light:#fbf9e7;--horizon-lake:#528fce;
+  --horizon-far:#84b4ed;--horizon-mid:#548cc8;--horizon-near:#245990;--horizon-forest:#102f57
 }
 .tm-day-landscape[data-light=sunset] {
   --horizon-sky:#e1889a;--horizon-light:#ffce94;--horizon-lake:#b77883;
@@ -32,9 +32,9 @@
 }
 .tm-main .tm-trip-workspace:has(.tm-agenda) .tm-trip-content {padding-block-start:clamp(10px,1.2vw,20px)}
 .tm-main .tm-itinerary-page.tm-agenda.tm-plan-layout .tm-plan-toolbar {
-  position:relative;isolation:isolate;z-index:3;border-radius:22px;
+  position:relative;isolation:isolate;z-index:3;border-radius:20px;
   display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;
-  padding:10px 10px 12px 18px;gap:4px;color:white;min-height:128px
+  padding:12px 12px 12px 20px;gap:4px;color:white;min-height:128px
 }
 .tm-main .tm-itinerary-page.tm-agenda .tm-plan-toolbar .tm-day-heading {
   order:-2;flex:1 1 30%;min-width:0;align-self:center;display:grid;gap:6px;padding:6px 0;
@@ -56,13 +56,15 @@
 .tm-main .tm-itinerary-page.tm-agenda.tm-plan-layout .tm-plan-toolbar:is([data-compact=false]) {
   &>.tm-atlas-toggle,&>.tm-toggle-streets,&>.tm-text-button,&>.tm-action-menu>summary,
   &>.tm-plan-drawer:not([open])>summary {
-    background:#10191991;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    background:#071834a6;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
     color:white;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;
     font-weight:610;border:1px solid #ffffff29;border-radius:50%;gap:6px;padding:0;
   }
   &>.tm-text-button {padding:6px 11px;border-radius:22px}
-  &>.tm-atlas-toggle[aria-expanded=true],&>.tm-toggle-streets[aria-pressed=true] {background:#fff;color:#153d40}
-  &>.tm-plan-drawer:not([open])>summary span,&>.tm-atlas-toggle span,&>.tm-toggle-streets span {display:none}
+  &>.tm-atlas-toggle[aria-expanded=true],&>.tm-toggle-streets[aria-pressed=true] {background:#fff;color:#174cc5}
+  &>.tm-toggle-streets.vitre-button {--vitre-high:44px;--vitre-side:0px}
+  &>.tm-toggle-streets .vitre-button-label {display:flex;color:inherit;padding:0}
+  &>.tm-plan-drawer:not([open])>summary span,&>.tm-atlas-toggle span,&>.tm-toggle-streets .tm-street-label {display:none}
   &>.tm-plan-drawer[open] {
     width:100%;flex:1 0 100%;background:var(--tm-panel);color:var(--tm-ink-primary);
     margin:10px 0 0;border-radius:15px;padding:4px
@@ -93,19 +95,20 @@
   .tm-agenda .tm-day-heading .tm-day-range {font-size:.8rem;gap:4px}
 }
 .tm-main .tm-itinerary-page.tm-agenda .tm-plan-days .tm-plan-day-list {
-  border-radius:0;background:transparent;padding:0;gap:4px;border-bottom:1px solid var(--route-line)
+  border-radius:18px;background:var(--tm-mist);padding:4px;gap:4px;border:0
 }
 .tm-main .tm-itinerary-page.tm-agenda .tm-plan-days .tm-plan-day-list button:has(small) {
-  border-radius:0;gap:3px;background:transparent;align-items:center;position:relative
+  border-radius:14px;gap:2px;background:transparent;align-items:center;position:relative
 }
 .tm-main .tm-itinerary-page.tm-agenda .tm-plan-days .tm-plan-day-list button:has(small)::before {
   display:none
 }
 .tm-main .tm-itinerary-page.tm-agenda .tm-plan-days .tm-plan-day-list button[aria-current] {
-  color:var(--tm-ink-primary);background:none;font-weight:710;
+  color:var(--tm-ink-primary);background:var(--tm-bg-canvas);font-weight:650;
+  box-shadow:0 1px 4px #06183a12,inset 0 0 0 1px var(--tm-fine-line);
 }
 .tm-main .tm-itinerary-page.tm-agenda .tm-plan-days .tm-plan-day-list button[aria-current]::after {
-  inset:auto 18% 0;height:3px;border-radius:3px;background:var(--agenda-ink);box-shadow:none
+  display:none
 }
 .tm-main .tm-itinerary-page.tm-agenda .tm-plan-days .tm-plan-day-list button[aria-current] small {
   color:var(--agenda-ink);font-weight:570
@@ -274,7 +277,7 @@
   & .tm-proposal-photo {flex:none;align-self:center;width:clamp(42px,4vw,66px);aspect-ratio:1}
   & .tm-waypoint-body[data-scenic=true] {
     min-height:clamp(155px,20svh,208px);padding:74px 16px 16px;
-    align-items:flex-end;color:white;background:#223635
+    align-items:flex-end;color:white;background:#172a4a
   }
   & .tm-waypoint-body[data-scenic=true] .tm-stop-description {
     align-self:flex-end;text-shadow:0 1px 6px #0409117d
@@ -287,7 +290,7 @@
   }
   & .tm-waypoint-body[data-scenic=true] .tm-stop-description::before {
     content:"";position:absolute;inset:0;z-index:-1;
-    background:linear-gradient(to top,#061316f5 0,#08191cd9 calc(100% - 74px),#08191c30 calc(100% - 128px),transparent 100%)
+    background:linear-gradient(to bottom,transparent,#04132940 18%,#06162abf 52%,#061327f2)
   }
   & .tm-waypoint-photo {
     display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;border-radius:0
@@ -372,8 +375,8 @@
   position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer
 }
 .tm-agenda .tm-agenda-palette label[data-ink=auto]{--print:conic-gradient(#ffcb8a,#86b7b2,#405f9e,#c67882,#ffcb8a)}
-.tm-agenda .tm-agenda-palette label[data-ink=dawn]{--print:linear-gradient(150deg,#ffc383 45%,#a86747 46%,#264f52 73%)}
-.tm-agenda .tm-agenda-palette label[data-ink=noon]{--print:linear-gradient(150deg,#98cddd 45%,#529594 46%,#175962 73%)}
+.tm-agenda .tm-agenda-palette label[data-ink=dawn]{--print:linear-gradient(150deg,#ffc7a3 45%,#bc8ca0 46%,#172c53 73%)}
+.tm-agenda .tm-agenda-palette label[data-ink=noon]{--print:linear-gradient(150deg,#9acfff 45%,#548cc8 46%,#102f57 73%)}
 .tm-agenda .tm-agenda-palette label[data-ink=sunset]{--print:linear-gradient(150deg,#f9958b 45%,#a35372 46%,#502c50 73%)}
 .tm-agenda .tm-agenda-palette label[data-ink=stars]{--print:linear-gradient(150deg,#687ecd 45%,#474f88 46%,#1e3354 73%)}
 .tm-agenda .tm-agenda-palette label span{

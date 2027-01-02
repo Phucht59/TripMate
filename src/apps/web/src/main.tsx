@@ -5,6 +5,7 @@ import { useLanguage } from './lib/language';
 import { App } from './App';
 import { firebaseAuth, useSession } from './lib/session';
 import './styles.css';
+import './palette.css';
 import './design-system.css';
 import './surfaces.css';
 import './interaction.css';

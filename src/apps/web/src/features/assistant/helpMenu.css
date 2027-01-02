@@ -46,9 +46,6 @@
     width:auto;max-height:min(78dvh,calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
   }
 }
-@media (width < 410px) {
-  .tm-shell .tm-mobile-utility:has(.tm-help-entry) .tm-wordmark {display:none}
-}
 @media (prefers-reduced-motion:no-preference) {
   .tm-help-panel {animation:tm-help-open var(--tm-motion-fast) var(--tm-ease-standard)}
   .tm-help-panel summary svg {transition:rotate .18s var(--tm-ease-standard)}

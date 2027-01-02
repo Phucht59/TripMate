@@ -1,4 +1,5 @@
 import {usePlaceDirectory,useWorldPlaces} from '@/lib/world';
+import {useGlassControls} from '@/components/tripmate/useGlassControls';
 import {recordReturn,checkReturn} from '@/lib/returnSignals';
 import { usePanelMotion } from '@/components/tripmate/useNavigationMotion';
 import '../itinerary.css';
@@ -686,6 +687,8 @@ export function PlannerPage() {
   const actor=useWorkspace(state=>state.actor);
   const [removedStop,rememberRemoved]=useState<{tripId:string;actor:typeof actor;stop:Stop}>();
   const wide=useSideMap();
+  const glass=useGlassControls(true,'.tm-toggle-streets');
+  const MapButton=glass?.Button ?? 'button';
   const [expandedDay,expandDay]=useState<string>();
   const actionsId=useId();
   const [showOverview,setShowOverview]=useState(false);
@@ -1053,10 +1056,10 @@ export function PlannerPage() {
   // A catalog stop already implies a map on desktop. Reserve its column
   // before the place coordinates arrive so the day controls stay put.
   const pendingMap=wide && !routePlaces.length && places.loading && ordered.some(stop=>!!stop.placeId);
-  const mapDetail = <button type="button" disabled={pendingMap} className="tm-button tm-toggle-streets" aria-pressed={map}
+  const mapDetail = <MapButton type="button" {...(glass ? {variant:'plain' as const} : {})} disabled={pendingMap} className="tm-button tm-toggle-streets" aria-pressed={map}
     title={t('Bản đồ chi tiết')} aria-label={t('Bản đồ chi tiết')} onClick={() => setMap(!map)}>
-    <Layers size={18} aria-hidden="true"/><span>{t("Bản đồ chi tiết")}</span>
-  </button>;
+    <Layers size={18} aria-hidden="true"/><span className="tm-street-label">{t("Bản đồ chi tiết")}</span>
+  </MapButton>;
   const overview=emptyDay && inDay ? <section className="tm-atlas tm-map-blank" aria-label={t('Bản đồ')}>
     <MapIcon size={26} aria-hidden/>
     <strong>{dayLabel(focused)} · {en?'No stops yet':'Chưa có điểm'}</strong>

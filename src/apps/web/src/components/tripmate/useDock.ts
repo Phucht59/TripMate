@@ -38,7 +38,9 @@ function reserveDock(host:HTMLElement) {
   const resize=new ResizeObserver(update);
   resize.observe(nav);
   if(header)resize.observe(header);
-  resize.observe(main);
+  // Main's height already participates through the percentage in lower.
+  // Watching the clipped element itself re-enters WebKit layout while
+  // loading rows (notably Inbox) are replaced with the actual list.
   main.addEventListener('focusin',reveal);
   window.addEventListener('scroll',update,{passive:true});
   window.addEventListener('resize',update);
@@ -54,15 +56,15 @@ function reserveDock(host:HTMLElement) {
   };
 }
 
-export function useDock(visit:string,menu:boolean,desktop:boolean){
+export function useDock(visit:string,menu:boolean,desktop:boolean,refracted:boolean){
   const ref=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
     if(!desktop && ref.current)return reserveDock(ref.current);
-  },[desktop,visit]);
+  },[desktop,visit,refracted]);
   useLayoutEffect(()=>{
     const host=ref.current;
     const bar=host?.querySelector('nav');
-    if(!host || !bar || menu)return;
+    if(!host || !bar || menu || desktop)return;
     const nav=bar;
     const links=Array.from(nav.querySelectorAll('a'));
     const active=nav.querySelector('a[aria-current]');
@@ -75,8 +77,9 @@ export function useDock(visit:string,menu:boolean,desktop:boolean){
       clearTimeout(timer);
       cancelAnimationFrame(frame);
       frame=0;first=undefined;
-      if(pointer>=0 && nav.hasPointerCapture(pointer))nav.releasePointerCapture(pointer);
+      const captured=pointer;
       pointer=-1;index=-1;
+      if(captured>=0 && nav.hasPointerCapture(captured))nav.releasePointerCapture(captured);
       delete nav.dataset.tracking;
       nav.style.removeProperty('--lens');
       for(const link of links)delete link.dataset.lens;
@@ -103,9 +106,11 @@ export function useDock(visit:string,menu:boolean,desktop:boolean){
     }
     function track(x:number){
       clearTimeout(timer);
-      if(pointer<0 || !nav.ownerDocument.contains(nav))return;
+      if(pointer<0 || !nav.isConnected)return;
       if(!nav.hasAttribute('data-tracking')){
-        if(!nav.hasPointerCapture(pointer))nav.setPointerCapture(pointer);
+        // A second tap may have been cancelled by scrolling before the hold timer fires.
+        try { if(!nav.hasPointerCapture(pointer))nav.setPointerCapture(pointer); }
+        catch { reset(); return; }
         nav.dataset.tracking='true';
       }
       pendingX=x;
@@ -138,12 +143,15 @@ export function useDock(visit:string,menu:boolean,desktop:boolean){
       reset();
       if(!link)return;
       swallow();
-      if(e.clientY>=bounds.top-28 && e.clientY<=bounds.bottom+28 && link!==active)link.click();
+      // A small allowance for touch jitter. Dragging up off the row cancels.
+      if(e.clientY>=bounds.top-12 && e.clientY<=bounds.bottom+12 && link!==active)link.click();
     }
-    const events={pointerdown:down,pointermove:move,pointerup:up,pointercancel:reset,lostpointercapture:(e:PointerEvent)=>{if(e.target===nav)reset()}};
+    const stop=(e:PointerEvent)=>{if(e.pointerId===pointer)reset()};
+    const events={pointerdown:down,pointermove:move,pointerup:up,pointercancel:stop,lostpointercapture:(e:PointerEvent)=>{if(e.target===nav)stop(e)}};
     for(const [name,handler] of Object.entries(events))nav.addEventListener(name,handler as EventListener);
     window.addEventListener('resize',reset);
-    window.addEventListener('pointerup',reset);
+    window.addEventListener('pointerup',stop);
+    window.addEventListener('pagehide',reset);
     window.addEventListener('blur',reset);
     motion.addEventListener('change',reset);
     return ()=>{
@@ -151,10 +159,11 @@ export function useDock(visit:string,menu:boolean,desktop:boolean){
       dismissClick?.();
       for(const [name,handler] of Object.entries(events))nav.removeEventListener(name,handler as EventListener);
       window.removeEventListener('resize',reset);
-      window.removeEventListener('pointerup',reset);
+      window.removeEventListener('pointerup',stop);
+      window.removeEventListener('pagehide',reset);
       window.removeEventListener('blur',reset);
       motion.removeEventListener('change',reset);
     };
-  },[visit,menu]);
+  },[visit,menu,desktop,refracted]);
   return ref;
 }

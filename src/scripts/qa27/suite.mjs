@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {existsSync,readFileSync} from 'node:fs'
 const cases={
+ optics:()=>import('./optics.mjs'),
  january:()=>import('./january.mjs'),
  janBasics:()=>import('./january-basics.mjs'),
  janConnect:()=>import('./january-connect.mjs'),

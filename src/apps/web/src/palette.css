@@ -1,0 +1,52 @@
+/* Web colour roles. Keep these on the document so modal portals, the
+   public shell and the app read the same page, ink and action colours. */
+:root[data-theme=light] {
+  color-scheme:light;
+  --tm-bg-canvas:#ffffff;
+  --tm-paper:#f5f7fb;
+  --tm-surface-base:#fff;
+  --tm-surface-elevated:#fff;
+  --tm-ink-primary:#121c31;
+  --tm-ink-secondary:#475871;
+  --tm-ink-muted:#566680;
+  --tm-accent:#2055da;
+  --tm-accent-ink:#174cc5;
+  --tm-accent-hover:#113ca5;
+  --tm-on-accent:#fff;
+  --tm-accent-soft:#e8efff;
+  --tm-mist:#f0f3f9;
+  --tm-spark:#d9e6ff;
+  --tm-line:#dce2ed;
+  --tm-fine-line:#1f386518;
+  --tm-depth:0 1px 2px #16326209,0 4px 16px #16326206;
+}
+:root[data-theme=dark],:root:not([data-theme]) {
+  color-scheme:dark;
+  --tm-bg-canvas:#0c111c;
+  --tm-paper:#0c111c;
+  --tm-surface-base:#121a29;
+  --tm-surface-elevated:#192233;
+  --tm-ink-primary:#f4f7ff;
+  --tm-ink-secondary:#becadf;
+  --tm-ink-muted:#a5b2cc;
+  --tm-accent:#98baff;
+  --tm-accent-ink:#aac7ff;
+  --tm-accent-hover:#c0d6ff;
+  --tm-on-accent:#0b214d;
+  --tm-accent-soft:#1d3257;
+  --tm-mist:#202b3e;
+  --tm-spark:#284574;
+  --tm-line:#303c51;
+  --tm-fine-line:#d6e5ff20;
+  --tm-depth:0 2px 12px #02071329;
+}
+:root {
+  --tm-panel:var(--tm-surface-elevated);
+  --tm-brand-color:var(--tm-accent);
+  --tm-teal:var(--tm-accent-ink);
+  --tm-lagoon:var(--tm-accent-soft);
+  --tm-border-subtle:var(--tm-fine-line);
+  --tm-glass-fill:color-mix(in srgb,var(--tm-panel) 82%,transparent);
+  --tm-glass-fill-strong:color-mix(in srgb,var(--tm-panel) 95%,transparent);
+  accent-color:var(--tm-accent);
+}

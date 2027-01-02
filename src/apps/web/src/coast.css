@@ -1,24 +1,3 @@
-/* Sea green on porcelain in daylight, mint on deep ink at night. */
-:root, :root[data-theme=dark] {
-  --tm-accent:#60dfc3;
-  --tm-accent-ink:#75e4ce;
-  --tm-accent-hover:#87eed8;
-  --tm-accent-soft:rgb(96 223 195 / 14%);
-  --tm-on-accent:#062e2a;
-  --tm-bg-canvas:#0c1215;
-  --tm-surface-base:#121b20;
-  --tm-surface-elevated:#1c272c;
-}
-:root[data-theme=light] {
-  --tm-accent:#007566;
-  --tm-accent-ink:#00685d;
-  --tm-accent-hover:#005d52;
-  --tm-accent-soft:#def4ed;
-  --tm-on-accent:#ffffff;
-  --tm-bg-canvas:#fdfefd;
-  --tm-surface-base:#ffffff;
-  --tm-surface-elevated:#f1f6f5;
-}
 .tm-brand-mark svg path { fill:currentColor }
 .tm-day-launch {
   display:flex; gap:var(--tm-space-md); align-items:center; min-height:52px;

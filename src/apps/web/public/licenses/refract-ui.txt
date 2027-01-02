@@ -1,0 +1,80 @@
+Refract UI License
+
+Copyright (c) 2026 Parth Sharma
+https://refractui.com
+
+Refract UI is provided under the MIT License in part 1, limited by the
+conditions in parts 2 and 3. Where they differ, parts 2 and 3 come before part
+1.
+
+1. MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+2. "Commons Clause" License Condition v1.0
+
+The Software is provided to you by the Licensor under the License, as defined
+below, subject to the following condition.
+
+Without limiting other conditions in the License, the grant of rights under
+the License will not include, and the License does not grant to you, the right
+to Sell the Software.
+
+For purposes of the foregoing, "Sell" means practicing any or all of the
+rights granted to you under the License to provide to third parties, for a fee
+or other consideration (including without limitation fees for hosting or
+consulting/support services related to the Software), a product or service
+whose value derives, entirely or substantially, from the functionality of the
+Software. Any license notice or attribution required by the License must also
+include this Commons Clause License Condition notice.
+
+Software: Refract UI
+License: MIT License, with the Credit Condition in part 3
+Licensor: Parth Sharma
+
+Additional permission from the Licensor: you may be paid to design, build,
+host or maintain a website or an app that uses the Software for its interface,
+for yourself, an employer or a client, and you may sell that website or app.
+This does not cover a product that is itself a Republished Work, as defined in
+part 3.
+
+3. Credit Condition
+
+A "Republished Work" is a component library, UI kit, component registry,
+template, theme, starter project or similar product that is made available to
+others for building their own websites or apps, and that contains the Software
+or a substantial portion of it, changed or unchanged.
+
+If you make a Republished Work available, you must show this credit, easy to
+see and to read, with a working link:
+
+    Uses Refract UI by Parth Sharma (https://refractui.com)
+
+The credit must be:
+
+- in the main README of the Republished Work, if it has one, and
+- on the main page of its website or its listing, if it has one.
+
+If it has none of these, the credit must be in its documentation or in another
+place where the people who use it will see it. You must not suggest that you
+made the Software, or that the Licensor supports your work.
+
+A finished website or app that only uses the Software for its own interface
+does not need to show this credit. Neither does a package that only names the
+Software as a dependency and does not contain it.

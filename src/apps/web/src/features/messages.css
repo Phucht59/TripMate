@@ -1,14 +1,14 @@
 /* A quiet directory, an edge-to-edge conversation and an optional inspector.
    Keep these colors local to Messages, including its portaled dialogs. */
 :is(.tm-messages-screen, .tm-room-sheet, .tm-start-chat) {
-  --msg-paper:light-dark(#fff,#101214);
-  --msg-rail:light-dark(#f8f9fb,#15181b);
-  --msg-soft:light-dark(#eceef2,#292c31);
-  --msg-line:light-dark(#1c273512,#f7f9ff18);
-  --msg-selection:light-dark(#dfedff,#173757);
-  --msg-blue:light-dark(#0666ca,#68b2ff);
-  --msg-muted:light-dark(#5f6571,#a8afb9);
-  --msg-bubble:#0769dc;
+  --msg-paper:var(--tm-bg-canvas);
+  --msg-rail:var(--tm-paper);
+  --msg-soft:var(--tm-mist);
+  --msg-line:var(--tm-fine-line);
+  --msg-selection:var(--tm-accent-soft);
+  --msg-blue:var(--tm-accent-ink);
+  --msg-muted:var(--tm-ink-muted);
+  --msg-bubble:#2055da;
   --msg-side:clamp(16px,2vw,32px);
 }
 .tm-main .tm-messages-screen .tm-inbox {

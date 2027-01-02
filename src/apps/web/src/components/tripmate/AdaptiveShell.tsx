@@ -2,6 +2,7 @@ import { noticeLink } from '@/lib/noticeReturn';
 import { companionEnabled } from '@/lib/companion';
 import { HelpMenu } from '@/features/assistant/HelpMenu';
 import { LedgerHelpProvider } from '@/features/assistant/ledgerHelp';
+import { useGlassControls } from './useGlassControls';
 import '../../create-menu.css';
 import './dock.css';
 import './companionNav.css';
@@ -235,7 +236,9 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const sameVisit = !!menu && menu.generation===generation && menu.visit===locationKey && !!user;
   if (menu && !sameVisit) setMenu(null);
   const createOpen = sameVisit && !menu.closing;
-  const dock=useDock(locationKey,createOpen,desktop);
+  const glass=useGlassControls(!desktop,'.tm-mobile-bottom');
+  const DockSurface=glass?.GlassProvider ?? 'div';
+  const dock=useDock(locationKey,createOpen,desktop,!!glass);
   const [shellHost,setShellHost]=useState<HTMLDivElement|null>(null);
   const sections=useRef<HTMLElement>(null);
   useSelectionSlide(sections, pathname);
@@ -406,6 +409,9 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       document.removeEventListener('keydown', escape);
     };
   }, [createOpen,trigger]);
+  const tabs = !desktop && <nav aria-label={t("Điều hướng chính")}>
+    {([0,2,3,8] as const).map(index => <NavItem key={index} item={navigation[index]} />)}
+  </nav>;
   const shell = (
     <div ref={setShellHost} className="tm-shell" data-overlay={overlay} data-community={community || undefined}
       data-companion={companionEnabled || undefined}
@@ -451,12 +457,16 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       </main>
       {desktop && user && !visit.hidden && tripWorkspace && !overlay &&
         <InboxShortcut chat={chat} generation={generation} epoch={visit.epoch} publish={setShortcut} />}
-      <div ref={dock} data-planner={planner || undefined} data-glass-host="" className="tm-glass tm-glass-fallback tm-glass--floating-dock tm-mobile-bottom">
-        <nav aria-label={t("Điều hướng chính")}>
-          {([0,2,3,8] as const).map(index => <NavItem key={index} item={navigation[index]} />)}
-        </nav>
-        {!planner && <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>}
-      </div>
+      {!desktop && <DockSurface ref={dock} data-planner={planner || undefined} data-glass-host="" className="tm-glass tm-glass-fallback tm-glass--floating-dock tm-mobile-bottom">
+        {/* Keep real route links and a single gesture owner. The glass sits below them. */}
+        {glass ? <glass.ToolbarGroup className="tm-dock-plate">{tabs}</glass.ToolbarGroup> : tabs}
+        {!planner && (glass && user ? <glass.Button shape="circle" variant="prominent"
+          tint={createOpen ? 'var(--tm-panel)' : 'var(--tm-accent)'} type="button" data-create-trigger
+          className="tm-nav-link" aria-label={t(navigation[7].label)} aria-expanded={createOpen}
+          aria-controls={createOpen ? 'tm-create-actions' : undefined} onClick={toggleCreate}>
+          <Plus aria-hidden="true" size={24} />
+        </glass.Button> : <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>)}
+      </DockSurface>}
     </div>
   );
   return companionEnabled ? <LedgerHelpProvider>{shell}</LedgerHelpProvider> : shell;

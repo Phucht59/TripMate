@@ -23,6 +23,15 @@
     flex:0 0 44px;padding-inline:0;
   }
 }
+@media(max-width:1023px) {
+  .tm-shell[data-companion] > .tm-mobile-utility > a {
+    flex:1 1 auto;min-width:44px;max-width:7.5rem;justify-content:start;padding-left:6px;
+    container:mobile-brand / inline-size;
+  }
+  @container mobile-brand (width < 6.3rem) {
+    .tm-mobile-utility .tm-wordmark {display:none}
+  }
+}
 @media (max-width:410px) {
   .tm-shell[data-companion] > .tm-mobile-utility .tm-today-shortcut {
     font-size:min(.875rem,8vw);padding-inline:2px;

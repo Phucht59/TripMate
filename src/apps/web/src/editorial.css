@@ -14,9 +14,6 @@
   font-display: swap;
 }
 :root {
-  --tm-paper: var(--tm-surface-base);
-  --tm-mist: color-mix(in srgb, var(--tm-accent-ink) 7%, var(--tm-paper));
-  --tm-spark: color-mix(in srgb, var(--tm-accent-ink) 18%, var(--tm-paper));
   --tm-glaze: color-mix(in srgb,var(--tm-paper) 90%,transparent);
   --tm-rise: 0 12px 34px #06292816, 0 2px 6px #0625280c;
   --tm-settle: var(--tm-ease-settle);
@@ -26,15 +23,6 @@
 .tm-page-header h1,.tm-dialog-header h2,.tm-trip-title h1 {letter-spacing:-.034em;line-height:1.22;text-wrap:balance}
 .tm-page-header h1 {font-weight:var(--tm-weight-bold)}
 .tm-avatar {box-shadow:inset 0 0 0 1px var(--tm-hairline)}
-:root[data-theme=dark] {
-  --tm-bg-canvas:#141416;--tm-surface-base:#19191c;--tm-surface-elevated:#242428;
-  --tm-accent-ink:#80ddc5;--tm-ink-primary:#f5f5f6;--tm-ink-secondary:#b8b8bf;
-  --tm-accent-soft:#29292d;--tm-mist:#242428;--tm-spark:#343439;
-}
-:root[data-theme=light] {
-  --tm-bg-canvas:#fff;--tm-ink-primary:#191a1d;--tm-ink-secondary:#5b6066;
-  --tm-accent-ink:#006658;--tm-mist:#f3f4f5;--tm-spark:#e9eaec;--tm-accent-soft:#f1f2f3;
-}
 .tm-shell .tm-sidebar {background:var(--tm-bg-canvas)}
 .tm-shell .tm-floating-inbox {display:none}
 @media(min-width:1024px) {

@@ -8,7 +8,7 @@
   & .tm-photo-story[inert] {visibility:hidden}
   & .tm-album-step {z-index:1}
   @media(max-width:767px){
-    width:calc(100% + 2 * var(--feed-pad));margin-inline:calc(-1 * var(--feed-pad));--print-radius:0px;
+    --print-radius:var(--feed-round);
   }
 }
 .tm-feed-entry .tm-destination-stamp, .tm-post-stop.tm-reader-stamp .tm-destination-stamp {
@@ -132,13 +132,19 @@
       display:inline-flex;align-items:center;gap:0 6px;font-weight:560;
       color:var(--tm-teal);letter-spacing:-.005em;
     }
-    & .tm-post-actions {gap:4px;min-height:45px}
+    & .tm-post-actions {gap:4px;min-height:48px}
     & .tm-post-actions .tm-icon-button svg{width:23px;height:23px;stroke-width:1.72}
     & .tm-post-actions .tm-post-plan {
-      position:relative;isolation:isolate;padding-inline:10px;gap:6px;border-radius:12px;
+      position:relative;isolation:isolate;gap:6px;border-radius:99px;
+      /* The 18px icon sits on the centre of the 36px cap. The whole
+         control, including the space outside the painted pill, is 44px. */
+      padding-inline:9px 16px;margin-inline-start:auto;
+      & svg {width:18px;height:18px}
+      @media(max-width:400px) {padding-inline-end:14px}
+      @media(max-width:360px) {padding-inline:10px}
       &::before {
-        content:"";position:absolute;inset:5px 0;border-radius:10px;
-        z-index:-1;background:color-mix(in srgb,currentColor 8%,transparent);
+        content:"";position:absolute;inset:4px 0;border-radius:inherit;
+        z-index:-1;background:var(--tm-accent-soft);
       }
       &:hover::before {background:color-mix(in srgb,currentColor 14%,transparent)}
       & b {font-weight:630;letter-spacing:-.012em}
@@ -147,6 +153,7 @@
         &:active::before {transform:scale(.95)}
       }
     }
+    & .tm-post-actions .tm-post-plan + :last-child {margin-inline-start:0}
     & .tm-album-progress {gap:4px;min-height:12px}
     & .tm-album-progress i{width:5px;height:5px;border-radius:50%}
     & .tm-album-progress i[data-active=true]{width:15px;border-radius:8px;background:var(--tm-accent-ink)}
@@ -182,6 +189,7 @@
       & .tm-post-actions {margin-inline-end:-8px;column-gap:2px}
     }
     @media(width < 400px) {
+      & .tm-post-actions .tm-post-plan {padding-inline:10px}
       & .tm-post-actions .tm-post-plan b {display:none}
     }
     @media(width < 360px) {
@@ -192,7 +200,7 @@
     padding:4px var(--feed-pad,0px);border:0;color:var(--tm-ink-primary);
     & time {display:block;margin-block-start:3px;font-size:.8125rem;font-weight:480;letter-spacing:normal;color:var(--tm-ink-secondary)}
     & strong {font-weight:650;line-height:1.35;font-size:1.0625rem;letter-spacing:-.018em}
-    & button {font-weight:590;font-size:.9rem}
+    & button {font-weight:590;font-size:.875rem}
     @media(width >= 1024px) {padding-inline:0}
   }
 }

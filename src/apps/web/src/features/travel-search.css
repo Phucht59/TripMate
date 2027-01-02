@@ -183,7 +183,8 @@
 }
 @media(max-width:719px){
   .tm-main .tm-screen.tm-discover-page[data-atlas=false] {
-    & .tm-explore-header {gap:2px}
+    & .tm-explore-header {gap:0}
+    & .tm-explore-search {margin-inline-end:4px;min-width:0}
     & .tm-explore-header :is(.tm-atlas-toggle,.tm-filter-toggle,.tm-data-suggest) {width:44px;min-width:44px;padding:0}
     & .tm-filter-line .tm-data-suggest {padding:0;flex:none}
     & .tm-filter-line .tm-data-suggest .tm-tool-compact {display:none}

@@ -4,18 +4,17 @@
 
 @media(min-width:1024px) {
   .tm-shell[data-community] {
-    --community-width:clamp(524px,39vw,648px);
-    --community-side:clamp(292px,21vw,346px);
-    --community-gap:clamp(48px,5.5vw,100px);
-    --tm-paper:light-dark(#fff,#101315);
-    --stream-rule:light-dark(#e4e6e9,#2b3033);
+    --community-width:clamp(520px,40vw,632px);
+    --community-side:clamp(296px,22vw,352px);
+    --community-gap:clamp(48px,4.7vw,80px);
+    --stream-rule:var(--tm-fine-line);
     background:var(--tm-paper);
   }
   .tm-shell[data-community] .tm-main {margin:0;padding:0;min-width:0}
   .tm-shell[data-community] .tm-main :is(.tm-screen.tm-feed-page:has(.tm-community-header),.tm-community-board) {
     --feed-gap:18px;
     width:calc(100% - 76px);max-width:var(--community-width);
-    margin:0 auto;padding:20px 0 64px;min-width:0;
+    margin:0 auto;padding:24px 0 64px;min-width:0;
   }
   .tm-shell[data-community] .tm-main .tm-screen.tm-feed-page:has(.tm-community-rail) {
     max-width:calc(var(--community-width) + var(--community-side) + var(--community-gap));
@@ -26,28 +25,28 @@
   .tm-shell[data-community] .tm-feed-page .tm-community-header {
     flex-direction:row;justify-content:flex-start;min-block-size:0;
     width:100%;max-width:var(--community-width);margin:0;
-    border:0;padding:0 0 10px;gap:6px;
+    border:0;padding:0 0 16px;gap:16px;
   }
   .tm-shell[data-community] .tm-feed-page .tm-community-header h1 {
     position:absolute;clip-path:inset(50%);inline-size:1px;block-size:1px;
     overflow:hidden;white-space:nowrap;
   }
   .tm-shell[data-community] .tm-feed-page .tm-community-header .tm-page-tabs {
-    flex:1;width:100%;justify-content:flex-start;gap:30px;border-bottom:1px solid var(--stream-rule);
+    flex:1;width:100%;justify-content:flex-start;gap:32px;border-bottom:1px solid var(--stream-rule);
   }
   .tm-shell[data-community] .tm-feed-page .tm-community-header .tm-page-tabs button[aria-pressed] {
-    flex:0 1 auto;font-size:1.04rem;min-height:48px;line-height:1.35;padding:0 0 8px;
+    flex:0 1 auto;font-size:1.025rem;min-height:48px;line-height:1.35;padding:0 0 8px;
   }
   .tm-shell[data-community] .tm-feed-page .tm-community-header .tm-page-tabs button[aria-pressed]::after {
     bottom:-1px;background:currentColor;width:100%;height:2px;
   }
   .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed {gap:0}
   .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed .tm-feed-tools {
-    border:0;border-bottom:1px solid var(--stream-rule);border-radius:0;
-    background:none;box-shadow:none;padding:4px 0 13px;
+    border:0;border-radius:20px;
+    background:var(--tm-panel);box-shadow:var(--tm-depth);padding:8px 12px;
   }
   .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed .tm-feed-entry {
-    padding:18px 0 16px;gap:16px;border:0;border-bottom:1px solid var(--stream-rule);
+    padding:24px 0 16px;gap:16px;border:0;border-bottom:1px solid var(--stream-rule);
   }
   .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed .tm-feed-entry:last-child {border-bottom:0}
   .tm-shell[data-community] .tm-feed-page .tm-community .tm-feed .tm-feed-entry .tm-post,
@@ -59,7 +58,7 @@
     padding-block:14px;border-bottom:1px solid var(--stream-rule);
   }
   .tm-shell[data-community] .tm-community .tm-feed .tm-feed-entry .tm-post .tm-post-heading {
-    padding:0;margin:0 0 11px;min-height:44px;gap:10px;
+    padding:0;margin:0 0 12px;min-height:44px;gap:12px;
   }
   .tm-shell[data-community] .tm-community .tm-feed .tm-feed-entry .tm-post .tm-post-heading .tm-avatar{
     width:40px;height:40px;inline-size:40px;block-size:40px;font-size:.85rem
@@ -115,7 +114,7 @@
   }
   .tm-shell[data-community] .tm-feed-page .tm-community-rail {
     position:sticky;top:24px;align-self:start;display:flex;flex-direction:column;
-    gap:26px;padding:2px 6px 16px;max-height:calc(100dvh - 36px);
+    gap:32px;padding:4px 8px 16px;max-height:calc(100dvh - 36px);
     scrollbar-width:thin;overflow:auto;
   }
   .tm-rail-profile {display:flex;align-items:center;gap:12px;text-decoration:none;min-height:50px;color:inherit}

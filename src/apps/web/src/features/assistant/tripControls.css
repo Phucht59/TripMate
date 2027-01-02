@@ -2,8 +2,8 @@
 dialog.tm-dialog.tm-venue-save,
 .tm-main .tm-trip-create,
 dialog.tm-dialog:is(.tm-prep-dialog,.tm-dialog-expense,.tm-team-dialog,.tm-optimize,.tm-compare-sheet) {
-  --action-ink:light-dark(#123933,#b0f1e0);
-  --action-paper:light-dark(#fff,#122d29);
+  --action-ink:var(--tm-accent);
+  --action-paper:var(--tm-on-accent);
   --action-wash:color-mix(in srgb,var(--tm-teal) 9%,transparent);
   --control-face:color-mix(in srgb,var(--tm-ink-primary) 5%,var(--tm-surface-base));
   --action-text:var(--tm-teal);
@@ -227,7 +227,9 @@ dialog.tm-dialog.tm-compare-sheet {
     & .tm-compare-evidence:has(.tm-visit-evidence>small) {
       display:grid;grid-template-columns:1fr auto;column-gap:8px;
       & .tm-visit-evidence {display:contents}
-      & .tm-visit-evidence>[data-field] {grid-column:1/-1;padding-block:4px}
+      /* Only the map credit and Q&A share a line. The price range needs
+         the full measure, including when source data comes from CafeFacts. */
+      & .tm-visit-evidence>:is([data-field],.tm-cafe-facts) {grid-column:1/-1;padding-block:4px}
       & .tm-visit-evidence>small {align-self:center;overflow-wrap:anywhere;margin:0}
       & .tm-visit-evidence>small a {display:inline-flex;align-items:center;min-height:44px;color:inherit}
       & .tm-inline-action {display:inline-flex;align-items:center;justify-content:center;min-width:44px}
@@ -239,7 +241,7 @@ dialog.tm-dialog.tm-compare-sheet {
       & svg {flex:none}
     }
     & .tm-compare-pair .tm-actions .tm-button:first-child {color:var(--tm-ink-primary);background:var(--control-face)}
-    & .tm-compare-pair .tm-actions .tm-button {padding-inline:10px;min-height:44px}
+    & .tm-compare-pair .tm-actions .tm-button {padding-inline:12px 18px;gap:8px;min-height:44px}
     @media (max-width:22rem) {
       & .tm-compare-criteria {gap:6px}
       & .tm-compare-criteria label {text-wrap:balance}

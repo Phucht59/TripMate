@@ -134,7 +134,12 @@ function ThemeSync() {
   // from dark mode when the light canvas is already visible.
   useLayoutEffect(() => {
     const media = matchMedia('(prefers-color-scheme: light)');
-    const apply = () => { document.documentElement.dataset.theme = theme === 'system' ? (media.matches ? 'light' : 'dark') : theme; };
+    const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const apply = () => {
+      const current = theme === 'system' ? (media.matches ? 'light' : 'dark') : theme;
+      document.documentElement.dataset.theme = current;
+      if (bar) bar.content = current === 'light' ? '#ffffff' : '#192233';
+    };
     apply();
     media.addEventListener('change', apply);
     return () => media.removeEventListener('change', apply);

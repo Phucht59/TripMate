@@ -13,23 +13,13 @@
   --journey-float: 0 1px 3px #062b3010,0 8px 25px #062b3012;
   --journey-veil: color-mix(in srgb,var(--tm-surface-base) 92%,transparent);
   --journey-foam: color-mix(in srgb,var(--tm-accent-ink) 7%,var(--tm-surface-base));
-  --journey-warm: color-mix(in srgb,#ed925b 14%,var(--tm-surface-base));
+  --journey-warm: var(--tm-accent-soft);
   --journey-edge: color-mix(in srgb,var(--tm-ink-primary) 11%,transparent);
   --journey-soft: color-mix(in srgb,var(--tm-ink-primary) 4%,var(--tm-surface-base));
-  --journey-tide: #143f43;
+  --journey-tide: #152e56;
 }
-:root[data-theme=light] {
-  --tm-ink-primary:#102729;
-  --tm-ink-secondary:#506264;
-  --tm-ink-muted:#546568;
-  --tm-accent-ink:#006459;
-  --tm-accent:#007265;
-  --tm-on-accent:#ffffff;
-  --tm-bg-canvas:#ffffff;
-  --journey-coral:#a23e24;
-}
+:root { --journey-coral:var(--tm-accent-ink) }
 :root[data-theme=dark],:root:not([data-theme]) {
-  --journey-coral:#ffb090;
   --journey-float:0 1px 3px #0002,0 8px 25px #0003;
 }
 .tm-shell,dialog.tm-dialog {font-optical-sizing:auto}
@@ -374,7 +364,7 @@
 .tm-main .tm-on-route:has(.tm-today-landscape) .tm-next-description h2 {font-size:var(--journey-display);max-width:24ch;line-height:1.12;letter-spacing:-.04em;margin:.45rem 0}
 .tm-main .tm-on-route:has(.tm-today-landscape) .tm-next-description .tm-photo-eyebrow {color:#c6ffed;text-shadow:0 1px 6px #000;font-size:.8rem}
 .tm-main .tm-on-route:has(.tm-today-landscape) .tm-day-progress span {background:#ffffff54}
-.tm-main .tm-on-route:has(.tm-today-landscape) .tm-day-progress span[data-visited=true] {background:#91efd1}
+.tm-main .tm-on-route:has(.tm-today-landscape) .tm-day-progress span[data-visited=true] {background:#b6d2ff}
 .tm-main .tm-on-route:has(.tm-today-landscape) .tm-actions .tm-button {border:1px solid #ffffff55;color:white;background:#ffffff15}
 .tm-main .tm-on-route:has(.tm-today-landscape) .tm-actions .tm-primary {border:0;background:white;color:#103b3c}
 .tm-main .tm-today-content .tm-today-timeline li[data-stop=next] {background:var(--journey-foam);border-radius:1rem}

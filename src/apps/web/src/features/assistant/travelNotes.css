@@ -1,9 +1,9 @@
 /* Companion's short, editable trip note. The amount is a working budget. */
 .tm-main details.tm-companion-budget,.tm-dialog details.tm-companion-budget {
-  --note-accent:light-dark(#14655b,#99e2d1);
+  --note-accent:var(--tm-accent-ink);
   --note-edge:color-mix(in srgb,var(--note-accent) 21%,transparent);
   min-width:0;max-width:100%;border:1px solid var(--note-edge);border-radius:18px;
-  color:var(--tm-ink-primary);background:light-dark(#f2f8f6,#192827);overflow-wrap:anywhere;
+  color:var(--tm-ink-primary);background:var(--tm-mist);overflow-wrap:anywhere;
   &>summary {
     display:flex;align-items:center;gap:10px;min-height:50px;list-style:none;cursor:pointer;
     padding:10px 16px;color:var(--note-accent);font-size:1rem;letter-spacing:-.015em;font-weight:630;
@@ -25,7 +25,7 @@
   &>.tm-stack>label textarea {
     width:100%;min-height:4.5rem;max-height:12rem;resize:vertical;field-sizing:content;
     padding:10px 12px;border:1px solid var(--note-edge);border-radius:11px;box-shadow:none;
-    background:light-dark(#fff,#101b1d);color:var(--tm-ink-primary);font:400 1rem/1.48 system-ui,sans-serif;
+    background:var(--tm-bg-canvas);color:var(--tm-ink-primary);font:400 1rem/1.48 system-ui,sans-serif;
   }
   &>.tm-stack>small {font-size:.85rem;color:var(--tm-ink-secondary);text-wrap:pretty}
   & .tm-budget-scope,& .tm-ticket-action,& .tm-ticket-place,& .tm-ticket-sum {
@@ -33,7 +33,7 @@
     font-variant-numeric:tabular-nums;
   }
   & .tm-budget-scope {font-weight:620}
-  & .tm-budget-scope .tm-chip[aria-pressed=true] {background:var(--note-accent);color:light-dark(white,#102826)}
+  & .tm-budget-scope .tm-chip[aria-pressed=true] {background:var(--note-accent);color:var(--tm-on-accent)}
   & .tm-budget-ticket {
     display:grid;gap:5px;position:relative;min-width:0;border-top:1px dashed var(--note-edge);
     padding:12px 0 0;
@@ -56,7 +56,7 @@
   & .tm-ticket-action:empty {display:none}
   & .tm-ticket-action {margin-top:-6px}
   & .tm-ticket-action button.tm-button {
-    display:inline-flex;align-items:center;gap:5px;min-height:44px;border:0;padding:9px 16px;color:light-dark(white,#102826);
+    display:inline-flex;align-items:center;gap:8px;min-height:44px;border:0;padding:9px 16px;color:var(--tm-on-accent);
     background:var(--note-accent);border-radius:99px;font-weight:580;box-shadow:none;
   }
   & .tm-ticket-action button:enabled:hover {filter:brightness(1.08)}

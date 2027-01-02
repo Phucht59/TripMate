@@ -20,8 +20,8 @@
   background-image: var(--tm-glass-edge),linear-gradient(transparent, var(--tm-menu-scrim) 18px,
     var(--tm-menu-scrim) calc(100% - 18px), transparent);
   border: 1px solid var(--tm-fine-line);
-  border-radius: 23px;
-  padding: 6px;
+  border-radius: 24px;
+  padding: 8px;
   max-width: none;
   overflow: auto;
   scrollbar-width: thin;
@@ -34,10 +34,10 @@
   align-items: center;
   position: relative;
   color: inherit;
-  min-height: 50px;
-  padding: 10px 14px;
+  min-height: 48px;
+  padding: 10px 12px;
   border: none;
-  border-radius: 17px;
+  border-radius: 16px;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -50,11 +50,11 @@
 .tm-shell > #tm-create-actions a:nth-child(3)::before {
   content: "";
   position: absolute;
-  inset: -3px 14px auto;
+  inset: -4px 12px auto;
   height: 1px;
   background: var(--tm-fine-line);
 }
-.tm-shell > #tm-create-actions a:nth-child(3){margin-top:6px}
+.tm-shell > #tm-create-actions a:nth-child(3){margin-top:8px}
 .tm-shell > #tm-create-actions[data-compact=true] a { min-height: 44px; padding-block: 5px; }
 .tm-shell > #tm-create-actions a:is(:active,:focus-visible) { background: var(--tm-hover-fill); }
 .tm-shell > #tm-create-actions a:focus-visible {
@@ -62,17 +62,19 @@
   outline-offset: -2px;
 }
 @media (hover:hover) {
-  .tm-shell > #tm-create-actions a:hover { background: var(--tm-hover-fill); }
+  .tm-shell > #tm-create-actions a:hover { background: var(--tm-accent-soft);color:var(--tm-accent-ink) }
 }
 @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
   .tm-shell > #tm-create-actions {
     /* A menu anchored near a screen edge must stay within its safe inset. */
-    transition:opacity var(--tm-motion-fast) ease-out,transform var(--tm-motion-sheet) var(--tm-ease-standard);
+    transition:opacity var(--tm-motion-fast) ease-out,transform var(--tm-motion-sheet) var(--tm-glass-bend),border-radius var(--tm-motion-standard) ease;
+    @starting-style {opacity:0;transform:scale(.72);border-radius:40px}
   }
   .tm-shell > #tm-create-actions[inert] {
     opacity: 0;
     pointer-events:none;
-    transform:translateY(var(--origin-shift,0px)) scale(.9);
+    transform:translateY(var(--origin-shift,0px)) scale(.78);
+    border-radius:40px;
     transition-duration: var(--tm-motion-fast);
     transition-timing-function: var(--tm-ease-exit);
   }
@@ -91,7 +93,7 @@
     .tm-shell > #tm-create-actions a:nth-child(2) strong {animation-delay:30ms}
     .tm-shell > #tm-create-actions a:nth-child(3) strong {animation-delay:15ms}
   }
-  @keyframes tm-menu-label {from {opacity:.9;translate:0 2px}}
+  @keyframes tm-menu-label {from {opacity:.52;translate:0 5px}}
   .tm-shell :is(.tm-mobile-bottom,.tm-topbar) [data-create-trigger] svg {
     transition:transform var(--tm-motion-sheet) var(--tm-glass-bend), background-color var(--tm-motion-fast) ease;
   }

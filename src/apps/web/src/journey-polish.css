@@ -2,8 +2,8 @@
    Keep controls on a solid surface even against a very bright landscape. */
 .tm-main :is(.tm-trips-home,.tm-today-content) {
   --logbook-edge:color-mix(in srgb,var(--tm-line) 68%,transparent);
-  --logbook-shadow:0 2px 4px #10242d04,0 8px 24px #10242d08;
-  --logbook-gutter:clamp(14px,1.8vw,26px);
+  --logbook-shadow:var(--tm-depth);
+  --logbook-gutter:clamp(16px,1.8vw,24px);
 }
 .tm-shell .tm-main .tm-trips-home>.tm-page-header,
 .tm-shell .tm-main .tm-page-header.tm-today-header {
@@ -59,7 +59,10 @@
     padding-inline:12px 10px;border:1px solid var(--tm-fine-line);gap:8px;font-weight:550
   }
 }
-.tm-main .tm-trips-home>.tm-page-header .tm-primary {border-radius:50px;padding-inline:17px}
+.tm-main .tm-trips-home>.tm-page-header .tm-primary {border-radius:50px;padding-inline:12px 20px;gap:8px;min-height:44px}
+@media (min-width:361px) and (max-width:767px) {
+  .tm-shell .tm-main :is(.tm-trips-home,.tm-day-home) > :is(.tm-page-header,.tm-screen-body) {padding-inline:16px}
+}
 .tm-main .tm-trips-home .tm-trip-group>h2,
 .tm-main .tm-today-content .tm-today-agenda h2 {
   font-size:clamp(1.16rem,1.5vw,1.42rem);
@@ -207,9 +210,9 @@
   width:8px;
   height:8px;
   border-radius:50%;
-  background:#ff9360;
+  background:#accaff;
   margin-inline:2px 9px;
-  box-shadow:0 0 0 3px #ff9e6d38;
+  box-shadow:0 0 0 3px #accaff40;
   vertical-align:.07em;
 }
 .tm-main .tm-today-content .tm-on-route .tm-next-description h2 {

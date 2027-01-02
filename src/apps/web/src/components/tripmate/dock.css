@@ -47,6 +47,32 @@
 @keyframes tm-show-content{from{opacity:0}to{opacity:1}}
 @media (max-width:1023px) {
   .tm-shell{--tm-dock-clearance:calc(76px + env(safe-area-inset-bottom,0px))}
+  .tm-shell .tm-mobile-bottom.vitre-provider {position:fixed}
+  .tm-mobile-bottom .tm-dock-plate,
+  .tm-mobile-bottom .tm-dock-plate .vitre-toolbar-content {
+    /* Refract animates an inline pixel width. The planner can claim the
+       create slot after mount, so its available width is a hard bound. */
+    width:100%;min-width:100%;max-width:100%;height:auto;display:block;padding:0;text-shadow:none;
+  }
+  .tm-shell .tm-mobile-bottom.tm-glass .tm-dock-plate nav {
+    background:color-mix(in srgb,var(--tm-panel) 70%,transparent);
+    box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+  }
+  .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock > .tm-nav-link:is(a,button) {
+    background:var(--tm-accent);border:0;box-shadow:0 4px 14px #0a2b771f;overflow:clip;
+    color:var(--tm-on-accent);text-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+    transition:background-color var(--tm-motion-fast),color var(--tm-motion-fast);
+  }
+  .tm-mobile-bottom .vitre-button .vitre-button-label {display:grid;place-items:center;padding:0;color:inherit}
+  .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock > .tm-nav-link[aria-expanded=true] {
+    background:var(--tm-panel);color:var(--tm-ink-primary);
+  }
+  @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+    .tm-shell .tm-mobile-bottom.tm-glass .tm-dock-plate nav {background:var(--tm-panel)}
+  }
+  @media(prefers-reduced-motion:reduce) {
+    .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock > .tm-nav-link:is(a,button) {transition:none}
+  }
   .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock[data-planner]{
     padding-inline-end:0;
   }
@@ -55,17 +81,17 @@
     width:100%;grid-template-columns:repeat(4,minmax(0,1fr));
   }
   .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock nav .tm-nav-link{
-    -webkit-user-drag:none;
+    z-index:1;-webkit-user-drag:none;
   }
   .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock nav:has([aria-current])::before{
-    background:var(--tm-mist);
+    pointer-events:none;z-index:0;background:var(--tm-accent-soft);
     transform:translateX(calc(var(--lens,var(--tab,0))*100%));
     border-radius:100px;
   }
   @media (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
     .tm-shell .tm-mobile-bottom.tm-glass.tm-glass--floating-dock nav:not([data-tracking]):has([aria-current])::before {
       /* Slide a solid tint. Keep the highlights on the rim of the lens. */
-      background:color-mix(in srgb,var(--tm-mist) 90%,light-dark(white,#ffffff50));
+      background:color-mix(in srgb,var(--tm-accent-soft) 92%,var(--tm-panel));
       box-shadow:inset 0 1px 1px light-dark(#ffffffc9,#ffffff26),inset 0 0 0 1px var(--tm-fine-line);
     }
   }

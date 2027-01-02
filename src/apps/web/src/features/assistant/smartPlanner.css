@@ -1,7 +1,7 @@
 .tm-smart-day,.tm-smart-delay,.tm-smart-departure {
   min-width:0;max-width:100%;font-size:.9rem;line-height:1.45;
   color:var(--tm-ink-primary);overflow-wrap:anywhere;
-  --smart-ink:light-dark(#16544c,#9deadd);
+  --smart-ink:var(--tm-accent-ink);
   --smart-edge:color-mix(in srgb,currentColor 12%,transparent)
 }
 .tm-smart-day {

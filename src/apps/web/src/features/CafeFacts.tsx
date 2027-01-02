@@ -51,7 +51,7 @@ export function CafeFacts({id,arrival='',limit=''}:{id:string;arrival?:string;li
   return <div className="tm-cafe-facts">
     {current?<><strong>{row.from} – {row.to}</strong>
       {arrival && <span>{inHours?(en?'Within listed hours':'Trong giờ niêm yết'):(en?'Outside listed hours':'Ngoài giờ niêm yết')}</span>}
-      <span>{price}</span><strong>{row.low}.000 – {row.high}.000 ₫</strong>
+      <span>{price}</span><strong>{row.low}.000 – {row.high}.000&nbsp;₫</strong>
       {cap!==undefined && <span>{cap<row.low*1000?(en?'Above budget':'Vượt mức chi'):cap>=row.high*1000?(en?'Within budget':'Trong mức chi'):(en?'Depends on order':'Tùy món')}</span>}
       {row.menu && <a target="_blank" rel="noopener noreferrer" href={row.menu}>{en?'Butterfly pea milk coffee':'Cà phê sữa hoa đậu biếc'} · 88.000 ₫ ↗</a>}
       {row.warning && <small>{en?'Check service before visiting':'Nên hỏi lại trước khi ghé'}</small>}

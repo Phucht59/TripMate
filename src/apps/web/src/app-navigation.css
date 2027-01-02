@@ -5,7 +5,7 @@
     --tm-sidebar-size:0px;
     --app-nav:var(--tm-side-wide);
     --tm-topbar-height:0px;
-    --nav-rule:light-dark(#e4e6e9,#2b3033);
+    --nav-rule:var(--tm-fine-line);
     padding-inline-start:calc(var(--app-nav) + env(safe-area-inset-left,0px));
   }
   /* Use the same links and keyboard order on every standard route. */
@@ -16,7 +16,7 @@
     overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
     padding:clamp(12px,2.8vh,30px) clamp(12px,1.25vw,24px) 18px;
     border:0;border-right:1px solid var(--nav-rule);
-    background:var(--tm-paper);gap:clamp(10px,2.4vh,26px);
+    background:var(--tm-surface-base);gap:clamp(12px,2.4vh,24px);
   }
   .tm-shell[data-side] .tm-topbar .tm-brand {gap:7px}
   .tm-shell[data-side] .tm-topbar .tm-wordmark {font-size:1.46rem}
@@ -30,9 +30,9 @@
     padding-block-start:clamp(10px,2.4vh,24px);flex:1;
   }
   .tm-shell[data-side] .tm-topbar :is(nav,div) .tm-nav-link {
-    display:flex;align-items:center;justify-content:start;flex:none;gap:15px;
-    padding:8px 13px;min-height:46px;height:auto;width:100%;margin:0;
-    border-radius:13px;background:none;color:var(--tm-ink-primary);
+    display:flex;align-items:center;justify-content:start;flex:none;gap:12px;
+    padding:8px 12px;min-height:48px;height:auto;width:100%;margin:0;
+    border-radius:16px;background:none;color:var(--tm-ink-primary);
     font-size:1rem;line-height:1.35;font-weight:490;letter-spacing:-.012em;
     text-decoration:none;
   }
@@ -49,18 +49,18 @@
   .tm-shell[data-side] .tm-topbar .tm-nav-tooltip {display:none}
   .tm-shell[data-side] .tm-topbar :is(nav,div) .tm-nav-link:hover,
   .tm-shell[data-side] .tm-topbar :is(nav,div) .tm-nav-link[aria-expanded=true] {background:var(--tm-hover-fill)}
-  .tm-shell[data-side] .tm-topbar nav .tm-nav-link[aria-current] {isolation:isolate;font-weight:690}
+  .tm-shell[data-side] .tm-topbar nav .tm-nav-link[aria-current] {isolation:isolate;font-weight:650;color:var(--tm-accent-ink)}
   .tm-shell[data-side] .tm-topbar nav .tm-nav-link[aria-current] svg {color:var(--tm-accent-ink);stroke-width:2.35}
   .tm-shell[data-side] .tm-topbar > div .tm-nav-link:first-child svg {
     width:23px;height:23px;padding:2px;border:1.8px solid currentColor;border-radius:7px;stroke-width:2.3;
   }
   .tm-shell[data-side] .tm-topbar .tm-nav-link:focus-visible {outline:2px solid var(--tm-teal);outline-offset:-2px}
   .tm-shell[data-side] .tm-topbar nav .tm-nav-link[aria-current]::after {
-    position:absolute;inset:0;z-index:-1;height:auto;background:var(--tm-mist);
+    position:absolute;inset:0;z-index:-1;height:auto;background:var(--tm-accent-soft);
     border-radius:inherit;box-shadow:none;
   }
   .tm-shell[data-side] .tm-topbar > div .tm-nav-link[aria-current] {
-    background:var(--tm-mist);font-weight:690;
+    background:var(--tm-accent-soft);color:var(--tm-accent-ink);font-weight:650;
   }
   .tm-shell[data-side] .tm-topbar > div .tm-nav-link[aria-current] svg {color:var(--tm-accent-ink)}
   .tm-shell[data-side] .tm-topbar > div [data-create-trigger][aria-expanded=true] svg {transform:none}
