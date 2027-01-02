@@ -47,7 +47,6 @@
 @keyframes tm-show-content{from{opacity:0}to{opacity:1}}
 @media (max-width:1023px) {
   .tm-shell{--tm-dock-clearance:calc(76px + env(safe-area-inset-bottom,0px))}
-  .tm-shell .tm-mobile-bottom.vitre-provider {position:fixed}
   .tm-mobile-bottom .tm-dock-plate,
   .tm-mobile-bottom .tm-dock-plate .vitre-toolbar-content {
     /* Refract animates an inline pixel width. The planner can claim the

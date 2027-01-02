@@ -77,13 +77,35 @@ export default async function optics(lab){
    name:err.name,message:err.message.slice(0,200),stack:err.stack?.slice(0,350)}))
   samples.push(sample)
   try{
+   if(mobile && engine==='edge'){
+    // Observe the first dock mount on a fresh document, including after login.
+    // Network waits do not count as main-thread stalls.
+    await p.addInitScript(()=>{
+     window.dockStalls=[]
+     new PerformanceObserver(entries=>{
+      for(const entry of entries.getEntries()){
+       if(entry.duration>=1500)window.dockStalls.push(Math.round(entry.duration))
+      }
+     }).observe({type:'longtask',buffered:true})
+    })
+   }
    await lab.login(p,0)
    // login() returns on the redirect. Finish the account request before
    // a full document navigation, including on WebKit.
    await p.locator('.tm-trips-home .tm-trip-preview').first().waitFor()
+   if(mobile && engine==='edge'){
+    await p.locator('.tm-dock-plate.vitre-toolbar-group').waitFor()
+    await settle(p)
+    sample.loginStalls=await p.evaluate(()=>window.dockStalls)
+    assert.deepEqual(sample.loginStalls,[],'Dock blocked the first signed-in screen')
+   }
    await p.goto('/community')
    await p.locator('.tm-feed [data-feed-id]').first().waitFor()
    await shot('feed')
+   if(mobile && engine==='edge'){
+    sample.feedStalls=await p.evaluate(()=>window.dockStalls)
+    assert.deepEqual(sample.feedStalls,[],'Dock blocked the Community feed')
+   }
    const trigger=p.locator('[data-create-trigger]:visible')
    await trigger.click()
    await p.locator('#tm-create-actions').waitFor()

@@ -237,7 +237,6 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   if (menu && !sameVisit) setMenu(null);
   const createOpen = sameVisit && !menu.closing;
   const glass=useGlassControls(!desktop,'.tm-mobile-bottom');
-  const DockSurface=glass?.GlassProvider ?? 'div';
   const dock=useDock(locationKey,createOpen,desktop,!!glass);
   const [shellHost,setShellHost]=useState<HTMLDivElement|null>(null);
   const sections=useRef<HTMLElement>(null);
@@ -457,8 +456,9 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       </main>
       {desktop && user && !visit.hidden && tripWorkspace && !overlay &&
         <InboxShortcut chat={chat} generation={generation} epoch={visit.epoch} publish={setShortcut} />}
-      {!desktop && <DockSurface ref={dock} data-planner={planner || undefined} data-glass-host="" className="tm-glass tm-glass-fallback tm-glass--floating-dock tm-mobile-bottom">
-        {/* Keep real route links and a single gesture owner. The glass sits below them. */}
+      {!desktop && <div ref={dock} data-planner={planner || undefined} data-glass-host="" className="tm-glass tm-glass-fallback tm-glass--floating-dock tm-mobile-bottom">
+        {/* Use Refract's CSS backing. A GlassProvider compiles a WebGL scene
+            synchronously even on a page without a backdrop image. */}
         {glass ? <glass.ToolbarGroup className="tm-dock-plate">{tabs}</glass.ToolbarGroup> : tabs}
         {!planner && (glass && user ? <glass.Button shape="circle" variant="prominent"
           tint={createOpen ? 'var(--tm-panel)' : 'var(--tm-accent)'} type="button" data-create-trigger
@@ -466,7 +466,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
           aria-controls={createOpen ? 'tm-create-actions' : undefined} onClick={toggleCreate}>
           <Plus aria-hidden="true" size={24} />
         </glass.Button> : <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>)}
-      </DockSurface>}
+      </div>}
     </div>
   );
   return companionEnabled ? <LedgerHelpProvider>{shell}</LedgerHelpProvider> : shell;

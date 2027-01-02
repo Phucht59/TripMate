@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 
 type Controls = typeof import('./refracted');
 
-// Refract 0.1.1 uses its refractive displacement filter on Chromium.
-// Other engines already have the same blur through the CSS material.
+// Use Refract's standalone controls on Chromium. Other engines use the
+// shell's built-in material and the same navigation gestures.
 // Keep the real links usable while this optional enhancement loads.
 function canRefract() {
   const hints = (navigator as Navigator & { userAgentData?: { brands?: {brand:string}[] } }).userAgentData;
