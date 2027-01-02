@@ -47,7 +47,7 @@ const notes=(r,i)=>{
  ][i%6]
  if(i%6===0)return '24 bài · chọn bài '+r.pos
  if(i%6===1)return r.picker
- if(i%6===3)return r.prices.length+' quán · dưới 50.000 ₫ mỗi người'
+ if(i%6===3)return r.prices.filter(p=>p.budget==='depends'||p.budget==='within').length+' quán · dưới 50.000 ₫ mỗi người'
  if(i%6===4)return r.arrival+' · tiêu điểm về So sánh'
  return 'Bài '+r.pos+' · 24/24 · đúng nút · lệch '+vi(r.drift)+' px'
 }
@@ -101,7 +101,7 @@ function evidence(row,i,steps,folder){
   assert.equal(row.query,'cà phê Đà Lạt dưới 50k')
   assert.equal(row.scope,'person')
   assert.deepEqual(row.prices.map(e=>e.budget).sort(),['above','above','depends','depends'])
- }else assert(row.compare.focus&&row.compare.hit&&row.limit==='49.999'&&row.arrival==='08:00')
+ }else assert(row.compare.focus&&row.compare.hit&&row.limit==='50.000'&&row.arrival==='08:00')
 }
 
 function readRun(name,mode){

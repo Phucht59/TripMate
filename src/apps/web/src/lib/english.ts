@@ -1820,6 +1820,8 @@ export const english: Readonly<Record<string, string>> = {
   "Bài viết": "Posts",
   "Thảo luận": "Discussion",
   "Xem ảnh": "View photos",
+  "Đọc tiếp": "Read more",
+  "Chưa có bình luận": "No comments yet",
   "Nội dung và bình luận": "Post and comments",
   "Danh sách bình luận": "Comments",
   "Bạn muốn hỏi": "Ask",

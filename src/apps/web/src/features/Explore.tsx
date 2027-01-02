@@ -18,7 +18,8 @@ import './place-reader.css';
 import './travel-search.css';
 import './exploreMap.css';
 import './venueBudget.css';
-import {spellingOptions,switchScope,venueText} from './venueBudget';
+import {ChevronDown} from 'lucide-react';
+import {spellingOptions,switchScope,venueText,strictBudget} from './venueBudget';
 import {cafeCurrent,cafeListing} from './CafeFacts';
 import { ComparePlaces,MapCredits } from './ComparePlaces';
 import { companionEnabled } from '@/lib/companion';
@@ -104,6 +105,7 @@ export function ExplorePage() {
   const savedLeft = useRef(draft.placesLeft);
   const {open:expanded,change:setExpanded}=usePageLayer('filters');
   const [showChoices,setShowChoices]=useState(false);
+  const [openConditions,setOpenConditions]=useState('');
   const filtersRow = useRef<HTMLDivElement>(null);
   const placesTab = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState(draft.query.trim());
@@ -143,6 +145,7 @@ export function ExplorePage() {
   const priceIntent=tripIntent(query);
   const placeQuery=venueText(priceIntent,query);
   const venueLimit=priceIntent.venueLimit;
+  const strict=venueLimit!==undefined && strictBudget(priceIntent);
   const showPosts = filter === 'Bài viết' || filter === 'Tất cả';
   const signedIn = useSession(session=>session.verified && !!session.user);
   const choices=useDiscoveryChoices(signedIn && !hidden);
@@ -559,7 +562,7 @@ export function ExplorePage() {
   const cityQuery=!!city && (term===category+' '+city || term===city+' '+category) &&
     direct.every(p=>searchText(p.destination)===city);
   const directory=companionEnabled && searching && !dynamic && !landmark && !mapOpen &&
-    !!term && (cityQuery || category===term || intent.subject==='cafe' || venueLimit!==undefined) && direct.length>1 &&
+    !!term && (direct.every(p=>!p.nearby && p.category==='Cà phê' && !!cafeListing(p.id)) || cityQuery || category===term || intent.subject==='cafe' || venueLimit!==undefined) && direct.length>1 &&
     direct.every(p=>hasCoordinates(p.coordinates) && searchText(p.category)===category) &&
     !scoped.some(p=>p.match?.scope==='here');
   const [subject,originText,extraOrigin]=query.normalize('NFC').split(/(?:^|\s)g(?:ầ|a)n\s/iu);
@@ -571,6 +574,7 @@ export function ExplorePage() {
     scoped.every(place=>place.destination===scoped[0].destination && place.nearby?.anchor===landmark)
     ? scoped[0].destination : undefined;
   const needHotel=!!subject.trim() && !!originText && /^(khach san|khach san cua (toi|minh)|hotel|my hotel)$/.test(searchText(originText)) && !landmark;
+  const compactWorld=nearbyGroup || retryArea || directory;
   const worldwide=showWorld && <WorldSearch query={draft.query} compact onCities={setCities}
     activePin={mapOpen?selectedPin:undefined} onMap={place=>{
       setBounds(undefined);setZoom(0);focusPlace(place.id);
@@ -579,7 +583,7 @@ export function ExplorePage() {
   const reading=useWorkspace(s=>s.exploreReading);
   const pair=useWorkspace(s=>s.comparison);
   const compare=searching && !dynamic && !settling && !hidden && !choicesBlocked && !choices.query.loading &&
-    <ComparePlaces initialLimit={venueLimit} key={'compare:'+query} chosen={pair.query===query?pair.ids:[]} choose={ids=>set('comparison',{query,ids})} places={directory?direct:scoped} directory={directory} focus={focusPlace} sideMap={wide || mapOpen} add={signedIn?planPin:undefined}/>;
+    <ComparePlaces initialLimit={venueLimit} strict={strict} key={'compare:'+query} chosen={pair.query===query?pair.ids:[]} choose={ids=>set('comparison',{query,ids})} places={directory?direct:scoped} directory={directory} focus={focusPlace} sideMap={wide || mapOpen} add={signedIn?planPin:undefined}/>;
   return <section onClickCapture={rememberLink} className="tm-screen tm-discover-page" data-searching={!!draft.query.trim() || undefined} data-atlas={mapped && mapOpen} data-compact-map={compactMap}>
     <header className="tm-page-header tm-explore-header"><h1>{t("Khám phá")}</h1>
       {filter!=='Bài viết' && filter!=='Cẩm nang' && <button disabled={!mapped && !mapOpen} type="button" className="tm-atlas-toggle" aria-label={t(mapOpen?'Ẩn bản đồ':'Xem bản đồ')} aria-expanded={mapOpen} onClick={()=>toggleMap(!mapOpen)}>
@@ -778,7 +782,12 @@ export function ExplorePage() {
         <button type="button" onClick={()=>changeFilter({query:retryArea})}>{english?'Try':'Thử tìm'} “{retryArea}”</button>
       </section>}
       {titleHit && !settling && <small role="status" className="tm-muted">{t('Khớp tên cẩm nang')}</small>}
-      {!titleHit && !retryArea && !landmark && !singleArea && !settling && query && !!intent.parts.length && <div className="tm-understood" role="group" aria-label={t('Điều kiện tìm kiếm')}>
+      {!titleHit && !retryArea && !landmark && !singleArea && !settling && query && !!intent.parts.length && <>
+        <button type="button" className="tm-conditions-toggle" aria-controls="search-conditions" aria-expanded={openConditions===query}
+          onClick={()=>setOpenConditions(openConditions===query?'':query)}>
+          {english?'Filters':'Bộ lọc'} ({intent.parts.length}) <ChevronDown size={16} aria-hidden/>
+        </button>
+        <div id="search-conditions" className="tm-understood" role="group" aria-label={t('Điều kiện tìm kiếm')}>
         {intent.parts.map(({kind,label,remove},i)=><button type="button" className="tm-chip" key={i}
           aria-label={t('Bỏ điều kiện')+' · '+label}
           onClick={()=>changeFilter({query:remove})}>{kind==='area' && <MapPin size={15}/>}{label} ×</button>)}
@@ -788,6 +797,7 @@ export function ExplorePage() {
             <option value="person">{intent.dish?(english?'Per serving':'Mỗi phần'):english?'Per person':'Mỗi người'}</option>
             <option value="trip">{english?'Whole trip':'Cả chuyến'}</option>
           </select>
+          <ChevronDown size={16} aria-hidden/>
         </label>}
         {intent.locations.length>1 ? <p>{t('Chọn một khu vực để tìm đúng trải nghiệm.')}</p> :
         intent.near ? <p>{t(ranked.length?'Trong 2 km tính từ ghim, theo đường thẳng.':'Chưa có khoảng cách đường đi từ điểm này. Bỏ điều kiện gần để xem thêm gợi ý.')}</p> :
@@ -796,7 +806,8 @@ export function ExplorePage() {
         intent.perPerson ? <p>{t('Cẩm nang ghi chi phí cả chuyến. Chưa đủ dữ liệu để tính cho mỗi người.')}</p> :
         intent.max!==undefined ? <p>{t('Chỉ xét cẩm nang có mức chi cả chuyến được khai báo bằng VND.')}</p> :
         intent.days!==undefined && <p>{t('Đối chiếu số ngày trong lịch mẫu. Số đêm và chỗ ở cần kiểm tra riêng.')}</p>}
-      </div>}
+        </div>
+      </>}
       {!hidden && !choicesBlocked && !choices.query.loading && !settling && allFailed &&
         (!signedIn || choices.value) && <section className="tm-stack">
           <div role="alert" className="tm-message">
@@ -834,14 +845,14 @@ export function ExplorePage() {
         : <DiscoveryGrid venueLimit={venueLimit} directory={directory?{compare,reading:reading?.entry===entry && reading.query===query,showReading:open=>set('exploreReading',open?{entry,query}:null)}:undefined} vicinity={around?{clearOrigin,compare}:undefined} suggestions={dynamic?stream.items.filter(c=>c.kind==='post'?localPosts.includes(c.value):
             c.kind==='guide'?localGuides.includes(c.value):scoped.includes(c.value)):undefined} explain={c=>explain(c.display)} reasons={reasons} places={scoped} guides={localGuides} posts={localPosts} pin={mapOpen ? selectedPin : undefined}
             focusPin={focusPlace} add={signedIn ? planPin : undefined} searching={!!area || searching || mapOpen || filter!=='Tất cả'} query={query} reloadPosts={posts.refresh}/>}
-      <div className="tm-result-sources" data-nearby={nearbyGroup || undefined}>
+      <div className="tm-result-sources" data-nearby={nearbyGroup || undefined} data-directory={directory || undefined}>
         {!hidden && !choicesBlocked && !settling && ranked.some(p=>p.id.startsWith("vn-")) && <MapCredits/>}
-        {(nearbyGroup || retryArea) && worldwide && <details key={query} className="tm-other-sources">
-          <summary aria-label={t('Tìm thêm trên bản đồ')}><MapIcon size={17} aria-hidden/>{t('Tìm thêm')}</summary>
+        {compactWorld && worldwide && <details key={query} className="tm-other-sources">
+          <summary aria-label={t('Tìm thêm trên bản đồ')}><MapIcon size={17} aria-hidden/>{t(directory?'Tìm thêm trên bản đồ':'Tìm thêm')}</summary>
           {worldwide}
         </details>}
       </div>
-      {!nearbyGroup && !retryArea && worldwide}
+      {!compactWorld && worldwide}
       {filter !== 'Cẩm nang' && filter !== 'Bài viết' && <section className="tm-stack">
         <Message error={allFailed?undefined:result.error} retry={result.refresh} />
         {!retryArea && !area && !worldPin && result.data && !settling && !matches.length && !result.cursor && <DestinationMatches query={interest || intentSearch ? '' : query} area={draft.destination} fallback={

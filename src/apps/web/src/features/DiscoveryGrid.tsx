@@ -143,6 +143,7 @@ function useGridLayout(order?:string) {
 
 export function DiscoveryGrid(props:Props) {
   const t=useTranslate();
+  const en=useLanguage(s=>s.language==='en');
   const offer=useSavedPlan(props.places,!props.pin);
   const [compact,setCompact]=useState(()=>matchMedia('(max-width:767px)').matches);
   useLayoutEffect(()=>{
@@ -183,6 +184,7 @@ export function DiscoveryGrid(props:Props) {
       focus={props.focusPin} add={single?props.add:undefined} {...props.vicinity}/>
     {plan}
   </>;
+  const mixedCities=!!props.directory && new Set(props.places.filter(p=>!p.match).map(p=>p.destination)).size>1;
   const renderCard=(card:Item,index:number)=>{
       const place=card.kind==='place'?card.value:undefined;
       const thumbnail=place?.feature && place.feature.noteId===place.match?.id?place.feature.thumbnail:undefined;
@@ -197,17 +199,34 @@ export function DiscoveryGrid(props:Props) {
       const unique = verified && cover && !covers.has(cover) ? cover : undefined;
       if (unique) covers.add(unique);
       return <Moment venueLimit={props.venueLimit} suggestion={props.suggestions?card as Suggestion:undefined} explain={props.explain} reason={props.reasons?.get(card.kind+'-'+card.value.id)} key={card.kind+':'+(props.suggestions?(card as Suggestion).id:card.value.id)} card={card} query={props.query} cover={unique} index={index}
-        directory={!!props.directory}
+        directory={!!props.directory} mixedCities={mixedCities}
         plan={offer?.anchor===card.value.id && card.kind==='place' && !card.value.match?plan:null}
         active={props.pin===card.value.id} add={single ? props.add : undefined} focus={props.focusPin} denied={props.reloadPosts}/>;
   };
   if(props.directory){
     const venues=cards.filter(c=>c.kind==='place' && !c.value.match);
+    const groups={main:[] as Item[],above:[] as Item[],unknown:[] as Item[]};
+    const limit=props.venueLimit;
+    const priced=limit!==undefined && venues.every(c=>c.kind==='place' && c.value.category==='Cà phê');
+    const current=cafeCurrent();
+    for(const card of venues){
+      const fit=priced?compareRange(current?cafeListing(card.value.id):undefined,limit):'within';
+      groups[fit==='above'||fit==='unknown'?fit:'main'].push(card);
+    }
     const reading=cards.filter(c=>c.kind!=='place' || c.value.match);
     return <div className="tm-category-results">
       <section>
         {props.directory.compare}
-        <div className="tm-category-venues">{venues.map(renderCard)}</div>
+        {groups.main.length>0 && <div className="tm-category-venues">{groups.main.map(renderCard)}</div>}
+        {(['unknown','above'] as const).map(group=>{
+          const list=groups[group];
+          if(!list.length)return null;
+          const copy=group==='unknown'?(en?'with unknown prices':'chưa rõ giá'):(en?'above budget':'vượt mức');
+          return <details key={group+props.query} className="tm-price-alternatives">
+            <summary>{en?'Show':'Xem'} {list.length} {en?(list.length===1?'café':'cafés'):'quán'} {copy}</summary>
+            <div className="tm-category-venues">{list.map(renderCard)}</div>
+          </details>;
+        })}
       </section>
       {reading.length>0 && <aside>
         <details className="tm-related-reading" key={props.query} open={props.directory.reading}
@@ -217,7 +236,6 @@ export function DiscoveryGrid(props:Props) {
             <span>{t('Đọc trước khi đi')} <small>{reading.length}</small></span>
             <ArrowRight aria-hidden="true" size={17}/>
           </summary>
-          {reading.every(c=>c.kind==='place') && <small className="tm-unmapped-results">{t('Chưa có ghim riêng')}</small>}
           {reading.map((card,i)=>renderCard(card,venues.length+i))}
         </details>
       </aside>}
@@ -346,6 +364,9 @@ function TravelPrint({topic}:{topic:string}){
     </g>:<path fill="#214e43" d="M0 112 43 130 60 94 66 130 90 75 103 132 194 160 257 113 278 64 300 117V188H0Z"/>}
   </svg>;
 }
+function formatCafeRange({low,high}:{low:number;high:number}){
+  return (low*1000).toLocaleString('vi-VN')+'–'+(high*1000).toLocaleString('vi-VN')+' ₫';
+}
 function VenuePrice({id,limit}:{id:string;limit:number}){
   const en=useLanguage(s=>s.language==='en');
   const amount=cafeCurrent()?cafeListing(id):undefined;
@@ -353,12 +374,13 @@ function VenuePrice({id,limit}:{id:string;limit:number}){
   const labels=en?{within:'Within budget',above:'Over budget',depends:'Depends on order',unknown:'Price unknown'}:
     {within:'Trong mức chi',above:'Vượt mức chi',depends:'Tùy món',unknown:'Chưa rõ giá'};
   return <span className="tm-venue-price" data-budget={status}>
-    {amount && <span>{amount.low}–{amount.high}k</span>}
+    {amount && <span>{formatCafeRange(amount)}</span>}
     <span>{labels[status]}</span>
   </span>;
 }
-function Moment({venueLimit,plan,suggestion,explain,reason,card,query,index,active,focus,denied,cover,add,directory}:{
+function Moment({venueLimit,plan,suggestion,explain,reason,card,query,index,active,focus,denied,cover,add,directory,mixedCities}:{
   directory:boolean;
+  mixedCities:boolean;
   venueLimit?:number;
   plan:React.ReactNode;
   suggestion?:Suggestion;explain?:Props['explain'];reason?:string;card:Item;query:string;index:number;active:boolean;focus:(id:string)=>void;denied:()=>void;cover?:string;add?:(place:CatalogPlace)=>void;
@@ -399,6 +421,7 @@ function Moment({venueLimit,plan,suggestion,explain,reason,card,query,index,acti
   const brief=!!suggestion && !!place && !query && !add && (!showPhoto || drawing);
   const print=!brief && editionUI && !query && !showPhoto && !!note?.topic && !add;
   const nearby=query && !note && place?.nearby;
+  const listing=directory && place && !note && cafeCurrent()?cafeListing(place.id):undefined;
   const textOnly=brief || (!!query && !!place && (!note || directory) && (drawing || !showPhoto));
   const noteLead=note && (note.mention?note.text.split(/(?<=[.!?]) /).find(sentence=>sentence.includes(note.mention!))??note.text:
     query && !directory?note.text:note.text.split(/(?<=[.!?]) /)[0]);
@@ -428,7 +451,8 @@ function Moment({venueLimit,plan,suggestion,explain,reason,card,query,index,acti
         </div>}
         {!featured && (media || showPhoto || print || textOnly) && <strong>{label}</strong>}
         {place && !note && !nearby && !brief && (query || drawing) && <small className="tm-venue-type">
-          {venueLimit!==undefined?<VenuePrice id={place.id} limit={venueLimit}/>:directory?place.destination:<>{query && !hasCoordinates(place.coordinates) && label!==place.destination && searchText(query)!==searchText(place.destination) &&
+          {venueLimit!==undefined?<>{mixedCities && place.destination}<VenuePrice id={place.id} limit={venueLimit}/></>:directory?<>{(mixedCities || !listing) && place.destination}
+            {listing && <span className="tm-venue-range">{mixedCities && ' · '}{formatCafeRange(listing)}</span>}</>:<>{query && !hasCoordinates(place.coordinates) && label!==place.destination && searchText(query)!==searchText(place.destination) &&
             <>{place.destination} · </>}{query && hasCoordinates(place.coordinates) && label!==place.destination &&
             <span className="tm-mobile-city">{place.destination} · </span>}{t(place.category)}</>}
           {place.aliases?.includes('miễn phí') && ' · '+t('Miễn phí')}</small>}
@@ -439,7 +463,7 @@ function Moment({venueLimit,plan,suggestion,explain,reason,card,query,index,acti
         {place?.match && query && <small>{directory?place.destination:t('Gợi ý theo nội dung')} · {new URL(place.match.source).hostname}</small>}
         {guide?.costRange && <GuideFacts costRange={guide.costRange} compact />}
         {excerpt && !label.includes(excerpt) && <span className="tm-match-quote">{excerpt}</span>}
-        {!directory && place && (place.match || (!query && !hasCoordinates(place.coordinates))) && <small><Icon size={14}/>{place.match ? place.match.scope==='here'?place.name:place.destination+' · '+t('Chưa có ghim riêng') : place.destination}</small>}
+        {!directory && place && (place.match || (!query && !hasCoordinates(place.coordinates))) && <small><Icon size={14}/>{place.match ? place.match.scope==='here'?place.name:place.destination : place.destination}</small>}
         {post?.purpose==='question' && <small><CircleHelp size={16}/>{t('Hỏi đáp')}</small>}
       </Link>
       {place && note && <VenueChoices note={note} parent={place.id}/>}

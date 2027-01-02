@@ -118,8 +118,10 @@ export async function credits(lab){
  try{
   const rows=await run(lab,'credit',async(p,r)=>{
    await p.goto('/posts/'+ref.id)
-   const box=p.locator('details.tm-photo-credit').first()
-   await box.locator('summary').click()
+   await p.locator('.tm-post-menu>summary').first().click()
+   await btn(p,'Chi tiết ảnh').click()
+   const box=p.locator('dialog.tm-photo-details')
+   await box.waitFor()
    await settle(p)
    r.text=await box.innerText()
    r.links=await box.locator('a').evaluateAll(es=>es.map(e=>e.getAttribute('href')))
@@ -129,7 +131,7 @@ export async function credits(lab){
   for(const r of rows){
    assert(!r.text.includes('https:')&&r.text.includes('Tác giả mẫu')&&r.text.includes(title)&&r.text.includes('CC BY 4.0'))
    assert.equal(r.geometry.excess,0)
-   assert.deepEqual([...r.links].sort(),[source,source.replace('8395','8396'),license].sort())
+   assert.deepEqual([...r.links].sort(),(before.mediaIds.length===2?[source,license]:[source,source.replace('8395','8396'),license]).sort())
   }
  }finally{await ref.set(before)}
 }

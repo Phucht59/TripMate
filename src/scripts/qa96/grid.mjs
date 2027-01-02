@@ -277,7 +277,7 @@ async function variants(lab,width){
    const note=p.locator('a[href="/places/da-lat?note=ca-phe"]')
    if(!await note.isVisible())await p.getByText(/Đọc trước khi đi/).first().click()
    await note.waitFor()
-   await p.getByRole('link',{name:/Là Việt Chưa có ghim riêng/}).first().waitFor()
+   await p.getByRole('link',{name:/^Là Việt$/}).first().waitFor()
    const links=await list.evaluateAll(links=>links.map(a=>a.pathname).sort())
    assert.equal(unique(links),4)
    if(sets.length)assert.deepEqual(links,sets[0].links)

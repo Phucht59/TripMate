@@ -170,7 +170,7 @@ export async function boundary(lab){
    await q.fill('cà phê đà lạt '+cmp+' 100k')
    await q.press('Enter')
    const prices=p.locator('.tm-venue-price')
-   await prices.nth(3).waitFor()
+   await prices.nth(3).waitFor({state:'attached'})
    await p.waitForLoadState('networkidle')
    await settle(p)
    const rows=await prices.evaluateAll(es=>es.map(e=>[e.closest('a').getAttribute('href'),e.dataset.budget,e.innerText]))

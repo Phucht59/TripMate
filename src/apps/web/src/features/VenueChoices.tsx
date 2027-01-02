@@ -14,10 +14,10 @@ export function VenueChoices({note,parent,detail=false}:{note:PlaceNote;parent:s
       const path=venue.placeId?'/places/'+encodeURIComponent(venue.placeId):
         venue.noteId && (!detail || venue.noteId!==note.id)?
           '/places/'+encodeURIComponent(parent)+'?note='+encodeURIComponent(venue.noteId):null;
-      if(!path)return <span key={venue.name}>{!detail && venue.name+' · '}{missing}</span>;
+      if(!path)return <span key={venue.name}>{detail?missing:venue.name}</span>;
       return <Link key={venue.name} to={path} state={detail?undefined:{fromExplore:true}}>
         {venue.placeId && <MapPin size={15} aria-hidden/>}
-        <span>{venue.name}{!venue.placeId && <small>{missing}</small>}</span>
+        <span>{venue.name}{detail && !venue.placeId && <small>{missing}</small>}</span>
         <ArrowUpRight size={16} aria-hidden/>
       </Link>;
     })}

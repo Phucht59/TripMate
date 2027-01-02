@@ -41,7 +41,7 @@ export default async function venueMix(lab){
     await query.fill('cà phê Đà Lạt '+cmp+' 100k')
     await query.press('Enter')
     const prices=p.locator('.tm-venue-price')
-    await prices.nth(4).waitFor()
+    await prices.nth(4).waitFor({state:'attached'})
     await p.waitForLoadState('networkidle')
     await settle(p)
     const rows=await prices.evaluateAll(items=>items.map(el=>({

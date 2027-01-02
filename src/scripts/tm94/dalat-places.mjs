@@ -106,7 +106,7 @@ export async function checkFilters({p,baseURL,record,shot},width){
   const reading=p.locator('.tm-category-results aside');
   assert.equal(await reading.locator('.tm-location-link').count(),0);
   assert.equal(await reading.locator('[data-note=true]').count(),items.filter(v=>v.match).length);
-  assert.match(await reading.innerText(),/Chưa có ghim riêng/);
+  assert.doesNotMatch(await reading.innerText(),/Chưa có ghim riêng/i);
   const sizes=[];
   const originalView=p.viewportSize();
   try{
@@ -314,8 +314,9 @@ export async function checkPlaces({p,record,shot,baseURL},width){
     assert.deepEqual(walks,[]);
     const between=sheet.locator('.tm-compare-distance');
     assert.doesNotMatch(await between.innerText(),/\d+\s*(phút|giờ)/);
-    const walk=button(between,'Tính giờ đi bộ · Valhalla');
+    const walk=button(between,'Tính thời gian đi bộ');
     await walk.waitFor();
+    assert.equal(await walk.getAttribute('title'),'Valhalla');
     const shared=sheet.locator('.tm-drink-note[data-both-missing]');
     assert.equal(await shared.count(),1);
     assert.match(await shared.innerText(),/Chưa rõ giờ mở cửa, phí vào cửa và giá đồ uống của cả hai quán/);

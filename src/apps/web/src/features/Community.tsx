@@ -95,7 +95,7 @@ async function loadShelf(path: string, signal: AbortSignal): Promise<Shelf> {
     : item) };
 }
 
-function GuideTeaser({ guide, pocket = false, featured = false }: { guide: Shelf['items'][number]; pocket?: boolean; featured?: boolean }) {
+function GuideTeaser({ guide, pocket = false, featured = false, numbered }: { numbered?:number; guide: Shelf['items'][number]; pocket?: boolean; featured?: boolean }) {
   const t = useTranslate();
   // Native lazy loading can fetch the whole carousel several screens early.
   const defer = pocket && !!guide.cover && typeof IntersectionObserver !== 'undefined';
@@ -104,7 +104,7 @@ function GuideTeaser({ guide, pocket = false, featured = false }: { guide: Shelf
   // The first desktop guide spans the whole rail. Never use a square for it.
   const preview = cover && !featured ? catalogPreview(cover, pocket ? 'pocket' : 'rail') : cover;
   return <Link ref={tile} to={`/guides/${guide.id}`} state={{guideOrigin:'community'}} className="tm-guide-teaser">
-    {guide.cover && <img alt="" src={preview ?? undefined} loading={pocket ? 'eager' : 'lazy'} fetchPriority={pocket?'auto':'low'} />}
+    {numbered ? <span className="tm-guide-lettering" aria-hidden="true" data-cover={numbered}>0{numbered}</span> : guide.cover && <img alt="" src={preview ?? undefined} loading={pocket ? 'eager' : 'lazy'} fetchPriority={pocket?'auto':'low'} />}
     <div><strong>{guide.title}</strong>
       <small>{guide.days} {t("ngày", guide.days)} · @{guide.handle}</small>
     </div>
@@ -591,13 +591,15 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
   const awaitingReceipt = !!draft.operationId && draft.kind!=='photo' && !busy &&
     (!write.error || !(write.error instanceof TripMateError) || write.error.status >= 500);
   const reconfirm=draft.kind!=='trip' && !!draft.reconfirmExtras && !!(draft.costDraft || experience || sequence);
-  const cannotPost=guideChanged || (draft.kind!=='trip' && changeType!==undefined) || reconfirm || (!!sequence && !postSequence.safeParse(sequence).success) || (!!experience && (!postExperience.safeParse(experience).success || !draft.body.trim())) || (draft.kind!=='trip' && !!draft.costDraft && !estimate) || busy || conflict || needsPhotos || missingPlace || (!!purpose && !draft.body.trim()) || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
+  const offline=useDisconnected();
+  const cannotPost=offline || guideChanged || (draft.kind!=='trip' && changeType!==undefined) || reconfirm || (!!sequence && !postSequence.safeParse(sequence).success) || (!!experience && (!postExperience.safeParse(experience).success || !draft.body.trim())) || (draft.kind!=='trip' && !!draft.costDraft && !estimate) || busy || conflict || needsPhotos || missingPlace || (!!purpose && !draft.body.trim()) || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
     (draft.kind === 'status' && !draft.body.trim()) || (draft.kind === 'photo' && !draft.files.length) || (draft.kind === 'trip' && (!draft.tripId || !guide));
   return <Modal title={confirmClose ? t("Lưu bản nháp?") : preview ? t("Bản xem trước") : t("Tạo bài viết mới")} busy={busy} dismissInPlace={dirty || preview || confirmClose} close={requestClose} className="tm-dialog-composer" headerAction={<>{pinnedAudience}{!confirmClose && <button type="button" className="tm-text-button tm-preview-switch" disabled={preview ? busy : cannotPost || !user.data?.profile || (draft.kind==='trip' && !guide)}
       onClick={()=>{
         if (!preview && hasPhotos && draft.albumTripId === undefined) edit({albumTripId:albumId});
         setGridPreview(false);setPreview(!preview);
       }}>{t(preview?'Chỉnh sửa':'Xem trước')}</button>}</>} sheet footer={!confirmClose && <>
+    {offline && <small role="status">{en?'You can keep writing. Reconnect to publish.':'Bạn vẫn có thể viết nháp. Kết nối lại để đăng.'}</small>}
     {saveError}{!preview && save}
     {preview && <span className="tm-submit-audience">{audienceBadge}</span>}
 
@@ -641,7 +643,7 @@ function Composer({ prompt, pickOnOpen, close, posted, pickPlace, board, contact
         {sequence?<SequenceSummary value={sequence} names={attached.map(place=>place?.name)}/>:attached.map(place=>place && <span className="tm-inline-meta" key={place.id}><MapPin size={16}/>{placeLabel(place,labels)}</span>)}
         {address.label && <span className="tm-inline-meta"><MapPin size={16}/>{address.label}</span>}
         {!companionEnabled && albumId && album?.available && <small>{t('Album chuyến đi')} · {album.trip.title}</small>}
-        {cannotPost && !busy && <p role="alert">{t('Kiểm tra lại trước khi đăng.')}</p>}
+        {cannotPost && !offline && !busy && <p role="alert">{t('Kiểm tra lại trước khi đăng.')}</p>}
       </article>}
       {companionEnabled && preview && albumId && album?.available && !unavailable && !trips.refreshing && !trips.error &&
         <aside className="tm-preview-album">
@@ -1121,16 +1123,17 @@ export function CommunityPage() {
   const { state } = useLocation();
   const [params, setParams] = useSearchParams();
   const { groupId, groups, mode, feedKey, feed, photoPost, hidden, disconnected } = useCommunityFeed();
+  const user = useSession(state => state.verified ? state.user : null);
   const offlineNotice=disconnected && <div className="tm-community-offline" role="status">
     <WifiOff size={20} strokeWidth={1.8} aria-hidden/>
     <div><strong>{t('Mất kết nối')}</strong>
       <span>{t('Cộng đồng sẽ tự tải lại khi có mạng.')}</span>
+      {user && !groups && !groupId && <span>{en?'Reconnect to publish.':'Cần có mạng để đăng bài.'}</span>}
     </div>
   </div>;
   const [expanded,setExpanded]=useState<Set<string>>(()=>new Set());
   const sources = useRef<HTMLDivElement>(null);
   useSelectionSlide(sources, groups ? 'groups' : mode);
-  const user = useSession(state => state.verified ? state.user : null);
   useCommunityLearning(!!user && !groupId && !groups && mode==='for-you' && !hidden && !photoPost,feed.items);
   const {discard,refresh}=feed;
   const refreshFeed=useCallback(()=>{discard();refresh();},[discard,refresh]);
@@ -1233,12 +1236,14 @@ export function CommunityPage() {
   const otherPlaces = suggestions.filter(place => !guideCovers.has(place.photo));
   const railPlaces = (otherPlaces.length ? otherPlaces : suggestions).slice(0, 4);
 
+  function browse(filter:'Cẩm nang'|'Địa điểm'){
+    update('explore',{...useWorkspace.getState().explore,query:'',destination:'',filter,interest:'',guideBudget:0,scrollTop:0});
+  }
   const guideShelf = shelf && guides.data?.items.length ? (
     <section className="tm-pocket-guides" aria-label={t("Gợi ý cẩm nang")}>
-      <Link className="tm-guide-more" to="/explore" onClick={() => {
-        update('explore', { ...useWorkspace.getState().explore, query: '', destination: '', filter: 'Cẩm nang', interest:'', guideBudget:0, scrollTop: 0 });
-      }}>{t("Cẩm nang từ cộng đồng")} <ChevronRight size={18} /></Link>
-      <div>{guides.data.items.slice(0, 4).map(guide => <GuideTeaser pocket key={guide.id} guide={guide} />)}</div>
+      <Link className="tm-guide-more" to="/explore" onClick={()=>browse('Cẩm nang')}>{t("Cẩm nang từ cộng đồng")} <ChevronRight size={18} /></Link>
+      <div>{guides.data.items.slice(0, 4).map((guide,i,all) => <GuideTeaser pocket
+        numbered={!guide.cover || all.slice(0,i).some(other=>other.cover===guide.cover)?i+1:undefined} key={guide.id} guide={guide} />)}</div>
     </section>
   ) : null;
   const question = t(dailyQuestions[new Date().getDay()]);
@@ -1367,16 +1372,16 @@ export function CommunityPage() {
       </div>
     </header>
     {bookmark}
-    {groups ? offlineNotice || (!hidden && <GroupBoards/>) : <div className="tm-community" onClickCapture={rememberShelf}>
+    {groups ? offlineNotice || (!hidden && <GroupBoards/>) : <div className="tm-community" data-offline={disconnected || undefined} onClickCapture={rememberShelf}>
       <CommunityFeed shelf={Boolean(guideShelf)}>
         <div className="tm-feed-tools">
           <StoryStrip quickClose={user && params.get('create')==='story'?close:undefined} retryFailed={retryStories} feedUnavailable={unavailable} />
           <div className="tm-composer-trigger">
-          <button type="button" data-draft={hasDraft} disabled={restoring} onClick={() => open(hasDraft ? useWorkspace.getState().composer.kind : 'status')}>
+          <button type="button" data-draft={hasDraft} disabled={restoring || (disconnected && !user)} onClick={() => open(hasDraft ? useWorkspace.getState().composer.kind : 'status')}>
             <Pencil aria-hidden="true" size={18} className="tm-compose-pen"/>
             <span>{hasDraft ? t("Viết tiếp bản nháp") : t(following ? "Viết bài" : "Bạn vừa đi đâu?")}</span>
           </button>
-          <button type="button" className="tm-icon-button" aria-label={t("Chia sẻ ảnh")} disabled={restoring} onClick={() => {
+          <button type="button" className="tm-icon-button" aria-label={t("Chia sẻ ảnh")} disabled={restoring || (disconnected && !user)} onClick={() => {
             cameraRequest.current=!!user && !hasDraft;
             open('photo');
           }}><Camera size={21} /></button>
@@ -1448,16 +1453,16 @@ export function CommunityPage() {
           const fullChapter=!!chapter && expanded.has(chapter.start);
           return <div key={item.id} ref={index===2?guideEdge:undefined} className="tm-feed-entry" data-collection={chapter && !fullChapter && chapter.start!==item.id?'digest':undefined}>
           {chapter?.start===item.id && <header className="tm-digest-title">
-            <strong>{chapter.title} · {chapter.length} {en?'posts':'bài'}
+            <strong>{chapter.title}{chapter.title!==(en?'TripMate selection':'Tuyển tập TripMate') && (en?' · TripMate selection':' · TripMate tuyển chọn')}
               {chapter.issuedAt!==undefined && <time dateTime={new Date(chapter.issuedAt).toISOString()}>
-                {new Date(chapter.issuedAt).toLocaleString(en?'en-US':'vi-VN',{dateStyle:'medium',timeStyle:'short'})}
+                {new Date(chapter.issuedAt).toLocaleDateString(en?'en-US':'vi-VN',{day:'numeric',month:'short',year:'numeric'})}
               </time>}
             </strong>
             <button type="button" aria-pressed={fullChapter} onClick={()=>setExpanded(prev=>{
               const next=new Set(prev);
               if(fullChapter)next.delete(item.id);else next.add(item.id);
               return next;
-            })}>{fullChapter?(en?'Compact':'Thu gọn'):(en?'Full size':'Xem đầy đủ')}</button>
+            })}>{fullChapter?(en?'Compact':'Thu gọn'):(en?'View all '+chapter.length+' posts':'Xem cả '+chapter.length+' bài')}</button>
           </header>}
           <FeedPost chapterClock={chapter?.issuedAt!==undefined} placePreview={places.loading ? 'pending' : 'ready'} feedRefresh={refreshFeed} onHidden={showSources?rememberHidden:undefined} item={item} places={taggedPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
           {index===afterOpening && mode==='for-you' && !feed.error && !pages.searching &&
@@ -1507,13 +1512,13 @@ export function CommunityPage() {
         {guides.data?.items.length ? <section>
           <h2>{t("Cẩm nang truyền cảm hứng")}</h2>
           {guides.data.items.slice(0, 3).map((guide,index) => <GuideTeaser key={guide.id} guide={guide} featured={index===0} />)}
-          <Link className="tm-guide-more" to="/explore">{t("Khám phá thêm")} <ChevronRight size={16} /></Link>
+          <Link className="tm-guide-more" to="/explore" onClick={()=>browse('Cẩm nang')}>{en?'View guides':'Xem cẩm nang'} <ChevronRight size={16} /></Link>
         </section> : null}
         {own?.tastes.length && people.length ? <SharedTastes handles={people} tastes={own.tastes}/> : places.data?.items.length ? <section><h2>{t("Khám phá điểm đến")}</h2>
           {railPlaces.map(place => <Link to={`/places/${place.id}`} key={place.id}>
             <img className="tm-rail-thumb" src={catalogPreview(place.photo, 'rail')} loading="lazy" fetchPriority="low" alt="" /><div><strong>{place.name}</strong><small>{place.destination} · {t(place.category)}</small></div>
           </Link>)}
-          <Link className="tm-guide-more" to="/explore">{t("Khám phá thêm")} <ChevronRight size={16}/></Link>
+          <Link className="tm-guide-more" to="/explore" onClick={()=>browse('Địa điểm')}>{en?'View places':'Xem điểm đến'} <ChevronRight size={16}/></Link>
         </section> : null}
         </>}
       </aside>}
@@ -1537,7 +1542,7 @@ function ThreadGrip({up=false,activate,place,position}:{up?:boolean;activate:()=
     }}
     {...pull}>{up?<><MessageCircle size={20} aria-hidden="true"/>{t('Bình luận')}</>:<>
       <span className="tm-thread-place">{place || t('Ảnh bài viết')}</span>
-      <span>{position && position!=='1 / 1' && position+' · '}{t('Trở lại ảnh')} <ChevronDown aria-hidden="true" size={16}/></span>
+      <span>{position && position!=='1 / 1' && position+' · '}{t('Xem ảnh')} <ChevronDown aria-hidden="true" size={16}/></span>
     </>}</button>;
 }
 
@@ -2264,26 +2269,26 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
     {compact ? <div className="tm-reply-context">
       <div>
         <small>{post.author.displayName} · {t(post.groupId?'Nhóm kín':audiences[post.visibility])}</small>
-        <p>{post.body || post.location || t(post.mediaIds.length?'Ảnh':'Bài viết')}</p>
+        <p>{photoCaption(post).text || post.location || t(post.mediaIds.length?'Ảnh':'Bài viết')}</p>
       </div>
       <button type="button" className="tm-inline-action" onClick={()=>{
         showPost(true);
         thread.current?.focus({preventScroll:true});
         thread.current?.scrollTo({top:0,behavior:'instant'});
-      }}>{t('Xem bài')}</button>
-    </div> : <PostCard item={post} headingTarget={desktop?byline:null} menuTarget={!desktop && pastHeader?tools:null} places={places.data?.items ?? []} detail hideMedia={Boolean(post.mediaIds.length)} />}
+      }}>{t('Đọc tiếp')}</button>
+    </div> : <PostCard item={post} currentPhoto={()=>reading.currentPhoto()} headingTarget={desktop?byline:null} menuTarget={!desktop && pastHeader?tools:null} places={places.data?.items ?? []} detail hideMedia={Boolean(post.mediaIds.length)} />}
     {user && post.recommendations && visible && <QuestionPlaces key={postId} postId={postId} refresh={replies.refresh}/>}
     <div className="tm-detail-thread-list" role="group" aria-label={t("Danh sách bình luận")}>
     <h3 className="sr-only">{t("Thảo luận")}</h3>
     <Message error={replies.error ?? replies.more.error} loading={replies.loading} retry={replies.refresh} />
-    {replies.data && !replies.items.length && !replies.cursor && (post.canDelete
+    {user && replies.data && !replies.items.length && !replies.cursor && (post.canDelete
       ? <div className="tm-first-comment tm-stack">
           <p className="tm-muted">{t('Chưa có bình luận. Khi có người phản hồi, bạn sẽ thấy trong Thông báo.')}</p>
           <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')}</Link>
         </div>
       : <p className="tm-muted tm-first-comment">{post.purpose==='question'
         ? t("Bạn biết nơi nào phù hợp? Gắn địa điểm để người hỏi mở bản đồ hoặc thêm vào chuyến.")
-        : <>{t("Bạn muốn hỏi")} {post.author.displayName} {t("điều gì về chuyến đi?")}</>}</p>)}
+        : t('Chưa có bình luận')}</p>)}
     {replies.items.map(reply => {
       const parent=linked && reply.replyTo?targets.get(reply.replyTo):undefined;
       return <article className="tm-reply" key={reply.id} data-reply-id={reply.id}
@@ -2344,7 +2349,10 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
           remove={() => editComment({placeNames:placeNames.filter(value => value !== name)})}/>)}
       </div>}
       <Message error={send.error} />
-    </form> : <Link to="/auth" state={{ returnTo: location.pathname+(reading.currentPhoto()
-      ? '?discussion=1&photo='+(post.mediaIds.indexOf(reading.currentPhoto()!)+1) : '') }}>{t("Đăng nhập để bình luận")}</Link>}
+    </form> : <div className="tm-guest-comment" data-empty={!!replies.data && !replies.items.length && !replies.cursor && !replies.error || undefined}>
+      {replies.data && !replies.items.length && !replies.cursor && !replies.error && <p>{t('Chưa có bình luận')}</p>}
+      <Link className="tm-button tm-primary" to="/auth" state={{ returnTo: location.pathname+(reading.currentPhoto()
+        ? '?discussion=1&photo='+(post.mediaIds.indexOf(reading.currentPhoto()!)+1) : '') }}>{t("Đăng nhập để bình luận")}</Link>
+    </div>}
   </section>;
 }

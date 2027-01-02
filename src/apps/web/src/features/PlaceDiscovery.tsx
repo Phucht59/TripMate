@@ -4,7 +4,7 @@ import {discoveryReason} from './discoveryReason';
 import type {PlacePanel} from '@/state/workspace';
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {Ellipsis} from 'lucide-react';
+import {ChevronDown,Ellipsis} from 'lucide-react';
 import {Message} from '@/components/tripmate/Controls';
 import {PrivatePhoto} from '@/components/tripmate/PrivatePhoto';
 import {SaveButton} from '@/components/tripmate/SaveButton';
@@ -53,7 +53,7 @@ export function PlaceDiscovery({place,signedIn,panel,select}:{
     <div className="tm-actions">
       {(['related','before'] as const).filter(key=>discoveryLab || discoveryCloud || key==='related').map(key=><button key={key} type="button" className="tm-chip" aria-expanded={surface===key}
         onClick={()=>{explain(undefined);select(surface===key?undefined:{surface:key,session:crypto.randomUUID()});setUndo(undefined)}}>
-        {t(key==='related'?'Trải nghiệm liên quan':'Lưu ý trước khi đi')}</button>)}
+        {t(key==='related'?'Trải nghiệm liên quan':'Lưu ý trước khi đi')}<ChevronDown size={16} aria-hidden/></button>)}
       {undo && <button type="button" className="tm-inline-action" disabled={restore.pending} onClick={async()=>{
         if(await restore.run(undefined)){setUndo(undefined);refresh()}
       }}>{t('Hoàn tác')}</button>}

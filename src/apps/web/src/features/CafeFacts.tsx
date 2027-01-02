@@ -75,7 +75,7 @@ export function WalkingLink({from,to}:{from:CatalogPlace;to:CatalogPlace}){
   }
   const lang=en?'en':'vi';
   return typeof road==='object'?<small><Footprints size={15} aria-hidden/> {en?'Walking':'Đi bộ'} · {distance(road.meters,lang)} · {travelTime(road.seconds,lang)} · Valhalla</small>:
-   <button type="button" className="tm-walk-estimate" disabled={road==='loading'} onClick={()=>void walk()}>
-    <Footprints size={16} aria-hidden/>{road==='loading'?(en?'Routing…':'Đang tìm đường…'):road==='failed'?(en?'No route · Retry':'Chưa có tuyến · Thử lại'):(en?'Walking time · Valhalla':'Tính giờ đi bộ · Valhalla')}
+   <button type="button" className="tm-walk-estimate" title="Valhalla" aria-description={en?'Route calculated by Valhalla':'Tuyến đường do Valhalla tính'} disabled={road==='loading'} onClick={()=>void walk()}>
+    <Footprints size={16} aria-hidden/>{road==='loading'?(en?'Routing…':'Đang tìm đường…'):road==='failed'?(en?'No route · Retry':'Chưa có tuyến · Thử lại'):(en?'Estimate walking time':'Tính thời gian đi bộ')}
    </button>;
 }

@@ -28,11 +28,11 @@ export default async function verify(lab,widths=[390,1536,320,768]){
    const q=p.getByRole('searchbox')
    await q.fill(term)
    await q.press('Enter')
-   await p.locator('.tm-venue-price').nth(3).waitFor()
+   await p.locator('.tm-category-results>section>.tm-category-venues .tm-venue-price').nth(1).waitFor()
    assert.equal(await p.getByLabel('Phạm vi mức chi').inputValue(),'person')
    await btn(p,'So sánh').click()
    await cafes(p)
-   assert.equal(await d.locator('input[type=text]').inputValue(),'49.999')
+   assert.equal(await d.locator('input[type=text]').inputValue(),'50.000')
    step('under-50000')
    const arrival=d.locator('input[type=time]')
    for(const time of ['10:30','22:30','10:30']){

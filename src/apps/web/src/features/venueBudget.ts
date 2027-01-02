@@ -6,6 +6,18 @@ export function compareRange(row:Range|undefined,max:number){
   if(max<row.low*1000)return 'above';
   return max>=row.high*1000?'within':'depends';
 }
+// tripIntent stores the greatest allowable whole dong. Keep the user's
+// original comparison operator for the editable value and the list label.
+export function strictBudget(intent:Intent){
+  const cost=intent.parts.find(p=>p.kind==='cost');
+  return !!cost && /^(duoi|under|below)\b/.test(travelText(cost.label));
+}
+export function displayedLimit(max:number,strict:boolean){
+  return max+(strict?1:0);
+}
+export function comparisonLimit(input:string,strict:boolean){
+  return strict && /^\d{1,12}$/.test(input)?String(Math.max(0,Number(input)-1)):input;
+}
 export function switchScope(intent:Intent,person:boolean){
   const price=intent.parts.find(part=>part.kind==='cost');
   if(!price)return;

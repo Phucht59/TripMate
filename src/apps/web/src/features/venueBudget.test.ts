@@ -1,7 +1,23 @@
 import {expect,it} from 'vitest';
 import {tripIntent} from '@tripmate/api-contract/search';
-import {compareRange,spellingOptions,switchScope,venueText} from './venueBudget';
+import {compareRange,comparisonLimit,displayedLimit,spellingOptions,strictBudget,switchScope,venueText} from './venueBudget';
 const read=(query:string)=>tripIntent(query,['Đà Lạt','Hội An','Hạ Long']);
+it('round-trips exclusive and inclusive ceilings without counting a price at the exclusive boundary',()=>{
+  for(const [query,strict] of [
+    ['cà phê Đà Lạt dưới 50k',true],['coffee in da lat under 50k',true],
+    ['cà phê Đà Lạt tối đa 50k',false],['coffee in da lat up to 50k',false],
+  ] as const){
+    const intent=read(query);
+    expect(strictBudget(intent)).toBe(strict);
+    const cap=intent.venueLimit!;
+    const value=displayedLimit(cap,strict);
+    expect(value).toBe(50000);
+    expect(comparisonLimit(String(value),strict)).toBe(String(cap));
+    expect(compareRange({low:50,high:50},cap)).toBe(strict?'above':'within');
+    expect(compareRange({low:40,high:50},cap)).toBe(strict?'depends':'within');
+    expect(compareRange(undefined,cap)).toBe('unknown');
+  }
+});
 it('keeps a dish and a café attached to a place and a price, in either language',()=>{
   for(const [q,subject,area,price] of [
     ['coffee in da lat under 50k','cafe','Đà Lạt',49999],

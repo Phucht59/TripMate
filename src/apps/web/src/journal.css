@@ -940,9 +940,15 @@ body:has(a[data-opening-photo="above"]) .tm-dialog.tm-dialog-post-detail.tm-view
 .tm-dialog-post-detail .tm-discussion-scroll:focus-visible {
   outline:2px solid var(--tm-accent-ink);outline-offset:-2px
 }
-.tm-photo-credit {color:var(--tm-ink-secondary);font-size:.82rem;overflow-wrap:anywhere}
-.tm-photo-credit summary {width:fit-content;cursor:pointer;line-height:2rem}
-.tm-photo-credit .tm-attribution{display:grid;gap:5px;line-height:1.45;margin-block:.3rem .6rem}
+dialog.tm-dialog.tm-photo-details {
+  & .tm-dialog-body {overflow-wrap:anywhere;font-size:1rem;line-height:1.5;text-align:start}
+  & dl {display:grid;margin:0 0 12px}
+  & dt {color:var(--tm-ink-secondary);font-size:.875rem;font-weight:540;margin-top:12px}
+  & dd {margin:0;font-weight:600}
+  & a,& summary {display:flex;align-items:center;width:fit-content;min-height:44px;color:var(--tm-accent-ink);cursor:pointer}
+  & summary {display:list-item;line-height:44px}
+  & details {padding-bottom:8px;border-top:1px solid var(--tm-fine-line);font-size:.9375rem}
+}
 .tm-attribution a{color:var(--tm-teal);text-decoration:underline;text-underline-offset:.2em}
 .tm-attribution>a{display:flex;align-items:baseline;gap:.55rem;min-height:32px;padding-block:.28rem}
 .tm-attribution>a b{color:var(--tm-ink-secondary);font-variant-numeric:tabular-nums}

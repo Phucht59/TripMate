@@ -38,7 +38,7 @@ export default async function railEdges(lab){
       const q=p.getByRole('searchbox')
       await q.fill('cà phê Đà Lạt dưới 50k')
       await q.press('Enter')
-      await p.locator('.tm-venue-price').nth(3).waitFor()
+      await p.locator('.tm-category-results>section>.tm-category-venues .tm-venue-price').nth(1).waitFor()
      }
      const button=value=>p.locator(css).getByRole('button',{name:value,exact:true})
      const b=button(name)

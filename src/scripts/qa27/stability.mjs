@@ -183,7 +183,8 @@ function feedSteps(lab,f,p,pos){
    r.transition=await targets(p)
    await q.fill(term)
    await q.press('Enter')
-   await p.locator('.tm-venue-price').nth(3).waitFor()
+   await p.locator('.tm-category-results>section>.tm-category-venues .tm-venue-price').nth(1).waitFor()
+   assert.equal(await p.locator('.tm-venue-price:visible').count(),2)
    r.prices=await p.locator('.tm-venue-price').evaluateAll(rows=>rows.map(el=>({budget:el.dataset.budget,text:el.innerText})))
    check(r,same(r.prices.map(row=>row.budget).sort(),['above','above','depends','depends']),'Coffee budget classes changed')
    r.scope=await p.getByLabel('Phạm vi mức chi').inputValue()
@@ -206,7 +207,7 @@ function feedSteps(lab,f,p,pos){
    await d.waitFor({state:'hidden'})
    await settle(p)
    r.compare=await anchor(compare)
-   check(r,r.limit==='49.999'&&r.arrival==='08:00'&&new URL(p.url()).pathname==='/explore'&&
+   check(r,r.limit==='50.000'&&r.arrival==='08:00'&&new URL(p.url()).pathname==='/explore'&&
     await q.inputValue()===term&&r.compare.focus&&r.compare.hit,'Escape lost scope, position or comparison focus')
    return async()=>{assert.equal(await q.inputValue(),term);assert((await anchor(compare)).focus)}
   },

@@ -2,6 +2,7 @@ import {cafeCurrent,cafeListing,WalkingLink} from './CafeFacts';
 import {usePageLayer} from '@/lib/pageLayer';
 import {useId,useState} from 'react';
 import {MoneyInput} from './MoneyInput';
+import {comparisonLimit,compareRange,displayedLimit} from './venueBudget';
 import {Link} from 'react-router-dom';
 import {ArrowUpRight,ChevronDown,MapPin,Plus,Scale,Route} from 'lucide-react';
 import {Modal} from '@/components/tripmate/Controls';
@@ -15,7 +16,8 @@ import {CompareEvidence,useComparisonPlace} from './VisitEvidence';
 
 type Pin=CatalogPlace & {coordinates:[number,number]};
 
-export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap,initialLimit}:{
+export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap,initialLimit,strict=false}:{
+  strict?:boolean;
   initialLimit?:number;
   sideMap?:boolean;
   chosen:string[];choose:(ids:string[])=>void;
@@ -26,8 +28,8 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap,
   const {open,change:show}=usePageLayer('compare');
   const [arrival,setArrival]=useState('');
   const admission=useState('');
-  const servings=useState(initialLimit===undefined?'':String(initialLimit));
-  const spending=useState(initialLimit===undefined?'':String(initialLimit));
+  const servings=useState(initialLimit===undefined?'':String(displayedLimit(initialLimit,strict)));
+  const spending=useState(initialLimit===undefined?'':String(displayedLimit(initialLimit,strict)));
   const amountError=useId();
   const [expanded,setExpanded]=useState<boolean>();
   const pins=places.filter((p):p is Pin=>!p.match && hasCoordinates(p.coordinates));
@@ -59,7 +61,9 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap,
   const priceLabel=meal?(en?'Budget per serving (VND)':'Mức chi mỗi phần (₫)'):
     listings?(en?'Budget per person (VND)':'Mức chi mỗi người (₫)'):
       en?'Admission limit (VND)':'Phí vào cửa tối đa (₫)';
-  const invalidLimit=!!limit && !/^\d{1,12}$/.test(limit);
+  const lessThan=strict && (meal || listings);
+  const invalidLimit=!!limit && (!/^\d{1,12}$/.test(limit) || (lessThan && Number(limit)===0));
+  const effective=invalidLimit?'':comparisonLimit(limit,lessThan);
   const sharedMissing=cafes && !firstMenu && !secondMenu && left.missing && right.missing;
   const origin=a.nearby && b.nearby && a.nearby.anchor===b.nearby.anchor?a.nearby.anchor:null;
   const maxDistance=Math.max(a.nearby?.meters??0,b.nearby?.meters??0);
@@ -70,8 +74,13 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap,
     const area=cafes && a.destination===b.destination && placeArea(place);
     return area?t(area):place.destination+' · '+t(place.category);
   };
+  const cafeCity=cafes && pins.every(p=>p.category==='Cà phê' && p.destination===a.destination)?a.destination:null;
+  const counts=initialLimit!==undefined && directory && pins.every(p=>p.category==='Cà phê')
+    ?pins.filter(p=>['within','depends'].includes(compareRange(menusCurrent?cafeListing(p.id):undefined,initialLimit))).length:undefined;
+  const ceiling=initialLimit===undefined?'':displayedLimit(initialLimit,strict).toLocaleString(en?'en-US':'vi-VN')+' ₫';
   return <div className="tm-pin-count">
-    {directory?<h2>{pins.length} {t(cafes?'quán cà phê':'địa điểm',pins.length)}</h2>:
+    {directory?<h2>{counts!==undefined?<>{counts} {en?'cafés with options':'quán có món'} {strict?(en?'under':'dưới'):(en?'up to':'tối đa')} {ceiling}</>
+       :cafeCity?<>{pins.length} {en?'cafés in':'quán ở'} {cafeCity}</>:<>{pins.length} {t(cafes?'quán cà phê':'địa điểm',pins.length)}</>}</h2>:
       <span>{pins.length} {t('điểm có ghim')}</span>}
     <button type="button" aria-haspopup="dialog" aria-label={t('So sánh')} title={t('So sánh')} onClick={()=>show(true)}><Scale size={18} aria-hidden/><span>{t('So sánh')}</span></button>
     {mapNotice}
@@ -92,10 +101,10 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap,
             <label>{en?'Arrival (local time)':cafes?'Giờ địa phương':'Giờ ghé (giờ địa phương)'}
               <input type="time" aria-label={!en && cafes?'Giờ địa phương khi ghé quán':undefined} value={arrival} onChange={event=>setArrival(event.currentTarget.value)}/>
             </label>
-            {!sharedMissing && <label>{priceLabel}
+            {!sharedMissing && <label>{lessThan?(meal?(en?'Under · per serving (₫)':'Dưới · mỗi phần (₫)'):(en?'Under · per person (₫)':'Dưới · mỗi người (₫)')):priceLabel}
               <MoneyInput currency="VND" amount={limit} onChange={setLimit} maxVnd={999_999_999_999}
                 allowUnits aria-invalid={invalidLimit}
-                aria-label={priceLabel}
+                aria-label={priceLabel+(lessThan?(en?' · Under':' · Dưới'):'')}
                 aria-describedby={invalidLimit?amountError:undefined}/>
               {invalidLimit && <small id={amountError} role="alert">{en?'Enter up to 12 digits, e.g. 50k.':'Nhập tối đa 12 chữ số, ví dụ 50k.'}</small>}
             </label>}
@@ -114,7 +123,16 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap,
         <MapPin size={18} aria-hidden/>
         <div><small>{en?'Straight-line distances from':'Khoảng cách theo đường thẳng từ'}</small><strong>{origin}</strong></div>
       </div>}
-      <div className="tm-compare-pair">{[a,b].map((p,i)=><section key={i} aria-label={p.name}>
+      {listings && <div className="tm-compare-glance">
+        {[a,b].map(pin=>{
+          const row=cafeListing(pin.id);
+          return row && <div key={pin.id}>
+            <strong>{pin.name}</strong><span>{row.from} – {row.to}</span>
+            <span>{row.low}.000–{row.high}.000 ₫</span>
+          </div>;
+        })}
+      </div>}
+      <div className="tm-compare-pair" data-cafes={listings || undefined}>{[a,b].map((p,i)=><section key={i} aria-label={p.name}>
         <div className="tm-compare-head">
           <label>
             {p.photo && !p.photo.startsWith('/assets/pins/') && <img src={p.photo} alt=""/>}
@@ -132,11 +150,11 @@ export function ComparePlaces({places,focus,add,directory,chosen,choose,sideMap,
           <span className="tm-compare-range" aria-hidden><i style={{transform:'scaleX('+p.nearby.meters/(maxDistance||1)+')'}}/></span>
           <b>{distance(p.nearby.meters,document.documentElement.lang)}</b>
         </div>}
-        {p.lead && !p.nearby && <p>{p.lead}</p>}
         {companionEnabled && <CompareEvidence place={i?right:left} arrival={arrival} meal={p.category==='Ẩm thực'}
-          limit={listings || !(i?secondMenu:firstMenu)?limit:''} sharedMissing={sharedMissing}/>}
+          limit={listings || !(i?secondMenu:firstMenu)?effective:''} sharedMissing={sharedMissing}/>}
+        <div className="tm-compare-description">{p.lead && !p.nearby && <p>{p.lead}</p>}</div>
         <div className="tm-actions">
-          <button type="button" className="tm-button" onClick={()=>{if(sideMap)close();focus(p.id)}}><MapPin size={16} aria-hidden/>{cafes?t('Bản đồ'):t('Xem bản đồ')}</button>
+          <button type="button" className="tm-button" aria-label={t('Xem bản đồ')+' · '+p.name} onClick={()=>{if(sideMap)close();focus(p.id)}}><MapPin size={16} aria-hidden/>{cafes?t('Bản đồ'):t('Xem bản đồ')}<span className="tm-map-venue">{p.name}</span></button>
           {add && <button type="button" className="tm-button" onClick={()=>{close();add(p)}}><Plus size={16} aria-hidden/>{cafes?(en?'Add to trip':'Thêm vào chuyến'):t('Thêm vào chuyến đi')}</button>}
         </div>
       </section>)}</div>

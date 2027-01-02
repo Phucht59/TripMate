@@ -67,7 +67,7 @@ async function filters(p,lab,width){
  const show=btn(d,'Xem kết quả')
  const closed=()=>d.waitFor({state:'hidden'})
  const cards=async()=>{
-  await p.locator('.tm-venue-price').nth(3).waitFor()
+  await p.locator('.tm-category-results>section>.tm-category-venues .tm-venue-price').nth(1).waitFor()
   await settle(p)
   assert.equal(await p.getByRole('searchbox').inputValue(),query)
   return p.locator('.tm-category-venues a[href^="/places/"]').evaluateAll(links=>links.map(a=>a.pathname))

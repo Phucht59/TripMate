@@ -540,7 +540,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
             {!current && (!drawing || place.data.photo===failedPhoto) &&
               <CoordinateArt coordinates={coords}/>}
             {drawing && place.data.photo!==failedPhoto && <figure className="tm-pin-banner"><img src={place.data.photo} alt="" onError={event=>setFailedPhoto(event.currentTarget.getAttribute('src')??'')}/>
-              <figcaption>{t('Minh họa')} · {t(place.data.category)}</figcaption></figure>}
+              <figcaption>{t('Minh họa')}</figcaption></figure>}
             {current && <figure className="tm-place-hero">
               <div className="tm-photo-scene">
               <button className="tm-photo-launch"
@@ -584,7 +584,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
               {!readingIdea && <>
               <div className="tm-destination-title" data-long={place.data.name.length>23}>
                 <p className="tm-story-area"><MapPin size={15} aria-hidden="true"/>
-                  {[...new Set([place.data.destination,place.data.region&&t(place.data.region),place.data.country,(!drawing||failedPhoto)&&t(place.data.category)].filter(v=>v && v!==place.data?.name))].join(' · ')||t('Địa điểm')}
+                  {[...new Set([place.data.destination,place.data.region&&t(place.data.region),place.data.country,t(place.data.category)].filter(v=>v && v!==place.data?.name))].join(' · ')||t('Địa điểm')}
                 </p>
                 <h1>{place.data.name}</h1>
               </div>
@@ -608,7 +608,9 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 {user ? <><button className="tm-button tm-primary" type="button" onClick={()=>setAdding(true)}>
                   <Plus size={20} aria-hidden="true"/>{readingIdea?t('Thêm')+' '+place.data.name:t('Thêm vào chuyến đi')}</button>
                   <SaveButton short kind="place" id={place.data.id}/></> :
-                  <Link to="/auth" className="tm-button tm-primary" state={{returnTo:pathname+search,saveName:requestedNote && note ? (note.idea??note.subject)+' · '+place.data.destination:place.data.name}}>{t('Đăng nhập để lưu')}</Link>}
+                  <Link to="/auth" className={readingIdea?'tm-button':'tm-button tm-primary'}
+                    state={{returnTo:readingIdea?pathname:pathname+search,saveName:readingIdea?place.data.name:requestedNote && note ? (note.idea??note.subject)+' · '+place.data.destination:place.data.name}}>
+                    {readingIdea?(en?'Save ':'Lưu ')+place.data.name:t('Đăng nhập để lưu')}</Link>}
                 {target && !requestedNote && <PinDirections key={placeId} name={place.data.entrance?.label??place.data.name} point={target}/>}
                 {hasMap && <button type="button" className="tm-button tm-place-map-toggle" aria-expanded={detailMap}
                   aria-label={t(detailMap?'Ẩn bản đồ':'Xem bản đồ')} title={t('Xem bản đồ')}
@@ -669,11 +671,11 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           </section>
           {hasExperiences && <section id="experiences" tabIndex={-1}>
             <header className="tm-notebook-head">
-              <h2>{t(experienceTitle)}</h2>
+              <h2 className="sr-only">{t(experienceTitle)}</h2>
               {notes.length>1 && <div>
                 <button type="button" aria-label={en?'Previous tip':'Gợi ý trước'} disabled={pageNumber===1}
                   onClick={()=>selectChapter('experiences',notes[pageNumber-2].id)}><ArrowLeft size={18}/></button>
-                <small aria-live="polite">{pageNumber} / {notes.length}</small>
+                <small aria-live="polite">{en?'Tip ':'Gợi ý '}{pageNumber}/{notes.length}</small>
                 <button type="button" aria-label={en?'Next tip':'Gợi ý tiếp theo'} disabled={pageNumber===notes.length}
                   onClick={()=>selectChapter('experiences',notes[pageNumber].id)}><ArrowRight size={18}/></button>
               </div>}
@@ -700,13 +702,13 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 </button>})}
                 <div className="tm-note-detail">
                 {requestedNote===featured.id ? <small className="tm-note-area"><MapPin size={14} aria-hidden="true"/>
-                  {readingIdea ? place.data.destination+' · '+(en?'No pin yet':'Chưa có ghim riêng')
+                  {readingIdea ? place.data.destination
                     : featured.scope==='area' ? t('Trong khu vực')+' · '+place.data.destination : place.data.name}
                 </small> : (featured.scope==='area' || photos.some(pic=>pic.noteId===featured.id && pic.scope==='area')) && <small>{t('Trong khu vực')}</small>}
                 {readingIdea?<h1>{featured.idea}</h1>:<h3>{featured.idea??featured.subject}</h3>}
                 <p>{featured.text}</p>
                 <VenueChoices note={featured} parent={placeId} detail/>
-                {readingIdea && !user && <Link className="tm-inline-action" to="/auth" state={{returnTo:pathname+search,saveName:featured.idea}}>{t('Đăng nhập để lưu')}</Link>}
+                {readingIdea && !user && <Link className="tm-button tm-primary tm-save-idea" to="/auth" state={{returnTo:pathname+search,saveName:featured.idea,saveIdea:true}}>{en?'Save tip':'Lưu gợi ý'}</Link>}
                 {featured.idea && user && (companionEnabled && (featured.venues?.length??0)>1
                   ? <details className="tm-note-reference tm-venue-save">
                       <summary>{en?'Save or plan a visit':'Lưu hoặc thêm vào chuyến đi'}<ChevronDown size={15} aria-hidden/></summary>
@@ -715,6 +717,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                   : <NoteActions note={featured} place={placeId} destination={place.data.destination}/>)}
                 <details className="tm-note-reference">
                 <summary>{featured.idea?(en?'Map & source':'Bản đồ và nguồn'):(en?'Source':'Nguồn tham khảo')}<ChevronDown size={15} aria-hidden="true"/></summary>
+                {readingIdea && <small className="tm-approximate">{en?'Exact location unknown. Verify the address before travelling.':'Chưa có vị trí chính xác. Kiểm tra địa chỉ trước khi đi.'}</small>}
                 {featured.idea && (featured.options?.length?featured.options.map(option=>option.name):[featured.idea]).map(location=>
                   <a className="tm-find-address" key={location} target="_blank" rel="noopener noreferrer"
                     href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(location+' '+place.data!.destination)}>
@@ -761,7 +764,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
             {!allGuides && editions.length>2 ? <button className="tm-inline-action" onClick={()=>setAllGuides(true)}>{t('Xem tất cả cẩm nang')}</button>:<MoreResults page={guides}/>}
           </section>
           <section id="questions" tabIndex={-1}>
-            <h2>{t('Hỏi đáp')}</h2>
+            <h2 className="sr-only">{t('Hỏi đáp')}</h2>
             {!questions.length && !inbox.loading && !inbox.cursor && !inbox.error &&
               <div className="tm-panel-quiet">
                 <MessagesSquare className="tm-panel-mark" size={32} aria-hidden="true"/><p role="status">{en?'No questions yet. What would you like to know?':'Chưa có câu hỏi nào. Bạn muốn biết điều gì?'}</p>
@@ -794,7 +797,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           </section>
           <section id="reviews" className="tm-stack" tabIndex={-1} aria-label={t('Đánh giá')}>
           <div className="tm-review-heading">
-            <h2>{t('Đánh giá')}</h2>
+            <h2 className="sr-only">{t('Đánh giá')}</h2>
             {user && (reviews.data || draft) && <button type="button" className="tm-inline-action tm-review-start"
               onClick={()=>{markRemoved(false);setSaved(false);previewRating(0);writeReview(true)}}>
               <PenLine size={17} aria-hidden="true"/>{draft?(en?'Continue draft':'Viết tiếp'):own?(en?'Edit review':'Sửa đánh giá'):t('Viết đánh giá')}</button>}
@@ -913,7 +916,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           </div>}
         </section>
           <section id="practical" tabIndex={-1} aria-label={t('Trước khi đi')} className="tm-place-information">
-            <h2>{t('Trước khi đi')}</h2>
+            <h2 className="sr-only">{t('Trước khi đi')}</h2>
             <div className="tm-practical-ticket">
             <details className="tm-visit-details">
               <summary>
@@ -966,9 +969,9 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           </section>
         </PlaceChapters>
           <DataSuggestions place={place.data}/>
+          {discoveryEnabled && !suspended && (active==='experiences' || active==='practical') && <PlaceDiscovery key={placeId} place={place.data} signedIn={!!user} panel={panel} select={setPanel}/>}
         </div>}
         {storyId && <DataSuggestions place={place.data}/>}
-        {discoveryEnabled && !suspended && (active==='experiences' || active==='practical') && <PlaceDiscovery key={placeId} place={place.data} signedIn={!!user} panel={panel} select={setPanel}/>}
 
         {adding && <AddPlaceToTrip placeOrigin={comesFromPost ? {postId:comesFromPost,commentId:state?.fromCommentId}:undefined} groupTrip={state?.groupTrip} place={place.data} close={() => setAdding(false)} />}
       </>}

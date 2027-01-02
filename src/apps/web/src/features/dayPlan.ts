@@ -1,5 +1,6 @@
 import {circuits,type Stop} from './cityPlans';
 
+export const maxOutingStops=5;
 export const dayCities=circuits.filter(c=>!c.mode && c.days[0]?.length>=2 && c.days[0].every(s=>s[4]));
 export function dayStops(key:string){
   return dayCities.find(c=>c.key===key)?.days.flat().filter(s=>s[4])??[];
@@ -12,7 +13,7 @@ export function initialOuting(picks?: { order: string[]; extra?: string }) {
 // Rehydrate only trusted itinerary stops. Browser navigation state contributes IDs, never copy or times.
 export function dayPlan(key:string|null,ids:unknown){
   const area=dayCities.find(c=>c.key===key);
-  if(!area || !Array.isArray(ids) || ids.length<1 || ids.length>3 || new Set(ids).size!==ids.length)return;
+  if(!area || !Array.isArray(ids) || ids.length<1 || ids.length>maxOutingStops || new Set(ids).size!==ids.length)return;
   const choices=dayStops(area.key);
   let minutes=480;
   const stops:Stop[]=[];

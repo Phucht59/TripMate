@@ -156,7 +156,7 @@ async function openingHours(p,lab,trip,row){
  const search=p.getByRole('searchbox')
  await search.fill('cà phê Đà Lạt dưới 50k')
  await search.press('Enter')
- await p.locator('.tm-venue-price').nth(3).waitFor()
+ await p.locator('.tm-category-results>section>.tm-category-venues .tm-venue-price').nth(1).waitFor()
  await btn(p,'So sánh').click()
  await cafes(p)
  const compare=p.getByRole('dialog')

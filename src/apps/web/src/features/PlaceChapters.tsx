@@ -1,7 +1,7 @@
 import {Children,isValidElement,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {canMove,motion} from '@/lib/motion';
 import {ActionMenu} from '@/components/tripmate/ActionMenu';
-import {LayoutGrid,Mail,Ellipsis, BookOpen, Camera, ChevronLeft, ChevronRight, ChevronDown, CircleHelp, Compass, List, MessageSquareText, NotebookText, Star, ZoomIn, ZoomOut, Check} from 'lucide-react';
+import {LayoutGrid,Mail,Ellipsis, BookOpen, Camera, ChevronLeft, ChevronRight, CircleHelp, Compass, List, MessageSquareText, NotebookText, Star, ZoomIn, ZoomOut, Check} from 'lucide-react';
 import catalogImages from './catalog-images.json';
 import {Modal} from '@/components/tripmate/Controls';
 import {useLanguage,useTranslate} from '@/lib/language';
@@ -104,18 +104,19 @@ export function PlaceChapters({name,children,album,experienceTitle,active,onSele
     else onSelect(id);
   }
   return <><nav ref={ref} className="tm-place-index" aria-label={t('Nội dung địa điểm')}>
-    <button type="button" aria-haspopup="dialog" title={t('Mục lục')} aria-label={t('Mục lục')} onClick={()=>setOpen(true)}><List size={19} aria-hidden="true"/><span>{t('Mục lục')}</span><ChevronDown size={15} aria-hidden="true"/></button>
+    <button type="button" aria-haspopup="dialog" title={t('Mục lục')} aria-label={en?'More sections':'Thêm mục'} onClick={()=>setOpen(true)}><List size={19} aria-hidden="true"/><span>{en?'More':'Thêm'}</span></button>
     {ids.map(id=>{const Icon=chapters[id][1];return <button key={id} type="button" id={'place-tab-'+id}
       data-chapter={id} aria-controls={active===id?id:undefined} aria-current={active===id?'location':undefined}
       onKeyDown={event=>{
         if(event.altKey || event.ctrlKey || event.metaKey)return;
-        const buttons=ref.current?.querySelectorAll<HTMLButtonElement>('button[data-chapter]');
-        if(!buttons?.length)return;
-        const i=ids.indexOf(id);
-        const jump=event.key==='ArrowRight'?i+1:event.key==='ArrowLeft'?i-1:event.key==='Home'?0:event.key==='End'?ids.length-1:null;
+        const buttons=Array.from(ref.current?.querySelectorAll<HTMLButtonElement>('button[data-chapter]')??[])
+          .filter(button=>button.getClientRects().length);
+        if(!buttons.length)return;
+        const i=buttons.indexOf(event.currentTarget);
+        const jump=event.key==='ArrowRight'?i+1:event.key==='ArrowLeft'?i-1:event.key==='Home'?0:event.key==='End'?buttons.length-1:null;
         if(jump===null)return;
         event.preventDefault();
-        const button=buttons[(jump+ids.length)%ids.length];
+        const button=buttons[(jump+buttons.length)%buttons.length];
         button.focus({preventScroll:true});
         button.scrollIntoView({block:'nearest',inline:'center',behavior:'instant'});
       }}

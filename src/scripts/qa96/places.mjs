@@ -41,7 +41,7 @@ export async function views(lab){
     assert((await summary.textContent()).includes(row[3]))
     assert.equal(await btn(p,'Thêm '+row[3]).isVisible(),false)
     const note=p.locator('.tm-note-detail')
-    assert((await note.innerText()).includes('Chưa có ghim riêng'))
+    assert((await note.locator('.tm-note-reference .tm-approximate').textContent()).includes('Chưa có vị trí chính xác'))
     if(row===vin){
      await lab.shot(p,'vin-'+width)
      const regular=await measure(p)

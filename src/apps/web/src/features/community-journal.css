@@ -59,7 +59,8 @@
   & > .tm-feed-locale{max-width:calc(100% - 164px)}
   @media(max-width:359px) {
     & .tm-turn-label svg{display:none}
-    & > .tm-feed-locale{max-width:calc(100% - 139px)}
+    & > .tm-feed-locale{max-width:calc(100% - 139px);font-size:1.08rem;gap:4px}
+    & > .tm-feed-locale svg:last-child{display:none}
   }
 }
 /* Give the back its own minimum height. A short panoramic photo
@@ -153,13 +154,11 @@
         &:active::before {transform:scale(.95)}
       }
     }
-    & .tm-post-actions .tm-post-plan + :last-child {margin-inline-start:0}
+    & .tm-post-actions .tm-post-plan + .tm-save-action {margin-inline-start:0}
     & .tm-album-progress {gap:4px;min-height:12px}
     & .tm-album-progress i{width:5px;height:5px;border-radius:50%}
     & .tm-album-progress i[data-active=true]{width:15px;border-radius:8px;background:var(--tm-accent-ink)}
     & .tm-post-body{margin:1px 0 4px;line-height:1.54;letter-spacing:-.006em;text-wrap:pretty}
-    & .tm-photo-credit {margin-block:2px;min-height:0}
-    & .tm-photo-credit summary{font-size:.795rem}
     & .tm-caption-author {font-weight:650}
     & .tm-location {color:var(--tm-teal);font-size:.88rem;font-weight:530;min-height:44px}
     & .tm-post-place[data-image=true] {border-radius:15px}
@@ -279,4 +278,47 @@
   .tm-community-rail .tm-guide-teaser img, .tm-community-rail .tm-rail-thumb {transition:transform .4s cubic-bezier(.16,1,.3,1)}
   .tm-community-rail .tm-guide-teaser:first-of-type:hover img {transform:scale(1.035)}
   .tm-community-rail a:hover .tm-rail-thumb {transform:translateY(-2px)}
+}
+
+.tm-feed-page .tm-community .tm-pocket-guides {
+  --rail-inset:var(--feed-pad,16px);
+  & > .tm-guide-more {display:flex;align-items:center;justify-content:space-between;margin-inline:var(--rail-inset);min-height:44px;font-weight:650;line-height:1.35;letter-spacing:-.016em}
+  & > div {padding:4px var(--rail-inset) 12px;gap:12px;scroll-padding-inline:var(--rail-inset);scroll-snap-type:x mandatory;scrollbar-width:none}
+  & .tm-guide-teaser {flex:0 0 min(calc(100% - 16px),18rem);scroll-snap-align:start;min-width:0}
+  & .tm-guide-teaser:last-child {scroll-snap-align:end}
+  & .tm-guide-teaser strong {display:block;white-space:normal;overflow:visible;-webkit-line-clamp:unset;overflow-wrap:anywhere;font-size:1rem;line-height:1.35}
+}
+.tm-community .tm-guide-teaser .tm-guide-lettering {
+  --guide-start:#095583;--guide-end:#4c9084;
+  display:flex;align-items:end;color:white;font:600 1.4rem/1 var(--tm-editor);width:60px;height:52px;padding:8px;border-radius:12px;
+  background:repeating-radial-gradient(ellipse at 114% -10%,transparent 0 11%,#fff3 11.3% 11.65%,transparent 12%),
+    linear-gradient(135deg,var(--guide-start),var(--guide-end));
+  &[data-cover="2"] {--guide-start:#254c4a;--guide-end:#9b8854}
+  &[data-cover="3"] {--guide-start:#803d24;--guide-end:#c78066}
+  &[data-cover="4"] {--guide-start:#2f4578;--guide-end:#8a7190}
+}
+.tm-community .tm-pocket-guides .tm-guide-teaser .tm-guide-lettering {width:100%;height:auto;aspect-ratio:1.8;font-size:3.5rem;padding:16px;margin-bottom:8px}
+.tm-community .tm-post-heading .tm-post-menu {flex-shrink:0}
+.tm-post-menu .tm-action-menu-panel > button[aria-haspopup=dialog] {min-height:44px}
+@media(max-width:359px) {
+  .tm-feed-page .tm-community .tm-pocket-guides {--rail-inset:12px}
+}
+@media(min-width:700px) {
+  dialog.tm-dialog.tm-route-sheet[open] {margin-inline:auto;inline-size:min(calc(100% - 32px),672px)}
+}
+/* The shell reserves a trailing scrollbar gutter even while scrolling is
+   locked. Centre the top layer on the visible viewport, including that gap. */
+html:has(dialog:is(.tm-route-sheet,.tm-photo-details)[open]) {overflow-y:hidden}
+@media(min-width:1024px) {
+  dialog.tm-dialog.tm-route-sheet[open] {inset-inline-start:calc(100vw - 100%)}
+}
+
+.tm-community[data-offline] .tm-composer-trigger button:disabled {opacity:.5;cursor:default}
+.tm-dialog.tm-dialog-composer .tm-dialog-footer > small[role=status] {flex-basis:100%;line-height:1.4;color:var(--tm-ink-secondary);font-size:.875rem}
+
+.tm-feed-page .tm-community .tm-feed .tm-post-heading .tm-post-identity[data-grouped]:has(.tm-post-when:only-child) {
+  display:flex;align-items:center;min-width:0;gap:8px;
+  & > a {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  & > .tm-post-meta {flex:none;align-items:center}
+  & .tm-post-when {padding:0;display:inline-flex;align-items:center}
 }

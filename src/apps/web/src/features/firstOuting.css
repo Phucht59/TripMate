@@ -25,6 +25,10 @@
 }
 .tm-auth-form:has(.tm-outing) .tm-guest-start a {min-height:44px}
 .tm-dialog.tm-outing-sheet {
+  & .tm-dialog-body {min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:12px}
+  & .tm-dialog-footer {flex-shrink:0;padding:8px 16px calc(12px + env(safe-area-inset-bottom))}
+  & .tm-dialog-footer .tm-primary {width:100%;min-height:48px;white-space:normal}
+  & .tm-outing-next .tm-text-button {margin-inline-start:auto;color:var(--tm-ink-secondary)}
   & .tm-outing-city {display:block;position:relative}
   & .tm-outing-city svg {position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--tm-teal)}
   & select {width:100%;appearance:none;font:inherit;font-weight:600;min-height:48px;padding:8px 44px 8px 12px;color:var(--tm-ink-primary);background:var(--tm-mist);border-radius:14px;border:0}
@@ -34,9 +38,19 @@
   & li time {font-variant-numeric:tabular-nums;font-size:.94rem;color:var(--tm-teal);font-weight:620}
   & li small {display:block;margin-top:4px}
   & li small,& p {color:var(--tm-ink-secondary);font-size:.86rem}
-  & .tm-outing-choices {display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+  & .tm-outing-choices {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
   & .tm-outing-choices button {display:flex;align-items:center;gap:6px;text-align:start;min-height:44px;padding:5px 13px;cursor:pointer;color:var(--tm-teal);font-size:.9rem;font-weight:560;border:0;background:var(--tm-mist);border-radius:18px}
   & .tm-outing-next {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-top:16px}
   & .tm-outing-next button {min-height:44px}
 }
 @media(max-width:370px){.tm-auth-form .tm-outing-cover{grid-template-columns:54px minmax(0,1fr) auto;gap:9px;& img{width:54px;height:58px}}}
+
+.tm-auth .tm-auth-form:has(.tm-outing) {
+  & .tm-auth-title {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+  & .tm-auth-title h1 {min-width:0;overflow-wrap:break-word;line-height:1.15;letter-spacing:-.035em}
+  & .tm-auth-title .tm-language {flex:none;min-height:44px}
+  & h2.tm-auth-section {margin:4px 0 0;border-top:1px solid var(--tm-fine-line);padding-top:16px;font-weight:660;font-size:1.125rem;letter-spacing:-.022em;line-height:1.3;text-align:left}
+  & .tm-outing-cover span {min-width:0}
+  & .tm-outing-cover strong {overflow-wrap:break-word}
+  & .tm-guest-start a {white-space:normal;text-align:start;line-height:1.3}
+}

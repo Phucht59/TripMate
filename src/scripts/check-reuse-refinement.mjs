@@ -157,8 +157,12 @@ try{
  assert(!report.caption.includes('Christophe95'));
  assert.equal(await dialog.locator('.tm-post-stop').count(),2);
  assert.equal(await dialog.locator('.tm-location').count(),0);
- await dialog.locator('summary').filter({hasText:'Thông tin ảnh'}).click();
- await dialog.getByText('Christophe95 · CC BY-SA 4.0',{exact:true}).waitFor();
+ assert.equal(await dialog.getByText('Thông tin ảnh',{exact:true}).count(),0);
+ await dialog.locator('.tm-post-menu > summary').click();
+ await dialog.getByRole('button',{name:'Chi tiết ảnh'}).click();
+ await p.locator('.tm-photo-details').getByText('Christophe95 · CC BY-SA 4.0',{exact:true}).waitFor();
+ await p.keyboard.press('Escape');
+ await p.locator('.tm-photo-details').waitFor({state:'detached'});
  await field.fill('Còn nhớ chuyến đi này');
  await add.click();
  await p.locator('input[type=date]').waitFor();
